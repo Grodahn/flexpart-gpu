@@ -13,6 +13,41 @@ use wgpu::util::DeviceExt;
 
 type SpeciesMass = [f32; MAX_SPECIES];
 
+/// Digits of one exact mass sum, as in `exact_mass_sum.wgsl`.
+const MASS_DIGITS: usize = 13;
+/// Bits of one digit.
+const MASS_DIGIT_BITS: i32 = 24;
+/// Binary exponent of the lowest digit: the smallest binary32 value is 2^-149.
+const MASS_UNIT_EXPONENT: i32 = -149;
+/// Slots per first-pass workgroup and partial sums per combining workgroup. More terms could
+/// overflow a digit (`MAX_TERMS` in `exact_mass_sum.wgsl`).
+const REDUCTION_FAN_IN: u32 = 256;
+/// Words of one partial result on the device: the fault and all digits.
+const PARTIAL_SUM_WORDS: u64 = 1 + 5 * (MAX_SPECIES * MASS_DIGITS) as u64;
+/// Invocations per audit workgroup.
+const AUDIT_WORKGROUP: u32 = 64;
+
+/// Exact sum of binary32 masses in kilograms: digits of 24 bits, lowest first, in units of
+/// 2^-149 kg. `exact_mass_sum.wgsl` owns the format and its range.
+#[repr(transparent)]
+#[derive(Clone, Copy, bytemuck::Pod, bytemuck::Zeroable)]
+struct ExactMass([u32; MASS_DIGITS]);
+
+impl ExactMass {
+    /// The sum as binary64 [kg]. The host audit subtracts these values. A binary32 value
+    /// would lose a small transfer in the rounding of the stock (#505).
+    fn kilograms(self) -> f64 {
+        let mut weight = 2.0_f64.powi(MASS_UNIT_EXPONENT);
+        self.0.iter().fold(0.0, |sum, &digit| {
+            let next = sum + f64::from(digit) * weight;
+            weight *= 2.0_f64.powi(MASS_DIGIT_BITS);
+            next
+        })
+    }
+}
+
+type SpeciesStock = [ExactMass; MAX_SPECIES];
+
 #[repr(C)]
 #[derive(Clone, Copy, bytemuck::Pod, bytemuck::Zeroable)]
 struct LedgerStatus {
@@ -41,22 +76,20 @@ impl LedgerStatus {
 #[repr(C)]
 #[derive(Clone, Copy, bytemuck::Pod, bytemuck::Zeroable)]
 struct BoundaryMass {
-    before: SpeciesMass,
-    released: SpeciesMass,
-    sample: SpeciesMass,
-    horizontal_exit: SpeciesMass,
-    airborne: SpeciesMass,
+    before: SpeciesStock,
+    released: SpeciesStock,
+    sample: SpeciesStock,
+    horizontal_exit: SpeciesStock,
+    airborne: SpeciesStock,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy, bytemuck::Pod, bytemuck::Zeroable)]
 struct DeviceInventory {
     status: LedgerStatus,
-    injected: SpeciesMass,
-    airborne: SpeciesMass,
-    horizontal_exit: SpeciesMass,
-    injection_correction: SpeciesMass,
-    horizontal_exit_correction: SpeciesMass,
+    injected: SpeciesStock,
+    airborne: SpeciesStock,
+    horizontal_exit: SpeciesStock,
     wet: SpeciesMass,
     dry: SpeciesMass,
     decayed: SpeciesMass,
@@ -76,18 +109,86 @@ thread_local! {
 pub(crate) enum LedgerFault {
     ClearStops,
     NegativeMass,
+    /// Negative mass of species slot 0 in two particles, given by slot.
+    NegativeMasses([usize; 2]),
     CreditLiveExit,
+    /// Replace one digit of the summed closing stock of species slot 0 before the closure test.
+    AirborneDigit {
+        digit: usize,
+        value: u32,
+    },
+}
+
+/// One dispatch that adds neighbouring partial sums.
+struct CombineLevel {
+    params: wgpu::Buffer,
+    groups: u32,
+}
+
+/// The exact reduction tree of one particle capacity: its partial sums and inner levels.
+struct ReductionTree {
+    partials: wgpu::Buffer,
+    leaves: u32,
+    levels: Vec<CombineLevel>,
+    root: u32,
+}
+
+impl ReductionTree {
+    /// `(first input, inputs, first output)` of every inner level, and the index of the root.
+    fn plan(leaves: u32) -> (Vec<[u32; 3]>, u32) {
+        let (mut first, mut count, mut levels) = (0, leaves, Vec::new());
+        while count > 1 {
+            levels.push([first, count, first + count]);
+            first += count;
+            count = count.div_ceil(REDUCTION_FAN_IN);
+        }
+        (levels, first)
+    }
+
+    fn new(ctx: &GpuContext, capacity: usize) -> Result<Self, TimeLoopError> {
+        let capacity = u32::try_from(capacity).map_err(|_| TimeLoopError::MassLedgerRange)?;
+        let leaves = capacity.div_ceil(REDUCTION_FAN_IN).max(1);
+        let (plan, root) = Self::plan(leaves);
+        let levels = plan
+            .into_iter()
+            .map(|[first_input, inputs, first_output]| CombineLevel {
+                params: ctx
+                    .device
+                    .create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                        label: Some("forward mass combine parameters"),
+                        contents: bytemuck::cast_slice(&[first_input, inputs, first_output, 0]),
+                        usage: wgpu::BufferUsages::UNIFORM,
+                    }),
+                groups: inputs.div_ceil(REDUCTION_FAN_IN),
+            })
+            .collect();
+        Ok(Self {
+            partials: ctx.device.create_buffer(&wgpu::BufferDescriptor {
+                label: Some("forward mass partial sums"),
+                size: (u64::from(root) + 1) * PARTIAL_SUM_WORDS * std::mem::size_of::<u32>() as u64,
+                usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
+                mapped_at_creation: false,
+            }),
+            leaves,
+            levels,
+            root,
+        })
+    }
 }
 
 pub(super) struct ForwardMassLedger {
     state: wgpu::Buffer,
     empty: wgpu::Buffer,
+    tree: ReductionTree,
+    partial: QueryPass,
+    combine: QueryPass,
     audit: QueryPass,
     publish: QueryPass,
 }
 
 impl ForwardMassLedger {
-    pub(super) fn new(ctx: &GpuContext) -> Result<Self, TimeLoopError> {
+    /// Allocate the ledger and its reduction for a run of `capacity` particle slots.
+    pub(super) fn new(ctx: &GpuContext, capacity: usize) -> Result<Self, TimeLoopError> {
         ctx.device.push_error_scope(wgpu::ErrorFilter::Internal);
         ctx.device.push_error_scope(wgpu::ErrorFilter::OutOfMemory);
         ctx.device.push_error_scope(wgpu::ErrorFilter::Validation);
@@ -99,7 +200,22 @@ impl ForwardMassLedger {
                 mapped_at_creation: false,
             })
         };
-        let result = Self {
+        // The shaders write all workgroup memory before they read it. The generated
+        // zeroing makes WARP compile for about 30 s (#348).
+        let reduction = |label, source, read_only: &[bool]| {
+            QueryPass::with_compilation_options(
+                ctx,
+                label,
+                source,
+                read_only,
+                wgpu::PipelineCompilationOptions {
+                    zero_initialize_workgroup_memory: false,
+                    ..Default::default()
+                },
+            )
+        };
+        let tree = ReductionTree::new(ctx, capacity);
+        let result = tree.map(|tree| Self {
             state: buffer(
                 "forward mass ledger",
                 std::mem::size_of::<DeviceInventory>() as u64,
@@ -108,17 +224,31 @@ impl ForwardMassLedger {
                 "absent forward operator input",
                 std::mem::size_of::<Particle>() as u64,
             ),
-            audit: QueryPass::with_compilation_options(
+            tree,
+            partial: reduction(
+                "forward mass partial sums",
+                concat!(
+                    include_str!("../../../shaders/exact_mass_sum.wgsl"),
+                    include_str!("../../../shaders/forward_mass_partial.wgsl")
+                ),
+                &[true, true, true, true, true, false],
+            ),
+            combine: reduction(
+                "forward mass combined sums",
+                concat!(
+                    include_str!("../../../shaders/exact_mass_sum.wgsl"),
+                    include_str!("../../../shaders/forward_mass_combine.wgsl")
+                ),
+                &[false],
+            ),
+            audit: QueryPass::new(
                 ctx,
                 "forward mass audit",
-                include_str!("../../../shaders/forward_mass_ledger.wgsl"),
-                &[true, true, true, true, true, true, false],
-                wgpu::PipelineCompilationOptions {
-                    // The shader writes all workgroup memory before it reads it. The
-                    // generated zeroing makes WARP compile for about 30 s (#348).
-                    zero_initialize_workgroup_memory: false,
-                    ..Default::default()
-                },
+                concat!(
+                    include_str!("../../../shaders/exact_mass_sum.wgsl"),
+                    include_str!("../../../shaders/forward_mass_ledger.wgsl")
+                ),
+                &[true, true, false],
             ),
             publish: QueryPass::new(
                 ctx,
@@ -126,7 +256,7 @@ impl ForwardMassLedger {
                 include_str!("../../../shaders/forward_mass_commit.wgsl"),
                 &[true, true, false],
             ),
-        };
+        });
         let errors: Vec<_> = (0..3)
             .filter_map(|_| pollster::block_on(ctx.device.pop_error_scope()))
             .collect();
@@ -138,7 +268,7 @@ impl ForwardMassLedger {
                 .into(),
             );
         }
-        Ok(result)
+        result
     }
 
     /// Stage release payloads in a private particle snapshot. The original
@@ -191,7 +321,7 @@ impl ForwardMassLedger {
             word(species)?,
             word(step)?,
             u32::from(transport.is_some()),
-            0,
+            self.tree.root,
             0,
         ];
         let params = ctx
@@ -202,7 +332,9 @@ impl ForwardMassLedger {
                 usage: wgpu::BufferUsages::UNIFORM,
             });
         #[cfg(test)]
-        match TEST_LEDGER_FAULT.with(std::cell::Cell::take) {
+        let fault = TEST_LEDGER_FAULT.with(std::cell::Cell::take);
+        #[cfg(test)]
+        match fault {
             Some(LedgerFault::ClearStops) => {
                 encoder.clear_buffer(
                     &transport
@@ -211,6 +343,20 @@ impl ForwardMassLedger {
                     0,
                     None,
                 );
+            }
+            None | Some(LedgerFault::AirborneDigit { .. }) => {}
+            Some(LedgerFault::NegativeMasses(slots)) => {
+                let negative = ctx
+                    .device
+                    .create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                        label: Some("injected negative masses"),
+                        contents: bytemuck::bytes_of(&(-1.0_f32)),
+                        usage: wgpu::BufferUsages::COPY_SRC,
+                    });
+                for slot in slots {
+                    let mass = (slot * std::mem::size_of::<Particle>() + 24) as u64;
+                    encoder.copy_buffer_to_buffer(&negative, 0, &staged.particle_buffer, mass, 4);
+                }
             }
             Some(fault) => {
                 let (buffer, offset, bits) = match fault {
@@ -224,7 +370,9 @@ impl ForwardMassLedger {
                     LedgerFault::NegativeMass => {
                         (&staged.particle_buffer, 24, (-1.0_f32).to_bits())
                     }
-                    LedgerFault::ClearStops => unreachable!("handled above"),
+                    LedgerFault::ClearStops
+                    | LedgerFault::NegativeMasses(_)
+                    | LedgerFault::AirborneDigit { .. } => unreachable!("handled elsewhere"),
                 };
                 let fault = ctx
                     .device
@@ -235,9 +383,8 @@ impl ForwardMassLedger {
                     });
                 encoder.copy_buffer_to_buffer(&fault, 0, buffer, offset, 4);
             }
-            None => {}
         }
-        self.audit.encode(
+        self.partial.encode(
             ctx,
             &[
                 &original.particle_buffer,
@@ -245,11 +392,42 @@ impl ForwardMassLedger {
                 payload.unwrap_or(&self.empty),
                 &staged.particle_buffer,
                 transport.map_or(&self.empty, |step| &step.stop_words),
+                &self.tree.partials,
+                &params,
+            ],
+            self.tree.leaves * AUDIT_WORKGROUP,
+            encoder,
+        );
+        for level in &self.tree.levels {
+            self.combine.encode(
+                ctx,
+                &[&self.tree.partials, &level.params],
+                level.groups * AUDIT_WORKGROUP,
+                encoder,
+            );
+        }
+        #[cfg(test)]
+        if let Some(LedgerFault::AirborneDigit { digit, value }) = fault {
+            let value = ctx
+                .device
+                .create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                    label: Some("injected stock fault"),
+                    contents: bytemuck::bytes_of(&value),
+                    usage: wgpu::BufferUsages::COPY_SRC,
+                });
+            let airborne = 1 + 4 * MAX_SPECIES * MASS_DIGITS + digit;
+            let word = u64::from(self.tree.root) * PARTIAL_SUM_WORDS + airborne as u64;
+            encoder.copy_buffer_to_buffer(&value, 0, &self.tree.partials, word * 4, 4);
+        }
+        self.audit.encode(
+            ctx,
+            &[
+                &self.tree.partials,
                 transport.map_or(&self.empty, |step| &step.status),
                 &self.state,
                 &params,
             ],
-            64,
+            1,
             encoder,
         );
         Ok(params)
@@ -307,6 +485,16 @@ impl ForwardMassLedger {
 }
 
 impl ForwardTimeLoopDriver {
+    /// Workgroups of every audit dispatch in order, and the bytes of the partial sums.
+    #[cfg(test)]
+    pub(crate) fn test_ledger_dispatches(&self) -> (Vec<u32>, u64) {
+        let tree = &self.mass_ledger.tree;
+        let mut groups = vec![tree.leaves];
+        groups.extend(tree.levels.iter().map(|level| level.groups));
+        groups.push(1);
+        (groups, tree.partials.size())
+    }
+
     /// Read the last committed production ledger boundary in the stable v1
     /// observation format. Time is relative to the configured start, in seconds.
     ///
@@ -321,11 +509,11 @@ impl ForwardTimeLoopDriver {
         let terminal = self.is_terminal_ledger_step(step)?;
         let species = (0..self.ledger_species_count())
             .map(|slot| {
-                let before = f64::from(inventory.last.before[slot]);
-                let injection = f64::from(inventory.last.released[slot]);
-                let sample = f64::from(inventory.last.sample[slot]);
-                let exits = f64::from(inventory.last.horizontal_exit[slot]);
-                let airborne = f64::from(inventory.last.airborne[slot]);
+                let before = inventory.last.before[slot].kilograms();
+                let injection = inventory.last.released[slot].kilograms();
+                let sample = inventory.last.sample[slot].kilograms();
+                let exits = inventory.last.horizontal_exit[slot].kilograms();
+                let airborne = inventory.last.airborne[slot].kilograms();
                 let row = |phase, transfer_kg, airborne_kg| LedgerObservation {
                     phase,
                     transfer_kg,
@@ -367,9 +555,9 @@ impl ForwardTimeLoopDriver {
         let inventory = self.mass_ledger.download(&self.gpu_context, step).await?;
         let species: Vec<_> = (0..self.ledger_species_count())
             .map(|slot| MassInventory {
-                injected_kg: f64::from(inventory.injected[slot]),
-                airborne_kg: f64::from(inventory.airborne[slot]),
-                horizontal_exit_kg: f64::from(inventory.horizontal_exit[slot]),
+                injected_kg: inventory.injected[slot].kilograms(),
+                airborne_kg: inventory.airborne[slot].kilograms(),
+                horizontal_exit_kg: inventory.horizontal_exit[slot].kilograms(),
                 wet_kg: f64::from(inventory.wet[slot]),
                 dry_kg: f64::from(inventory.dry[slot]),
                 decayed_kg: f64::from(inventory.decayed[slot]),
@@ -409,5 +597,66 @@ impl ForwardTimeLoopDriver {
                 .await?;
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Digits of one binary32 mass, by the definition of the format.
+    fn digits(mass: f32) -> ExactMass {
+        let bits = mass.to_bits();
+        let exponent = bits >> 23;
+        let significand = u128::from(bits & 0x007f_ffff) | (u128::from(exponent != 0) << 23);
+        let position = exponent.max(1) - 1;
+        let mut value = significand << (position % 24);
+        let mut result = ExactMass([0; MASS_DIGITS]);
+        for digit in &mut result.0[(position / 24) as usize..] {
+            *digit = (value & 0x00ff_ffff) as u32;
+            value >>= 24;
+        }
+        result
+    }
+
+    #[test]
+    fn test_exact_mass_kilograms_reproduces_every_binary32_scale() {
+        for mass in [
+            0.0,
+            f32::from_bits(1),
+            f32::MIN_POSITIVE,
+            5.9e-5,
+            0.1,
+            1.0,
+            1.0e8,
+            f32::MAX,
+        ] {
+            assert_eq!(
+                digits(mass).kilograms().to_bits(),
+                f64::from(mass).to_bits()
+            );
+        }
+        // 1e8 kg plus 1 kg has no binary32 value, but the ledger must report it.
+        let mut stock = digits(1.0e8);
+        for (digit, small) in stock.0.iter_mut().zip(digits(1.0).0) {
+            *digit += small;
+        }
+        assert_eq!(stock.kilograms(), 100_000_001.0);
+    }
+
+    #[test]
+    fn test_reduction_tree_covers_every_leaf_once_within_the_digit_headroom() {
+        for leaves in [1, 2, 256, 257, 391, 3907, 65_536, 65_537, 1 << 24] {
+            let (levels, root) = ReductionTree::plan(leaves);
+            let (mut first, mut count) = (0, leaves);
+            for [input, inputs, output] in &levels {
+                assert_eq!((*input, *inputs, *output), (first, count, first + count));
+                first += count;
+                count = inputs.div_ceil(REDUCTION_FAN_IN);
+            }
+            assert_eq!((first, count), (root, 1));
+        }
+        // 256 stored digits below 2^24 and one carry fit a 32-bit word.
+        assert!(u64::from(REDUCTION_FAN_IN) * 0x00ff_ffff + 0xff <= u64::from(u32::MAX));
     }
 }

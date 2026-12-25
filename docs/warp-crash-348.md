@@ -1,5 +1,8 @@
 # WARP crash of the forward ledger audit (#348)
 
+> #505 replaced the reduction described here with [exact sums](mass-ledger.md#exact-mass-sums). The
+> rule still holds: every lane reaches every barrier, and no lane returns early before one.
+
 Result: one dispatch crashes the Windows software adapter (WARP):
 `forward mass audit`, the shader
 [`forward_mass_ledger.wgsl`](../src/shaders/forward_mass_ledger.wgsl). WARP

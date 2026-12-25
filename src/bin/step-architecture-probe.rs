@@ -5,8 +5,10 @@
 //! measures four architectures over the same particle records with the same arithmetic:
 //!
 //! * `A_transaction` repeats the current production structure: a release snapshot copy,
-//!   a transport staging copy, the real [`forward_mass_ledger.wgsl`] audit over three
-//!   particle states and the real [`forward_mass_commit.wgsl`] publication.
+//!   a transport staging copy, the audit over three particle states and the real
+//!   [`forward_mass_commit.wgsl`] publication. The audit is the shader that #487 measured,
+//!   kept in `step-architecture-probe/forward_mass_ledger_487.wgsl`. Production replaced
+//!   its reduction in #505, partly because of the defect that this probe demonstrates.
 //! * `A_coalesced_publish` keeps that transaction but publishes one word per invocation.
 //! * `B_terminal` removes the rollback: release and transport mutate the accepted buffer
 //!   directly, and two parallel stock reductions observe the inventory before and after.
@@ -24,7 +26,7 @@
 //! * the accepted particle bytes of the architectures agree (`equivalence`),
 //! * a fault at each boundary blocks the scientific output (`faults`),
 //! * an out-of-range WGSL store neither faults nor changes data (`faults`),
-//! * the f32 closure check of the current audit has a mass-ratio resolution limit
+//! * the f32 closure check of the audit before #505 has a mass-ratio resolution limit
 //!   (`closure_resolution`).
 //!
 //! Run: `cargo run --release --bin step-architecture-probe -- <report.json> --particles 100000`.
@@ -60,8 +62,8 @@ const ITERATIONS: usize = 11;
 const LEDGER_TOLERANCE: f32 = 1e-4;
 
 // ---------------------------------------------------------------------------
-// Prototype kernels. The audit and publication of variant A are the production
-// shaders, included verbatim; everything below exists only in this probe.
+// Prototype kernels. Variant A includes the audit of #487 and the production publication
+// shader verbatim; everything below exists only in this probe.
 // ---------------------------------------------------------------------------
 
 /// Paired bindings: transport reads a snapshot and writes a second population.
@@ -248,7 +250,7 @@ fn valid(m: f32) -> bool { return m >= 0.0 && (bitcast<u32>(m) & 0x7f800000u) !=
 fn closes(expected: f32, observed: f32, scale: f32) -> bool {
     return valid(expected) && valid(observed) && abs(expected - observed) <= TOLERANCE * scale;
 }
-// Identical to forward_mass_ledger.wgsl:45-51: the sticky transport status words
+// Identical to forward_mass_ledger_487.wgsl:45-51: the sticky transport status words
 // are strided by one capacity-sized region each.
 fn transport_failed() -> bool {
     if (params.outgoing == 0u) { return false; }
@@ -308,7 +310,7 @@ fn main(@builtin(local_invocation_index) lane: u32) {
         state.status = vec4<u32>(2u, params.step, first_fault[0], 0u);
         return;
     }
-    // Same comparison semantics as forward_mass_ledger.wgsl: the independently
+    // Same comparison semantics as forward_mass_ledger_487.wgsl: the independently
     // credited transfer is the expectation, the observed stock change the
     // observation, and the transfer itself the relative denominator.
     for (var s = 0u; s < 4u; s++) {
@@ -345,8 +347,8 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(num_workgroups) 
 }
 ";
 
-/// The production closure test as one clause per rejection code, so a refused step can
-/// be attributed. The substitution fails closed when the production shader changes.
+/// The closure test measured by #487 as one clause per rejection code, so a refused step can
+/// be attributed. The substitution fails closed when that shader changes.
 const PRODUCTION_CLAUSE: &str = "        if (ledger.wet[species] != 0.0 || ledger.dry[species] != 0.0 || ledger.decayed[species] != 0.0
             || ledger.age_exit[species] != 0.0 || ledger.min_mass_exit[species] != 0.0
             || ledger.age_and_mass_exit[species] != 0.0
@@ -381,17 +383,18 @@ const PRODUCTION_TOTALS_ANCHOR: &str =
 const DIAGNOSTIC_TOTALS: &str =
     "        + ledger.age_exit + ledger.min_mass_exit + ledger.age_and_mass_exit;\n    ledger.last = step;\n    for (var species";
 
-/// Build the diagnostic audit from the production source.
+/// Build the diagnostic audit from the shader that #487 measured.
 fn diagnostic_audit_wgsl() -> Result<String> {
     // The shaders are stored with CRLF line endings; the clause is matched on text.
-    let source = include_str!("../shaders/forward_mass_ledger.wgsl").replace("\r\n", "\n");
+    let source =
+        include_str!("step-architecture-probe/forward_mass_ledger_487.wgsl").replace("\r\n", "\n");
     ensure!(
         source.matches(PRODUCTION_CLAUSE).count() == 1,
-        "forward_mass_ledger.wgsl no longer contains the closure clause this probe attributes"
+        "forward_mass_ledger_487.wgsl no longer contains the closure clause this probe attributes"
     );
     ensure!(
         source.matches(PRODUCTION_TOTALS_ANCHOR).count() == 1,
-        "forward_mass_ledger.wgsl no longer contains the verdict anchor this probe patches"
+        "forward_mass_ledger_487.wgsl no longer contains the verdict anchor this probe patches"
     );
     Ok(source
         .replace(PRODUCTION_CLAUSE, DIAGNOSTIC_CLAUSE)
@@ -651,7 +654,7 @@ impl Probe {
             ),
             audit: kernel(
                 "forward mass audit",
-                include_str!("../shaders/forward_mass_ledger.wgsl"),
+                include_str!("step-architecture-probe/forward_mass_ledger_487.wgsl"),
                 &[true, true, true, true, true, true, false],
             ),
             diagnostic_audit: kernel(

@@ -120,7 +120,7 @@ pinned value by about one binary32 ulp. The
 [scientific changelog](scientific-changelog.md) records this deviation.
 
 On the device, summing `N` equal binary32 masses naively in `f32` loses
-precision as `N` grows. Reductions belong to #38 (compensated device ledger)
+precision as `N` grows. Reductions belong to #38 ([exact device sums](mass-ledger.md#exact-mass-sums))
 and #170 (output accumulation). The allocation reports the exact expected
 value through `represented_kg`.
 

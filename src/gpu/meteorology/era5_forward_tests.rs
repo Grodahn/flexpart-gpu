@@ -230,6 +230,9 @@ fn shaders() -> BTreeMap<&'static str, String> {
         "advection_corrector",
         "advection_step_guard",
         "advection_step_commit",
+        "exact_mass_sum",
+        "forward_mass_partial",
+        "forward_mass_combine",
         "forward_mass_ledger",
         "forward_mass_commit",
     )

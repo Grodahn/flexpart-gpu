@@ -151,6 +151,10 @@ produces a line, so only the host peaks are a measured pair.
 
 ## 5. The balance tests are the real finding
 
+> #505 has closed this finding with exact sums ([report](mass-ledger-accuracy-505-v1.md)). This
+> section describes the audit before that change. The probe keeps it as a
+> [frozen shader](../../src/bin/step-architecture-probe/forward_mass_ledger_487.wgsl).
+
 The #38 closure test compares a credited transfer with the difference of two stock reductions and
 allows `1e-4` of the transfer ([forward_mass_ledger.wgsl:148-152](../../src/shaders/forward_mass_ledger.wgsl)).
 The probe quantifies what that test can resolve. A probe-local recompilation of the same shader

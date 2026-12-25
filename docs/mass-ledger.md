@@ -129,8 +129,8 @@ route fails closed pending a transport proof for the reference polar action.
 
 The [device ledger](../src/simulation/timeloop/forward/ledger.rs) validates the
 release payload, stop classification and independent live-stock observations
-per particle and species. It then checks phase and cumulative closure using a
-fixed 64-lane reduction tree and compensated f32 accumulators. The first
+per particle and species. It then checks phase and cumulative closure on
+[exact mass sums](#exact-mass-sums). The first
 failure is sticky across queued timesteps. The same decision gates particle
 publication and the cumulative reservoir update. Compaction only receives
 private state. Rejected steps leave the last accepted particle and reservoir
@@ -139,6 +139,39 @@ explicit `download_mass_ledger_step` and `download_mass_ledger_balance` APIs
 observe the device verdict. Configured validation snapshots or the existing
 optional compaction count are host checkpoints. The ordinary resident path
 needs no ledger readback between timesteps and reserves new slots monotonically.
+
+### Exact mass sums
+
+The closure clauses compare a transfer with the difference of two inventories and allow `1e-4` of
+the transfer. The required accuracy therefore follows from the transfer, not from the inventory.
+At an inventory of 10,000 kg two neighbouring `f32` values are 9.8e-4 kg apart, but the exit of one
+particle with 0.1 kg allows 1e-5 kg. No `f32` inventory can decide that step, not even a correctly
+rounded one. Until #505 the ledger refused such correct steps
+([measurements](benchmarks/mass-ledger-accuracy-505-v1.md)).
+
+The ledger therefore adds the stored `f32` masses without rounding. A sum has 13 digits of 24 bits
+in units of 2^-149 kg, the spacing of the smallest `f32`
+([format](../src/shaders/exact_mass_sum.wgsl)). Integer addition has no preferred order, so the
+result does not depend on lanes, workgroups or adapters.
+
+| Pass | Work |
+| --- | --- |
+| [Partial sums](../src/shaders/forward_mass_partial.wgsl) | One workgroup checks 256 slots and adds their masses. It also keeps the lowest rejected slot. |
+| [Combined sums](../src/shaders/forward_mass_combine.wgsl) | Each tree level adds up to 256 partial sums, so no digit can overflow. |
+| [Closure](../src/shaders/forward_mass_ledger.wgsl) | One invocation compares the totals and the carried reservoirs. |
+
+The clauses, the comparison `|residual| <= 1e-4 * transfer` and the exact rule for a zero transfer
+are the same as before. The difference is formed exactly, and only the finished residual and its
+allowance are rounded to `f32`. The reservoirs stay exact too, so nothing accumulates over a run.
+The host reads the digits and converts them to `f64`.
+
+Two consequences for a reader of the ledger:
+
+- A correct step has the residual zero. The tolerance now covers only a fault of the reduction or of
+  a credit, and does not hide rounding.
+- A small transfer into a large inventory is a valid step. The earlier device test expected a
+  refusal of 1 kg released into 1e8 kg, because `f32` could not resolve it. The step is now accepted
+  with an inventory of exactly 100,000,001 kg.
 
 ### Remaining production handoffs
 
@@ -177,4 +210,6 @@ It requires a WGSL adapter and writes
 `target/ci-gate/forward-mass-ledger/report.json`. It replays the injection and
 horizontal-exit fixtures through the production driver, exercises multiple
 resident two-species intervals and checks failed publication on corrupted
-device transitions.
+device transitions. The same command runs the accuracy cases with 100,000 particles. They write
+`scale-*.json` next to that report. The cases with 1,000,000 particles need a hardware adapter:
+`FLEXPART_GPU_LEDGER_PARTICLES=1000000 cargo test --lib test_forward_mass_ledger_production_resolves -- --nocapture --test-threads=1`.

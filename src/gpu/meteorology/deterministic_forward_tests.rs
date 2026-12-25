@@ -440,6 +440,9 @@ fn test_deterministic_forward_device_dispatch_and_repeatability() {
             "advection_predictor_query.wgsl",
             "advection_corrector.wgsl",
             "advection_step_guard.wgsl",
+            "exact_mass_sum.wgsl",
+            "forward_mass_partial.wgsl",
+            "forward_mass_combine.wgsl",
             "forward_mass_ledger.wgsl",
             "forward_mass_commit.wgsl",
         ];

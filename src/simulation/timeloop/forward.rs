@@ -528,7 +528,7 @@ impl ForwardTimeLoopDriver {
         let staged_particles = particle_buffers()?;
         let released_particles = particle_buffers()?;
         let particle_buffers = particle_buffers()?;
-        let mass_ledger = ledger::ForwardMassLedger::new(&gpu_context)?;
+        let mass_ledger = ledger::ForwardMassLedger::new(&gpu_context, particle_capacity)?;
         let release_philox_base = if let Some(admitted) = release_manager.admitted_allocation() {
             let population = crate::particle_identity::LogicalParticlePopulation::new(
                 admitted.allocation().total_logical_particles,

@@ -189,6 +189,11 @@ class StageTest(unittest.TestCase):
             self.assertEqual(options, IDENTITY["cases"][case]["options_sha256"])
 
 
+def registered_sources():
+    """A checkout that still holds every bound source. The real one has changed since the execution (#505)."""
+    return mock.patch.object(runner.registered, "source_hash", side_effect=lambda path: DOCUMENT["bound_sources"][path])
+
+
 class ReportTest(unittest.TestCase):
     def report(self):
         shaders = [path for path in DOCUMENT["bound_sources"] if path.endswith(".wgsl")]
@@ -203,15 +208,24 @@ class ReportTest(unittest.TestCase):
 
     def test_report_is_bound_to_registration_executable_and_sources(self):
         report, process = self.report()
-        runner.check_report(report, process, "r")
+        with registered_sources():
+            runner.check_report(report, process, "r")
         fewer = {name: value for name, value in list(report["shader_sha256"].items())[1:]}
         for other, reason in ((report | {"schema": "x"}, "unknown candidate report"), (report | {"registration_file_sha256": "x"}, "another registration"),
                               (report | {"candidate_executable_sha256": "x"}, "another candidate executable"),
                               (report | {"shader_sha256": fewer}, "another set of shaders"),
                               (report | {"shader_sha256": report["shader_sha256"] | {"advection_corrector": "0" * 64}}, "was built from another"),
                               (report | {"observer_sha256": {"m1_registered_cases.rs": "0" * 64}}, "was built from another")):
-            with self.assertRaisesRegex(Blocked, reason):
+            with registered_sources(), self.assertRaisesRegex(Blocked, reason):
                 runner.check_report(other, process, "r")
+
+    def test_report_from_a_changed_bound_shader_is_rejected(self):
+        report, process = self.report()
+        changed_shader = "src/shaders/forward_mass_ledger.wgsl"
+        hashes = DOCUMENT["bound_sources"] | {changed_shader: "0" * 64}
+        with mock.patch.object(runner.registered, "source_hash", side_effect=hashes.get), \
+                self.assertRaisesRegex(Blocked, f"changed bound shader {changed_shader}"):
+            runner.check_report(report, process, "r")
 
     def test_software_or_other_backend_is_no_hardware_evidence(self):
         report, _ = self.report()
@@ -262,6 +276,7 @@ class CompleteRunTest(unittest.TestCase):
         registration.write_bytes(encoded())
         self.write_run(root)
         for patch in (mock.patch.object(permits, "REGISTRATION", registration), mock.patch.object(runner.registered, "verify"),
+                      registered_sources(),
                       mock.patch.object(runner, "staged", return_value=runner.load(self.run_dir / "inputs/stage.json")),
                       mock.patch.object(runner, "observe_identity", return_value=IDENTITY),
                       mock.patch.object(scoring, "PAIRED", scoring.SYNTHETIC), mock.patch.object(runner, "print", create=True),

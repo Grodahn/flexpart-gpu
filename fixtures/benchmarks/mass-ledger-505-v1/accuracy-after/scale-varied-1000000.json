@@ -1,0 +1,1879 @@
+{
+  "candidate_revision": "0b7e9550815c36ca9c6f58966bb6e3cb1f755052",
+  "cases": [
+    {
+      "adapter": {
+        "adapter_class": "hardware_gpu",
+        "backend": "vulkan",
+        "device_id": 7312,
+        "device_type": "discrete_gpu",
+        "driver": "NVIDIA",
+        "driver_info": "582.42",
+        "name": "NVIDIA GeForce MX150",
+        "software_fallback_requested": false,
+        "vendor_id": 4318
+      },
+      "audit_workgroups": [
+        3907,
+        16,
+        1,
+        1
+      ],
+      "compaction": false,
+      "comparison": {
+        "candidate_value_count": 34,
+        "compared_value_count": 34,
+        "first_failure": null,
+        "max_absolute_error": 0.0,
+        "max_relative_error": 0.0,
+        "oracle_value_count": 34,
+        "policy": {
+          "absolute_tolerance": 0.0,
+          "relative_tolerance": 1.0000000000000002e-6
+        },
+        "verdict": "passed"
+      },
+      "evidence": {
+        "candidate": {
+          "implementation_id": "forward-mass-ledger",
+          "input_sha256": "d8457ad226be163f6fe8372a4d38ce6259d6925e60fe5bef07ac2b257b1a77a1",
+          "revision": "0b7e9550815c36ca9c6f58966bb6e3cb1f755052",
+          "shader_sha256": "bd5e98327a3ce51b41a48463caa719e807cb964fb7a9b6acdd31ff7487f305b1"
+        },
+        "case_id": "505-varied-1000000-exits-0-late-false",
+        "comparison": {
+          "candidate_value_count": 0,
+          "compared_value_count": 0,
+          "first_failure": null,
+          "max_absolute_error": null,
+          "max_relative_error": null,
+          "oracle_value_count": 0,
+          "policy": null,
+          "verdict": "not_evaluated"
+        },
+        "execution": {
+          "adapter": {
+            "adapter_class": "hardware_gpu",
+            "backend": "vulkan",
+            "device_id": 7312,
+            "device_type": "discrete_gpu",
+            "driver": "NVIDIA",
+            "driver_info": "582.42",
+            "name": "NVIDIA GeForce MX150",
+            "software_fallback_requested": false,
+            "vendor_id": 4318
+          },
+          "calculation_path": "wgsl_device",
+          "failure": null,
+          "skip_reason": null,
+          "status": "passed"
+        },
+        "oracle": null,
+        "schema": {
+          "id": "flexpart-gpu.gpu-execution-evidence",
+          "version": 1
+        }
+      },
+      "exits": 0,
+      "host_audit": "closed",
+      "largest_share_of_allowance": 0.0,
+      "late_release": false,
+      "operators": [
+        [
+          "release",
+          "pbl-diagnostics",
+          "resident-petterssen",
+          "fused-hanna-langevin",
+          "ledger-audit",
+          "ledger-publish"
+        ],
+        [
+          "pbl-diagnostics",
+          "resident-petterssen",
+          "fused-hanna-langevin",
+          "ledger-audit",
+          "ledger-publish"
+        ],
+        [
+          "ledger-audit",
+          "ledger-publish"
+        ]
+      ],
+      "partial_sum_bytes": 4096656,
+      "particles": 1000000,
+      "passed": true,
+      "profile": "varied",
+      "rows": [
+        {
+          "exact_kg": [
+            0.0,
+            626351.7945808417,
+            626351.7945808417,
+            0.0,
+            626351.7945808417
+          ],
+          "largest_error_kg": 0.0,
+          "observed_kg": [
+            0.0,
+            626351.7945808417,
+            626351.7945808417,
+            0.0,
+            626351.7945808417
+          ],
+          "quantities": [
+            "before",
+            "released",
+            "sample",
+            "horizontal_exit",
+            "airborne"
+          ],
+          "share_of_allowance": 0.0,
+          "species": 0,
+          "step": 0
+        },
+        {
+          "exact_kg": [
+            0.0,
+            106620.19802105078,
+            106620.19802105078,
+            0.0,
+            106620.19802105078
+          ],
+          "largest_error_kg": 0.0,
+          "observed_kg": [
+            0.0,
+            106620.19802105078,
+            106620.19802105078,
+            0.0,
+            106620.19802105078
+          ],
+          "quantities": [
+            "before",
+            "released",
+            "sample",
+            "horizontal_exit",
+            "airborne"
+          ],
+          "share_of_allowance": 0.0,
+          "species": 1,
+          "step": 0
+        },
+        {
+          "exact_kg": [
+            626351.7945808417,
+            0.0,
+            626351.7945808417,
+            0.0,
+            626351.7945808417
+          ],
+          "largest_error_kg": 0.0,
+          "observed_kg": [
+            626351.7945808417,
+            0.0,
+            626351.7945808417,
+            0.0,
+            626351.7945808417
+          ],
+          "quantities": [
+            "before",
+            "released",
+            "sample",
+            "horizontal_exit",
+            "airborne"
+          ],
+          "share_of_allowance": null,
+          "species": 0,
+          "step": 1
+        },
+        {
+          "exact_kg": [
+            106620.19802105078,
+            0.0,
+            106620.19802105078,
+            0.0,
+            106620.19802105078
+          ],
+          "largest_error_kg": 0.0,
+          "observed_kg": [
+            106620.19802105078,
+            0.0,
+            106620.19802105078,
+            0.0,
+            106620.19802105078
+          ],
+          "quantities": [
+            "before",
+            "released",
+            "sample",
+            "horizontal_exit",
+            "airborne"
+          ],
+          "share_of_allowance": null,
+          "species": 1,
+          "step": 1
+        },
+        {
+          "exact_kg": [
+            626351.7945808417,
+            0.0,
+            626351.7945808417,
+            0.0,
+            626351.7945808417
+          ],
+          "largest_error_kg": 0.0,
+          "observed_kg": [
+            626351.7945808417,
+            0.0,
+            626351.7945808417,
+            0.0,
+            626351.7945808417
+          ],
+          "quantities": [
+            "before",
+            "released",
+            "sample",
+            "horizontal_exit",
+            "airborne"
+          ],
+          "share_of_allowance": null,
+          "species": 0,
+          "step": 2
+        },
+        {
+          "exact_kg": [
+            106620.19802105078,
+            0.0,
+            106620.19802105078,
+            0.0,
+            106620.19802105078
+          ],
+          "largest_error_kg": 0.0,
+          "observed_kg": [
+            106620.19802105078,
+            0.0,
+            106620.19802105078,
+            0.0,
+            106620.19802105078
+          ],
+          "quantities": [
+            "before",
+            "released",
+            "sample",
+            "horizontal_exit",
+            "airborne"
+          ],
+          "share_of_allowance": null,
+          "species": 1,
+          "step": 2
+        }
+      ]
+    },
+    {
+      "adapter": {
+        "adapter_class": "hardware_gpu",
+        "backend": "vulkan",
+        "device_id": 7312,
+        "device_type": "discrete_gpu",
+        "driver": "NVIDIA",
+        "driver_info": "582.42",
+        "name": "NVIDIA GeForce MX150",
+        "software_fallback_requested": false,
+        "vendor_id": 4318
+      },
+      "audit_workgroups": [
+        3907,
+        16,
+        1,
+        1
+      ],
+      "compaction": false,
+      "comparison": {
+        "candidate_value_count": 34,
+        "compared_value_count": 34,
+        "first_failure": null,
+        "max_absolute_error": 0.0,
+        "max_relative_error": 0.0,
+        "oracle_value_count": 34,
+        "policy": {
+          "absolute_tolerance": 0.0,
+          "relative_tolerance": 1.0000000000000002e-6
+        },
+        "verdict": "passed"
+      },
+      "evidence": {
+        "candidate": {
+          "implementation_id": "forward-mass-ledger",
+          "input_sha256": "e2a984274b185e8f341943e5c01247d9c6bbab6003b965c24e97beceed209e56",
+          "revision": "0b7e9550815c36ca9c6f58966bb6e3cb1f755052",
+          "shader_sha256": "bd5e98327a3ce51b41a48463caa719e807cb964fb7a9b6acdd31ff7487f305b1"
+        },
+        "case_id": "505-varied-1000000-exits-0-late-true",
+        "comparison": {
+          "candidate_value_count": 0,
+          "compared_value_count": 0,
+          "first_failure": null,
+          "max_absolute_error": null,
+          "max_relative_error": null,
+          "oracle_value_count": 0,
+          "policy": null,
+          "verdict": "not_evaluated"
+        },
+        "execution": {
+          "adapter": {
+            "adapter_class": "hardware_gpu",
+            "backend": "vulkan",
+            "device_id": 7312,
+            "device_type": "discrete_gpu",
+            "driver": "NVIDIA",
+            "driver_info": "582.42",
+            "name": "NVIDIA GeForce MX150",
+            "software_fallback_requested": false,
+            "vendor_id": 4318
+          },
+          "calculation_path": "wgsl_device",
+          "failure": null,
+          "skip_reason": null,
+          "status": "passed"
+        },
+        "oracle": null,
+        "schema": {
+          "id": "flexpart-gpu.gpu-execution-evidence",
+          "version": 1
+        }
+      },
+      "exits": 0,
+      "host_audit": "closed",
+      "largest_share_of_allowance": 0.0,
+      "late_release": true,
+      "operators": [
+        [
+          "release",
+          "pbl-diagnostics",
+          "resident-petterssen",
+          "fused-hanna-langevin",
+          "ledger-audit",
+          "ledger-publish"
+        ],
+        [
+          "release",
+          "pbl-diagnostics",
+          "resident-petterssen",
+          "fused-hanna-langevin",
+          "ledger-audit",
+          "ledger-publish"
+        ],
+        [
+          "ledger-audit",
+          "ledger-publish"
+        ]
+      ],
+      "partial_sum_bytes": 4096656,
+      "particles": 1000000,
+      "passed": true,
+      "profile": "varied",
+      "rows": [
+        {
+          "exact_kg": [
+            0.0,
+            626351.7945808417,
+            626351.7945808417,
+            0.0,
+            626351.7945808417
+          ],
+          "largest_error_kg": 0.0,
+          "observed_kg": [
+            0.0,
+            626351.7945808417,
+            626351.7945808417,
+            0.0,
+            626351.7945808417
+          ],
+          "quantities": [
+            "before",
+            "released",
+            "sample",
+            "horizontal_exit",
+            "airborne"
+          ],
+          "share_of_allowance": 0.0,
+          "species": 0,
+          "step": 0
+        },
+        {
+          "exact_kg": [
+            0.0,
+            106620.19802105078,
+            106620.19802105078,
+            0.0,
+            106620.19802105078
+          ],
+          "largest_error_kg": 0.0,
+          "observed_kg": [
+            0.0,
+            106620.19802105078,
+            106620.19802105078,
+            0.0,
+            106620.19802105078
+          ],
+          "quantities": [
+            "before",
+            "released",
+            "sample",
+            "horizontal_exit",
+            "airborne"
+          ],
+          "share_of_allowance": 0.0,
+          "species": 1,
+          "step": 0
+        },
+        {
+          "exact_kg": [
+            626351.7945808417,
+            0.10000000149011612,
+            626351.8945808432,
+            0.0,
+            626351.8945808432
+          ],
+          "largest_error_kg": 0.0,
+          "observed_kg": [
+            626351.7945808417,
+            0.10000000149011612,
+            626351.8945808432,
+            0.0,
+            626351.8945808432
+          ],
+          "quantities": [
+            "before",
+            "released",
+            "sample",
+            "horizontal_exit",
+            "airborne"
+          ],
+          "share_of_allowance": 0.0,
+          "species": 0,
+          "step": 1
+        },
+        {
+          "exact_kg": [
+            106620.19802105078,
+            0.0017000000225380063,
+            106620.1997210508,
+            0.0,
+            106620.1997210508
+          ],
+          "largest_error_kg": 0.0,
+          "observed_kg": [
+            106620.19802105078,
+            0.0017000000225380063,
+            106620.1997210508,
+            0.0,
+            106620.1997210508
+          ],
+          "quantities": [
+            "before",
+            "released",
+            "sample",
+            "horizontal_exit",
+            "airborne"
+          ],
+          "share_of_allowance": 0.0,
+          "species": 1,
+          "step": 1
+        },
+        {
+          "exact_kg": [
+            626351.8945808432,
+            0.0,
+            626351.8945808432,
+            0.0,
+            626351.8945808432
+          ],
+          "largest_error_kg": 0.0,
+          "observed_kg": [
+            626351.8945808432,
+            0.0,
+            626351.8945808432,
+            0.0,
+            626351.8945808432
+          ],
+          "quantities": [
+            "before",
+            "released",
+            "sample",
+            "horizontal_exit",
+            "airborne"
+          ],
+          "share_of_allowance": null,
+          "species": 0,
+          "step": 2
+        },
+        {
+          "exact_kg": [
+            106620.1997210508,
+            0.0,
+            106620.1997210508,
+            0.0,
+            106620.1997210508
+          ],
+          "largest_error_kg": 0.0,
+          "observed_kg": [
+            106620.1997210508,
+            0.0,
+            106620.1997210508,
+            0.0,
+            106620.1997210508
+          ],
+          "quantities": [
+            "before",
+            "released",
+            "sample",
+            "horizontal_exit",
+            "airborne"
+          ],
+          "share_of_allowance": null,
+          "species": 1,
+          "step": 2
+        }
+      ]
+    },
+    {
+      "adapter": {
+        "adapter_class": "hardware_gpu",
+        "backend": "vulkan",
+        "device_id": 7312,
+        "device_type": "discrete_gpu",
+        "driver": "NVIDIA",
+        "driver_info": "582.42",
+        "name": "NVIDIA GeForce MX150",
+        "software_fallback_requested": false,
+        "vendor_id": 4318
+      },
+      "audit_workgroups": [
+        3907,
+        16,
+        1,
+        1
+      ],
+      "compaction": false,
+      "comparison": {
+        "candidate_value_count": 34,
+        "compared_value_count": 34,
+        "first_failure": null,
+        "max_absolute_error": 0.0,
+        "max_relative_error": 0.0,
+        "oracle_value_count": 34,
+        "policy": {
+          "absolute_tolerance": 0.0,
+          "relative_tolerance": 1.0000000000000002e-6
+        },
+        "verdict": "passed"
+      },
+      "evidence": {
+        "candidate": {
+          "implementation_id": "forward-mass-ledger",
+          "input_sha256": "b5615ce0b7ee961a4126bfb3463b2436cae680cde70bc5f8269ef4802db94eb4",
+          "revision": "0b7e9550815c36ca9c6f58966bb6e3cb1f755052",
+          "shader_sha256": "bd5e98327a3ce51b41a48463caa719e807cb964fb7a9b6acdd31ff7487f305b1"
+        },
+        "case_id": "505-varied-1000000-exits-1-late-false",
+        "comparison": {
+          "candidate_value_count": 0,
+          "compared_value_count": 0,
+          "first_failure": null,
+          "max_absolute_error": null,
+          "max_relative_error": null,
+          "oracle_value_count": 0,
+          "policy": null,
+          "verdict": "not_evaluated"
+        },
+        "execution": {
+          "adapter": {
+            "adapter_class": "hardware_gpu",
+            "backend": "vulkan",
+            "device_id": 7312,
+            "device_type": "discrete_gpu",
+            "driver": "NVIDIA",
+            "driver_info": "582.42",
+            "name": "NVIDIA GeForce MX150",
+            "software_fallback_requested": false,
+            "vendor_id": 4318
+          },
+          "calculation_path": "wgsl_device",
+          "failure": null,
+          "skip_reason": null,
+          "status": "passed"
+        },
+        "oracle": null,
+        "schema": {
+          "id": "flexpart-gpu.gpu-execution-evidence",
+          "version": 1
+        }
+      },
+      "exits": 1,
+      "host_audit": "closed",
+      "largest_share_of_allowance": 0.0,
+      "late_release": false,
+      "operators": [
+        [
+          "release",
+          "pbl-diagnostics",
+          "resident-petterssen",
+          "fused-hanna-langevin",
+          "ledger-audit",
+          "ledger-publish"
+        ],
+        [
+          "pbl-diagnostics",
+          "resident-petterssen",
+          "fused-hanna-langevin",
+          "ledger-audit",
+          "ledger-publish"
+        ],
+        [
+          "ledger-audit",
+          "ledger-publish"
+        ]
+      ],
+      "partial_sum_bytes": 4096656,
+      "particles": 1000000,
+      "passed": true,
+      "profile": "varied",
+      "rows": [
+        {
+          "exact_kg": [
+            0.0,
+            626351.1645808241,
+            626351.1645808241,
+            0.0,
+            626351.1645808241
+          ],
+          "largest_error_kg": 0.0,
+          "observed_kg": [
+            0.0,
+            626351.1645808241,
+            626351.1645808241,
+            0.0,
+            626351.1645808241
+          ],
+          "quantities": [
+            "before",
+            "released",
+            "sample",
+            "horizontal_exit",
+            "airborne"
+          ],
+          "share_of_allowance": 0.0,
+          "species": 0,
+          "step": 0
+        },
+        {
+          "exact_kg": [
+            0.0,
+            106620.19662105071,
+            106620.19662105071,
+            0.0,
+            106620.19662105071
+          ],
+          "largest_error_kg": 0.0,
+          "observed_kg": [
+            0.0,
+            106620.19662105071,
+            106620.19662105071,
+            0.0,
+            106620.19662105071
+          ],
+          "quantities": [
+            "before",
+            "released",
+            "sample",
+            "horizontal_exit",
+            "airborne"
+          ],
+          "share_of_allowance": 0.0,
+          "species": 1,
+          "step": 0
+        },
+        {
+          "exact_kg": [
+            626351.1645808241,
+            0.0,
+            626351.1645808241,
+            0.10000000149011612,
+            626351.0645808226
+          ],
+          "largest_error_kg": 0.0,
+          "observed_kg": [
+            626351.1645808241,
+            0.0,
+            626351.1645808241,
+            0.10000000149011612,
+            626351.0645808226
+          ],
+          "quantities": [
+            "before",
+            "released",
+            "sample",
+            "horizontal_exit",
+            "airborne"
+          ],
+          "share_of_allowance": 0.0,
+          "species": 0,
+          "step": 1
+        },
+        {
+          "exact_kg": [
+            106620.19662105071,
+            0.0,
+            106620.19662105071,
+            0.0017000000225380063,
+            106620.19492105069
+          ],
+          "largest_error_kg": 0.0,
+          "observed_kg": [
+            106620.19662105071,
+            0.0,
+            106620.19662105071,
+            0.0017000000225380063,
+            106620.19492105069
+          ],
+          "quantities": [
+            "before",
+            "released",
+            "sample",
+            "horizontal_exit",
+            "airborne"
+          ],
+          "share_of_allowance": 0.0,
+          "species": 1,
+          "step": 1
+        },
+        {
+          "exact_kg": [
+            626351.0645808226,
+            0.0,
+            626351.0645808226,
+            0.0,
+            626351.0645808226
+          ],
+          "largest_error_kg": 0.0,
+          "observed_kg": [
+            626351.0645808226,
+            0.0,
+            626351.0645808226,
+            0.0,
+            626351.0645808226
+          ],
+          "quantities": [
+            "before",
+            "released",
+            "sample",
+            "horizontal_exit",
+            "airborne"
+          ],
+          "share_of_allowance": null,
+          "species": 0,
+          "step": 2
+        },
+        {
+          "exact_kg": [
+            106620.19492105069,
+            0.0,
+            106620.19492105069,
+            0.0,
+            106620.19492105069
+          ],
+          "largest_error_kg": 0.0,
+          "observed_kg": [
+            106620.19492105069,
+            0.0,
+            106620.19492105069,
+            0.0,
+            106620.19492105069
+          ],
+          "quantities": [
+            "before",
+            "released",
+            "sample",
+            "horizontal_exit",
+            "airborne"
+          ],
+          "share_of_allowance": null,
+          "species": 1,
+          "step": 2
+        }
+      ]
+    },
+    {
+      "adapter": {
+        "adapter_class": "hardware_gpu",
+        "backend": "vulkan",
+        "device_id": 7312,
+        "device_type": "discrete_gpu",
+        "driver": "NVIDIA",
+        "driver_info": "582.42",
+        "name": "NVIDIA GeForce MX150",
+        "software_fallback_requested": false,
+        "vendor_id": 4318
+      },
+      "audit_workgroups": [
+        3907,
+        16,
+        1,
+        1
+      ],
+      "compaction": false,
+      "comparison": {
+        "candidate_value_count": 34,
+        "compared_value_count": 34,
+        "first_failure": null,
+        "max_absolute_error": 0.0,
+        "max_relative_error": 0.0,
+        "oracle_value_count": 34,
+        "policy": {
+          "absolute_tolerance": 0.0,
+          "relative_tolerance": 1.0000000000000002e-6
+        },
+        "verdict": "passed"
+      },
+      "evidence": {
+        "candidate": {
+          "implementation_id": "forward-mass-ledger",
+          "input_sha256": "10ae0309d4f6e33d59daaaf23d4e5342bed31aa9051567026a2c9e3930171523",
+          "revision": "0b7e9550815c36ca9c6f58966bb6e3cb1f755052",
+          "shader_sha256": "bd5e98327a3ce51b41a48463caa719e807cb964fb7a9b6acdd31ff7487f305b1"
+        },
+        "case_id": "505-varied-1000000-exits-10-late-false",
+        "comparison": {
+          "candidate_value_count": 0,
+          "compared_value_count": 0,
+          "first_failure": null,
+          "max_absolute_error": null,
+          "max_relative_error": null,
+          "oracle_value_count": 0,
+          "policy": null,
+          "verdict": "not_evaluated"
+        },
+        "execution": {
+          "adapter": {
+            "adapter_class": "hardware_gpu",
+            "backend": "vulkan",
+            "device_id": 7312,
+            "device_type": "discrete_gpu",
+            "driver": "NVIDIA",
+            "driver_info": "582.42",
+            "name": "NVIDIA GeForce MX150",
+            "software_fallback_requested": false,
+            "vendor_id": 4318
+          },
+          "calculation_path": "wgsl_device",
+          "failure": null,
+          "skip_reason": null,
+          "status": "passed"
+        },
+        "oracle": null,
+        "schema": {
+          "id": "flexpart-gpu.gpu-execution-evidence",
+          "version": 1
+        }
+      },
+      "exits": 10,
+      "host_audit": "closed",
+      "largest_share_of_allowance": 0.0,
+      "late_release": false,
+      "operators": [
+        [
+          "release",
+          "pbl-diagnostics",
+          "resident-petterssen",
+          "fused-hanna-langevin",
+          "ledger-audit",
+          "ledger-publish"
+        ],
+        [
+          "pbl-diagnostics",
+          "resident-petterssen",
+          "fused-hanna-langevin",
+          "ledger-audit",
+          "ledger-publish"
+        ],
+        [
+          "ledger-audit",
+          "ledger-publish"
+        ]
+      ],
+      "partial_sum_bytes": 4096656,
+      "particles": 1000000,
+      "passed": true,
+      "profile": "varied",
+      "rows": [
+        {
+          "exact_kg": [
+            0.0,
+            626346.5310629108,
+            626346.5310629108,
+            0.0,
+            626346.5310629108
+          ],
+          "largest_error_kg": 0.0,
+          "observed_kg": [
+            0.0,
+            626346.5310629108,
+            626346.5310629108,
+            0.0,
+            626346.5310629108
+          ],
+          "quantities": [
+            "before",
+            "released",
+            "sample",
+            "horizontal_exit",
+            "airborne"
+          ],
+          "share_of_allowance": 0.0,
+          "species": 0,
+          "step": 0
+        },
+        {
+          "exact_kg": [
+            0.0,
+            106619.1488190708,
+            106619.1488190708,
+            0.0,
+            106619.1488190708
+          ],
+          "largest_error_kg": 0.0,
+          "observed_kg": [
+            0.0,
+            106619.1488190708,
+            106619.1488190708,
+            0.0,
+            106619.1488190708
+          ],
+          "quantities": [
+            "before",
+            "released",
+            "sample",
+            "horizontal_exit",
+            "airborne"
+          ],
+          "share_of_allowance": 0.0,
+          "species": 1,
+          "step": 0
+        },
+        {
+          "exact_kg": [
+            626346.5310629108,
+            0.0,
+            626346.5310629108,
+            1.0000000149011612,
+            626345.5310628959
+          ],
+          "largest_error_kg": 0.0,
+          "observed_kg": [
+            626346.5310629108,
+            0.0,
+            626346.5310629108,
+            1.0000000149011612,
+            626345.5310628959
+          ],
+          "quantities": [
+            "before",
+            "released",
+            "sample",
+            "horizontal_exit",
+            "airborne"
+          ],
+          "share_of_allowance": 0.0,
+          "species": 0,
+          "step": 1
+        },
+        {
+          "exact_kg": [
+            106619.1488190708,
+            0.0,
+            106619.1488190708,
+            0.017000000225380063,
+            106619.13181907058
+          ],
+          "largest_error_kg": 0.0,
+          "observed_kg": [
+            106619.1488190708,
+            0.0,
+            106619.1488190708,
+            0.017000000225380063,
+            106619.13181907058
+          ],
+          "quantities": [
+            "before",
+            "released",
+            "sample",
+            "horizontal_exit",
+            "airborne"
+          ],
+          "share_of_allowance": 0.0,
+          "species": 1,
+          "step": 1
+        },
+        {
+          "exact_kg": [
+            626345.5310628959,
+            0.0,
+            626345.5310628959,
+            0.0,
+            626345.5310628959
+          ],
+          "largest_error_kg": 0.0,
+          "observed_kg": [
+            626345.5310628959,
+            0.0,
+            626345.5310628959,
+            0.0,
+            626345.5310628959
+          ],
+          "quantities": [
+            "before",
+            "released",
+            "sample",
+            "horizontal_exit",
+            "airborne"
+          ],
+          "share_of_allowance": null,
+          "species": 0,
+          "step": 2
+        },
+        {
+          "exact_kg": [
+            106619.13181907058,
+            0.0,
+            106619.13181907058,
+            0.0,
+            106619.13181907058
+          ],
+          "largest_error_kg": 0.0,
+          "observed_kg": [
+            106619.13181907058,
+            0.0,
+            106619.13181907058,
+            0.0,
+            106619.13181907058
+          ],
+          "quantities": [
+            "before",
+            "released",
+            "sample",
+            "horizontal_exit",
+            "airborne"
+          ],
+          "share_of_allowance": null,
+          "species": 1,
+          "step": 2
+        }
+      ]
+    },
+    {
+      "adapter": {
+        "adapter_class": "hardware_gpu",
+        "backend": "vulkan",
+        "device_id": 7312,
+        "device_type": "discrete_gpu",
+        "driver": "NVIDIA",
+        "driver_info": "582.42",
+        "name": "NVIDIA GeForce MX150",
+        "software_fallback_requested": false,
+        "vendor_id": 4318
+      },
+      "audit_workgroups": [
+        3907,
+        16,
+        1,
+        1
+      ],
+      "compaction": false,
+      "comparison": {
+        "candidate_value_count": 34,
+        "compared_value_count": 34,
+        "first_failure": null,
+        "max_absolute_error": 0.0,
+        "max_relative_error": 0.0,
+        "oracle_value_count": 34,
+        "policy": {
+          "absolute_tolerance": 0.0,
+          "relative_tolerance": 1.0000000000000002e-6
+        },
+        "verdict": "passed"
+      },
+      "evidence": {
+        "candidate": {
+          "implementation_id": "forward-mass-ledger",
+          "input_sha256": "95cdea4985c1a80797c758e35a5ddc8f15dfc49dd6d60c74b4fe6ecd44fd6b8c",
+          "revision": "0b7e9550815c36ca9c6f58966bb6e3cb1f755052",
+          "shader_sha256": "bd5e98327a3ce51b41a48463caa719e807cb964fb7a9b6acdd31ff7487f305b1"
+        },
+        "case_id": "505-varied-1000000-exits-10-late-true",
+        "comparison": {
+          "candidate_value_count": 0,
+          "compared_value_count": 0,
+          "first_failure": null,
+          "max_absolute_error": null,
+          "max_relative_error": null,
+          "oracle_value_count": 0,
+          "policy": null,
+          "verdict": "not_evaluated"
+        },
+        "execution": {
+          "adapter": {
+            "adapter_class": "hardware_gpu",
+            "backend": "vulkan",
+            "device_id": 7312,
+            "device_type": "discrete_gpu",
+            "driver": "NVIDIA",
+            "driver_info": "582.42",
+            "name": "NVIDIA GeForce MX150",
+            "software_fallback_requested": false,
+            "vendor_id": 4318
+          },
+          "calculation_path": "wgsl_device",
+          "failure": null,
+          "skip_reason": null,
+          "status": "passed"
+        },
+        "oracle": null,
+        "schema": {
+          "id": "flexpart-gpu.gpu-execution-evidence",
+          "version": 1
+        }
+      },
+      "exits": 10,
+      "host_audit": "closed",
+      "largest_share_of_allowance": 0.0,
+      "late_release": true,
+      "operators": [
+        [
+          "release",
+          "pbl-diagnostics",
+          "resident-petterssen",
+          "fused-hanna-langevin",
+          "ledger-audit",
+          "ledger-publish"
+        ],
+        [
+          "release",
+          "pbl-diagnostics",
+          "resident-petterssen",
+          "fused-hanna-langevin",
+          "ledger-audit",
+          "ledger-publish"
+        ],
+        [
+          "ledger-audit",
+          "ledger-publish"
+        ]
+      ],
+      "partial_sum_bytes": 4096656,
+      "particles": 1000000,
+      "passed": true,
+      "profile": "varied",
+      "rows": [
+        {
+          "exact_kg": [
+            0.0,
+            626346.5310629108,
+            626346.5310629108,
+            0.0,
+            626346.5310629108
+          ],
+          "largest_error_kg": 0.0,
+          "observed_kg": [
+            0.0,
+            626346.5310629108,
+            626346.5310629108,
+            0.0,
+            626346.5310629108
+          ],
+          "quantities": [
+            "before",
+            "released",
+            "sample",
+            "horizontal_exit",
+            "airborne"
+          ],
+          "share_of_allowance": 0.0,
+          "species": 0,
+          "step": 0
+        },
+        {
+          "exact_kg": [
+            0.0,
+            106619.1488190708,
+            106619.1488190708,
+            0.0,
+            106619.1488190708
+          ],
+          "largest_error_kg": 0.0,
+          "observed_kg": [
+            0.0,
+            106619.1488190708,
+            106619.1488190708,
+            0.0,
+            106619.1488190708
+          ],
+          "quantities": [
+            "before",
+            "released",
+            "sample",
+            "horizontal_exit",
+            "airborne"
+          ],
+          "share_of_allowance": 0.0,
+          "species": 1,
+          "step": 0
+        },
+        {
+          "exact_kg": [
+            626346.5310629108,
+            0.10000000149011612,
+            626346.6310629123,
+            1.0000000149011612,
+            626345.6310628974
+          ],
+          "largest_error_kg": 0.0,
+          "observed_kg": [
+            626346.5310629108,
+            0.10000000149011612,
+            626346.6310629123,
+            1.0000000149011612,
+            626345.6310628974
+          ],
+          "quantities": [
+            "before",
+            "released",
+            "sample",
+            "horizontal_exit",
+            "airborne"
+          ],
+          "share_of_allowance": 0.0,
+          "species": 0,
+          "step": 1
+        },
+        {
+          "exact_kg": [
+            106619.1488190708,
+            0.0017000000225380063,
+            106619.15051907083,
+            0.017000000225380063,
+            106619.1335190706
+          ],
+          "largest_error_kg": 0.0,
+          "observed_kg": [
+            106619.1488190708,
+            0.0017000000225380063,
+            106619.15051907083,
+            0.017000000225380063,
+            106619.1335190706
+          ],
+          "quantities": [
+            "before",
+            "released",
+            "sample",
+            "horizontal_exit",
+            "airborne"
+          ],
+          "share_of_allowance": 0.0,
+          "species": 1,
+          "step": 1
+        },
+        {
+          "exact_kg": [
+            626345.6310628974,
+            0.0,
+            626345.6310628974,
+            0.0,
+            626345.6310628974
+          ],
+          "largest_error_kg": 0.0,
+          "observed_kg": [
+            626345.6310628974,
+            0.0,
+            626345.6310628974,
+            0.0,
+            626345.6310628974
+          ],
+          "quantities": [
+            "before",
+            "released",
+            "sample",
+            "horizontal_exit",
+            "airborne"
+          ],
+          "share_of_allowance": null,
+          "species": 0,
+          "step": 2
+        },
+        {
+          "exact_kg": [
+            106619.1335190706,
+            0.0,
+            106619.1335190706,
+            0.0,
+            106619.1335190706
+          ],
+          "largest_error_kg": 0.0,
+          "observed_kg": [
+            106619.1335190706,
+            0.0,
+            106619.1335190706,
+            0.0,
+            106619.1335190706
+          ],
+          "quantities": [
+            "before",
+            "released",
+            "sample",
+            "horizontal_exit",
+            "airborne"
+          ],
+          "share_of_allowance": null,
+          "species": 1,
+          "step": 2
+        }
+      ]
+    },
+    {
+      "adapter": {
+        "adapter_class": "hardware_gpu",
+        "backend": "vulkan",
+        "device_id": 7312,
+        "device_type": "discrete_gpu",
+        "driver": "NVIDIA",
+        "driver_info": "582.42",
+        "name": "NVIDIA GeForce MX150",
+        "software_fallback_requested": false,
+        "vendor_id": 4318
+      },
+      "audit_workgroups": [
+        3907,
+        16,
+        1,
+        1
+      ],
+      "compaction": false,
+      "comparison": {
+        "candidate_value_count": 34,
+        "compared_value_count": 34,
+        "first_failure": null,
+        "max_absolute_error": 0.0,
+        "max_relative_error": 0.0,
+        "oracle_value_count": 34,
+        "policy": {
+          "absolute_tolerance": 0.0,
+          "relative_tolerance": 1.0000000000000002e-6
+        },
+        "verdict": "passed"
+      },
+      "evidence": {
+        "candidate": {
+          "implementation_id": "forward-mass-ledger",
+          "input_sha256": "edebb74185e868c768fab06dc9f689481867bb33e519ccf90b463ddf7de7f445",
+          "revision": "0b7e9550815c36ca9c6f58966bb6e3cb1f755052",
+          "shader_sha256": "bd5e98327a3ce51b41a48463caa719e807cb964fb7a9b6acdd31ff7487f305b1"
+        },
+        "case_id": "505-varied-1000000-exits-10000-late-false",
+        "comparison": {
+          "candidate_value_count": 0,
+          "compared_value_count": 0,
+          "first_failure": null,
+          "max_absolute_error": null,
+          "max_relative_error": null,
+          "oracle_value_count": 0,
+          "policy": null,
+          "verdict": "not_evaluated"
+        },
+        "execution": {
+          "adapter": {
+            "adapter_class": "hardware_gpu",
+            "backend": "vulkan",
+            "device_id": 7312,
+            "device_type": "discrete_gpu",
+            "driver": "NVIDIA",
+            "driver_info": "582.42",
+            "name": "NVIDIA GeForce MX150",
+            "software_fallback_requested": false,
+            "vendor_id": 4318
+          },
+          "calculation_path": "wgsl_device",
+          "failure": null,
+          "skip_reason": null,
+          "status": "passed"
+        },
+        "oracle": null,
+        "schema": {
+          "id": "flexpart-gpu.gpu-execution-evidence",
+          "version": 1
+        }
+      },
+      "exits": 10000,
+      "host_audit": "closed",
+      "largest_share_of_allowance": 0.0,
+      "late_release": false,
+      "operators": [
+        [
+          "release",
+          "pbl-diagnostics",
+          "resident-petterssen",
+          "fused-hanna-langevin",
+          "ledger-audit",
+          "ledger-publish"
+        ],
+        [
+          "pbl-diagnostics",
+          "resident-petterssen",
+          "fused-hanna-langevin",
+          "ledger-audit",
+          "ledger-publish"
+        ],
+        [
+          "ledger-audit",
+          "ledger-publish"
+        ]
+      ],
+      "partial_sum_bytes": 4096656,
+      "particles": 1000000,
+      "passed": true,
+      "profile": "varied",
+      "rows": [
+        {
+          "exact_kg": [
+            0.0,
+            621088.2766499345,
+            621088.2766499345,
+            0.0,
+            621088.2766499345
+          ],
+          "largest_error_kg": 0.0,
+          "observed_kg": [
+            0.0,
+            621088.2766499345,
+            621088.2766499345,
+            0.0,
+            621088.2766499345
+          ],
+          "quantities": [
+            "before",
+            "released",
+            "sample",
+            "horizontal_exit",
+            "airborne"
+          ],
+          "share_of_allowance": 0.0,
+          "species": 0,
+          "step": 0
+        },
+        {
+          "exact_kg": [
+            0.0,
+            105570.99604106565,
+            105570.99604106565,
+            0.0,
+            105570.99604106565
+          ],
+          "largest_error_kg": 0.0,
+          "observed_kg": [
+            0.0,
+            105570.99604106565,
+            105570.99604106565,
+            0.0,
+            105570.99604106565
+          ],
+          "quantities": [
+            "before",
+            "released",
+            "sample",
+            "horizontal_exit",
+            "airborne"
+          ],
+          "share_of_allowance": 0.0,
+          "species": 1,
+          "step": 0
+        },
+        {
+          "exact_kg": [
+            621088.2766499345,
+            0.0,
+            621088.2766499345,
+            1000.0000149011612,
+            620088.2766350333
+          ],
+          "largest_error_kg": 0.0,
+          "observed_kg": [
+            621088.2766499345,
+            0.0,
+            621088.2766499345,
+            1000.0000149011612,
+            620088.2766350333
+          ],
+          "quantities": [
+            "before",
+            "released",
+            "sample",
+            "horizontal_exit",
+            "airborne"
+          ],
+          "share_of_allowance": 0.0,
+          "species": 0,
+          "step": 1
+        },
+        {
+          "exact_kg": [
+            105570.99604106565,
+            0.0,
+            105570.99604106565,
+            17.000000225380063,
+            105553.99604084027
+          ],
+          "largest_error_kg": 0.0,
+          "observed_kg": [
+            105570.99604106565,
+            0.0,
+            105570.99604106565,
+            17.000000225380063,
+            105553.99604084027
+          ],
+          "quantities": [
+            "before",
+            "released",
+            "sample",
+            "horizontal_exit",
+            "airborne"
+          ],
+          "share_of_allowance": 0.0,
+          "species": 1,
+          "step": 1
+        },
+        {
+          "exact_kg": [
+            620088.2766350333,
+            0.0,
+            620088.2766350333,
+            0.0,
+            620088.2766350333
+          ],
+          "largest_error_kg": 0.0,
+          "observed_kg": [
+            620088.2766350333,
+            0.0,
+            620088.2766350333,
+            0.0,
+            620088.2766350333
+          ],
+          "quantities": [
+            "before",
+            "released",
+            "sample",
+            "horizontal_exit",
+            "airborne"
+          ],
+          "share_of_allowance": null,
+          "species": 0,
+          "step": 2
+        },
+        {
+          "exact_kg": [
+            105553.99604084027,
+            0.0,
+            105553.99604084027,
+            0.0,
+            105553.99604084027
+          ],
+          "largest_error_kg": 0.0,
+          "observed_kg": [
+            105553.99604084027,
+            0.0,
+            105553.99604084027,
+            0.0,
+            105553.99604084027
+          ],
+          "quantities": [
+            "before",
+            "released",
+            "sample",
+            "horizontal_exit",
+            "airborne"
+          ],
+          "share_of_allowance": null,
+          "species": 1,
+          "step": 2
+        }
+      ]
+    },
+    {
+      "adapter": {
+        "adapter_class": "hardware_gpu",
+        "backend": "vulkan",
+        "device_id": 7312,
+        "device_type": "discrete_gpu",
+        "driver": "NVIDIA",
+        "driver_info": "582.42",
+        "name": "NVIDIA GeForce MX150",
+        "software_fallback_requested": false,
+        "vendor_id": 4318
+      },
+      "audit_workgroups": [
+        3907,
+        16,
+        1,
+        1
+      ],
+      "compaction": false,
+      "comparison": {
+        "candidate_value_count": 34,
+        "compared_value_count": 34,
+        "first_failure": null,
+        "max_absolute_error": 0.0,
+        "max_relative_error": 0.0,
+        "oracle_value_count": 34,
+        "policy": {
+          "absolute_tolerance": 0.0,
+          "relative_tolerance": 1.0000000000000002e-6
+        },
+        "verdict": "passed"
+      },
+      "evidence": {
+        "candidate": {
+          "implementation_id": "forward-mass-ledger",
+          "input_sha256": "fd4a6b861bd9e4790ccf2865ed770d72a346cb89ba6132a3f09df982bbc390ff",
+          "revision": "0b7e9550815c36ca9c6f58966bb6e3cb1f755052",
+          "shader_sha256": "bd5e98327a3ce51b41a48463caa719e807cb964fb7a9b6acdd31ff7487f305b1"
+        },
+        "case_id": "505-varied-1000000-exits-1000000-late-false",
+        "comparison": {
+          "candidate_value_count": 0,
+          "compared_value_count": 0,
+          "first_failure": null,
+          "max_absolute_error": null,
+          "max_relative_error": null,
+          "oracle_value_count": 0,
+          "policy": null,
+          "verdict": "not_evaluated"
+        },
+        "execution": {
+          "adapter": {
+            "adapter_class": "hardware_gpu",
+            "backend": "vulkan",
+            "device_id": 7312,
+            "device_type": "discrete_gpu",
+            "driver": "NVIDIA",
+            "driver_info": "582.42",
+            "name": "NVIDIA GeForce MX150",
+            "software_fallback_requested": false,
+            "vendor_id": 4318
+          },
+          "calculation_path": "wgsl_device",
+          "failure": null,
+          "skip_reason": null,
+          "status": "passed"
+        },
+        "oracle": null,
+        "schema": {
+          "id": "flexpart-gpu.gpu-execution-evidence",
+          "version": 1
+        }
+      },
+      "exits": 1000000,
+      "host_audit": "closed",
+      "largest_share_of_allowance": 0.0,
+      "late_release": false,
+      "operators": [
+        [
+          "release",
+          "pbl-diagnostics",
+          "resident-petterssen",
+          "fused-hanna-langevin",
+          "ledger-audit",
+          "ledger-publish"
+        ],
+        [
+          "pbl-diagnostics",
+          "resident-petterssen",
+          "fused-hanna-langevin",
+          "ledger-audit",
+          "ledger-publish"
+        ],
+        [
+          "ledger-audit",
+          "ledger-publish"
+        ]
+      ],
+      "partial_sum_bytes": 4096656,
+      "particles": 1000000,
+      "passed": true,
+      "profile": "varied",
+      "rows": [
+        {
+          "exact_kg": [
+            0.0,
+            100000.00149011612,
+            100000.00149011612,
+            0.0,
+            100000.00149011612
+          ],
+          "largest_error_kg": 0.0,
+          "observed_kg": [
+            0.0,
+            100000.00149011612,
+            100000.00149011612,
+            0.0,
+            100000.00149011612
+          ],
+          "quantities": [
+            "before",
+            "released",
+            "sample",
+            "horizontal_exit",
+            "airborne"
+          ],
+          "share_of_allowance": 0.0,
+          "species": 0,
+          "step": 0
+        },
+        {
+          "exact_kg": [
+            0.0,
+            1700.0000225380063,
+            1700.0000225380063,
+            0.0,
+            1700.0000225380063
+          ],
+          "largest_error_kg": 0.0,
+          "observed_kg": [
+            0.0,
+            1700.0000225380063,
+            1700.0000225380063,
+            0.0,
+            1700.0000225380063
+          ],
+          "quantities": [
+            "before",
+            "released",
+            "sample",
+            "horizontal_exit",
+            "airborne"
+          ],
+          "share_of_allowance": 0.0,
+          "species": 1,
+          "step": 0
+        },
+        {
+          "exact_kg": [
+            100000.00149011612,
+            0.0,
+            100000.00149011612,
+            100000.00149011612,
+            0.0
+          ],
+          "largest_error_kg": 0.0,
+          "observed_kg": [
+            100000.00149011612,
+            0.0,
+            100000.00149011612,
+            100000.00149011612,
+            0.0
+          ],
+          "quantities": [
+            "before",
+            "released",
+            "sample",
+            "horizontal_exit",
+            "airborne"
+          ],
+          "share_of_allowance": 0.0,
+          "species": 0,
+          "step": 1
+        },
+        {
+          "exact_kg": [
+            1700.0000225380063,
+            0.0,
+            1700.0000225380063,
+            1700.0000225380063,
+            0.0
+          ],
+          "largest_error_kg": 0.0,
+          "observed_kg": [
+            1700.0000225380063,
+            0.0,
+            1700.0000225380063,
+            1700.0000225380063,
+            0.0
+          ],
+          "quantities": [
+            "before",
+            "released",
+            "sample",
+            "horizontal_exit",
+            "airborne"
+          ],
+          "share_of_allowance": 0.0,
+          "species": 1,
+          "step": 1
+        },
+        {
+          "exact_kg": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "largest_error_kg": 0.0,
+          "observed_kg": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "quantities": [
+            "before",
+            "released",
+            "sample",
+            "horizontal_exit",
+            "airborne"
+          ],
+          "share_of_allowance": null,
+          "species": 0,
+          "step": 2
+        },
+        {
+          "exact_kg": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "largest_error_kg": 0.0,
+          "observed_kg": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "quantities": [
+            "before",
+            "released",
+            "sample",
+            "horizontal_exit",
+            "airborne"
+          ],
+          "share_of_allowance": null,
+          "species": 1,
+          "step": 2
+        }
+      ]
+    }
+  ],
+  "observation_share": 0.01,
+  "relative_tolerance": 0.0001,
+  "schema": "flexpart-gpu.forward-mass-ledger-scale-test.v1"
+}

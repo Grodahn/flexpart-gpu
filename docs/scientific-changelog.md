@@ -14,6 +14,17 @@ A run can read `complete.grib` with the decoder of #540 instead of the `member.f
 **Validation**: equal identities, prepared winds, particles and ledgers with both readers on the production path.
 No parity claim.
 
+## MVP GRIB2 and NetCDF readers removed (#519)
+
+**Impact**: none on results, no removed item had a caller.
+**Files**: `src/io/mod.rs`; removed: `src/io/grib2.rs`, `src/io/netcdf.rs`, `src/io/vertical_transform.rs`
+
+The readers wrote level ids into `heights_m`, and the transform averaged the heights of all columns. The canonical
+decoders stay as they are ([decision and remaining inputs](research/m2-operational-meteorology.md#f-legacy-readers-519)).
+
+**Validation**: builds with `eccodes` and with `netcdf`, decoder suites with their rejections, and the CI suites on
+software WGSL. No parity claim.
+
 ## Unused legacy driver resources removed (#518)
 
 **Impact**: none on results, no removed item had a caller.

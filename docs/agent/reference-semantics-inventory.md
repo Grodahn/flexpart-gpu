@@ -64,7 +64,7 @@ Line numbers are the start of the 11.2 routine. "Bound" means M1 source binding,
 | **RNG** `random_mod` | Philox kernels | Correctly has no original counterpart | Deliberate | RETAIN |
 | **Sampling** `output_mod::conccalc` 598 | `concentration_gridding.wgsl`, `gpu/gridding.rs` | 10.x names | Count and mass per host cell; no kernel, half weights or volume | ANNOTATE header only; #41 replaces it |
 | **Output contract** `output_mod`, `binary_output_mod`, `outgrid_mod` | `output/*` | Exact 11.2 lines with a checker | Documented | RETAIN |
-| Provider input `readwind`, `verttransform_mod` | `io/{grib2,netcdf,netcdf_output,temporal,vertical_transform}.rs` | 10.x names | Transitional | DEFER to #117/#132 |
+| Provider input `readwind`, `verttransform_mod` | `io/{netcdf_output,temporal}.rs` | 10.x names | Transitional | DEFER to #117/#132 |
 
 ### Findings that reading alone would not reveal
 

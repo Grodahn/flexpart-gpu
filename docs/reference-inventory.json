@@ -1429,6 +1429,17 @@
    ],
    "sha256": "9102d86b28a1de17ac5461bac09a71ea390106d3d68493a2414fdeb9adbfe0d4",
    "comparison": "Bit identity with the previous candidate revision, not an original FLEXPART run. Timing never implies correctness."
+  },
+  {
+   "id": "CELL-FRACTION-538",
+   "title": "Ten seeds of a spread population, the bit-identical particles of #466 and #446, and the cost of two forms of the carried cell fraction",
+   "kind": "benchmark",
+   "basis": "project",
+   "paths": [
+    "fixtures/benchmarks/cell-fraction-538-v1/"
+   ],
+   "sha256": "989cc5769267fc6834a6ee1a292eb8d18820da8099d653d27e42b13a18f255d2",
+   "comparison": "Bit identity with the previous candidate revision and a binary64 reference of the same operands, not an original FLEXPART run. Timing never implies correctness."
   }
  ],
  "retired_reference_names": {

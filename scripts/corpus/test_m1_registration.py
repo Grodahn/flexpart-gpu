@@ -98,21 +98,24 @@ CHANGED_AFTER_EXECUTION = {
         "1b4fc2eee794459d6f722dd7365320c20219fac96c74c460a6a88d4eff5c6f2d",
         "#471: The validated blend weights can be read by the sampler. No existing function changed."),
     "src/gpu/advection_resident.rs": (
-        "5350f87e92298f9f2c6bf1dfaea781cb2c28c825662e2473a9009bfaf3e43910",
+        "323054245fc342daaf0c1cd0efb2fda57de402e76dc23b04d22d19924b8f2762",
         "#471: Both stages use one U/V/W sampler for the two bracketing levels. Control words, order of the stages, "
         "predictor, corrector and guard are the same. "
         "#476: The prepared winds are checked once per bracket, and each stage reads the verdict. "
         "#510: The status buffer belongs to the run and is not cleared in every step. No kernel changed. "
         "#530: The passes have one completion counter each. "
-        "#511: The corrector writes into the one population. The order of the passes is the same."),
+        "#511: The corrector writes into the one population. The order of the passes is the same. "
+        "#538: Test builds can run the two position passes alone."),
     "src/shaders/advection_predictor_query.wgsl": (
-        "72b318f9d967e8d5bebf19833b29d20683ef6c8f8ba23560465c6b67b9feffe2",
+        "b5b5a3c89185f49b02a88c0b6f399e9edf1308a7711f5f1d8cd116a8e86fa694",
         "#530: It counts its finished workgroups. "
-        "#511: It writes an empty retirement record or the record of this step."),
+        "#511: It writes an empty retirement record or the record of this step. "
+        "#538: A fraction that rounds to 1.0 becomes the start of the next cell. Every other position keeps its bits."),
     "src/shaders/advection_corrector.wgsl": (
-        "ad3f2d0c97c67efc59b0a5e1f6a4f543b9251aa607f3e13aed7cdebafffc20b9",
+        "edd160a623d61a74caeede7c16584c3336a3114301da276216e97ce27cff7032",
         "#530: The same counter. "
-        "#511: It updates the particle in place and writes nothing after a failure."),
+        "#511: It updates the particle in place and writes nothing after a failure. "
+        "#538: The same carry."),
     "src/shaders/advection_step_guard.wgsl": (
         "8697363f6e2635b10acda482a9d7cbb43d823305fb651240a4af94f87bf105af",
         "#530: The same counter. "

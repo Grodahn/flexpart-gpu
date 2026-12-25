@@ -1430,6 +1430,18 @@
    "comparison": "Bit identity between the outputs and with the final particles of INTEGRATED-TRANSPORT-535, not an original FLEXPART run. Timing never implies correctness."
   },
   {
+   "id": "INTEGRATED-TRANSPORT-574",
+   "title": "Transport baseline V3 on stage B of #466 with a point release and a spread population: time, passes, waits, memory, exits and the bit-identical particles of #549 and #538",
+   "kind": "benchmark",
+   "basis": "project",
+   "paths": [
+    "fixtures/benchmarks/integrated-transport-v3/",
+    "fixtures/scale/m1-scale-b-spread-v1.json"
+   ],
+   "sha256": "65e47415bc4d9cb6e913e8c52061b8c155383b2d2fb4682ba237e55679ab0dc3",
+   "comparison": "Bit identity with the final particles and balances of READBACK-POLICIES-549 and CELL-FRACTION-538, not an original FLEXPART run. Timing never implies correctness."
+  },
+  {
    "id": "MASS-LEDGER-505",
    "title": "Accuracy and cost of the forward mass ledger before and after its exact sums, with the bit-identical particles of #199 and #466",
    "kind": "benchmark",

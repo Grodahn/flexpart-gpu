@@ -558,6 +558,16 @@
    "comparison": "Exact value digests from the ecCodes Python binding; no numerical tolerance."
   },
   {
+   "id": "ERA5-DATASET-578",
+   "title": "Declarations of ERA5 datasets and the manifest of the accepted stage B preparation (#578)",
+   "kind": "input_definition",
+   "basis": "independent of FLEXPART",
+   "paths": [
+    "fixtures/meteorology/era5-dataset-v1/"
+   ],
+   "sha256": "8986ac148c8a12b2bd5df8545bc6f9aeb6b0a22db745fbcaa88b8f367f9560aa"
+  },
+  {
    "id": "ICON-AUDIT-230",
    "title": "ICON-EU provider feasibility audit",
    "kind": "independent_provider",
@@ -1344,6 +1354,17 @@
    "sha256": "1ac72d6560a7f3ecdd87ec3bc2dcc86bfbbeca0dc291a9bb00f1cc699aa6ff23"
   },
   {
+   "id": "METEOROLOGY-PREPARATION-COST-570",
+   "title": "Receipts of the cost of each part of the meteorology preparation, on the MX150 laptop and in the cloud (#570)",
+   "kind": "benchmark",
+   "basis": "project",
+   "paths": [
+    "fixtures/scale/meteorology-preparation-cost-570-v1/"
+   ],
+   "sha256": "4c12b0d47d5cc9e6fad6f12246a2aafb6f16c452668b6bc2c1ac96a66aaadcfa",
+   "comparison": "Equal digests with the production preparation, not an original FLEXPART run. Timing never implies correctness, and the software adapter times of cloud.json are no hardware evidence."
+  },
+  {
    "id": "BRACKET-RESOURCES-541",
    "title": "Receipt of the bracket adoption without copies and empty planes: time, memory, requested buffers and bitwise repetition of #466 and #446 (#541)",
    "kind": "benchmark",
@@ -1417,6 +1438,18 @@
    ],
    "sha256": "1cb7c7713c25208823cfb21f5851557d9bb59465b6e9a35cb61d4ef447b0965c",
    "comparison": "Bit identity between the outputs and with the final particles of INTEGRATED-TRANSPORT-535, not an original FLEXPART run. Timing never implies correctness."
+  },
+  {
+   "id": "INTEGRATED-TRANSPORT-574",
+   "title": "Transport baseline V3 on stage B of #466 with a point release and a spread population: time, passes, waits, memory, exits and the bit-identical particles of #549 and #538",
+   "kind": "benchmark",
+   "basis": "project",
+   "paths": [
+    "fixtures/benchmarks/integrated-transport-v3/",
+    "fixtures/scale/m1-scale-b-spread-v1.json"
+   ],
+   "sha256": "65e47415bc4d9cb6e913e8c52061b8c155383b2d2fb4682ba237e55679ab0dc3",
+   "comparison": "Bit identity with the final particles and balances of READBACK-POLICIES-549 and CELL-FRACTION-538, not an original FLEXPART run. Timing never implies correctness."
   },
   {
    "id": "MASS-LEDGER-505",

@@ -28,6 +28,9 @@ request cannot be matched or a write is already underway, stop with an explicit
 diagnostic or use a distinct unused dataset directory. Resolve abandoned
 acquisitions with their owner before reattempting them.
 
+Datasets of a declared region and period have their own tool, which follows these
+rules for retrieval, verification and preparation: [ERA5 datasets](era5-datasets.md).
+
 ## Shell setup
 
 PowerShell can set the user-scoped value for future sessions and assign it to

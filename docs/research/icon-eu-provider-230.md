@@ -96,7 +96,7 @@ audit later requires an archive of those bytes.
   (CCSDS)**, 16 bits per value (0 for constant fields), CCSDS flags 14,
   block size 32, RSI 128, no bitmap and no missing values. The pinned toolchain
   supports it (ecCodes is built against libaec). The repository's Rust
-  [`src/io/grib2.rs`](../../src/io/grib2.rs) is an ERA5 MVP with fixed
+  `src/io/grib2.rs` (removed by #519) is an ERA5 MVP with fixed
   variable/level assumptions and must not be reused for ICON-EU.
 - **Label drift between ecCodes versions:** `shortName`, `paramId`, `name`
   and `units` differ for several messages. Examples: `SNOW_CON` paramId 500052

@@ -1,0 +1,18 @@
+{
+ "schema": "flexpart-gpu.era5-dataset.v1",
+ "id": "europe-14d",
+ "product": "reanalysis-era5-complete",
+ "region": {
+  "west": -25,
+  "east": 45,
+  "south": 30,
+  "north": 72
+ },
+ "grid_spacing_deg": 0.25,
+ "model_levels": 137,
+ "start_utc": "2020-02-20T00:00:00Z",
+ "end_utc": "2020-03-05T00:00:00Z",
+ "analysis_interval_hours": 3,
+ "raw_directory": "ERA5/europe-2020-02/complete",
+ "prepared_directory": "Prepared/ERA5/europe-14d"
+}

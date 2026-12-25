@@ -107,7 +107,9 @@ def device(path, software=False, hardware=False):
         active = int(row['backward'])
         require([row['initial_bytes'][i] & 1 for i in (20, 116, 212)] == [active, active, 0], 'negative active/inactive particle state')
         require(len(row['status']) == 25 and all(row['status'][i] == 0 for i in range(3,24,4)), 'negative inactive status/tail')
-        require(any(row['status'][i] for i in range(0,24,4)) or row['status'][-1] != 0, 'negative route accepted')
+        require(any(row['status'][i] for i in range(0,24,4)), 'negative route accepted')
+        # The forward mass ledger raises bit 2 of the last word when it refuses a step (#511).
+        require(row['status'][-1] == (0 if row['backward'] else 2), 'refusal of the forward ledger')
         require(row['adapter']['adapter_class'] == ('software_wgsl' if software else 'hardware_gpu') if (software or hardware) else row['adapter']['adapter_class'] in ('hardware_gpu','software_wgsl'), 'negative adapter')
     return report, inputs
 

@@ -8,10 +8,13 @@ from pathlib import Path
 import subprocess
 
 
-def audit_status(words, capacity, active_count, successful, preparation_failure=False):
+LEDGER_REFUSAL = 2  # The forward mass ledger raises this bit in the last word when it refuses a step (#511).
+
+
+def audit_status(words, capacity, active_count, successful, preparation_failure=False, ledger_refused=False):
     """Reject incomplete/invalid lane ABI and inactive-tail writes in retained status."""
     assert len(words) == 6 * (capacity + 1) + 1
-    assert type(words[-1]) is int and words[-1] == 0
+    assert type(words[-1]) is int and words[-1] == (LEDGER_REFUSAL if ledger_refused else 0)
     for stage in range(6):
         region = words[stage * (capacity + 1):(stage + 1) * (capacity + 1)]
         fatal, lanes = region[0], region[1:]
@@ -50,7 +53,8 @@ def audit(root=Path("target/ci-gate/resident-advection-production")):
         inputs = json.loads(input_bytes)
         assert [hashlib.sha256(s.encode()).hexdigest() for s in inputs["snapshot_json"]] == row["source_snapshot_sha256"]
         assert len(inputs["runtimes"]) == len(inputs["native_motion_json"]) == 2
-        audit_status(row["status"], 130, row["active_count"], failure is None)
+        audit_status(row["status"], 130, row["active_count"], failure is None,
+                     ledger_refused=failure is not None and not row["backward"])
         assert len(row["sampled_values"]) == 6 * 130 and len(row["queries"]) == 2 * 130
         assert [m["field_id"] for m in row["metadata"]] == ["wind_u", "wind_v", "vertical_velocity"] * 2
         assert all(m["active_count"] == row["active_count"] and m["geometry_identity"] and m["geometry_provenance"] for m in row["metadata"])
@@ -96,7 +100,7 @@ def audit(root=Path("target/ci-gate/resident-advection-production")):
     assert failed["status"][:24:4] == [1] * 6
     assert all(m["shared_height"]["preparation"] == "shared_height_uvw_190"
                and len(m["shared_height"]["corrected_w"]) == 2 for m in failed["metadata"])
-    audit_status(failed["status"], 3, 1, False, preparation_failure=True)
+    audit_status(failed["status"], 3, 1, False, preparation_failure=True, ledger_refused=True)
     assert variants["deferred-fatal"]["status"][0] != 0
     assert variants["deferred-fatal"]["live_particles_after_failure"] == 0
     assert variants["changing-top"]["rejected"] is False

@@ -1,0 +1,203 @@
+{
+ "schema": "flexpart-gpu.step-pass-times.v1",
+ "revision": "e6d12338a1bea2ae8277cfd2afd240ca23ab6ea5",
+ "statistic": "ms; median over the 11 warm steps of one process, then median, minimum and maximum over the processes",
+ "particles": {
+  "100000": {
+   "processes": 2,
+   "copies and barriers before particle query producer": {
+    "median": 0.940528,
+    "min": 0.939904,
+    "max": 0.941152
+   },
+   "particle query producer": {
+    "median": 0.5378400000000001,
+    "min": 0.503712,
+    "max": 0.571968
+   },
+   "copies and barriers before shared-height wind sample": {
+    "median": 0.042656,
+    "min": 0.04208,
+    "max": 0.043232
+   },
+   "shared-height wind sample": {
+    "median": 0.40950400000000003,
+    "min": 0.392224,
+    "max": 0.42678400000000005
+   },
+   "copies and barriers before Petterssen predictor query": {
+    "median": 0.014384000000000001,
+    "min": 0.007744,
+    "max": 0.021024
+   },
+   "Petterssen predictor query": {
+    "median": 0.6936640000000001,
+    "min": 0.669504,
+    "max": 0.717824
+   },
+   "copies and barriers before Petterssen private corrector": {
+    "median": 0.020928,
+    "min": 0.020768,
+    "max": 0.021088
+   },
+   "Petterssen private corrector": {
+    "median": 1.0420800000000001,
+    "min": 0.97552,
+    "max": 1.10864
+   },
+   "copies and barriers before Petterssen downstream eligibility": {
+    "median": 0.02096,
+    "min": 0.02096,
+    "max": 0.02096
+   },
+   "Petterssen downstream eligibility": {
+    "median": 0.046495999999999996,
+    "min": 0.04432,
+    "max": 0.048672
+   },
+   "copies and barriers before forward mass partial sums": {
+    "median": 0.021232,
+    "min": 0.020992,
+    "max": 0.021472
+   },
+   "forward mass partial sums": {
+    "median": 0.669008,
+    "min": 0.667776,
+    "max": 0.67024
+   },
+   "copies and barriers before forward mass combined sums": {
+    "median": 0.03536,
+    "min": 0.028448,
+    "max": 0.042272000000000004
+   },
+   "forward mass combined sums": {
+    "median": 0.114144,
+    "min": 0.10723200000000001,
+    "max": 0.121056
+   },
+   "copies and barriers before forward mass audit": {
+    "median": 0.007376000000000001,
+    "min": 0.007104,
+    "max": 0.007648
+   },
+   "forward mass audit": {
+    "median": 0.23547200000000001,
+    "min": 0.222304,
+    "max": 0.24864
+   },
+   "copies and barriers before forward particle publication": {
+    "median": 0.020848,
+    "min": 0.020544,
+    "max": 0.021152
+   },
+   "forward particle publication": {
+    "median": 3.868672,
+    "min": 3.866496,
+    "max": 3.870848
+   },
+   "copies and barriers after the last pass": {
+    "median": 0.018432,
+    "min": 0.018432,
+    "max": 0.018432
+   }
+  },
+  "1000000": {
+   "processes": 2,
+   "copies and barriers before particle query producer": {
+    "median": 9.22376,
+    "min": 9.222272,
+    "max": 9.225248
+   },
+   "particle query producer": {
+    "median": 4.49768,
+    "min": 4.49312,
+    "max": 4.50224
+   },
+   "copies and barriers before shared-height wind sample": {
+    "median": 0.035376,
+    "min": 0.028768,
+    "max": 0.041984
+   },
+   "shared-height wind sample": {
+    "median": 3.6672320000000003,
+    "min": 3.6583680000000003,
+    "max": 3.676096
+   },
+   "copies and barriers before Petterssen predictor query": {
+    "median": 0.020783999999999997,
+    "min": 0.02064,
+    "max": 0.020928
+   },
+   "Petterssen predictor query": {
+    "median": 6.153792,
+    "min": 6.13312,
+    "max": 6.174464
+   },
+   "copies and barriers before Petterssen private corrector": {
+    "median": 0.014304,
+    "min": 0.007616,
+    "max": 0.020992
+   },
+   "Petterssen private corrector": {
+    "median": 9.1784,
+    "min": 9.176352,
+    "max": 9.180448
+   },
+   "copies and barriers before Petterssen downstream eligibility": {
+    "median": 0.020768000000000002,
+    "min": 0.020704,
+    "max": 0.020832
+   },
+   "Petterssen downstream eligibility": {
+    "median": 0.39158400000000004,
+    "min": 0.390944,
+    "max": 0.392224
+   },
+   "copies and barriers before forward mass partial sums": {
+    "median": 0.014112,
+    "min": 0.007264,
+    "max": 0.02096
+   },
+   "forward mass partial sums": {
+    "median": 5.84296,
+    "min": 5.834048,
+    "max": 5.851872
+   },
+   "copies and barriers before forward mass combined sums": {
+    "median": 0.028623999999999997,
+    "min": 0.028352,
+    "max": 0.028895999999999998
+   },
+   "forward mass combined sums": {
+    "median": 0.14792,
+    "min": 0.147904,
+    "max": 0.14793599999999998
+   },
+   "copies and barriers before forward mass audit": {
+    "median": 0.022080000000000002,
+    "min": 0.021824,
+    "max": 0.022336
+   },
+   "forward mass audit": {
+    "median": 0.22288000000000002,
+    "min": 0.222368,
+    "max": 0.223392
+   },
+   "copies and barriers before forward particle publication": {
+    "median": 0.020752,
+    "min": 0.020576,
+    "max": 0.020928
+   },
+   "forward particle publication": {
+    "median": 21.244383999999997,
+    "min": 20.862432,
+    "max": 21.626336
+   },
+   "copies and barriers after the last pass": {
+    "median": 0.018944000000000003,
+    "min": 0.018432,
+    "max": 0.019456
+   }
+  }
+ }
+}

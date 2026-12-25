@@ -1,0 +1,188 @@
+{
+ "schema": "flexpart-gpu.terminal-errors-traffic.v1",
+ "statistic": "median over the 11 warm steps of one process; equal in every process",
+ "arms": {
+  "before": {
+   "revision": "e6d12338a1bea2ae8277cfd2afd240ca23ab6ea5",
+   "executable_sha256": {
+    "plain": "b6ec405f33d5128e3e829e148fbebc3d57f28bc1937f23a11e926e0af07ff7a7",
+    "probe": "4930ac784891b2527e80d7585b397f4eb4143c6f5671c5b5b994a89471d11833"
+   },
+   "final_particles_sha256": "384cd9a2b48489ea72403a466fe82000a539252aef8948248d2f4a4c1d47eab4",
+   "particles": {
+    "100000": {
+     "per_step": {
+      "dispatches": 11,
+      "copy_commands": 3,
+      "copied_bytes": 19201568,
+      "clear_commands": 1,
+      "submissions": 2,
+      "device_waits": 2,
+      "population_copies": 2
+     },
+     "memory_bytes": {
+      "particle_populations": 28800000,
+      "step_scratch": {
+       "Petterssen resident predictor state": 4800000,
+       "Petterssen step-private scientific stops": 400000,
+       "Petterssen six sampled components": 2400000,
+       "transport query lanes": 3200000
+      },
+      "release_step_only": {
+       "admitted release particle templates": 9600000,
+       "release sampling geometry": 4800000
+      },
+      "run_owned": {
+       "forward mass partial sums": 329384,
+       "Petterssen run status": 2400028,
+       "pbl_surface_input": 470448,
+       "dry_dep_velocity": 1600000,
+       "dry_dep_probability": 1600000,
+       "wet_dep_scavenging_coefficient_s_inv": 1600000,
+       "wet_dep_precipitating_fraction": 400000,
+       "wet_dep_probability": 1600000,
+       "shared-height explicit native upload": 21640608,
+       "prepared shared U m/s": 5410152,
+       "prepared shared V m/s": 5410152,
+       "explicit normalized W interface upload": 10820304,
+       "prepared shared W m/s": 5410152
+      }
+     },
+     "after_release_step_bytes": 98291228,
+     "after_release_step_bytes_per_particle": 982.91228
+    },
+    "1000000": {
+     "per_step": {
+      "dispatches": 11,
+      "copy_commands": 3,
+      "copied_bytes": 192001568,
+      "clear_commands": 1,
+      "submissions": 2,
+      "device_waits": 2,
+      "population_copies": 2
+     },
+     "memory_bytes": {
+      "particle_populations": 288000000,
+      "step_scratch": {
+       "Petterssen resident predictor state": 48000000,
+       "Petterssen step-private scientific stops": 4000000,
+       "Petterssen six sampled components": 24000000,
+       "transport query lanes": 32000000
+      },
+      "release_step_only": {
+       "admitted release particle templates": 96000000,
+       "release sampling geometry": 48000000
+      },
+      "run_owned": {
+       "forward mass partial sums": 3280464,
+       "Petterssen run status": 24000028,
+       "dry_dep_velocity": 16000000,
+       "dry_dep_probability": 16000000,
+       "wet_dep_scavenging_coefficient_s_inv": 16000000,
+       "wet_dep_precipitating_fraction": 4000000,
+       "wet_dep_probability": 16000000,
+       "shared-height explicit native upload": 21640608,
+       "prepared shared U m/s": 5410152,
+       "prepared shared V m/s": 5410152,
+       "explicit normalized W interface upload": 10820304,
+       "prepared shared W m/s": 5410152
+      }
+     },
+     "after_release_step_bytes": 539971860,
+     "after_release_step_bytes_per_particle": 539.97186
+    }
+   }
+  },
+  "after": {
+   "revision": "4d206c9bc966dfc061f80a1f03f7efc57f02a194",
+   "executable_sha256": {
+    "plain": "72dd1677a0eeb7151f32cff1dd56cf98be1c912e7527da5f4e222b39390c7679",
+    "probe": "5e9f43eff0f64a88578cfc1e00a96e1492f546e0c2cce24de6b99341c8e063bb"
+   },
+   "final_particles_sha256": "384cd9a2b48489ea72403a466fe82000a539252aef8948248d2f4a4c1d47eab4",
+   "particles": {
+    "100000": {
+     "per_step": {
+      "dispatches": 10,
+      "copy_commands": 1,
+      "copied_bytes": 1568,
+      "clear_commands": 0,
+      "submissions": 2,
+      "device_waits": 2,
+      "population_copies": 0
+     },
+     "memory_bytes": {
+      "particle_populations": 9600000,
+      "step_scratch": {
+       "Petterssen resident predictor state": 4800000,
+       "Petterssen six sampled components": 2400000,
+       "transport query lanes": 3200000
+      },
+      "release_step_only": {
+       "admitted release particle templates": 9600000,
+       "release sampling geometry": 4800000
+      },
+      "run_owned": {
+       "forward mass partial sums": 247432,
+       "Petterssen run status": 2400060,
+       "retirement records of the run": 400000,
+       "pbl_surface_input": 470448,
+       "dry_dep_velocity": 1600000,
+       "dry_dep_probability": 1600000,
+       "wet_dep_scavenging_coefficient_s_inv": 1600000,
+       "wet_dep_precipitating_fraction": 400000,
+       "wet_dep_probability": 1600000,
+       "shared-height explicit native upload": 21640608,
+       "prepared shared U m/s": 5410152,
+       "prepared shared V m/s": 5410152,
+       "explicit normalized W interface upload": 10820304,
+       "prepared shared W m/s": 5410152
+      }
+     },
+     "after_release_step_bytes": 79009308,
+     "after_release_step_bytes_per_particle": 790.09308
+    },
+    "1000000": {
+     "per_step": {
+      "dispatches": 10,
+      "copy_commands": 1,
+      "copied_bytes": 1568,
+      "clear_commands": 0,
+      "submissions": 2,
+      "device_waits": 2,
+      "population_copies": 0
+     },
+     "memory_bytes": {
+      "particle_populations": 96000000,
+      "step_scratch": {
+       "Petterssen resident predictor state": 48000000,
+       "Petterssen six sampled components": 24000000,
+       "transport query lanes": 32000000
+      },
+      "release_step_only": {
+       "admitted release particle templates": 96000000,
+       "release sampling geometry": 48000000
+      },
+      "run_owned": {
+       "forward mass partial sums": 2464272,
+       "Petterssen run status": 24000060,
+       "retirement records of the run": 4000000,
+       "dry_dep_velocity": 16000000,
+       "dry_dep_probability": 16000000,
+       "wet_dep_scavenging_coefficient_s_inv": 16000000,
+       "wet_dep_precipitating_fraction": 4000000,
+       "wet_dep_probability": 16000000,
+       "shared-height explicit native upload": 21640608,
+       "prepared shared U m/s": 5410152,
+       "prepared shared V m/s": 5410152,
+       "explicit normalized W interface upload": 10820304,
+       "prepared shared W m/s": 5410152
+      }
+     },
+     "after_release_step_bytes": 347155700,
+     "after_release_step_bytes_per_particle": 347.1557
+    }
+   }
+  }
+ }
+}

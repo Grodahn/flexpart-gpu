@@ -728,7 +728,7 @@
    "paths": [
     "docs/research/settling-stop-203-matrix-v2.json"
    ],
-   "sha256": "a19cd8ab041715e84ae7817b27beb10963fa8211bf01abf64d4843523036719e",
+   "sha256": "7ff1006949aabd56fb0005ac46612260a71915c46cac3480529f5dc9af3bd8e7",
    "comparison": "Contract matrix; no numerical tolerance."
   },
   {
@@ -1333,6 +1333,17 @@
    ],
    "sha256": "1ba0433d3aa9e5c4a4328e832fbeb0299de272de7bcaafa9b7a503b511ce5a8f",
    "comparison": "The reference is exact integer arithmetic over the stored candidate masses and bit identity with the previous candidate revision, not an original FLEXPART run. It proves the accounting, not parity."
+  },
+  {
+   "id": "TERMINAL-ERRORS-511",
+   "title": "Cost, traffic and memory of the forward step before and after the removal of its particle transaction, with verdicts on injected faults and the bit-identical particles of #199, #446 and #466",
+   "kind": "benchmark",
+   "basis": "project",
+   "paths": [
+    "fixtures/benchmarks/terminal-errors-511-v1/"
+   ],
+   "sha256": "8d3e5f98acf6778214d23b2bbb6ca7389f8268c913e145f638ecdbf44248b99f",
+   "comparison": "Bit identity with the previous candidate revision, not an original FLEXPART run. The fault tests prove refusals, not parity. Timing never implies correctness."
   }
  ],
  "retired_reference_names": {

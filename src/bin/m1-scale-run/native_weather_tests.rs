@@ -84,8 +84,8 @@ fn workload() -> Workload {
     let mut workload: Workload = serde_json::from_slice(&bytes).expect("workload");
     workload.start = START_TEXT.to_string();
     workload.end = END_TEXT.to_string();
-    // Two sites of the registered workload that lie inside this smaller domain.
-    let inside = ["ETEX-1000", "ALPS-3000"];
+    // Two releases of the registered workload that lie inside this smaller domain.
+    let inside = ["ETEX-1000", "ETEX-3000"];
     workload
         .science
         .retain(|release| inside.contains(&release.id.as_str()));

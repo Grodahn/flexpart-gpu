@@ -103,7 +103,7 @@ the test of this change on the ledger of `b92e862f`.
 
 ```text
 cargo test --lib test_forward_mass_ledger_production -- --nocapture --test-threads=1
-cargo test --lib test_forward_mass_ledger_production_resolves -- --ignored --nocapture --test-threads=1
+FLEXPART_GPU_LEDGER_PARTICLES=1000000 cargo test --lib test_forward_mass_ledger_production_resolves -- --nocapture --test-threads=1
 python scripts/benchmarks/before_after.py <new directory> --before <old bench-canonical> --before-revision <commit> --after <bench-canonical> --after-revision <commit> --particles 1000000
 python scripts/scale/m1_step_cost.py run <stage B> <m1-scale-run> <probe build of #472> <campaign> --revision <commit> --particles 1000 100000 1000000 --repetitions 2
 python scripts/benchmarks/pass_times.py <campaign> <campaign> <new file>

@@ -212,4 +212,4 @@ horizontal-exit fixtures through the production driver, exercises multiple
 resident two-species intervals and checks failed publication on corrupted
 device transitions. The same command runs the accuracy cases with 100,000 particles. They write
 `scale-*.json` next to that report. The cases with 1,000,000 particles need a hardware adapter:
-`cargo test --lib test_forward_mass_ledger_production_resolves -- --ignored --nocapture --test-threads=1`.
+`FLEXPART_GPU_LEDGER_PARTICLES=1000000 cargo test --lib test_forward_mass_ledger_production_resolves -- --nocapture --test-threads=1`.

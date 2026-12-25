@@ -557,26 +557,22 @@ fn check_population(profile: &Profile, particles: usize) {
     );
 }
 
-#[test]
-fn test_forward_mass_ledger_production_resolves_equal_masses_100k() {
-    check_population(&EQUAL, 100_000);
+/// Particles of the accuracy cases. The software adapters of the CI take 100,000;
+/// `FLEXPART_GPU_LEDGER_PARTICLES=1000000` selects the large population on hardware.
+fn population() -> usize {
+    std::env::var("FLEXPART_GPU_LEDGER_PARTICLES").map_or(100_000, |count| {
+        count.parse().expect("a particle count in decimal digits")
+    })
 }
 
 #[test]
-#[ignore = "1,000,000 particles: run on a hardware adapter with --ignored"]
-fn test_forward_mass_ledger_production_resolves_equal_masses_1m() {
-    check_population(&EQUAL, 1_000_000);
+fn test_forward_mass_ledger_production_resolves_equal_masses() {
+    check_population(&EQUAL, population());
 }
 
 #[test]
-fn test_forward_mass_ledger_production_resolves_varied_masses_100k() {
-    check_population(&VARIED, 100_000);
-}
-
-#[test]
-#[ignore = "1,000,000 particles: run on a hardware adapter with --ignored"]
-fn test_forward_mass_ledger_production_resolves_varied_masses_1m() {
-    check_population(&VARIED, 1_000_000);
+fn test_forward_mass_ledger_production_resolves_varied_masses() {
+    check_population(&VARIED, population());
 }
 
 /// The first fault is the lowest slot of the whole population, not of the first workgroup

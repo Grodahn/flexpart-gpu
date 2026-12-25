@@ -1290,6 +1290,17 @@
    ],
    "sha256": "d18edab13fbda2f5be13f59ab3d11ef0c47c3c44420d5b88509d48c0b830f450",
    "comparison": "Timing never implies correctness. The 24 cases of #466 stay EXPLORATORY and the M1 repetition is unregistered."
+  },
+  {
+   "id": "MASS-LEDGER-505",
+   "title": "Accuracy and cost of the forward mass ledger before and after its exact sums, with the bit-identical particles of #199 and #466",
+   "kind": "benchmark",
+   "basis": "project",
+   "paths": [
+    "fixtures/benchmarks/mass-ledger-505-v1/"
+   ],
+   "sha256": "23ea583fefbb207c8f780184961e82399343069941f0b5241ad061e61a6c6642",
+   "comparison": "The reference is exact integer arithmetic over the stored candidate masses, not an original FLEXPART run. It proves the accounting, not parity."
   }
  ],
  "retired_reference_names": {

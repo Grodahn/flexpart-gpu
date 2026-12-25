@@ -1,0 +1,43 @@
+{
+ "evidence": "synthetic values, no calc_etadot output",
+ "bytes": 5324,
+ "file_sha256": "5b5c7791801c615ed686daf2b3748812315febac1caf7d22eed667339c04d6b8",
+ "fort15_sha256": "3b34156cbec5a3925096b915986cebc531e09490f9f6512a716c4498afcfe5f8",
+ "message_count": 23,
+ "valid_time_epoch_seconds": 782946000,
+ "grid": {
+  "nx": 5,
+  "ny": 4,
+  "xlon0_deg": -1.0,
+  "ylat0_deg": 50.0,
+  "dx_deg": 0.5,
+  "dy_deg": 0.25,
+  "longitude_domain": "minus180_to180"
+ },
+ "hybrid_a_interface_pa": [
+  0.0,
+  2000.0,
+  1000.0,
+  0.0
+ ],
+ "hybrid_b_interface": [
+  0.0,
+  0.25,
+  0.75,
+  1.0
+ ],
+ "f32_le_sha256": {
+  "surface_pressure": "5911b0581d2a1d07485dae78c7f566f5186c6d98ed0113955cbd3aa3b5ee4e50",
+  "orography": "f03293ae774acb623ad7d8d08150b01045151dd444ba64c2ba5969aa82e2f7d4",
+  "temperature2m": "277f64204edfcf2820024b360aa5240ac673140869c8cc277737dd5f7e792b98",
+  "dewpoint2m": "4ffc5e6c0490815fac47923e396a6fd71eae6045c0456db9a634e3f4c5c9d8d5",
+  "wind_u10m": "666a31f9507661cc61686ac8d231cb62685f4fb89c247b159125bce023bb663e",
+  "wind_v10m": "073105b44ab0d291b27d80672f78dd9b669104f75342b931d668aeb79cc35f09",
+  "temperature": "e888b29585b25f59ce7d35ca9c54522a57fdadb8e8efd4e9012709207a16efc7",
+  "specific_humidity": "5fb1c6ca8cd61e528a14172f569afc3c79887ff06bbdb3533b5c7844d2a8b30e",
+  "wind_u": "0b3d525236329cdd45400fc5a6175e7ad91ddecb4333fa045f8acb56984a4cad",
+  "wind_v": "6aadfcd6275a1f0555b4f32bf4b9e73578b7f23fa30026c48f5ac7c56ee4b5ad",
+  "interface_motion": "4987ce788092e47d441bb4478e7b1b666802ad6c6ea707f0304d0e6e4e31c7c2"
+ },
+ "member_f32_sha256": "55ce557b1e481e12f4ad8bad8376c6abf8004b7e31c1dcdd630b2d7b0af251c4"
+}

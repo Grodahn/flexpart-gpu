@@ -32,3 +32,12 @@ jobs:
         run: |
           cargo test --locked --features eccodes --lib io::era5_etex
           cargo test --locked --features eccodes --test era5_etex_decoder
+      - name: Test the prepared flex_extract decoder and its rejections (#540)
+        run: |
+          /usr/bin/python3 -I scripts/fixtures/prepared_flex_extract.py check synthetic
+          cargo test --locked --features eccodes --bin m1-scale-run prepared_decoder
+          cargo test --locked --features eccodes --test prepared_flex_extract -- --skip genuine_analysis
+      - name: Compare the genuine prepared analysis with an independent decode (#540)
+        run: |
+          /usr/bin/python3 -I scripts/fixtures/prepared_flex_extract.py check 1994102321
+          cargo test --locked --features eccodes --test prepared_flex_extract genuine_analysis

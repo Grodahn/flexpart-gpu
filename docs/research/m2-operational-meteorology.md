@@ -46,7 +46,7 @@ not merely untested.
 | Path | Research | Qualified source | Rust decoder | Canonical snapshot | Validated vertical geometry | Resident GPU sampling | Production run | Input equivalence |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | ERA5 native, ETEX six times (#237/#253) | yes | yes | yes | yes | yes | yes | yes, [M1](m1-acceptance-263.md) | yes, for those cases |
-| Prepared flex_extract analyses, larger grids (#466) | yes | yes | **no**, Python writes the bundle | yes, from the bundle | yes | yes | yes, stage B | bit-identical input check |
+| Prepared flex_extract analyses, larger grids (#466) | yes | yes | written in #540, [genuine-data check open](../prepared-flex-extract-decoder.md#status); runs still use the Python bundle | yes, from the bundle | yes | yes | yes, stage B | bit-identical input check |
 | ERA5 native omega as production W (#257) | yes | yes | yes, diagnostic only | n/a | **no**, `RequiresPreprocessing` | no | no | no |
 | ECMWF IFS Open Data (#238) | yes | yes, bytes and hashes | no | no | **no**, no hybrid coefficients | no | no | no |
 | ICON-EU regular lat/lon (#230) | yes | yes, bytes and hashes | no | no | **no**, #231/#242 open | no | no | no |

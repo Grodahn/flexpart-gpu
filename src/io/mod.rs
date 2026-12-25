@@ -19,6 +19,9 @@ pub mod netcdf;
 #[cfg(feature = "netcdf")]
 pub mod netcdf_output;
 pub mod pbl_params;
+/// Prepared `flex_extract` analyses of a declared regional grid (#540).
+#[cfg(feature = "eccodes")]
+pub mod prepared_flex_extract;
 pub mod temporal;
 pub mod vertical_transform;
 

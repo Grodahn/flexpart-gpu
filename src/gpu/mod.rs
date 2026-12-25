@@ -18,7 +18,6 @@ pub mod evidence;
 pub mod gridding;
 pub mod hanna;
 pub mod horizontal;
-pub mod interpolation;
 pub mod langevin;
 pub mod langevin_fused;
 pub mod meteorology;
@@ -120,9 +119,6 @@ pub use horizontal::{
     HORIZONTAL_ORACLE_EXECUTABLE_SHA256, HORIZONTAL_ORACLE_IMPLEMENTATION_ID,
     HORIZONTAL_ORACLE_OUTPUT_SHA256_GEOGRAPHIC, HORIZONTAL_ORACLE_OUTPUT_SHA256_INTERIOR,
     HORIZONTAL_ORACLE_OUTPUT_SHA256_PERIODIC, HORIZONTAL_ORACLE_REVISION,
-};
-pub use interpolation::{
-    interpolate_wind_trilinear_gpu, GpuWindInterpolationError, WindInterpolationQuery,
 };
 pub(crate) use langevin::encode_update_particles_turbulence_langevin_gpu_with_hanna_output_and_kernel;
 pub use langevin::{

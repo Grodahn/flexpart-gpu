@@ -5,8 +5,8 @@
 //! `split_local`:
 //!
 //! * `former` stores the rounded fraction, as the kernels did before #538;
-//! * `conditional` is the function of the production kernels, taken from their source;
-//! * `select` computes the same carry without an `if`.
+//! * `conditional` makes the carry with an `if`;
+//! * `select` is the function of the production kernels, taken from their source.
 //!
 //! The inputs differ in how many lanes cross an edge and need the carry. The probe also compares
 //! the outputs: both carries must agree everywhere, and with `former` wherever it stores a valid
@@ -34,11 +34,11 @@ const FORMER: &str = "fn split_local(local: f32) -> vec2<f32> {
     let shift = floor(local);
     return vec2<f32>(shift, local - shift);
 }";
-const SELECT: &str = "fn split_local(local: f32) -> vec2<f32> {
+const CONDITIONAL: &str = "fn split_local(local: f32) -> vec2<f32> {
     let shift = floor(local);
     let fraction = local - shift;
-    let carry = select(0.0, 1.0, fraction >= 1.0);
-    return vec2<f32>(shift + carry, fraction - carry);
+    if (fraction >= 1.0) { return vec2<f32>(shift + 1.0, 0.0); }
+    return vec2<f32>(shift, fraction);
 }";
 const KERNEL: &str = "
 struct Lane { cell_x: i32, cell_y: i32, fraction_x: f32, fraction_y: f32 };
@@ -331,8 +331,8 @@ fn main() -> Result<()> {
     let production = production_split()?;
     let variants = [
         ("former", FORMER),
-        ("conditional", production.as_str()),
-        ("select", SELECT),
+        ("conditional", CONDITIONAL),
+        ("select", production.as_str()),
     ];
     let pipelines = variants.map(|(_, split)| gpu.pipeline(split));
     let inputs = [

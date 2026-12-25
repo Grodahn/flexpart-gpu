@@ -69,8 +69,8 @@ fn placed(cell: i32, fraction: f32, n: u32) -> bool {
 fn split_local(local: f32) -> vec2<f32> {
     let shift = floor(local);
     let fraction = local - shift;
-    if (fraction >= 1.0) { return vec2<f32>(shift + 1.0, 0.0); }
-    return vec2<f32>(shift, fraction);
+    let carry = select(0.0, 1.0, fraction >= 1.0);
+    return vec2<f32>(shift + carry, fraction - carry);
 }
 // Split-cell arithmetic never reconstructs a signed cell as a floating-point position.
 fn moved(cell: i32, fraction: f32, delta: f32, n: u32) -> vec2<f32> {

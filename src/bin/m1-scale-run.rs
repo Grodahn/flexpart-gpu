@@ -63,8 +63,6 @@ use std::{
 
 const WORKLOAD_SCHEMA: &str = "flexpart-gpu.m1-scale-workload.v1";
 const PREPARATION_SCHEMA: &str = "flexpart-gpu.m1-scale-preparation.v1";
-/// #184/#188 resident completion status; every other value is a failure.
-const PREPARED_STATUS_COMPLETE: u32 = 2;
 /// Reference surface pressure of the hybrid level values [Pa]. Metadata only.
 const REFERENCE_SURFACE_PRESSURE_PA: f32 = 101_325.0;
 /// Sphere radius of the original grid conversion [m] (`par_mod.f90`, `r_earth`).
@@ -406,17 +404,11 @@ impl<'a> Loader<'a> {
         let w = Arc::new(self.w.prepare(self.ctx, &motion_source, &mut encoder)?);
         self.ctx.queue.submit(Some(encoder.finish()));
         let upload_ms = milliseconds(upload);
-        // This small readback also waits for the preparation on the device.
+        // This small readback of the statuses also waits for the preparation on the device.
         let wait = Instant::now();
-        for words in [
-            uv.read_status(self.ctx).await?,
-            w.read_status(self.ctx).await?,
-        ] {
-            ensure!(
-                words.iter().all(|word| *word == PREPARED_STATUS_COMPLETE),
-                "incomplete U/V/W preparation of {stamp}"
-            );
-        }
+        w.release_native_uploads(self.ctx)
+            .await
+            .with_context(|| format!("U/V/W preparation of {stamp}"))?;
         self.records.push(
             json!({"analysis": stamp, "read_and_hash_ms": decode_ms,
             "identity_part_ms": identity_ms, "geometry_ms": geometry_ms,

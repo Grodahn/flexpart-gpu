@@ -1270,6 +1270,16 @@
    "sha256": "bea3639e1caf4bfed0880dd2e8a1d16bc54377e346ffbb9ba686ea4f65474413"
   },
   {
+   "id": "M1-SNAPSHOT-IDENTITY-547",
+   "title": "Receipt of the snapshot identity: time, bytes and memory of three encodings on nine analyses, and stage B of #466 before and after with bit-identical particles (#547)",
+   "kind": "benchmark",
+   "basis": "project",
+   "paths": [
+    "fixtures/scale/snapshot-identity-547-v1/"
+   ],
+   "sha256": "863e0208f4d9ba4515fa34e087739591ffff95c7467c9aef00ebc8e31e9c7941"
+  },
+  {
    "id": "M1-WIND-QUALIFICATION-476",
    "title": "Receipts of the wind check once per bracket: device scans, step time and bitwise repetition of #466 and #446 (#476)",
    "kind": "benchmark",

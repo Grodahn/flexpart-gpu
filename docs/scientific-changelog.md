@@ -3,6 +3,18 @@
 Track physics-affecting changes to flexpart-gpu. Every PR that modifies
 shaders, physics kernels, or advection logic must add an entry here.
 
+## Snapshot identity without a complete text buffer (#547)
+
+**Impact**: none on results. All recorded identities and particles are the same.
+**Files**: `src/meteorology/vertical/provenance.rs`
+
+The compact JSON text of a snapshot or of the native vertical motion goes to SHA-256 in blocks instead of
+one buffer of up to 64 MiB. Bytes, hash and error are the same.
+
+**Validation**: recorded fixture hashes, special values, block borders and a late encoding error; nine real
+analyses with equal hashes; stage B of #466 with 1,000,000 bit-identical particles
+([report](benchmarks/snapshot-identity-547-v1.md)). No parity claim.
+
 ## A failed forward step ends the run (#511)
 
 **Impact**: particles are bit-identical. A forward run no longer restores the particles after a failed step.

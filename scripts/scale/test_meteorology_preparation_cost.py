@@ -3,7 +3,6 @@
 from pathlib import Path
 import unittest
 
-from m1_scale import load
 import meteorology_preparation_cost as cost
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -42,11 +41,11 @@ class PreparationCost(unittest.TestCase):
 
     def test_incomplete_or_foreign_raw_file_is_refused(self):
         for change in ({"rows": raw()["rows"][1:]}, {"schema": "other"}):
-            with self.assertRaises((ValueError, RuntimeError, SystemExit)):
+            with self.assertRaises(ValueError):
                 cost.process(raw() | change)
 
     def test_receipt_supports_the_report(self):
-        receipt, text = load(RECEIPT), REPORT.read_text(encoding="utf-8")
+        receipt, text = cost.load(RECEIPT), REPORT.read_text(encoding="utf-8")
         for name in ("sha-software", "sha-instructions"):
             arm = receipt["arms"][name]
             self.assertEqual((arm["processes"], arm["analyses"], arm["adapter"]["adapter_class"]), (3, 9, "software_wgsl"))

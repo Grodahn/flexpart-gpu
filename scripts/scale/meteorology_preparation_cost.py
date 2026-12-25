@@ -10,6 +10,7 @@ remainders and show what the parts do not explain. They can be negative, because
 separate measurements. ``device_s`` lies inside the wait and is never added.
 """
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -17,11 +18,29 @@ import statistics
 import subprocess
 import time
 
-from m1_scale import digest, load, require, write_json
-
 TEST = "preparation_cost::measure_preparation_cost"
 RAW_SCHEMA = "flexpart-gpu.meteorology-preparation-cost.v1"
 STAGED = ("uv", "w")
+
+
+# ``m1_scale`` has the same helpers but needs numpy, which the offline gate does not have.
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def digest(path):
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def load(path):
+    return json.loads(Path(path).read_text(encoding="utf-8"))
+
+
+def write_json(path, value):
+    with Path(path).open("x", encoding="utf-8", newline="\n") as stream:
+        json.dump(value, stream, indent=1, allow_nan=False)
+        stream.write("\n")
 
 
 def staged(parts, step):

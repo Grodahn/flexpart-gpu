@@ -7,7 +7,7 @@
 > binary is `bench-canonical`. The [11.2 diagnostic campaign](benchmarks/early-11.2-diagnostics-v1.md)
 > records separate hardware and original timings. The [paired successor workload](benchmarks/early-11.2-paired-v1.md)
 > and the real ERA5 workload of #466 are measured at 100,000 and 1,000,000 particles in the
-> [integrated transport benchmark](benchmarks/integrated-transport-v1.md), the current baseline.
+> [integrated transport benchmark V2](benchmarks/integrated-transport-v2.md), the current baseline.
 
 This project ships a Criterion benchmark suite in `benches/advection.rs` that covers:
 

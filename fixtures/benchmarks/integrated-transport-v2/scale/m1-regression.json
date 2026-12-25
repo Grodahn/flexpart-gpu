@@ -1,0 +1,67 @@
+{
+ "accepted_observation_sha256": "30df48e91f5fa3b43ebf25d115fab110074da15304c8295ac47843465aa00f3f",
+ "accepted_shaders_changed": [
+  "advection_corrector",
+  "advection_predictor_query",
+  "advection_step_guard",
+  "exact_mass_sum",
+  "forward_mass_combine",
+  "forward_mass_commit",
+  "forward_mass_ledger",
+  "forward_mass_partial",
+  "forward_release",
+  "pass_completion",
+  "shared_height_wind_qualification",
+  "shared_height_wind_sample",
+  "transport_particle_query"
+ ],
+ "adapter": {
+  "adapter_class": "hardware_gpu",
+  "backend": "vulkan",
+  "device_id": 7312,
+  "device_type": "discrete_gpu",
+  "driver": "NVIDIA",
+  "driver_info": "582.42",
+  "name": "NVIDIA GeForce MX150",
+  "software_fallback_requested": false,
+  "vendor_id": 4318
+ },
+ "bit_identical": true,
+ "candidate_executable_sha256": "d316c0e81392df6bfceb6db8e4b711a2fa0cf133d024397fca3f74f8cdc60e45",
+ "candidate_source": {
+  "dirty": false,
+  "revision": "dce13da083602a488a3c2c66d6decdf6a879ba1f"
+ },
+ "cases": {
+  "M1-ERA5-PREC-292-A": {
+   "compared_values": 6468,
+   "differing_values": 0,
+   "steps": 4
+  },
+  "M1-ERA5-PREC-292-B": {
+   "compared_values": 25254,
+   "differing_values": 0,
+   "steps": 16
+  },
+  "M1-ERA5-PREC-292-C": {
+   "compared_values": 12730,
+   "differing_values": 0,
+   "steps": 8
+  },
+  "M1-ERA5-PREC-292-D": {
+   "compared_values": 18352,
+   "differing_values": 0,
+   "steps": 12
+  },
+  "M1-ERA5-PREC-292-E": {
+   "compared_values": 18992,
+   "differing_values": 0,
+   "steps": 12
+  }
+ },
+ "claim": "NO_REGISTERED_RESULT",
+ "differing_values": 0,
+ "first_differences": [],
+ "observation_sha256": "5b5416cf49890aca41ae3bcec69d76fd27744801d1599a9c997b6019b26f1ae7",
+ "schema": "flexpart-gpu.m1-regression-comparison.v1"
+}

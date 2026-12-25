@@ -1312,6 +1312,17 @@
    "comparison": "Timing never implies correctness. The 24 cases of #466 stay EXPLORATORY and the M1 repetition is unregistered."
   },
   {
+   "id": "INTEGRATED-TRANSPORT-535",
+   "title": "Joint transport baseline after #505, #510, #486, #509 and #511, next to the commit before: paired workload of #199, stage B of #466, a population with exits, regressions, memory and step cost",
+   "kind": "benchmark",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "fixtures/benchmarks/integrated-transport-v2/"
+   ],
+   "sha256": "3008c8397174082bb838283ff2c4a0f504c93a3f3bef75ec27dbc5e4a959a12c",
+   "comparison": "Timing never implies correctness. The 24 cases of #466 stay EXPLORATORY and the M1 repetition is unregistered. The living share of the population with exits is compared with the original in standard errors, without an acceptance rule."
+  },
+  {
    "id": "MASS-LEDGER-505",
    "title": "Accuracy and cost of the forward mass ledger before and after its exact sums, with the bit-identical particles of #199 and #466",
    "kind": "benchmark",

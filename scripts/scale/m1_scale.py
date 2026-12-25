@@ -88,10 +88,14 @@ def releases_file(workload, releases, count):
     start = moment(workload["start"])
     text = "&RELEASES_CTRL\n NSPEC=1,\n SPECNUM_REL=24,\n /\n"
     for release in releases:
+        # A point has one value for each coordinate, a release box has two (#535).
+        west, east, south, north, bottom, top = (
+            bound for name in ("lon_deg", "lat_deg", "z_m_agl")
+            for bound in (release[name] if isinstance(release[name], list) else [release[name]] * 2))
         text += (f"&RELEASE\n IDATE1={start:%Y%m%d},\n ITIME1={start:%H%M%S},\n IDATE2={start:%Y%m%d},\n"
-                 f" ITIME2={start:%H%M%S},\n LON1={release['lon_deg']},\n LON2={release['lon_deg']},\n"
-                 f" LAT1={release['lat_deg']},\n LAT2={release['lat_deg']},\n Z1={release['z_m_agl']},\n"
-                 f" Z2={release['z_m_agl']},\n ZKIND=1,\n MASS={count * workload['mass_kg_per_particle']:.4E},\n"
+                 f" ITIME2={start:%H%M%S},\n LON1={west},\n LON2={east},\n"
+                 f" LAT1={south},\n LAT2={north},\n Z1={bottom},\n"
+                 f" Z2={top},\n ZKIND=1,\n MASS={count * workload['mass_kg_per_particle']:.4E},\n"
                  f" PARTS={count},\n COMMENT=\"{release['id']}\",\n /\n")
     return text
 

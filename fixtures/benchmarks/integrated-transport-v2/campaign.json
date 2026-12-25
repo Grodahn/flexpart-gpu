@@ -1,0 +1,327 @@
+{
+ "schema": "flexpart-gpu.integrated-transport.v2",
+ "issue": 535,
+ "date": "2026-12-25",
+ "candidate_revision": "dce13da083602a488a3c2c66d6decdf6a879ba1f",
+ "before_revision": "b92e862f53f31745fa3bd8843428748e9108386d",
+ "historical_revision": "bbc9366b121f93e4bbef943ba88e453abe89ddb7",
+ "includes": [
+  505,
+  510,
+  486,
+  509,
+  511,
+  530
+ ],
+ "also_between_the_revisions": "clean-up pull requests #522 to #528",
+ "programs": {
+  "before": {
+   "bench-canonical": "972ac967110fc0ab403f4cb9733ca41b18d1d7406d919bb7157925666c3b9b8a",
+   "m1-scale-run": "7fe05c2d4399b05c7da8577ad313bff8e5b4f3ed2c2807a252e817a176f445b0",
+   "m1-scale-run with wgpu probe": "93585e7c93d8a401d4892c54732cec00d314ce9641e1fbe51b7a622d9f4098ce",
+   "m1-scale-run with the mode exits": "224ed7d254a5586953aecf5549eed9170d5ba12947eb69522d39373175254623"
+  },
+  "candidate": {
+   "bench-canonical": "1e18156507e2d1b4055072036c3a048e81b3c4262d0a20dc716dfcbf5fd13f35",
+   "m1-scale-run": "4b2bccbd2f5d2689a8e018bcb7d02aaa6fe6a447ee2170561965760a262c2b1a",
+   "m1-scale-run with wgpu probe": "2cc213856e742cc3f698a00845883627a8f65f61ff1c2cad800375af183bea4c",
+   "m1-scale-run with the mode exits": "1a3414e9c9bd0b29d7178aa3136e06630801b47c33baf370a7815f2d8bd2396e"
+  }
+ },
+ "exits_note": "The mode exits exists only in the source of this pull request. For each revision its src/bin/m1-scale-run.rs was extended by that mode; the library is the pinned one.",
+ "compiler": {
+  "candidate": "rustc 1.98.1, release profile, locked",
+  "original": "gfortran 15.2.0, -O3 -march=x86-64 -fopenmp"
+ },
+ "host": {
+  "cpu": "Intel Core i7-9850H, 6 cores, 12 threads",
+  "ram_gib": 32,
+  "gpu": "NVIDIA GeForce MX150, 2 GiB, Vulkan, driver 582.42",
+  "os": "Windows 11",
+  "power_plan": "balanced, on mains power",
+  "original": "Docker Desktop, 12 processors, 15.5 GiB"
+ },
+ "host_load": {
+  "ledger": {
+   "start": "07:44:01",
+   "end": "07:54:16",
+   "samples": 60,
+   "busy_percent": {
+    "median": 11.9,
+    "max": 46.7
+   },
+   "build_processes_seen": [
+    "cargo.exe",
+    "node.exe"
+   ]
+  },
+  "checkpoints": {
+   "start": "07:54:25",
+   "end": "08:07:56",
+   "samples": 79,
+   "busy_percent": {
+    "median": 10.3,
+    "max": 39.5
+   },
+   "build_processes_seen": [
+    "node.exe"
+   ]
+  },
+  "small": {
+   "start": "08:08:02",
+   "end": "08:11:40",
+   "samples": 22,
+   "busy_percent": {
+    "median": 10.5,
+    "max": 27.7
+   },
+   "build_processes_seen": [
+    "node.exe"
+   ]
+  },
+  "paired": {
+   "start": "08:11:49",
+   "end": "08:14:25",
+   "samples": 16,
+   "busy_percent": {
+    "median": 11.7,
+    "max": 20.4
+   },
+   "build_processes_seen": [
+    "node.exe"
+   ]
+  },
+  "steps-c": {
+   "start": "08:14:25",
+   "end": "08:17:01",
+   "samples": 16,
+   "busy_percent": {
+    "median": 8.7,
+    "max": 11.3
+   },
+   "build_processes_seen": [
+    "node.exe"
+   ]
+  },
+  "steps-b": {
+   "start": "08:17:01",
+   "end": "08:21:00",
+   "samples": 24,
+   "busy_percent": {
+    "median": 8.8,
+    "max": 11.1
+   },
+   "build_processes_seen": [
+    "node.exe"
+   ]
+  },
+  "capacity": {
+   "start": "08:21:06",
+   "end": "08:24:44",
+   "samples": 22,
+   "busy_percent": {
+    "median": 8.350000000000001,
+    "max": 10.5
+   },
+   "build_processes_seen": [
+    "node.exe"
+   ]
+  },
+  "large": {
+   "start": "08:26:23",
+   "end": "08:27:04",
+   "samples": 5,
+   "busy_percent": {
+    "median": 9.7,
+    "max": 12.2
+   },
+   "build_processes_seen": [
+    "node.exe"
+   ]
+  },
+  "two-million": {
+   "start": "08:27:08",
+   "end": "08:30:14",
+   "samples": 19,
+   "busy_percent": {
+    "median": 7.7,
+    "max": 11.3
+   },
+   "build_processes_seen": [
+    "node.exe"
+   ]
+  },
+  "memory": {
+   "start": "08:30:22",
+   "end": "08:34:11",
+   "samples": 23,
+   "busy_percent": {
+    "median": 10.0,
+    "max": 12.0
+   },
+   "build_processes_seen": [
+    "node.exe"
+   ]
+  }
+ },
+ "host_load_note": "Total processor load every 10 s, including the measured programs. The regressions and the exits run were not logged. A foreign cargo process without a compiler was seen from 07:49:03 to 07:49:24, during the first counted run of the original with 1 thread and 1,000,000 particles. That run is the slowest of its three and was kept.",
+ "gpu_driver_resets": 0,
+ "discarded": [
+  "Four attempts at the workload with exits, before its final form: 24 releases in one population (refused by the driver: one release only), one site whose particles all leave in one step (passed on both revisions), a box with 1 kg per particle (both revisions refused it, #538) and boxes near the east edge used to find that fault."
+ ],
+ "stored_fraction_of_one": {
+  "issue": 538,
+  "particles": 1000000,
+  "release": "exits workload, 0.1 kg",
+  "refused_step_by_seed": {
+   "1": 48,
+   "2": 32,
+   "3": null,
+   "4": 64,
+   "5": 24,
+   "6": 49,
+   "7": 48,
+   "8": 10,
+   "9": 27,
+   "10": 7
+  }
+ },
+ "paired_derived": {
+  "gpu/100000": {
+   "model_wall_s": [
+    0.216377,
+    0.2168204,
+    0.2120161
+   ],
+   "particle_steps_per_s": 5545875.94799817,
+   "simulated_s_per_s": 16637.62784399451,
+   "device_init_s": [
+    0.4545244,
+    0.4398331,
+    0.7220347
+   ],
+   "model_plus_device_init_median_s": 0.6709014,
+   "process_wall_s": [
+    1.1305634000018472,
+    1.110698600008618,
+    1.3914967000018805
+   ],
+   "phase_medians_s": {
+    "driver_seconds": 0.0186371,
+    "final_readback_seconds": 0.0177048,
+    "integration_seconds": 0.1087545,
+    "meteorology_source_seconds": 0.0185127,
+    "model_wall_seconds": 0.216377,
+    "particle_write_seconds": 0.0026258,
+    "shared_height_and_adoption_seconds": 0.0473631
+   },
+   "first_in_process_run_s": [
+    0.2170822,
+    0.2152237,
+    0.2134904
+   ],
+   "particle_steps_per_integration_s": 11034026.178227108
+  },
+  "gpu/1000000": {
+   "model_wall_s": [
+    1.104694,
+    1.0920708,
+    1.0841891
+   ],
+   "particle_steps_per_s": 10988298.56086254,
+   "simulated_s_per_s": 3296.4895682587617,
+   "device_init_s": [
+    1.1403558,
+    0.6919536,
+    1.1078313
+   ],
+   "model_plus_device_init_median_s": 2.1920203999999996,
+   "process_wall_s": [
+    4.256290199991781,
+    3.801125800004229,
+    4.240120799993747
+   ],
+   "phase_medians_s": {
+    "driver_seconds": 0.0538069,
+    "final_readback_seconds": 0.1535928,
+    "integration_seconds": 0.5943992,
+    "meteorology_source_seconds": 0.0181678,
+    "model_wall_seconds": 1.0920708,
+    "particle_write_seconds": 0.2199979,
+    "shared_height_and_adoption_seconds": 0.0463593
+   },
+   "first_in_process_run_s": [
+    1.0754959,
+    1.0745768,
+    1.0826322
+   ],
+   "particle_steps_per_integration_s": 20188452.47436403
+  },
+  "original-1/100000": {
+   "model_wall_s": [
+    0.8659243330039317,
+    0.8482031660096254,
+    0.8535390780016314
+   ],
+   "particle_steps_per_s": 1405911.0249638814,
+   "simulated_s_per_s": 4217.733074891645,
+   "peak_rss_mib": 111.12109375
+  },
+  "original-1/1000000": {
+   "model_wall_s": [
+    6.627345660002902,
+    6.684046852999018,
+    6.7665117569995346
+   ],
+   "particle_steps_per_s": 1795319.5517496718,
+   "simulated_s_per_s": 538.5958655249015,
+   "peak_rss_mib": 372.00390625
+  },
+  "original-6/100000": {
+   "model_wall_s": [
+    0.4251813000009861,
+    0.3930753180029569,
+    0.42508128700137604
+   ],
+   "particle_steps_per_s": 2822989.476824736,
+   "simulated_s_per_s": 8468.968430474208,
+   "peak_rss_mib": 111.2734375
+  },
+  "original-6/1000000": {
+   "model_wall_s": [
+    2.1893871650099754,
+    2.1752170950057916,
+    2.1553291009913664
+   ],
+   "particle_steps_per_s": 5516690.7374677695,
+   "simulated_s_per_s": 1655.0072212403309,
+   "peak_rss_mib": 372.22265625
+  }
+ },
+ "device_init_in_direct_comparison_s": {
+  "100000": {
+   "before": [
+    0.3943213,
+    0.3969673,
+    0.3878312
+   ],
+   "candidate": [
+    0.3966536,
+    0.4019769,
+    0.3918081
+   ]
+  },
+  "1000000": {
+   "before": [
+    0.3885154,
+    0.3891273,
+    0.3948169
+   ],
+   "candidate": [
+    0.3932796,
+    0.3944994,
+    0.391528
+   ]
+  }
+ }
+}

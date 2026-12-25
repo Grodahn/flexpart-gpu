@@ -8,14 +8,19 @@ import unittest
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "scripts/benchmarks"), str(ROOT / "scripts/scale")]
 import before_after  # noqa: E402
+from buffer_allocations import allocations  # noqa: E402
 import pass_times  # noqa: E402
+from m1_scale_exits import PARTICLE_KG, shares  # noqa: E402
+from m1_step_cost import READBACK_ENCODER, STEP_ENCODER  # noqa: E402
 from process_memory import parse_sample  # noqa: E402
 
 RECEIPTS = ROOT / "fixtures/benchmarks/integrated-transport-v1"
+RECEIPTS_V2 = ROOT / "fixtures/benchmarks/integrated-transport-v2"
+REPORT_V2 = ROOT / "docs/benchmarks/integrated-transport-v2.md"
 
 
-def load(name):
-    return json.loads((RECEIPTS / name).read_text(encoding="utf-8"))
+def load(name, folder=RECEIPTS):
+    return json.loads((folder / name).read_text(encoding="utf-8"))
 
 
 def run(arm, repetition, state="same", seconds=1.0):
@@ -46,6 +51,18 @@ class HelperTest(unittest.TestCase):
         self.assertEqual(parse_sample("1 2 3\n"), [1.0, 2.0, 3.0])
         self.assertIsNone(parse_sample("3\n"))
 
+    def test_buffer_list_tells_the_buffers_of_a_step_from_the_others(self):
+        step = [("buffer", 0, 0, 32.0, "lanes"), ("finish", 0, 0, 0, STEP_ENCODER), ("finish", 0, 0, 0, READBACK_ENCODER), ("poll", 0, 0, 1, "")]
+        listed = allocations([("buffer", 0, 0, 96.0, "particles"), *step * 13])
+        self.assertEqual(listed["every_warm_step"], [{"name": "lanes", "bytes": 32, "count": 1}])
+        self.assertEqual(listed["once_or_per_bracket"], [{"name": "particles", "bytes": 96, "count": 1}])
+        with self.assertRaises(ValueError):
+            allocations(step * 12)
+
+    def test_living_shares_are_compared_in_standard_errors(self):
+        self.assertEqual(shares([10, 0], [10, 0], 10), [0.0, 0.0])
+        self.assertAlmostEqual(shares([60], [50], 100)[0], 0.1 / (2 * 0.55 * 0.45 / 100) ** 0.5)
+
 
 class ReceiptTest(unittest.TestCase):
     def test_all_gpu_results_come_from_one_revision_and_its_programs(self):
@@ -74,6 +91,111 @@ class ReceiptTest(unittest.TestCase):
         self.assertTrue(load("scale/repeat.json")["bit_identical"])
         regression = load("scale/m1-regression.json")
         self.assertEqual((regression["bit_identical"], regression["claim"]), (True, "NO_REGISTERED_RESULT"))
+
+
+class SecondReceiptTest(unittest.TestCase):
+    """Receipts and reported numbers of the campaign after #511."""
+
+    def setUp(self):
+        self.campaign = self.load("campaign.json")
+        self.report = REPORT_V2.read_text(encoding="utf-8")
+        self.performance = {name: self.load(f"scale/performance-{name}.json") for name in ("ledger", "checkpoints", "small", "two-million")}
+
+    def load(self, name):
+        return load(name, RECEIPTS_V2)
+
+    def median(self, campaign, key, quantity="model_wall_s"):
+        return self.performance[campaign]["summary"][key][quantity]["median"]
+
+    def device_ms(self, engine, particles, *names):
+        passes = self.load(f"scale/pass-times-{engine}.json")["particles"][str(particles)]
+        return sum(row["median"] for name, row in passes.items() if isinstance(row, dict) and (not names or name in names))
+
+    def test_all_results_come_from_the_two_revisions_and_their_programs(self):
+        for engine in ("before", "candidate"):
+            revision, programs = self.campaign[f"{engine}_revision"], self.campaign["programs"][engine]
+            for name, document in self.performance.items():
+                self.assertEqual((document[f"{engine}_revision"], document[f"{engine}_executable_sha256"]), (revision, programs["m1-scale-run"]), name)
+            step = self.load(f"scale/step-cost-{engine}.json")
+            self.assertEqual((step["revision"], step["executable_sha256"]),
+                             (revision, {"plain": programs["m1-scale-run"], "probe": programs["m1-scale-run with wgpu probe"]}))
+            for name in ("pass-times", "buffers"):
+                self.assertEqual(self.load(f"scale/{name}-{engine}.json")["revision"], revision)
+            self.assertEqual({call["candidate_executable_sha256"] for call in self.load("scale/capacity.json")["calls"] if call["engine"] == engine},
+                             {programs["m1-scale-run"]})
+            self.assertEqual(self.load("scale/exits.json")["executable_sha256"][engine], programs["m1-scale-run with the mode exits"])
+            for count in (100_000, 1_000_000):
+                arm = "after" if engine == "candidate" else engine
+                self.assertEqual(self.load(f"paired/before-after-{count}.json")["programs"][arm],
+                                 {"revision": revision, "executable_sha256": programs["bench-canonical"]})
+        self.assertEqual(self.load("paired/admission.json")["candidate_executable_sha256"], self.campaign["programs"]["candidate"]["bench-canonical"])
+
+    def test_timing_is_complete_and_the_particles_are_unchanged(self):
+        for document in self.performance.values():
+            self.assertTrue(document["complete"])
+            self.assertTrue(all(row["runs"] == 3 and row["failed"] == 0 for row in document["summary"].values()))
+        states = {(row["particles"], row["last_checkpoint"]["sha256"]) for document in (self.performance["checkpoints"], load("scale/performance-checkpoints.json"))
+                  for row in document["records"] if row["engine"] in ("before", "candidate")}
+        self.assertEqual(sorted(count for count, _ in states), [1_000, 100_000, 1_000_000])
+        for count in (100_000, 1_000_000):
+            self.assertTrue(self.load(f"paired/before-after-{count}.json")["summary"]["final_particles_identical"])
+            self.assertEqual(set(self.load(f"paired/final-state-{count}.json")["largest_absolute_difference"].values()), {0.0})
+        self.assertEqual(self.load("paired/admission.json")["verdict"], "INPUT_EQUIVALENT")
+        self.assertTrue(self.load("scale/repeat.json")["bit_identical"])
+        regression = self.load("scale/m1-regression.json")
+        self.assertEqual((regression["bit_identical"], regression["claim"]), (True, "NO_REGISTERED_RESULT"))
+
+    def test_the_large_population_with_exits_is_exact_and_the_earlier_revision_refused_it(self):
+        exits = self.load("scale/exits.json")
+        runs, checks = exits["runs"], exits["checks"]
+        for key in ("candidate/1000", "candidate/100000", "candidate/1000000", "candidate/1000000/repeat"):
+            self.assertTrue(runs[key]["accepted"] and runs[key]["ledger_equals_population_every_step"] and runs[key]["balance_is_exact"], key)
+            self.assertEqual(runs[key]["terminal"]["airborne_kg"], runs[key]["live_by_step"][-1] * PARTICLE_KG)
+        self.assertEqual((runs["before/1000000"]["accepted"], runs["before/1000000"]["report_written"]), (False, False))
+        self.assertIn("step 1, code 3", runs["before/1000000"]["message"])
+        for count in (1_000, 100_000):
+            self.assertEqual(runs[f"before/{count}"]["final_state_sha256"], runs[f"candidate/{count}"]["final_state_sha256"])
+        self.assertTrue(all(checks["tracks_equal_the_earlier_revision"].values()) and checks["repeat_is_bit_identical"])
+        self.assertIn(f"{1_000_000 - runs['candidate/1000000']['live_by_step'][-1]:,} of 1,000,000 particles leave", self.report)
+        steps = self.campaign["stored_fraction_of_one"]["refused_step_by_seed"].values()
+        self.assertEqual((len(steps), sum(step is None for step in steps)), (10, 1))
+
+    def test_the_report_repeats_the_medians_of_the_receipts(self):
+        for campaign, particles in (("ledger", 100_000), ("ledger", 1_000_000), ("two-million", 2_000_000), ("checkpoints", 100_000), ("checkpoints", 1_000_000)):
+            scope = "checkpoints" if campaign == "checkpoints" else "ledger"
+            engines = ("before", "candidate") + (() if campaign == "two-million" else ("original-1", "original-6"))
+            values = [self.median(campaign, f"{scope}/{particles}/{engine}") for engine in engines]
+            [row] = [line for line in self.report.splitlines() if line.startswith("| B") and f"| {particles:,} |" in line
+                     and ("particle output every" in line) == (scope == "checkpoints")]
+            for value in values:
+                self.assertIn(f" {value:.1f} (", row)
+            for value in values[2:]:
+                ratio = value / values[1]
+                self.assertIn(f"**{ratio:.2f}**" if ratio < 0.95 else f"**{ratio:.1f}**", row)
+        for arm, row in self.campaign["paired_derived"].items():
+            self.assertAlmostEqual(row["particle_steps_per_s"], 12 * int(arm.split("/")[1]) / sorted(row["model_wall_s"])[1])
+
+    def test_the_report_repeats_the_device_time_the_shares_and_the_memory(self):
+        total = {engine: self.device_ms(engine, 1_000_000) for engine in ("before", "candidate")}
+        self.assertIn(f"needs {total['candidate']:.1f} ms on the GPU instead of {total['before']:.1f} ms", self.report)
+        self.assertIn(f"{1 - total['candidate'] / total['before']:.0%}".replace("%", " %") + " of the former device time is gone", self.report)
+        moving = self.device_ms("candidate", 1_000_000, "particle query producer", "shared-height wind sample", "Petterssen predictor query",
+                                "Petterssen corrector", "Petterssen downstream eligibility")
+        self.assertIn(f"{moving:.1f} ms per step for 1,000,000 particles", self.report)
+        for particles in (100_000, 1_000_000):
+            key = f"ledger/{particles}/candidate"
+            share = self.median("ledger", key, "meteorology_s") / self.median("ledger", key)
+            self.assertIn(f"{100 * share:.0f} %", self.report)
+        for engine, expected in (("before", 632), ("candidate", 442)):
+            small, large = (self.load(f"scale/buffers-{engine}.json")["particles"][count] for count in ("100000", "1000000"))
+            requested = [sum(row["bytes"] * row["count"] for group in ("every_warm_step", "once_or_per_bracket") for row in listed[group])
+                         for listed in (small, large)]
+            self.assertAlmostEqual((requested[1] - requested[0]) / 900_000, expected, delta=1)
+            self.assertIn(f"{expected} bytes", self.report)
+        memory = self.load("memory.json")["runs"]
+        self.assertTrue(all(row["completed"] for row in memory.values()))
+        peak = memory["scale-candidate-2000000"]["sampled_peak_mib"]
+        self.assertIn(f"{peak['gpu_dedicated']:,.0f} + {peak['gpu_shared']:.0f}", self.report)
 
 
 if __name__ == "__main__":

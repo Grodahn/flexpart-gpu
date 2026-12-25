@@ -1,0 +1,330 @@
+{
+ "note": "Separate runs with the memory sampler, one process each. The run times are no results. The paired runs with 100,000 particles ended before the first sample, so their GPU memory is unknown.",
+ "runs": {
+  "paired-before-100000": {
+   "command": [
+    "bench-b.exe",
+    "D:/dev/FLEXPART-GPU/Target/transport-baseline-2/src-b/fixtures/benchmarks/early-11.2-paired-v1.json",
+    "100000",
+    "D:/dev/FLEXPART-GPU/Target/transport-baseline-2/memory/paired-b-100000-run.json"
+   ],
+   "exit_code": 0,
+   "stopped_by": [],
+   "completed": true,
+   "samples": 0,
+   "free_host_min_mib": 17859.65625,
+   "sampled_peak_mib": null,
+   "peak_working_set_bytes": 290828288,
+   "peak_commit_bytes": 638226432
+  },
+  "paired-before-1000000": {
+   "command": [
+    "bench-b.exe",
+    "D:/dev/FLEXPART-GPU/Target/transport-baseline-2/src-b/fixtures/benchmarks/early-11.2-paired-v1.json",
+    "1000000",
+    "D:/dev/FLEXPART-GPU/Target/transport-baseline-2/memory/paired-b-1000000-run.json"
+   ],
+   "exit_code": 0,
+   "stopped_by": [],
+   "completed": true,
+   "samples": 3,
+   "free_host_min_mib": 16908.35546875,
+   "sampled_peak_mib": {
+    "gpu_dedicated": 665.0,
+    "gpu_shared": 522.0,
+    "working_set": 796.0
+   },
+   "peak_working_set_bytes": 1276145664,
+   "peak_commit_bytes": 2021273600
+  },
+  "paired-candidate-100000": {
+   "command": [
+    "bench-c.exe",
+    "D:/dev/FLEXPART-GPU/Target/transport-baseline-2/src-c/fixtures/benchmarks/early-11.2-paired-v1.json",
+    "100000",
+    "D:/dev/FLEXPART-GPU/Target/transport-baseline-2/memory/paired-c-100000-run.json"
+   ],
+   "exit_code": 0,
+   "stopped_by": [],
+   "completed": true,
+   "samples": 0,
+   "free_host_min_mib": 17848.96484375,
+   "sampled_peak_mib": null,
+   "peak_working_set_bytes": 291377152,
+   "peak_commit_bytes": 581001216
+  },
+  "paired-candidate-1000000": {
+   "command": [
+    "bench-c.exe",
+    "D:/dev/FLEXPART-GPU/Target/transport-baseline-2/src-c/fixtures/benchmarks/early-11.2-paired-v1.json",
+    "1000000",
+    "D:/dev/FLEXPART-GPU/Target/transport-baseline-2/memory/paired-c-1000000-run.json"
+   ],
+   "exit_code": 0,
+   "stopped_by": [],
+   "completed": true,
+   "samples": 2,
+   "free_host_min_mib": 17073.125,
+   "sampled_peak_mib": {
+    "gpu_dedicated": 238.0,
+    "gpu_shared": 522.0,
+    "working_set": 690.0
+   },
+   "peak_working_set_bytes": 1248448512,
+   "peak_commit_bytes": 1850109952
+  },
+  "scale-before-1000": {
+   "command": [
+    "plain-b.exe",
+    "performance",
+    "D:/dev/FLEXPART-GPU/Target/transport-baseline-2/stage-b/workload.json",
+    "D:/dev/FLEXPART-GPU/Target/issue-466/prepared-b",
+    "D:/dev/FLEXPART-GPU/Target/transport-baseline-2/memory/scale-b-1000",
+    "ledger",
+    "1000"
+   ],
+   "exit_code": 0,
+   "stopped_by": [],
+   "completed": true,
+   "samples": 19,
+   "free_host_min_mib": 17586.828125,
+   "sampled_peak_mib": {
+    "gpu_dedicated": 270.0,
+    "gpu_shared": 150.0,
+    "working_set": 514.0
+   },
+   "peak_working_set_bytes": 544456704,
+   "peak_commit_bytes": 831062016
+  },
+  "scale-before-10000": {
+   "command": [
+    "plain-b.exe",
+    "performance",
+    "D:/dev/FLEXPART-GPU/Target/transport-baseline-2/stage-b/workload.json",
+    "D:/dev/FLEXPART-GPU/Target/issue-466/prepared-b",
+    "D:/dev/FLEXPART-GPU/Target/transport-baseline-2/memory/scale-b-10000",
+    "ledger",
+    "10000"
+   ],
+   "exit_code": 0,
+   "stopped_by": [],
+   "completed": true,
+   "samples": 19,
+   "free_host_min_mib": 17595.44140625,
+   "sampled_peak_mib": {
+    "gpu_dedicated": 270.0,
+    "gpu_shared": 142.0,
+    "working_set": 426.0
+   },
+   "peak_working_set_bytes": 545861632,
+   "peak_commit_bytes": 834826240
+  },
+  "scale-before-100000": {
+   "command": [
+    "plain-b.exe",
+    "performance",
+    "D:/dev/FLEXPART-GPU/Target/transport-baseline-2/stage-b/workload.json",
+    "D:/dev/FLEXPART-GPU/Target/issue-466/prepared-b",
+    "D:/dev/FLEXPART-GPU/Target/transport-baseline-2/memory/scale-b-100000",
+    "ledger",
+    "100000"
+   ],
+   "exit_code": 0,
+   "stopped_by": [],
+   "completed": true,
+   "samples": 20,
+   "free_host_min_mib": 17593.34375,
+   "sampled_peak_mib": {
+    "gpu_dedicated": 335.0,
+    "gpu_shared": 142.0,
+    "working_set": 498.0
+   },
+   "peak_working_set_bytes": 561299456,
+   "peak_commit_bytes": 1138647040
+  },
+  "scale-before-1000000": {
+   "command": [
+    "plain-b.exe",
+    "performance",
+    "D:/dev/FLEXPART-GPU/Target/transport-baseline-2/stage-b/workload.json",
+    "D:/dev/FLEXPART-GPU/Target/issue-466/prepared-b",
+    "D:/dev/FLEXPART-GPU/Target/transport-baseline-2/memory/scale-b-1000000",
+    "ledger",
+    "1000000"
+   ],
+   "exit_code": 0,
+   "stopped_by": [],
+   "completed": true,
+   "samples": 28,
+   "free_host_min_mib": 17240.8359375,
+   "sampled_peak_mib": {
+    "gpu_dedicated": 859.0,
+    "gpu_shared": 397.0,
+    "working_set": 784.0
+   },
+   "peak_working_set_bytes": 925630464,
+   "peak_commit_bytes": 1841659904
+  },
+  "scale-before-2000000": {
+   "command": [
+    "plain-b.exe",
+    "performance",
+    "D:/dev/FLEXPART-GPU/Target/transport-baseline-2/stage-b/workload.json",
+    "D:/dev/FLEXPART-GPU/Target/issue-466/prepared-b",
+    "D:/dev/FLEXPART-GPU/Target/transport-baseline-2/memory/scale-b-2000000",
+    "ledger",
+    "2000000"
+   ],
+   "exit_code": 0,
+   "stopped_by": [],
+   "completed": true,
+   "samples": 35,
+   "free_host_min_mib": 16920.78125,
+   "sampled_peak_mib": {
+    "gpu_dedicated": 1196.0,
+    "gpu_shared": 691.0,
+    "working_set": 1066.0
+   },
+   "peak_working_set_bytes": 1239801856,
+   "peak_commit_bytes": 2810327040
+  },
+  "scale-candidate-1000": {
+   "command": [
+    "plain-c.exe",
+    "performance",
+    "D:/dev/FLEXPART-GPU/Target/transport-baseline-2/stage-c/workload.json",
+    "D:/dev/FLEXPART-GPU/Target/issue-466/prepared-b",
+    "D:/dev/FLEXPART-GPU/Target/transport-baseline-2/memory/scale-c-1000",
+    "ledger",
+    "1000"
+   ],
+   "exit_code": 0,
+   "stopped_by": [],
+   "completed": true,
+   "samples": 9,
+   "free_host_min_mib": 17590.2421875,
+   "sampled_peak_mib": {
+    "gpu_dedicated": 276.0,
+    "gpu_shared": 142.0,
+    "working_set": 426.0
+   },
+   "peak_working_set_bytes": 545333248,
+   "peak_commit_bytes": 903516160
+  },
+  "scale-candidate-10000": {
+   "command": [
+    "plain-c.exe",
+    "performance",
+    "D:/dev/FLEXPART-GPU/Target/transport-baseline-2/stage-c/workload.json",
+    "D:/dev/FLEXPART-GPU/Target/issue-466/prepared-b",
+    "D:/dev/FLEXPART-GPU/Target/transport-baseline-2/memory/scale-c-10000",
+    "ledger",
+    "10000"
+   ],
+   "exit_code": 0,
+   "stopped_by": [],
+   "completed": true,
+   "samples": 9,
+   "free_host_min_mib": 17597.89453125,
+   "sampled_peak_mib": {
+    "gpu_dedicated": 276.0,
+    "gpu_shared": 142.0,
+    "working_set": 439.0
+   },
+   "peak_working_set_bytes": 546414592,
+   "peak_commit_bytes": 906235904
+  },
+  "scale-candidate-100000": {
+   "command": [
+    "plain-c.exe",
+    "performance",
+    "D:/dev/FLEXPART-GPU/Target/transport-baseline-2/stage-c/workload.json",
+    "D:/dev/FLEXPART-GPU/Target/issue-466/prepared-b",
+    "D:/dev/FLEXPART-GPU/Target/transport-baseline-2/memory/scale-c-100000",
+    "ledger",
+    "100000"
+   ],
+   "exit_code": 0,
+   "stopped_by": [],
+   "completed": true,
+   "samples": 10,
+   "free_host_min_mib": 17585.4453125,
+   "sampled_peak_mib": {
+    "gpu_dedicated": 308.0,
+    "gpu_shared": 142.0,
+    "working_set": 493.0
+   },
+   "peak_working_set_bytes": 555700224,
+   "peak_commit_bytes": 1049202688
+  },
+  "scale-candidate-1000000": {
+   "command": [
+    "plain-c.exe",
+    "performance",
+    "D:/dev/FLEXPART-GPU/Target/transport-baseline-2/stage-c/workload.json",
+    "D:/dev/FLEXPART-GPU/Target/issue-466/prepared-b",
+    "D:/dev/FLEXPART-GPU/Target/transport-baseline-2/memory/scale-c-1000000",
+    "ledger",
+    "1000000"
+   ],
+   "exit_code": 0,
+   "stopped_by": [],
+   "completed": true,
+   "samples": 13,
+   "free_host_min_mib": 17162.51953125,
+   "sampled_peak_mib": {
+    "gpu_dedicated": 607.0,
+    "gpu_shared": 278.0,
+    "working_set": 742.0
+   },
+   "peak_working_set_bytes": 926228480,
+   "peak_commit_bytes": 1654525952
+  },
+  "scale-candidate-2000000": {
+   "command": [
+    "plain-c.exe",
+    "performance",
+    "D:/dev/FLEXPART-GPU/Target/transport-baseline-2/stage-c/workload.json",
+    "D:/dev/FLEXPART-GPU/Target/issue-466/prepared-b",
+    "D:/dev/FLEXPART-GPU/Target/transport-baseline-2/memory/scale-c-2000000",
+    "ledger",
+    "2000000"
+   ],
+   "exit_code": 0,
+   "stopped_by": [],
+   "completed": true,
+   "samples": 16,
+   "free_host_min_mib": 16866.65234375,
+   "sampled_peak_mib": {
+    "gpu_dedicated": 1126.0,
+    "gpu_shared": 333.0,
+    "working_set": 985.0
+   },
+   "peak_working_set_bytes": 1240199168,
+   "peak_commit_bytes": 2447183872
+  },
+  "scale-candidate-4000000": {
+   "command": [
+    "plain-c.exe",
+    "performance",
+    "D:/dev/FLEXPART-GPU/Target/transport-baseline-2/stage-c/workload.json",
+    "D:/dev/FLEXPART-GPU/Target/issue-466/prepared-b",
+    "D:/dev/FLEXPART-GPU/Target/transport-baseline-2/memory/scale-c-4000000",
+    "ledger",
+    "4000000"
+   ],
+   "exit_code": 0,
+   "stopped_by": [],
+   "completed": true,
+   "samples": 22,
+   "free_host_min_mib": 15851.5,
+   "sampled_peak_mib": {
+    "gpu_dedicated": 1444.0,
+    "gpu_shared": 278.0,
+    "working_set": 1856.0
+   },
+   "peak_working_set_bytes": 2331328512,
+   "peak_commit_bytes": 4337934336
+  }
+ }
+}

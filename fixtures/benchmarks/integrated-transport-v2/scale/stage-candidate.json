@@ -1,0 +1,23 @@
+{
+ "schema": "flexpart-gpu.m1-scale-stage.v1",
+ "workload_sha256": "b455dc7366ef15c5fc43118e9511d83af20103901d9176662902dba8767d89eb",
+ "preparation_sha256": "15b28b721481b7c8f445587d80005af94a4eb1c395af22827f850b8073e8d694",
+ "prepared": "D:\\dev\\FLEXPART-GPU\\Target\\issue-466\\prepared-b",
+ "candidate_revision": "dce13da083602a488a3c2c66d6decdf6a879ba1f",
+ "candidate_executable_sha256": "4b2bccbd2f5d2689a8e018bcb7d02aaa6fe6a447ee2170561965760a262c2b1a",
+ "staged_utc": "2026-12-25T06:13:53+00:00",
+ "original_case_sha256": {
+  "AVAILABLE": "7a7c5d057ae9fe2f998f6d0a59a2814b1e89eb2017129eb98db36feef4967f56",
+  "options/AGECLASSES": "1a842da37971c1b2763edfc2c88640ca9db9142e13c0e22712a047509ba0515e",
+  "options/COMMAND": "993afa511c9daa38cc00a3fc369e3be305a81db53ed69ff4877c849d1116e5c2",
+  "options/IGBP_int1.dat": "0931bb9989bf96b2cb4361118d807e7df0d0429fdec19ada4cbd9a15d9e0d124",
+  "options/OUTGRID": "c20921d8896a242fa24ac93d42386db14069fa03fbaeb53839879a4b17baafdc",
+  "options/PARTOPTIONS": "6d05f063f00a77d19e50d8baeafd33a91cdf5f2242164f22f94a0d24c0179deb",
+  "options/RECEPTORS": "d4695cc54c7178b43e2c874bbef65b1d2e3fad5a70b7da3143b39fdafa9d199d",
+  "options/RELEASES": "b832f7a352f1deee0ca4394461dd0fb61461646825b3176bb3a101da68f5fca3",
+  "options/sfcdata.t": "fe2592bcf4789ae394601cd6ab1c65c744d062bbbd3d03c9c3416e6fdc9e96db",
+  "options/sfcdepo.t": "4521f8fd2e868af35f3c60b91bd3ea6b6a1ff77497bf18df6862bbbba14fdf93",
+  "options/SPECIES/SPECIES_024": "bca206e6b79baefbad0478d0e95ae21ef50a5958ee0463df159d3d0a63386020",
+  "pathnames": "1ad9129e63a68b6025d3648cb93dcf2b0dc12235bec8b876c3a486920c7d7dbf"
+ }
+}

@@ -353,7 +353,8 @@ def _build_provenance_v1(args, oracle_manifest, manifest,
     # Hash-verify every consumed artifact before attributing anything.
     labeled = [(label, path, kind) for label, path, kind in artifact_paths]
     if labeled:
-        result = provenance.verify_artifact_set(args.run_manifest, labeled)
+        result = provenance.verify_artifact_set(
+            args.run_manifest, labeled, search_roots=getattr(args, "provenance_search_root", None))
         if evidence is not None:
             evidence["verify_result"] = result
         for item in result.get("missing", []):
@@ -736,7 +737,12 @@ def verify_paired_input_binding(args, paired, provenance_ctx, document, labeled)
             selection=selection, expected_run_id=expected_run_id,
             candidate_execution_id=next(iter(execution_ids["candidate"])),
             oracle_execution_id=next(iter(execution_ids["oracle"])), search_roots=roots)
-        paired["input_equivalence_binding"] = report["provenance_binding"]
+        binding = report["provenance_binding"]
+        if "validator_context" in binding:
+            expected_reference = binding["oracle"]["artifacts"]["reference_manifest"]["sha256"]
+            if provenance.digest(args.oracle_manifest) != expected_reference:
+                raise module.InputEquivalenceError("evaluator oracle manifest differs from the retained producer pin")
+        paired["input_equivalence_binding"] = binding
     except (module.InputEquivalenceError, OSError, ValueError, KeyError) as exc:
         raise invariants.InvariantGateError(
             "INPUT_EQUIVALENCE_INTEGRITY_ERROR", f"#52/#53 input binding refused: {exc}") from exc
@@ -2088,7 +2094,8 @@ def run_corpus_seeds(args, oracle_manifest):
     notes.extend(prov_notes)
     provenance_ctx = invariants.provenance_context(
         provenance_evidence.get("document"), provenance_evidence.get("verify_result"),
-        labeled, case_manifest_sha256=case_sha256)
+        labeled, case_manifest_sha256=case_sha256,
+        search_roots=getattr(args, "provenance_search_root", None))
     verify_paired_input_binding(args, paired_scoring, provenance_ctx,
                                 provenance_evidence.get("document"), labeled)
     evidences = list(candidate_evidence)

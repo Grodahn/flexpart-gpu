@@ -41,6 +41,10 @@ def committed_as(document):
 # evidence belongs to the executed commit and stays valid. The current code may not run a registered case: that
 # needs a new binding, its acceptance by the maintainer and new evidence. This record grants none of them.
 CHANGED_AFTER_EXECUTION = {
+    "scripts/corpus/input_equivalence.py": (
+        "1d983e399cdfdc571d5c854615bd72265a3b23ee20e0835abae4b90f4c9c4411",
+        "#457: The compact retained comparison verifies its producer inputs and validator context. "
+        "The existing M1 field audit and registered execution binding are preserved."),
     "src/gpu/meteorology/shared_uv.rs": (
         "34ed20058586b76c0de219fa320a5398dbd6c64c55c1ad9ebf2155955a8fd639",
         "#473: The adoption of U and V takes the snapshot identity from its caller instead of hashing again. "

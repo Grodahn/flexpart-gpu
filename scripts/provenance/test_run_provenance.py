@@ -234,6 +234,14 @@ class VerifiedExecutionSelectionTest(unittest.TestCase):
         with self.assertRaisesRegex(provenance.ProvenanceError, "exact normalized scoped key"):
             self.verify(artifacts=artifacts)
 
+    def test_exact_key_beats_basename_fallback_across_roots(self):
+        other_root = self.root / "other"
+        _write(other_root / "COMMAND", b"foreign scope")
+        self.verify(search_roots=[other_root, self.root])
+        _write(other_root / "inputs/COMMAND", self.files["input"].read_bytes())
+        with self.assertRaisesRegex(provenance.ProvenanceError, "multiple exact roots"):
+            self.verify(search_roots=[other_root, self.root])
+
     def test_manifest_snapshot_change_between_verifiers_fails(self):
         original = provenance.verify_artifact_set
         def changed(*args, **kwargs):

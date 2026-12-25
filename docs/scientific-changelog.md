@@ -3,6 +3,18 @@
 Track physics-affecting changes to flexpart-gpu. Every PR that modifies
 shaders, physics kernels, or advection logic must add an entry here.
 
+## A cell fraction that rounds to one belongs to the next cell (#538)
+
+**Impact**: runs that ended with `code 1` now finish. Every position that was valid before keeps its bits.
+**Files**: `src/shaders/advection_predictor_query.wgsl`, `advection_corrector.wgsl`
+
+A particle that crossed a west or south cell edge by at most 2^-25 of a cell got the fraction 1.0, because
+binary32 has no closer value. The next wind sample refused it, and the whole run ended. The kernels now store
+the edge itself: fraction 0 of the cell that starts there. The place moves by at most 2^-25 of a cell, which is
+one rounding of the fraction. Decisions about exits, the admission of the sampler and the checks of invalid
+values are unchanged. FLEXPART 11.2 keeps one binary64 position and has no such split value
+([report](benchmarks/cell-fraction-538-v1.md)). Production-path integration evidence, no parity claim.
+
 ## Bracket adoption without copies and empty planes (#541)
 
 **Impact**: none, all particles, ledgers and prepared winds are bit-identical.

@@ -41,6 +41,7 @@ ELSEWHERE = {
     "scripts/provider/test_icon_eu_precipitation_time.py": LOCAL,
     "scripts/provider/test_icon_eu_vertical_231.py": LOCAL,
     "scripts/provider/test_ifs_open_audit.py": LOCAL,
+    "scripts/scale/test_m1_scale_edge_stress.py": LOCAL,
     "scripts/scale/test_m1_step_cost.py": LOCAL,
     "scripts/test_compare_concentrations.py": LOCAL,
 }

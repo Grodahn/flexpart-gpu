@@ -184,9 +184,12 @@ artifact bytes. #27 owns injection and artifact registration in that workflow.
 The [#455 archive](research/retained-producer-455.md) materializes all 47
 artifacts from the original `ADV-ANA-001-FP112` execution at their exact #53
 keys. The original receipt travels with the archive and retains `PARTIAL`
-paired attribution. [#457](https://github.com/Grodahn/flexpart-gpu/issues/457)
-owns candidate input registration and compact runner adoption of the bound
-report. The existing unbound preflight report remains diagnostic.
+paired attribution. The [#457 compact runner](agent-validation.md) binds the
+candidate's concrete inputs before generating the report. The evaluation
+recomputes the #536 validator context from its own selected producer and
+archive. The oracle's archived species-migration receipt binds the candidate
+contract to the actual historical SPECIES file through its recorded hashes.
+The diagnostic comparator still uses its existing standalone input audit.
 
 #### Admission of retained producer evidence (#536)
 
@@ -211,7 +214,7 @@ image, compiler, libraries and executable.
 
 The returned context records the current selection, qualification, handoff and
 successor registry digests alongside the retained receipt and execution IDs.
-The #457 consumer must recompute it from independent inputs before accepting a
+The #457 consumer recomputes it from independent inputs before accepting a
 bound report. Future historical receipts need a verified producer artifact root
 and explicit admission in the current handoff for their validation use. The #57
 ensemble continues to verify its own current-environment member receipts with

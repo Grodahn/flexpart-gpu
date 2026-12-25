@@ -104,10 +104,24 @@ impl SharedWindQualification {
     }
 }
 
+/// Allocate the only sampling scratch: one #171 query lane per particle slot.
+/// # Errors
+/// Rejects an empty batch and sizes beyond the device limits.
+pub(crate) fn transport_query_lanes(
+    ctx: &GpuContext,
+    capacity: u32,
+) -> Result<wgpu::Buffer, MeteorologyCompositionError> {
+    storage(
+        ctx,
+        u64::from(capacity) * QUERY_LANE_WORDS,
+        "transport query lanes",
+    )
+}
+
 /// Sampling resources of one timestep. Both Petterssen stages use them in turn.
 pub(crate) struct SharedWindStep<'a> {
     /// #171 query lanes; the producer of each stage overwrites all of them.
-    pub(crate) queries: wgpu::Buffer,
+    queries: &'a wgpu::Buffer,
     /// Status words of the run: six regions of `capacity + 1` words, `stage * 3 + component`, then
     /// the corrector word and the completion counters.
     status: &'a wgpu::Buffer,
@@ -118,32 +132,20 @@ pub(crate) struct SharedWindStep<'a> {
 }
 
 impl<'a> SharedWindStep<'a> {
-    /// Allocate the only sampling scratch: one query lane per particle.
-    /// # Errors
-    /// Rejects an empty batch and sizes beyond the device limits.
+    /// Bind the buffers of the caller, each with `capacity` lanes.
     pub(crate) fn new(
-        ctx: &GpuContext,
         [capacity, active_count]: [u32; 2],
+        queries: &'a wgpu::Buffer,
         status: &'a wgpu::Buffer,
         winds: &'a wgpu::Buffer,
-    ) -> Result<Self, MeteorologyCompositionError> {
-        Ok(Self {
-            queries: storage(
-                ctx,
-                u64::from(capacity) * QUERY_LANE_WORDS,
-                "transport query lanes",
-            )?,
+    ) -> Self {
+        Self {
+            queries,
             status,
             winds,
             capacity,
             active_count,
-        })
-    }
-
-    /// Bytes that sampling allocates in addition to the winds and status of the step.
-    #[cfg(test)]
-    pub(crate) fn scratch_bytes(&self) -> u64 {
-        self.queries.size()
+        }
     }
 }
 
@@ -247,7 +249,7 @@ impl SharedWindKernels {
             ctx,
             &[
                 &particles.particle_buffer,
-                &step.queries,
+                step.queries,
                 step.status,
                 &uniform(ctx, &[step.capacity, step.active_count, 0, 0]),
             ],
@@ -304,7 +306,7 @@ impl SharedWindKernels {
                 0,
             ],
         );
-        let mut buffers = vec![&step.queries, prepared.target().resident()[0].read_only()];
+        let mut buffers = vec![step.queries, prepared.target().resident()[0].read_only()];
         for index in &indices {
             for field in fields {
                 buffers.push(

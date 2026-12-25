@@ -37,7 +37,7 @@ expressions are those of #87/#88/#89, and a device test requires the bits of the
 #171 route. The only sampling scratch is the 32-byte query lane of each particle; it does
 not depend on the number of levels. See the [analysis and measurements](benchmarks/transport-sampling-471.md).
 
-The kernel writes the values of each component into its own region of a timestep buffer, and the
+The kernel writes the values of each component into its own region of a buffer that the steps of a forward run reuse (#548), and the
 status into its own region of a buffer that belongs to the run. The fatal words of the status are
 never cleared (#510): no later stage and no later step can erase a failure. A clean status does not
 show that a pass ran ([contract](GPU_CONTRACT.md#failure-status-and-proof-of-execution)). The first step of an adopted bracket scans every column and level of both analyses

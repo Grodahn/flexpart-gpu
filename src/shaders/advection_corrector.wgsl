@@ -23,7 +23,7 @@ struct Params { capacity: u32, active_count: u32, nx: u32, ny: u32,
 @group(0) @binding(2) var<storage, read_write> status: array<atomic<u32>>;
 @group(0) @binding(3) var<storage, read> target_heights: array<f32>;
 @group(0) @binding(4) var<storage, read> target_status: array<u32>;
-// Resident predictor state written by advection_predictor_query.wgsl for this step only.
+// Resident predictor state written by advection_predictor_query.wgsl. Later steps reuse the buffer.
 @group(0) @binding(5) var<storage, read_write> predictor_state: array<u32>;
 @group(0) @binding(6) var<storage, read_write> stops: array<u32>;
 @group(0) @binding(7) var<uniform> params: Params;
@@ -143,7 +143,7 @@ fn correct(lane: u32) {
         let raw_u0 = velocities[lane];
         let raw_u1 = velocities[3u * params.capacity + lane];
         x_change = (((raw_u1 - raw_u0) * 0.5) * params.dt) * scale.z;
-        regional_valid = state(5u, lane) == lane
+        regional_valid = state(5u, lane) == (lane ^ params.record_tag)
             && placed(x_base.cell_x, x_base.pos_x, params.nx)
             && placed(predictor_cell_y, predictor_fraction_y, params.ny)
             && finite(scale.z) && scale.z > 0.0 && finite(x_change);

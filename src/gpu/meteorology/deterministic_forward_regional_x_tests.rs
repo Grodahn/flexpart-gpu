@@ -78,6 +78,11 @@ fn split_x(cell: i32, fraction: f32) -> f64 {
     f64::from(cell) + f64::from(fraction)
 }
 
+/// Owner word of a predictor lane: the lane and the step. Every run of this file has one step.
+fn owner_word(lane: usize) -> u32 {
+    lane as u32 ^ crate::gpu::retirement_records::RetirementRecords::tag(0).unwrap()
+}
+
 /// Fail unless each stage used its own lane's latitude: start Y for the predictor and the
 /// placed predictor Y for the corrector. Independent of the displacement budget.
 fn check_stage_latitudes(
@@ -90,7 +95,7 @@ fn check_stage_latitudes(
         let placed = split_y(&queries[state.capacity + lane]);
         let [predictor_y, ..] = state.stage(0, lane);
         let [corrector_y, ..] = state.stage(1, lane);
-        if state.word(5, lane) != lane as u32 {
+        if state.word(5, lane) != owner_word(lane) {
             return Err(format!(
                 "lane {lane}: predictor state owned by another lane"
             ));
@@ -383,7 +388,7 @@ fn test_deterministic_forward_regional_x_stage_latitudes_per_lane() {
         };
         for lane in 0..ACTIVE {
             assert!((6..12).all(|region| fixed_state.float(region, lane).is_nan()));
-            assert_eq!(fixed_state.word(5, lane), lane as u32);
+            assert_eq!(fixed_state.word(5, lane), owner_word(lane));
             assert_ne!(
                 fixed.particles[lane].pos_x.to_bits(),
                 clean.particles[lane].pos_x.to_bits()

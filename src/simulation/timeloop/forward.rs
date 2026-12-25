@@ -6,7 +6,9 @@ use crate::config::SpeciesConfig;
 use crate::coords::GridDomain;
 #[cfg(test)]
 use crate::gpu::advection_resident::ResidentAdvectionStep;
-use crate::gpu::advection_resident::{ResidentAdvectionKernels, ResidentTransportStatus};
+use crate::gpu::advection_resident::{
+    ResidentAdvectionKernels, ResidentTransportScratch, ResidentTransportStatus,
+};
 use crate::gpu::buffers::wait_for_submitted_work;
 use crate::gpu::retirement_records::RetirementRecords;
 use crate::gpu::{
@@ -84,6 +86,8 @@ pub struct ForwardTimeLoopDriver {
     /// Never replaced or cleared, so a transport failure ends the run (#510).
     transport_status: ResidentTransportStatus,
     retirement_records: RetirementRecords,
+    /// Intermediate values of the transport, from the first canonical step to the end of the run.
+    transport_scratch: Option<ResidentTransportScratch>,
     canonical_run_target: super::meteorology::CanonicalRunTarget,
     #[cfg(test)]
     latest_advection: Option<ResidentAdvectionStep>,
@@ -644,6 +648,7 @@ impl ForwardTimeLoopDriver {
             resident_advection_kernels,
             transport_status,
             retirement_records,
+            transport_scratch: None,
             canonical_run_target: super::meteorology::CanonicalRunTarget::new(),
             #[cfg(test)]
             latest_advection: None,
@@ -679,6 +684,17 @@ impl ForwardTimeLoopDriver {
             compaction_pipelines,
             compaction_buffers,
         })
+    }
+
+    #[cfg(test)]
+    pub(crate) fn test_transport_scratch(&self) -> Option<&ResidentTransportScratch> {
+        self.transport_scratch.as_ref()
+    }
+
+    /// Let the next step allocate new, zeroed scratch.
+    #[cfg(test)]
+    pub(crate) fn test_drop_transport_scratch(&mut self) {
+        self.transport_scratch = None;
     }
 
     #[cfg(test)]

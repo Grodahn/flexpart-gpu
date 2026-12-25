@@ -1947,6 +1947,9 @@ mod transport_status_tests;
 #[path = "pass_completion_tests.rs"]
 mod pass_completion_tests;
 
+#[path = "transport_scratch_tests.rs"]
+mod transport_scratch_tests;
+
 #[path = "terminal_failure_tests.rs"]
 mod terminal_failure_tests;
 

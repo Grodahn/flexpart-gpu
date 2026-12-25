@@ -91,31 +91,35 @@ CHANGED_AFTER_EXECUTION = {
         "1b4fc2eee794459d6f722dd7365320c20219fac96c74c460a6a88d4eff5c6f2d",
         "#471: The validated blend weights can be read by the sampler. No existing function changed."),
     "src/gpu/advection_resident.rs": (
-        "5350f87e92298f9f2c6bf1dfaea781cb2c28c825662e2473a9009bfaf3e43910",
+        "bad630bff0be457d97f0664b0e1a28c47be552eaee15c5b1ec7fe74e7cbb893d",
         "#471: Both stages use one U/V/W sampler for the two bracketing levels. Control words, order of the stages, "
         "predictor, corrector and guard are the same. "
         "#476: The prepared winds are checked once per bracket, and each stage reads the verdict. "
         "#510: The status buffer belongs to the run and is not cleared in every step. No kernel changed. "
         "#530: The passes have one completion counter each. "
-        "#511: The corrector writes into the one population. The order of the passes is the same."),
+        "#511: The corrector writes into the one population. The order of the passes is the same. "
+        "#548: The large intermediate buffers belong to the run. Passes and their order are the same."),
     "src/shaders/advection_predictor_query.wgsl": (
-        "72b318f9d967e8d5bebf19833b29d20683ef6c8f8ba23560465c6b67b9feffe2",
+        "41eade252da212932f360f7f428fc4dab11b321e308751ce1904a740003ba1f7",
         "#530: It counts its finished workgroups. "
-        "#511: It writes an empty retirement record or the record of this step."),
+        "#511: It writes an empty retirement record or the record of this step. "
+        "#548: The owner word also names the step. No arithmetic changed."),
     "src/shaders/advection_corrector.wgsl": (
-        "ad3f2d0c97c67efc59b0a5e1f6a4f543b9251aa607f3e13aed7cdebafffc20b9",
+        "b16c62f1e8ab1355987f7dad54d2f4e274eaf3a5127dc9542138a7a5358a868c",
         "#530: The same counter. "
-        "#511: It updates the particle in place and writes nothing after a failure."),
+        "#511: It updates the particle in place and writes nothing after a failure. "
+        "#548: It checks that owner word. No arithmetic changed."),
     "src/shaders/advection_step_guard.wgsl": (
         "8697363f6e2635b10acda482a9d7cbb43d823305fb651240a4af94f87bf105af",
         "#530: The same counter. "
         "#511: It ends every trajectory of the one population after a failure."),
     "src/simulation/timeloop/forward/operators.rs": (
-        "72bd9f0c75c814dc2625d90d3748090942d69c918ce94cfed3935b42d1221826",
+        "2bba343be60ebc9972fc89097b89494ddec3f20afd827b2ff5c034411297814f",
         "#471: The scalar sampling kernels are no longer built in every step. "
         "#476: The step passes the verdict of its bracket and reports its submission. "
         "#510: It also passes the status of the run. "
-        "#511: Every operator works on the one population."),
+        "#511: Every operator works on the one population. "
+        "#548: The first transport step allocates the reused buffers."),
     "src/gpu/shared_height.rs": (
         "5192d2f51f0355926e1a3f6f1408976a05a84fb3e7c0aa927906bee902f7167c",
         "#476: The prepared buffers record whether a raw handle was lent. Kernel, inputs and values are the same. "

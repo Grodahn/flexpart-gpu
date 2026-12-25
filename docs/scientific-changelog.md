@@ -3,6 +3,21 @@
 Track physics-affecting changes to flexpart-gpu. Every PR that modifies
 shaders, physics kernels, or advection logic must add an entry here.
 
+## Reused intermediate buffers of the forward transport (#548)
+
+**Impact**: none, the particles and the ledger are bit-identical.
+**Files**: `src/gpu/advection_resident.rs`, `src/gpu/meteorology/shared_wind.rs`, `src/simulation/timeloop/{forward,backward}.rs`,
+`src/simulation/timeloop/forward/operators.rs`, `src/shaders/{advection_predictor_query,advection_corrector}.wgsl`
+
+The query lanes, sampled winds and predictor state (104 bytes per particle) belong to the forward run and are no
+longer allocated in every step. Each step writes them completely before it reads them. The owner word of a
+predictor lane now also names the step, so the stage-local X mode does not accept the state of an earlier step.
+FLEXPART has no such buffers. The backward driver still allocates new ones.
+
+**Validation**: reused, poisoned and new buffers give equal bits
+([tests](../src/gpu/meteorology/transport_scratch_tests.rs), [report](benchmarks/transport-scratch-548-v1.md)).
+Production-path integration evidence, no parity claim.
+
 ## A failed forward step ends the run (#511)
 
 **Impact**: particles are bit-identical. A forward run no longer restores the particles after a failed step.

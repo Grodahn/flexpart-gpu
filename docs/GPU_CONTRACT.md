@@ -155,6 +155,9 @@ An ordinary calculation or `encode_*` API must not hide D2H.
 - fatal transport status: run lifetime, never cleared or replaced
   ([rule](#failure-status-and-proof-of-execution));
 - uniforms/query parameters: timestep or dispatch lifetime;
+- intermediate values of the forward transport (`ResidentTransportScratch`): from the first transport
+  step to the end of the run, for one particle capacity. Every step writes them completely before it
+  reads them, so nothing clears them;
 - readback staging buffers: explicit output/validation lifetime only.
 
 Owning structs must live until their last encoded/submitted consumer completes.
@@ -215,11 +218,13 @@ These mechanisms secure the execution of a production step:
 | One encoder and one submission per step. `wgpu` validates the command buffer as a whole. A rejected submission or a lost device panics in `wgpu`, because the repository installs no handler for uncaptured device errors. | No part of a recorded step is left out silently. | That every pass was recorded |
 | Each transport pass and each pass of the mass sums counts its finished workgroups ([`pass_completion.wgsl`](../src/shaders/pass_completion.wgsl), #530). The ledger compares the eight counters with the dispatches of the whole run and refuses a difference with code 5. | Every counted pass ran in this step, with all its workgroups. | That a workgroup computed the right values |
 | The ledger audit writes the step number and its decision. The host accepts a result only for the expected step with a commit, after a confirmed device wait. | The audit of this step ran on the device. | |
-| The predictor state is new in each step. In the stage-local X mode the corrector checks the owner of each lane. | That mode detects a missing predictor for every lane except lane 0. | The fixed X scale |
+| The predictor writes an owner word into each lane, made of the lane and the step. In the stage-local X mode the corrector checks it. | That mode does not accept the predictor state of another lane or of an earlier step, although the buffer is reused (#548). | The fixed X scale |
 | Tests compare the particles with analytic or FLEXPART results on a recorded adapter. | The passes compute the expected motion. | A production run |
 
 Not counted are the turbulence passes, compaction, and the sampling of the backward driver. For them,
-production relies on their unconditional encoding and on tests.
+production relies on their unconditional encoding and on tests. The reused intermediate values of the
+transport can hold those of an earlier step, so only a driver that checks the counters may reuse them. The
+backward driver allocates new ones in every step.
 
 A new GPU stage must state both: where its failures are reported, and what shows that it ran. It
 must not use "no failure reported" as the answer to the second question.

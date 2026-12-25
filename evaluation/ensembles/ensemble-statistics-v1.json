@@ -1,0 +1,50 @@
+{
+  "contract_id": "flexpart-gpu.ensemble-statistics",
+  "contract_version": 1,
+  "date": "2026-12-25",
+  "issue": "#58",
+  "evaluator": "scripts/evaluate/ensemble_statistics.py",
+  "scope": "Statistics of one scalar metric output over the independent realizations of one candidate or oracle ensemble, and the unpaired difference of two ensembles. Defines no margin, tolerance or scientific verdict (#59 and the physics issues own those).",
+  "metric_contract": {"id": "flexpart-gpu.distributional-metrics", "version": 1},
+  "confidence_level": 0.95,
+  "quantiles": [0.1, 0.25, 0.5, 0.75, 0.9],
+  "constant_sample_relative_range": 1e-12,
+  "minimum_realizations": {
+    "path": "evaluation/thresholds/scientific-thresholds-v1.json",
+    "version": "v1",
+    "field": "multiseed_policy.minimum_seeds"
+  },
+  "formulas": {
+    "mean": "sum(x)/n",
+    "sample_std": "sqrt(sum((x-mean)^2)/(n-1)); null for n < 2",
+    "standard_error": "sample_std/sqrt(n); null for n < 2",
+    "median_and_quantiles": "linear interpolation at position q*(n-1) of the ascending values",
+    "confidence_interval": "Student t for the mean: mean +/- t((1+level)/2, n-1)*standard_error. Assumes independent, approximately normal realizations.",
+    "unpaired_difference": "mean_candidate - mean_oracle with the Welch standard error sqrt(s_c^2/n_c + s_o^2/n_o) and Welch-Satterthwaite degrees of freedom",
+    "paired_difference": "the one-sample statistics of left - right over shared identities of one RNG namespace"
+  },
+  "output_rules": {
+    "major_axis_azimuth_deg": "AXIAL_DIRECTION",
+    "ix": "NOT_A_QUANTITY",
+    "iy": "NOT_A_QUANTITY",
+    "isotropic": "NOT_A_QUANTITY",
+    "roundoff_clamped": "NOT_A_QUANTITY",
+    "invariant_verdict": "NOT_A_QUANTITY",
+    "layer_top_m": "LAYER_GEOMETRY"
+  },
+  "longitude_outputs": ["lon_deg", "center_lon_deg"],
+  "reason_codes": {
+    "NO_SAMPLING_VARIATION": {"status": "DETERMINISTIC", "meaning": "The case has no random numbers; the single value has no sampling uncertainty and no interval."},
+    "SINGLE_REALIZATION": {"status": "INCONCLUSIVE", "meaning": "One independent realization of a stochastic case; no spread and no interval."},
+    "ZERO_VARIANCE": {"status": "INCONCLUSIVE", "meaning": "All realizations agree within the constant-sample range. A zero-width interval would claim certainty that a sample cannot give, so no interval is reported."},
+    "BELOW_MINIMUM_REALIZATIONS": {"status": "INCONCLUSIVE", "meaning": "Fewer independent realizations than the versioned policy requires. The interval is reported but supports no conclusion."},
+    "UNDEFINED_IN_MEMBERS": {"status": "INCONCLUSIVE", "meaning": "The metric is mathematically undefined in at least one realization. The remaining values are not a random sample and are not aggregated."},
+    "MEMBER_VALUE_UNAVAILABLE": {"status": "BLOCKED", "meaning": "At least one realization has no value because evidence is missing, blocked, incompatible or unsupported."},
+    "SIDE_UNAVAILABLE": {"status": "BLOCKED", "meaning": "Only one ensemble has this scalar in this representation, window and domain."},
+    "LONGITUDE_WRAP": {"status": "UNSUPPORTED", "meaning": "Longitudes span more than 180 degrees; an arithmetic mean has no meaning."},
+    "AXIAL_DIRECTION": {"status": "UNSUPPORTED", "meaning": "An axis azimuth is periodic in 180 degrees; an arithmetic mean has no meaning."},
+    "MEMBER_INTEGRITY_ERROR": {"status": "INTEGRITY_ERROR", "meaning": "A record of at least one realization is an integrity error or occurs twice."},
+    "REPETITIONS_DIFFER": {"status": "INTEGRITY_ERROR", "meaning": "Repetitions of one RNG identity gave different values, which contradicts the #56/#57 repeatability contract."}
+  },
+  "change_policy": "A change of a formula, level, quantile, rule or reason code needs a new contract version. Summaries of different versions are not compared."
+}

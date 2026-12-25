@@ -105,13 +105,13 @@ CHANGED_AFTER_EXECUTION = {
         "#538: Test builds can run the two position passes alone. "
         "#548: The large intermediate buffers belong to the run. Passes and their order are the same."),
     "src/shaders/advection_predictor_query.wgsl": (
-        "6054cf6232fa74c0cdc1997a0a1f92e6743c11e4ef1ee2d7ac09c15728079884",
+        "ab48e41b95d08d398c945e6dfd774519d4445bd886bd1e2a24a552afdea20c08",
         "#530: It counts its finished workgroups. "
         "#511: It writes an empty retirement record or the record of this step. "
         "#538: A fraction that rounds to 1.0 becomes the start of the next cell. Every other position keeps its bits. "
         "#548: The owner word also names the step. No arithmetic changed."),
     "src/shaders/advection_corrector.wgsl": (
-        "9f3af131abc08f5859e3220dcec5dd19e2c9dc5a85d1f4b4e84762a31e736137",
+        "ad00f6234f6138c7749440f5803153a3aff8d637e6f106460d155bf10a586657",
         "#530: The same counter. "
         "#511: It updates the particle in place and writes nothing after a failure. "
         "#538: The same carry. "

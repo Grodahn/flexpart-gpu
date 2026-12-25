@@ -23,9 +23,8 @@
   "34": "Align the WET-008 species physics and integrate wet deposition.",
   "36": "Port the dry-deposition resistance and tables with the corrected 11.2 values.",
   "37": "Integrate settling and dry deposition; establish DRY-007 input equivalence.",
+  "43": "Pre-register the final cases and their acceptance rules.",
   "44": "Establish ETEX input equivalence, then compare with observations.",
-  "58": "Define and compute ensemble statistics.",
-  "59": "Version an acceptance gate for the paired deterministic case.",
   "60": "Provide the paired stochastic path for registered successors.",
   "64": "Prove PBL vertical transport on the production path.",
   "151": "Establish input equivalence for the PBL cases.",
@@ -392,39 +391,61 @@
    ]
   },
   {
-   "owner": 58,
+   "owner": 7,
    "verdict": "BLOCKED",
    "class": "UNQUALIFIED_SCOPE",
-   "basis": "No ensemble statistic or margin is defined, so agreement was not evaluated.",
+   "basis": "The statistics (#58) and the verdict engine (#59, docs/scientific-verdicts.md) exist, but this owner has registered no acceptance rules and no real pair of ensembles is eligible, so agreement was not evaluated.",
    "checks": [
     {
      "family": "CORPUS-WIND-002-003",
-     "consumer": "src/bin/corpus-run.rs",
-     "check": "ensemble-statistical-agreement"
-    },
-    {
-     "family": "CORPUS-PBL-004-006",
-     "consumer": "src/bin/corpus-run.rs",
-     "check": "ensemble-statistical-agreement"
-    },
-    {
-     "family": "CORPUS-DEPO-007-008",
      "consumer": "src/bin/corpus-run.rs",
      "check": "ensemble-statistical-agreement"
     }
    ]
   },
   {
-   "owner": 59,
+   "owner": 64,
    "verdict": "BLOCKED",
    "class": "UNQUALIFIED_SCOPE",
-   "basis": "No acceptance gate is versioned for this paired case.",
+   "basis": "The statistics (#58) and the verdict engine (#59, docs/scientific-verdicts.md) exist, but this owner has registered no acceptance rules and no real pair of ensembles is eligible, so agreement was not evaluated.",
+   "checks": [
+    {
+     "family": "CORPUS-PBL-004-006",
+     "consumer": "src/bin/corpus-run.rs",
+     "check": "ensemble-statistical-agreement"
+    }
+   ]
+  },
+  {
+   "owner": 37,
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "The statistics (#58) and the verdict engine (#59, docs/scientific-verdicts.md) exist, but this owner has registered no acceptance rules and no real pair of ensembles is eligible, so agreement was not evaluated.",
+   "checks": [
+    {
+     "family": "CORPUS-DEPO-007-008",
+     "consumer": "src/bin/corpus-run.rs",
+     "check": "ensemble-statistical-agreement"
+    }
+   ],
+   "related_issues": [
+    34
+   ]
+  },
+  {
+   "owner": 43,
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "The verdict engine (#59) exists, but no acceptance rules are registered for this paired case.",
    "checks": [
     {
      "family": "CORPUS-ADV-001",
      "consumer": "src/bin/corpus-run.rs",
      "check": "paired-successor-scoring"
     }
+   ],
+   "related_issues": [
+    60
    ]
   },
   {

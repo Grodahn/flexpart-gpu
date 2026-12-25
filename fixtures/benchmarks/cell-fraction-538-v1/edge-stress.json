@@ -1,0 +1,319 @@
+{
+ "schema": "flexpart-gpu.m1-scale-edge-stress.v1",
+ "release_without_seed": {
+  "id": "DOMAIN-BOX",
+  "lon_deg": [
+   -9.5,
+   19.5
+  ],
+  "lat_deg": [
+   40.5,
+   59.5
+  ],
+  "z_m_agl": [
+   50.0,
+   9000.0
+  ]
+ },
+ "particles": 1000000,
+ "stage_sha256": "14a9037f64c6c6857d3aadfd16e8d27ab89c3a473333db5f6fe8036c50d72b93",
+ "executable_sha256": {
+  "candidate": "7a9bb4e4fe9673a4dcb82c690cb442272c2c249d50bf37d6ee57b4a5128ccbc5",
+  "before": "47a1643b3c8ee0c2b6608225eca8508b3ab438a4c5ea0c55c8dbcda3f69026b9"
+ },
+ "summary": {
+  "finished_seeds": {
+   "candidate": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "before": [
+    3
+   ]
+  },
+  "candidate_finishes_every_seed_with_an_exact_balance": true,
+  "seeds_compared_with_the_earlier_program": [
+   3
+  ],
+  "compared_seeds_are_bit_identical": true
+ },
+ "revisions": {
+  "before": "9fe38b04c07b48ba14b723becc1c87f0341d6d5e",
+  "candidate": "27b10a10b25d4037c0eeaf927220e12b6ad10082"
+ },
+ "runs": {
+  "1": {
+   "before": {
+    "accepted": false,
+    "message": "Error: forward mass ledger rejected step 48, code 1, lane 4294967295"
+   },
+   "candidate": {
+    "accepted": true,
+    "live_after_24_h": 386828,
+    "terminal": {
+     "airborne_kg": 38682.80057641864,
+     "decayed_kg": 0.0,
+     "dry_kg": 0.0,
+     "horizontal_exit_kg": 61317.20091369748,
+     "injected_kg": 100000.00149011612,
+     "maximum_age_exit_kg": 0.0,
+     "minimum_mass_and_maximum_age_exit_kg": 0.0,
+     "minimum_mass_exit_kg": 0.0,
+     "wet_kg": 0.0
+    },
+    "balance_is_exact": true,
+    "ledger_equals_population_every_step": true,
+    "final_state_sha256": "5337e15293e545be87c8baf272d536abcb30fbbf54e4e80949c1cffb0a55629d",
+    "compared_states": 96
+   }
+  },
+  "2": {
+   "candidate": {
+    "accepted": true,
+    "live_after_24_h": 386891,
+    "terminal": {
+     "airborne_kg": 38689.100576512516,
+     "decayed_kg": 0.0,
+     "dry_kg": 0.0,
+     "horizontal_exit_kg": 61310.900913603604,
+     "injected_kg": 100000.00149011612,
+     "maximum_age_exit_kg": 0.0,
+     "minimum_mass_and_maximum_age_exit_kg": 0.0,
+     "minimum_mass_exit_kg": 0.0,
+     "wet_kg": 0.0
+    },
+    "balance_is_exact": true,
+    "ledger_equals_population_every_step": true,
+    "final_state_sha256": "8f71ce733b6ddd8684a544a6817b6bd45174a983743b313bef0ce1777bc358d4",
+    "compared_states": 96
+   },
+   "before": {
+    "accepted": false,
+    "message": "Error: forward mass ledger rejected step 32, code 1, lane 4294967295"
+   }
+  },
+  "3": {
+   "before": {
+    "accepted": true,
+    "live_after_24_h": 387318,
+    "terminal": {
+     "airborne_kg": 38731.800577148795,
+     "decayed_kg": 0.0,
+     "dry_kg": 0.0,
+     "horizontal_exit_kg": 61268.200912967324,
+     "injected_kg": 100000.00149011612,
+     "maximum_age_exit_kg": 0.0,
+     "minimum_mass_and_maximum_age_exit_kg": 0.0,
+     "minimum_mass_exit_kg": 0.0,
+     "wet_kg": 0.0
+    },
+    "balance_is_exact": true,
+    "ledger_equals_population_every_step": true,
+    "final_state_sha256": "d29ff2eac946c15b8f95125a40749049faa21b61ae06384b6a546774132292c3",
+    "compared_states": 96
+   },
+   "candidate": {
+    "accepted": true,
+    "live_after_24_h": 387318,
+    "terminal": {
+     "airborne_kg": 38731.800577148795,
+     "decayed_kg": 0.0,
+     "dry_kg": 0.0,
+     "horizontal_exit_kg": 61268.200912967324,
+     "injected_kg": 100000.00149011612,
+     "maximum_age_exit_kg": 0.0,
+     "minimum_mass_and_maximum_age_exit_kg": 0.0,
+     "minimum_mass_exit_kg": 0.0,
+     "wet_kg": 0.0
+    },
+    "balance_is_exact": true,
+    "ledger_equals_population_every_step": true,
+    "final_state_sha256": "d29ff2eac946c15b8f95125a40749049faa21b61ae06384b6a546774132292c3",
+    "compared_states": 96
+   }
+  },
+  "4": {
+   "candidate": {
+    "accepted": true,
+    "live_after_24_h": 385710,
+    "terminal": {
+     "airborne_kg": 38571.00057475269,
+     "decayed_kg": 0.0,
+     "dry_kg": 0.0,
+     "horizontal_exit_kg": 61429.00091536343,
+     "injected_kg": 100000.00149011612,
+     "maximum_age_exit_kg": 0.0,
+     "minimum_mass_and_maximum_age_exit_kg": 0.0,
+     "minimum_mass_exit_kg": 0.0,
+     "wet_kg": 0.0
+    },
+    "balance_is_exact": true,
+    "ledger_equals_population_every_step": true,
+    "final_state_sha256": "65e6813d2cc37a5d4282b85e9194b470a554ad0b88a01534dfe66bb148aa90dd",
+    "compared_states": 96
+   },
+   "before": {
+    "accepted": false,
+    "message": "Error: forward mass ledger rejected step 64, code 1, lane 4294967295"
+   }
+  },
+  "5": {
+   "before": {
+    "accepted": false,
+    "message": "Error: forward mass ledger rejected step 24, code 1, lane 4294967295"
+   },
+   "candidate": {
+    "accepted": true,
+    "live_after_24_h": 385943,
+    "terminal": {
+     "airborne_kg": 38594.300575099885,
+     "decayed_kg": 0.0,
+     "dry_kg": 0.0,
+     "horizontal_exit_kg": 61405.700915016234,
+     "injected_kg": 100000.00149011612,
+     "maximum_age_exit_kg": 0.0,
+     "minimum_mass_and_maximum_age_exit_kg": 0.0,
+     "minimum_mass_exit_kg": 0.0,
+     "wet_kg": 0.0
+    },
+    "balance_is_exact": true,
+    "ledger_equals_population_every_step": true,
+    "final_state_sha256": "9540d476f135ab01bdf094337e1ba56e4dd9c391b80099bd96a67a25c8cc40d4",
+    "compared_states": 96
+   }
+  },
+  "6": {
+   "candidate": {
+    "accepted": true,
+    "live_after_24_h": 385971,
+    "terminal": {
+     "airborne_kg": 38597.10057514161,
+     "decayed_kg": 0.0,
+     "dry_kg": 0.0,
+     "horizontal_exit_kg": 61402.90091497451,
+     "injected_kg": 100000.00149011612,
+     "maximum_age_exit_kg": 0.0,
+     "minimum_mass_and_maximum_age_exit_kg": 0.0,
+     "minimum_mass_exit_kg": 0.0,
+     "wet_kg": 0.0
+    },
+    "balance_is_exact": true,
+    "ledger_equals_population_every_step": true,
+    "final_state_sha256": "653e34e345507be58fb2a96dbfb3fe31bbbce8f3e1a725f92208d1995f0728d1",
+    "compared_states": 96
+   },
+   "before": {
+    "accepted": false,
+    "message": "Error: forward mass ledger rejected step 49, code 1, lane 4294967295"
+   }
+  },
+  "7": {
+   "before": {
+    "accepted": false,
+    "message": "Error: forward mass ledger rejected step 48, code 1, lane 4294967295"
+   },
+   "candidate": {
+    "accepted": true,
+    "live_after_24_h": 385597,
+    "terminal": {
+     "airborne_kg": 38559.700574584305,
+     "decayed_kg": 0.0,
+     "dry_kg": 0.0,
+     "horizontal_exit_kg": 61440.300915531814,
+     "injected_kg": 100000.00149011612,
+     "maximum_age_exit_kg": 0.0,
+     "minimum_mass_and_maximum_age_exit_kg": 0.0,
+     "minimum_mass_exit_kg": 0.0,
+     "wet_kg": 0.0
+    },
+    "balance_is_exact": true,
+    "ledger_equals_population_every_step": true,
+    "final_state_sha256": "40a0197bd2b51338d6d16ec5cc263bb22a6bade85af9893a18b2e34df2585124",
+    "compared_states": 96
+   }
+  },
+  "8": {
+   "candidate": {
+    "accepted": true,
+    "live_after_24_h": 386994,
+    "terminal": {
+     "airborne_kg": 38699.400576666,
+     "decayed_kg": 0.0,
+     "dry_kg": 0.0,
+     "horizontal_exit_kg": 61300.60091345012,
+     "injected_kg": 100000.00149011612,
+     "maximum_age_exit_kg": 0.0,
+     "minimum_mass_and_maximum_age_exit_kg": 0.0,
+     "minimum_mass_exit_kg": 0.0,
+     "wet_kg": 0.0
+    },
+    "balance_is_exact": true,
+    "ledger_equals_population_every_step": true,
+    "final_state_sha256": "955fd83970997929fcc02d3fd9f0157d471dfbb491481dc6fc52a9723c736868",
+    "compared_states": 96
+   },
+   "before": {
+    "accepted": false,
+    "message": "Error: forward mass ledger rejected step 10, code 1, lane 4294967295"
+   }
+  },
+  "9": {
+   "before": {
+    "accepted": false,
+    "message": "Error: forward mass ledger rejected step 27, code 1, lane 4294967295"
+   },
+   "candidate": {
+    "accepted": true,
+    "live_after_24_h": 386571,
+    "terminal": {
+     "airborne_kg": 38657.10057603568,
+     "decayed_kg": 0.0,
+     "dry_kg": 0.0,
+     "horizontal_exit_kg": 61342.90091408044,
+     "injected_kg": 100000.00149011612,
+     "maximum_age_exit_kg": 0.0,
+     "minimum_mass_and_maximum_age_exit_kg": 0.0,
+     "minimum_mass_exit_kg": 0.0,
+     "wet_kg": 0.0
+    },
+    "balance_is_exact": true,
+    "ledger_equals_population_every_step": true,
+    "final_state_sha256": "2880157b07869be0d487aeefd688e6ac09f140fea0d583962d3643b12c2f5b06",
+    "compared_states": 96
+   }
+  },
+  "10": {
+   "candidate": {
+    "accepted": true,
+    "live_after_24_h": 386113,
+    "terminal": {
+     "airborne_kg": 38611.300575353205,
+     "decayed_kg": 0.0,
+     "dry_kg": 0.0,
+     "horizontal_exit_kg": 61388.700914762914,
+     "injected_kg": 100000.00149011612,
+     "maximum_age_exit_kg": 0.0,
+     "minimum_mass_and_maximum_age_exit_kg": 0.0,
+     "minimum_mass_exit_kg": 0.0,
+     "wet_kg": 0.0
+    },
+    "balance_is_exact": true,
+    "ledger_equals_population_every_step": true,
+    "final_state_sha256": "16622d33feae52637065748c8500b904bf297aa34bf0ae948acd856e9fc52da2",
+    "compared_states": 96
+   },
+   "before": {
+    "accepted": false,
+    "message": "Error: forward mass ledger rejected step 7, code 1, lane 4294967295"
+   }
+  }
+ }
+}

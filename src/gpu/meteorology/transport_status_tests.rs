@@ -55,7 +55,7 @@ fn particles() -> Vec<Particle> {
 }
 
 /// Call `check` with one adopted bracket that covers all steps.
-fn with_meteorology<R>(
+pub(super) fn with_meteorology<R>(
     check: impl FnOnce(&mut ForwardTimeLoopDriver, &CanonicalMeteorologyResources<'_>) -> R,
 ) -> R {
     let snapshots = [0, 6].map(|offset| analytic_snapshot(START_SECONDS + offset, true));

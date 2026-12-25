@@ -3,6 +3,21 @@
 Track physics-affecting changes to flexpart-gpu. Every PR that modifies
 shaders, physics kernels, or advection logic must add an entry here.
 
+## Transport status for the whole run (#510)
+
+**Impact**: none for runs without a failure, their particles are bit-identical.
+**Files**: `src/gpu/advection_resident.rs`, `src/simulation/timeloop/{forward,backward}.rs`,
+`src/simulation/timeloop/forward/operators.rs`
+
+A transport failure now refuses all later steps of the run on the device. Before, each step started
+with a new, cleared status. The forward ledger already refused later steps. The backward driver
+accepted a retry after a failed step; it now refuses it. No kernel changed. The GPU contract states
+that a clean status is no proof of execution.
+
+**Validation**: device tests with failures in the sampling and in the corrector, two later steps in
+the same submission, a change of the meteorology and a backward retry; bit-identical particles
+against the previous revision ([report](benchmarks/transport-status-510-v1.md)). No parity claim.
+
 ## Exact sums in the forward mass ledger (#505)
 
 **Impact**: particles are bit-identical. The ledger accepts correct steps that it refused before.

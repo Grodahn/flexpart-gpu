@@ -728,7 +728,7 @@
    "paths": [
     "docs/research/settling-stop-203-matrix-v2.json"
    ],
-   "sha256": "29918439e3cec6aec28675827f513e08a987f0b8e20e7728cd9d70214e992d83",
+   "sha256": "a19cd8ab041715e84ae7817b27beb10963fa8211bf01abf64d4843523036719e",
    "comparison": "Contract matrix; no numerical tolerance."
   },
   {
@@ -1301,6 +1301,17 @@
    ],
    "sha256": "23ea583fefbb207c8f780184961e82399343069941f0b5241ad061e61a6c6642",
    "comparison": "The reference is exact integer arithmetic over the stored candidate masses, not an original FLEXPART run. It proves the accounting, not parity."
+  },
+  {
+   "id": "TRANSPORT-STATUS-510",
+   "title": "Traffic and cost of the transport status before and after its run lifetime, with the bit-identical particles of #199 and #466",
+   "kind": "benchmark",
+   "basis": "project",
+   "paths": [
+    "fixtures/benchmarks/transport-status-510-v1/"
+   ],
+   "sha256": "d8a18424dbf804c743ef4998a5503741292c7f0b3b4cbea022cf29937e95c67b",
+   "comparison": "Bit identity with the previous candidate revision, not an original FLEXPART run. Timing never implies correctness."
   }
  ],
  "retired_reference_names": {

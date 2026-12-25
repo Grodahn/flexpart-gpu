@@ -498,7 +498,7 @@ the recommended one; only the last needs the maintainer's release before impleme
 | [#506](https://github.com/Grodahn/flexpart-gpu/issues/506) | Coalesce the forward publication kernel. Pays off while the transaction exists; close it unchanged if #511 lands first. | — |
 | [#507](https://github.com/Grodahn/flexpart-gpu/issues/507) | Drop the release snapshot copy on steps without a release, and let the audit observe the accepted population as its own release snapshot for those steps. | — |
 | [#509](https://github.com/Grodahn/flexpart-gpu/issues/509) | Compare the #38 closure against an independently observed airborne stock instead of the audit's own previous reduction. Contract change. | #505 |
-| [#510](https://github.com/Grodahn/flexpart-gpu/issues/510) | Keep the transport status sticky instead of clearing it every step, and state in the GPU contract what a clean status does not prove. | — |
+| [#510](https://github.com/Grodahn/flexpart-gpu/issues/510) | Keep the transport status sticky instead of clearing it every step, and state in the GPU contract what a clean status does not prove. Done, see [transport-status-510-v1](transport-status-510-v1.md). | — |
 | [#511](https://github.com/Grodahn/flexpart-gpu/issues/511) | Replace the per-step particle transaction by a terminal fatal state. **Needs the maintainer's release.** | #505, #509, #510 |
 
 Deliberately not created: a cohort scheduler, which #163 owns, and any particle-layout or

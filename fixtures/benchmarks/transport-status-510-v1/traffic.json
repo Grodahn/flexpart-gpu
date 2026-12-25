@@ -1,0 +1,60 @@
+{
+ "schema": "flexpart-gpu.transport-status-traffic.v1",
+ "particles": 1000000,
+ "statistic": "median over the 11 warm steps of one process, then median, minimum and maximum over the processes",
+ "clear_bytes_note": "The probe records clears without a size. The sizes are the sizes of the cleared buffers in the same event file.",
+ "arms": {
+  "before": {
+   "revision": "bee511c8f571eda2b23ef28a19e71ae19d506ace",
+   "executable_sha256": {
+    "plain": "b54f10cfbeaa728b5fb2483244c0dd1bbfddf96ac4ec2ce1992285211a801267",
+    "probe": "3d3f4d9286d5955ea54e2977fdfb6ba89b608016ab6b78f8a43dc9b47c12f6fd"
+   },
+   "clear_commands_per_step": 2,
+   "clear_commands_of_process": 25,
+   "cleared_bytes_per_step": 28000028.0,
+   "status_buffer_bytes": 24000028.0,
+   "status_buffers_created_by_process": 12,
+   "submissions_per_step": 2,
+   "device_waits_per_step": 2,
+   "processes": 4,
+   "complete_step_ms": {
+    "median": 81.1653,
+    "min": 80.85399999999998,
+    "max": 81.477
+   },
+   "command_buffer_device_ms": {
+    "median": 63.647744,
+    "min": 62.690304,
+    "max": 64.416768
+   },
+   "final_particles_sha256": "384cd9a2b48489ea72403a466fe82000a539252aef8948248d2f4a4c1d47eab4"
+  },
+  "after": {
+   "revision": "0493f697d9fbd2751537a8d88a3eec16743a100e",
+   "executable_sha256": {
+    "plain": "358004f23a6d5a6855a38e1b786c3ddba956084c81ffcf6513c37c7a02791b37",
+    "probe": "90c4654252a0356395453385abd03d3a0568432828e8b841a4cba4e54f9ef928"
+   },
+   "clear_commands_per_step": 1,
+   "clear_commands_of_process": 13,
+   "cleared_bytes_per_step": 4000000.0,
+   "status_buffer_bytes": 24000028.0,
+   "status_buffers_created_by_process": 1,
+   "submissions_per_step": 2,
+   "device_waits_per_step": 2,
+   "processes": 4,
+   "complete_step_ms": {
+    "median": 75.13705,
+    "min": 74.3771,
+    "max": 75.7641
+   },
+   "command_buffer_device_ms": {
+    "median": 62.709248,
+    "min": 60.814336,
+    "max": 63.451136
+   },
+   "final_particles_sha256": "384cd9a2b48489ea72403a466fe82000a539252aef8948248d2f4a4c1d47eab4"
+  }
+ }
+}

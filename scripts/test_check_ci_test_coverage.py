@@ -38,7 +38,7 @@ class CoverageTests(unittest.TestCase):
 
     def test_current_workflows_meet_the_contract(self):
         result = coverage.audit()
-        self.assertEqual((result['state'], result['driver_configuration_cells']), ('PASS', 35))
+        self.assertEqual((result['state'], result['driver_configuration_cells']), ('PASS', 47))
 
     def test_unreviewed_workflow_edits_fail(self):
         gate = coverage.GATE_WORKFLOW

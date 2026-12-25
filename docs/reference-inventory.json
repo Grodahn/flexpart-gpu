@@ -1365,6 +1365,17 @@
    ],
    "sha256": "8d3e5f98acf6778214d23b2bbb6ca7389f8268c913e145f638ecdbf44248b99f",
    "comparison": "Bit identity with the previous candidate revision, not an original FLEXPART run. The fault tests prove refusals, not parity. Timing never implies correctness."
+  },
+  {
+   "id": "DEPOSITION-RESOURCES-546",
+   "title": "Requested and sampled memory, run time and the bit-identical particles of #466 before and after the disabled deposition operators own no resources",
+   "kind": "benchmark",
+   "basis": "project",
+   "paths": [
+    "fixtures/benchmarks/deposition-resources-546-v1/"
+   ],
+   "sha256": "9102d86b28a1de17ac5461bac09a71ea390106d3d68493a2414fdeb9adbfe0d4",
+   "comparison": "Bit identity with the previous candidate revision, not an original FLEXPART run. Timing never implies correctness."
   }
  ],
  "retired_reference_names": {

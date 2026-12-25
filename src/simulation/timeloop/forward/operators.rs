@@ -258,25 +258,33 @@ impl ForwardTimeLoopDriver {
             };
 
             // ── Deposition (both paths) ──────────────────────────────
-            if standard && !skip_dry_deposition {
+            if let Some(dry) = self
+                .dry_deposition
+                .as_ref()
+                .filter(|_| !skip_dry_deposition)
+            {
                 record!("dry-deposition");
                 encode_dry_deposition_probability_gpu_with_kernel(
                     &self.gpu_context,
                     &self.particle_buffers,
-                    &self.dry_deposition_io,
+                    &dry.io,
                     dry_params,
-                    &self.dry_deposition_dispatch_kernel,
+                    &dry.kernel,
                     &mut encoder,
                 )?;
             }
-            if standard && !skip_wet_deposition {
+            if let Some(wet) = self
+                .wet_deposition
+                .as_ref()
+                .filter(|_| !skip_wet_deposition)
+            {
                 record!("wet-deposition");
                 encode_wet_deposition_probability_gpu_with_kernel(
                     &self.gpu_context,
                     &self.particle_buffers,
-                    &self.wet_deposition_io,
+                    &wet.io,
                     wet_params,
-                    &self.wet_deposition_dispatch_kernel,
+                    &wet.kernel,
                     &mut encoder,
                 )?;
             }

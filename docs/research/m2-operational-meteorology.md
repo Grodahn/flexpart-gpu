@@ -16,7 +16,8 @@ a day, 15 min output) are planning input here, not accepted acceptance criteria.
    ([stage B](../benchmarks/m1-scale-466-v1.md)). The only Rust decoder of real provider
    bytes is bound to six ETEX times on a 65 x 41 grid
    ([contract](../era5-etex-native-decoder.md)). No Rust path leads from prepared files of
-   an arbitrary regional grid to the canonical snapshot. This gap is now #540.
+   an arbitrary regional grid to the canonical snapshot. #540 has closed this gap at decoder level; no
+   runtime uses that decoder yet.
 2. **No provider is admitted**, and none of the three audited candidates delivers what the
    milestone wants. ERA5 is the only qualified source of native hybrid geometry, and it is
    reanalysis, not forecast. ECMWF IFS Open Data has no model levels at all. ICON-EU is
@@ -46,7 +47,7 @@ not merely untested.
 | Path | Research | Qualified source | Rust decoder | Canonical snapshot | Validated vertical geometry | Resident GPU sampling | Production run | Input equivalence |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | ERA5 native, ETEX six times (#237/#253) | yes | yes | yes | yes | yes | yes | yes, [M1](m1-acceptance-263.md) | yes, for those cases |
-| Prepared flex_extract analyses, larger grids (#466) | yes | yes | written in #540, [genuine-data check open](../prepared-flex-extract-decoder.md#status); runs still use the Python bundle | yes, from the bundle | yes | yes | yes, stage B | bit-identical input check |
+| Prepared flex_extract analyses, larger grids (#466) | yes | yes | yes, [#540](../prepared-flex-extract-decoder.md#status), bit-identical to the bundle; runs still use the Python bundle | yes, from the bundle | yes | yes | yes, stage B | bit-identical input check |
 | ERA5 native omega as production W (#257) | yes | yes | yes, diagnostic only | n/a | **no**, `RequiresPreprocessing` | no | no | no |
 | ECMWF IFS Open Data (#238) | yes | yes, bytes and hashes | no | no | **no**, no hybrid coefficients | no | no | no |
 | ICON-EU regular lat/lon (#230) | yes | yes, bytes and hashes | no | no | **no**, #231/#242 open | no | no | no |
@@ -240,7 +241,7 @@ Five options, with the cost of one stage B analysis as the unit:
 
 | Option | Cost per cohort | What it removes | Risk |
 | --- | --- | --- | --- |
-| Decode GRIB again per cohort | full decode, not measured in Rust (no decoder, #540) | nothing | highest |
+| Decode GRIB again per cohort | full decode, not measured in Rust (the #540 decoder has no benchmark) | nothing | highest |
 | Read a prepared bundle again | 4.32 s / 9 analyses = 0.48 s, measured | nothing | none, this is the status quo |
 | Reusable canonical snapshots (#167) | the read remains, the decode disappears | provider decode | identity must be complete, or it is wrong data |
 | Persistent prepared geometry | would also save about 0.22 s/analysis of geometry, calculated from the #486 receipt | #30 derivation | the artifact must bind the geometry identity |
@@ -302,7 +303,7 @@ Reuse before creation. Existing owners: #32 (provider contract), #167 (cache), #
 | --- | --- | --- |
 | 1, done | #541, adopt a bracket without snapshot copies and zero planes | measured, local, no provider decision, largest single share of resident bracket cost |
 | 2, done | #542, release the native preparation lanes | calculated, local, same boundary |
-| 3 | #540, decode prepared analyses in Rust | unblocks #519 and every larger real run; input for a later cache key |
+| 3, done | #540, decode prepared analyses in Rust | unblocks #519 and every larger real run; input for a later cache key |
 | 4 | #167, bounded for snapshot and geometry | only sensible once #540 produces the artifact it would key on |
 | 5 | #116 and #163 | both need the memory model of 1 and 2 to plan a Europe bracket |
 

@@ -1,0 +1,136 @@
+{
+ "schema": "flexpart-gpu.missing-audit-day.v1",
+ "workload": "M1-SCALE-B-466-v1",
+ "particles": 1000000,
+ "candidate_revision": "086b4ffe31a27ce72fd2540ccd1274dbcffa7f28",
+ "candidate_executable_sha256": "b89d5473f43b441c97cd6973344b9b490e916608c9aa1b337dd379a7a5c14f2f",
+ "before_revision": "bdef77e1c00bb1923f5c143fdbbdf6c14af3f450",
+ "before_executable_sha256": "0d8d766c7af29ffc059132ab16565efab92aef3ff6d1104affd92609afe5e5cc",
+ "order": "before and candidate alternate, warm-up excluded",
+ "runs": [
+  {
+   "engine": "candidate",
+   "model_wall_s": 8.72465,
+   "transport_s": 2.6049834,
+   "first_step_ms": 384.3767,
+   "warm_steps": 95,
+   "warm_steps_sum_ms": 2220.6067,
+   "warm_step_median_ms": 23.2088,
+   "ledger": {
+    "airborne_kg": 1000000.0,
+    "decayed_kg": 0.0,
+    "dry_kg": 0.0,
+    "horizontal_exit_kg": 0.0,
+    "injected_kg": 1000000.0,
+    "maximum_age_exit_kg": 0.0,
+    "minimum_mass_and_maximum_age_exit_kg": 0.0,
+    "minimum_mass_exit_kg": 0.0,
+    "wet_kg": 0.0
+   }
+  },
+  {
+   "engine": "before",
+   "model_wall_s": 8.6639644,
+   "transport_s": 2.514976,
+   "first_step_ms": 292.1461,
+   "warm_steps": 95,
+   "warm_steps_sum_ms": 2222.8299,
+   "warm_step_median_ms": 23.281299999999998,
+   "ledger": {
+    "airborne_kg": 1000000.0,
+    "decayed_kg": 0.0,
+    "dry_kg": 0.0,
+    "horizontal_exit_kg": 0.0,
+    "injected_kg": 1000000.0,
+    "maximum_age_exit_kg": 0.0,
+    "minimum_mass_and_maximum_age_exit_kg": 0.0,
+    "minimum_mass_exit_kg": 0.0,
+    "wet_kg": 0.0
+   }
+  },
+  {
+   "engine": "before",
+   "model_wall_s": 8.2716853,
+   "transport_s": 2.4051324,
+   "first_step_ms": 180.4101,
+   "warm_steps": 95,
+   "warm_steps_sum_ms": 2224.7223,
+   "warm_step_median_ms": 23.302999999999997,
+   "ledger": {
+    "airborne_kg": 1000000.0,
+    "decayed_kg": 0.0,
+    "dry_kg": 0.0,
+    "horizontal_exit_kg": 0.0,
+    "injected_kg": 1000000.0,
+    "maximum_age_exit_kg": 0.0,
+    "minimum_mass_and_maximum_age_exit_kg": 0.0,
+    "minimum_mass_exit_kg": 0.0,
+    "wet_kg": 0.0
+   }
+  },
+  {
+   "engine": "candidate",
+   "model_wall_s": 9.5055149,
+   "transport_s": 2.4984306999999997,
+   "first_step_ms": 272.9209,
+   "warm_steps": 95,
+   "warm_steps_sum_ms": 2225.5098,
+   "warm_step_median_ms": 23.305,
+   "ledger": {
+    "airborne_kg": 1000000.0,
+    "decayed_kg": 0.0,
+    "dry_kg": 0.0,
+    "horizontal_exit_kg": 0.0,
+    "injected_kg": 1000000.0,
+    "maximum_age_exit_kg": 0.0,
+    "minimum_mass_and_maximum_age_exit_kg": 0.0,
+    "minimum_mass_exit_kg": 0.0,
+    "wet_kg": 0.0
+   }
+  },
+  {
+   "engine": "candidate",
+   "model_wall_s": 8.800875,
+   "transport_s": 2.4503744,
+   "first_step_ms": 223.49720000000002,
+   "warm_steps": 95,
+   "warm_steps_sum_ms": 2226.8772,
+   "warm_step_median_ms": 23.2932,
+   "ledger": {
+    "airborne_kg": 1000000.0,
+    "decayed_kg": 0.0,
+    "dry_kg": 0.0,
+    "horizontal_exit_kg": 0.0,
+    "injected_kg": 1000000.0,
+    "maximum_age_exit_kg": 0.0,
+    "minimum_mass_and_maximum_age_exit_kg": 0.0,
+    "minimum_mass_exit_kg": 0.0,
+    "wet_kg": 0.0
+   }
+  },
+  {
+   "engine": "before",
+   "model_wall_s": 8.1255128,
+   "transport_s": 2.4223163999999997,
+   "first_step_ms": 175.45710000000003,
+   "warm_steps": 95,
+   "warm_steps_sum_ms": 2246.8593,
+   "warm_step_median_ms": 23.5612,
+   "ledger": {
+    "airborne_kg": 1000000.0,
+    "decayed_kg": 0.0,
+    "dry_kg": 0.0,
+    "horizontal_exit_kg": 0.0,
+    "injected_kg": 1000000.0,
+    "maximum_age_exit_kg": 0.0,
+    "minimum_mass_and_maximum_age_exit_kg": 0.0,
+    "minimum_mass_exit_kg": 0.0,
+    "wet_kg": 0.0
+   }
+  }
+ ],
+ "final_particles_sha256": {
+  "candidate": "77cd286b7340eecc028b37c88218163d719d0862654597a575d4b65e473335fb",
+  "before": "77cd286b7340eecc028b37c88218163d719d0862654597a575d4b65e473335fb"
+ }
+}

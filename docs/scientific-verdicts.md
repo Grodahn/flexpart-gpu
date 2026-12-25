@@ -139,7 +139,8 @@ equivalence today:
 | Acceptance rules; the registry is empty | #7, #64, #34, #37 and #43 |
 | Demonstrated input equivalence of the stochastic cases, with one bound #52 report per member | #7 (WIND), #151 (PBL), #34 and #37 (deposition) |
 | Candidate output on a grid. Without it #54 stays `BLOCKED`, and no scalar is in both ensembles: candidates have particle metrics, originals have grid metrics | #41, #42 with the [output schema](scientific-output.md) of #40 |
-| Mass ledger in kilograms of the original, which #54 requires. The outputs of the original do not carry it | no open owner; #60 or #42 has to name one |
+| Mass ledger of originals with deposition (`DRY-007`, `WET-008`). The six cases without deposition have [native particle masses](evaluation.md#native-particle-masses-of-the-original-564) in new runs; ensembles from before #564 must be run again | #37 and #34 |
+| Analytic bound for `ADV-ANA-001-FP112`; the versioned one names only `ADV-ANA-001` | no open owner; #60 has to name one |
 | Candidate runs on the production path; `corpus-run` uses the legacy diagnostic timestep | #7, #34, #37, #64 |
 | Candidate runs on a hardware adapter, if the rules require this evidence class | run with a GPU |
 

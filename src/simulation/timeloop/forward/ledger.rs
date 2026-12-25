@@ -167,7 +167,7 @@ struct AuditParams {
 mod faults;
 #[cfg(test)]
 pub(crate) use faults::{
-    LedgerFault, ALL_SUMS, EXIT_SUM, FLAGS_WORD, MASS_WORD, TEST_LEDGER_FAULT,
+    LedgerFault, ALL_SUMS, EXIT_SUM, FLAGS_WORD, MASS_WORD, TEST_LEDGER_FAULT, TEST_MISSING_AUDIT,
 };
 
 /// One dispatch that adds neighbouring partial sums.
@@ -433,6 +433,10 @@ impl ForwardMassLedger {
         #[cfg(test)]
         if let Some(fault) = fault {
             fault.encode_sums(ctx, &self.tree, encoder);
+        }
+        #[cfg(test)]
+        if faults::TEST_MISSING_AUDIT.take() {
+            return Ok(());
         }
         self.audit.encode(
             ctx,

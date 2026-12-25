@@ -113,7 +113,8 @@ the two `statistics` objects of a scalar. Read `ensembles.candidate.execution` (
 No real candidate/original pair is `ELIGIBLE` today:
 
 - Input equivalence of the stochastic cases is not demonstrated ([open findings](open-findings.json)).
-- #54 is `BLOCKED` for the original (no mass ledger in kilograms) and for candidate output on a
+- #54 is `BLOCKED` for originals with deposition, for original runs from before #564 (no native
+  particle masses), for `ADV-ANA-001-FP112` (no versioned analytic bound) and for candidate output on a
   grid.
 - Candidates have particle metrics and originals have grid metrics, so no scalar is in both.
 - `declared` original ensembles repeat one identity. A sample needs `--members prescribed`.

@@ -37,6 +37,8 @@ struct Params { capacity: u32, first_release: u32, release_count: u32, species: 
 @group(0) @binding(3) var<uniform> params: Params;
 const RELATIVE_TOLERANCE: f32 = 1e-4;
 const INFINITY_BITS: u32 = 0x7f800000u;
+// Lane of code 5 if the audit of an earlier step is missing, after the counted passes.
+const MASS_AUDIT: u32 = COUNTED_PASSES;
 
 // Working sums, DIGITS words each. One flat array, because the HLSL compiler of the DX12
 // backend cannot index an array that a function takes or returns.
@@ -64,6 +66,12 @@ fn first_incomplete_pass() -> u32 {
         if (atomicLoad(&advection[completion_word(params.capacity, counted)]) != expected) { return counted; }
     }
     return COUNTED_PASSES;
+}
+// Whether the audit of the step before accepted it. The audit has no counter: it reads them. If it
+// did not run, a step without a release or an exit would leave no other trace (#530).
+fn follows_accepted_step() -> bool {
+    if (params.step == 0u) { return ledger.status.w == 0u; }
+    return ledger.status.w == 1u && ledger.status.y + 1u == params.step;
 }
 fn transport_failed() -> bool {
     for (var i = 0u; i < 6u; i++) {
@@ -181,6 +189,7 @@ fn main() {
     // First, because the results of an incomplete pass decide nothing (#530).
     let incomplete = first_incomplete_pass();
     if (incomplete != COUNTED_PASSES) { reject(5u, incomplete); return; }
+    if (!follows_accepted_step()) { reject(5u, MASS_AUDIT); return; }
     if (transport_failed()) { reject(1u, NO_FAULT); return; }
     let fault = partials[params.root].fault;
     if (fault != NO_FAULT) { reject(2u, fault); return; }

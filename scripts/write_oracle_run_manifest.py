@@ -9,6 +9,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import shlex
 import shutil
 import subprocess
@@ -614,6 +615,8 @@ def qualified_inputs(project, case, fixture, rundir, meteo, meteo_inputs, select
              fixture / "INPUT_DERIVATION.json", fixture / "METEO.txt",
              Path(__file__), project / "scripts/run-corpus.sh",
              project / "scripts/corpus/decode_oracle_output.py",
+             project / "scripts/corpus/decode_native_particle_mass.py",
+             project / "scripts/corpus/inspect_oracle_netcdf.py",
              project / "scripts/provenance/run_provenance.py"]
     if fixture.name != case:
         paths += [project / "fixtures/corpus/corpus.json",
@@ -629,6 +632,24 @@ def qualified_inputs(project, case, fixture, rundir, meteo, meteo_inputs, select
         f"{case}/pathnames": digest(rundir / "pathnames"),
         f"{case}/build.json": digest(metadata),
     }
+
+
+def writes_particle_mass(raw):
+    """The original echoes the PARTOPTIONS it consumed; MASS must be stated exactly once."""
+    values = re.findall(r"(?m)^\s*MASS\s*=\s*([TF])\s*,", (raw / "PARTOPTIONS.namelist").read_text())
+    if len(values) != 1:
+        raise ValueError("the consumed MASS option is ambiguous")
+    return values[0] == "T"
+
+
+def decode_particle_mass(project, image, evidence, output="raw"):
+    """Transcribe the native particle masses with the NetCDF library of the original image."""
+    transcript = subprocess.check_output(release_container(image, [
+        (project, "/workspace/flexpart-gpu", True), (evidence, "/evidence", True)], "/workspace/flexpart-gpu",
+        ["python3", "-B", "scripts/corpus/decode_native_particle_mass.py",
+         f"/evidence/{output}", "/evidence/fortran.log"]))
+    json.loads(transcript)
+    return transcript
 
 
 def qualified_corpus(args):
@@ -759,6 +780,9 @@ exec /oracle-build/FLEXPART
     subprocess.run([sys.executable, str(project / "scripts/corpus/decode_oracle_output.py"),
                     "--raw-dir", str(raw), "--releases", str(rundir / "options/RELEASES"),
                     "--output", str(evidence / "oracle_summary.json")], check=True)
+    if writes_particle_mass(raw):
+        (evidence / "native_particle_mass.json").write_bytes(
+            decode_particle_mass(project, status["docker_image_id"], evidence))
     source_after = release.verify_release(selection, checkout)
     if (source_before != source_after or not release.valid_release(metadata.parent, identity)
             or {k: v for k, v in inputs.items() if not k.startswith(f"{case}/instrument/")} !=

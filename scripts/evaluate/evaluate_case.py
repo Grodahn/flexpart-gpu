@@ -584,8 +584,8 @@ def oracle_output_evidence(fortran_dir):
     """Gridded oracle evidence from one FLEXPART output directory.
 
     Reads the binary ``header`` and every ``grid_conc_*`` file (concentration,
-    wet and dry blocks, every cell) plus the last ``partposit_*`` dump when
-    present. Returns ``(evidence, labeled_paths)``; every consumed file is
+    wet and dry blocks, every cell) plus the last ``partposit_*`` dump and the
+    transcript of the native particle masses when present. Returns ``(evidence, labeled_paths)``; every consumed file is
     labeled for #53 verification. Truncated or inconsistent output is an
     ``ORACLE_OUTPUT_INCOMPLETE`` integrity error.
     """
@@ -640,9 +640,16 @@ def oracle_output_evidence(fortran_dir):
         lons, lats, zs = io_fortran.read_partposit(str(partposit_files[-1]))
         consume(f"oracle_{partposit_files[-1].name}", partposit_files[-1])
         positions = {"lon_deg": lons, "lat_deg": lats, "z_m": zs}
+    try:
+        native_mass, mass_files = io_fortran.read_native_particle_mass(fortran_dir)
+    except (ValueError, TypeError) as exc:
+        raise invariants.InvariantGateError("ORACLE_OUTPUT_INCOMPLETE", str(exc)) from None
+    for path in mass_files:
+        consume(f"oracle_{path.name}", path)
     evidence = invariants.gridded_evidence(
         "oracle", f"oracle:{fortran_dir.name}", case_id=None, fields=fields, grid=grid,
-        chronology=chronology, particle_positions=positions, artifacts=artifacts)
+        chronology=chronology, particle_positions=positions, native_mass=native_mass,
+        artifacts=artifacts)
     return evidence, labeled
 
 

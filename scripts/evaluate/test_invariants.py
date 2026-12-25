@@ -129,6 +129,27 @@ def gridded_ev(case_id="ADV-ANA-001", conc=None, dry=None, wet=None, grid=None, 
         artifacts=[{"label": "oracle_header", "path": "unused", "sha256": "0" * 64}])
 
 
+def native_mass(particles=4, mass=1.0, **changes):
+    """Transcript of a complete native particle mass output at both ADV output times."""
+    document = {
+        "schema": "flexpart-gpu.native-particle-mass.v1", "native_file": "partoutput_20240101000000_init.nc",
+        "native_sha256": "0" * 64, "log_sha256": "0" * 64,
+        "run_mode": {"ldirect": 1, "ind_source": 1, "mdomainfill": 0, "ipin": 0},
+        "time_unit": "seconds since 2024-01-01 00:00", "times_s": [1800, 3600],
+        "particle_ids": list(range(1, particles + 1)),
+        "species": [{"variable": "m001", "unit": "kg", "fill_value": -1.0,
+                     "values": [[mass] * particles, [mass] * particles]}],
+        "counters": [{"alive": particles, "spawned": particles, "terminated": 0}] * 2}
+    document.update(changes)
+    return document
+
+
+def native_ev(document):
+    evidence = gridded_ev()
+    evidence["native_mass"] = document
+    return evidence
+
+
 def record(realization, invariant_id):
     for item in realization["invariants"]:
         if item["invariant_id"] == invariant_id:
@@ -622,6 +643,114 @@ class ClosureNegativeTest(unittest.TestCase):
     def test_oracle_without_kg_ledger_is_blocked(self):
         item = record(evaluate(adv_case(), gridded_ev()), "INV-MASS-CLOSURE")
         self.assertEqual((item["verdict"], item["error_id"]), (inv.BLOCKED, "MASS_LEDGER_UNAVAILABLE"))
+
+
+class NativeMassClosureTest(unittest.TestCase):
+    """The original's partoutput masses (#564); every input here is synthetic."""
+
+    def closure(self, document, case=None):
+        return record(evaluate(case or adv_case(), native_ev(document)), "INV-MASS-CLOSURE")
+
+    def assert_closure(self, document, verdict, error_id, case=None):
+        item = self.closure(document, case)
+        self.assertEqual((item["verdict"], item["error_id"]), (verdict, error_id), item["detail"])
+        return item
+
+    def species(self, **changes):
+        return native_mass(species=[{**native_mass()["species"][0], **changes}])
+
+    def with_mass(self, value, time=1):
+        document = native_mass()
+        document["species"][0]["values"][time][2] = value
+        return document
+
+    def test_complete_masses_close_at_every_output_time(self):
+        item = self.assert_closure(native_mass(), inv.PASS, None)
+        self.assertEqual(item["threshold"]["id"], "MASS_BUDGET_CLOSE")
+        self.assertEqual([state["remaining_mass_kg"] for state in item["output_times"]], [4.0, 4.0])
+        # The corpus runs use IPOUT=2: particles are written at the end only.
+        first = native_mass()["species"][0]
+        self.assert_closure(native_mass(times_s=[3600], species=[{**first, "values": first["values"][1:]}],
+                                        counters=native_mass()["counters"][1:]), inv.PASS, None)
+        decay = record(evaluate(adv_case(), native_ev(native_mass())), "INV-DISABLED-DECAY-NO-LOSS")
+        self.assertEqual(decay["verdict"], inv.PASS)
+
+    def test_broken_mass_is_found_at_any_output_time(self):
+        for time, seconds in ((0, 1800), (1, 3600)):
+            for value, error_id in ((0.0, "MASS_DEFICIT"), (2.0, "MASS_EXCESS")):
+                with self.subTest(time=seconds, value=value):
+                    item = self.assert_closure(self.with_mass(value, time), inv.FAIL, error_id)
+                    self.assertEqual(item["worst_time_s"], seconds)
+
+    def test_negative_and_nonfinite_masses_are_integrity_errors(self):
+        for value, invariant, error_id in ((-0.5, "INV-FIELD-NONNEGATIVE", "NEGATIVE_VALUE"),
+                                           (math.nan, "INV-FIELD-FINITE", "NONFINITE_VALUE")):
+            with self.subTest(value=value):
+                result = evaluate(adv_case(), native_ev(self.with_mass(value)))
+                self.assertEqual(record(result, invariant)["error_id"], error_id)
+                self.assertEqual(record(result, "INV-MASS-CLOSURE")["error_id"], "UPSTREAM_FIELD_INTEGRITY")
+
+    def test_unclear_masses_never_pass(self):
+        first = native_mass()["species"][0]
+        alive = {"alive": 4, "spawned": 4, "terminated": 0}
+        for name, document, verdict, error_id in (
+                ("no variable", native_mass(species=[]), inv.BLOCKED, "MASS_LEDGER_UNAVAILABLE"),
+                ("fill value", self.with_mass(-1.0), inv.BLOCKED, "MASS_LEDGER_UNAVAILABLE"),
+                ("several species", native_mass(species=[first, {**first, "variable": "m002"}]),
+                 inv.BLOCKED, "MASS_LEDGER_UNAVAILABLE"),
+                ("other fill value", self.species(fill_value=None), inv.BLOCKED, "MASS_LEDGER_UNAVAILABLE"),
+                ("mixing ratio", native_mass(run_mode={**native_mass()["run_mode"], "ind_source": 2}),
+                 inv.BLOCKED, "MASS_LEDGER_UNAVAILABLE"),
+                ("domain filling", native_mass(run_mode={**native_mass()["run_mode"], "mdomainfill": 1}),
+                 inv.BLOCKED, "MASS_LEDGER_UNAVAILABLE"),
+                ("terminated particle", native_mass(
+                    counters=[alive, {"alive": 3, "spawned": 4, "terminated": 1}]),
+                 inv.BLOCKED, "MISSING_TERMINATION_RESERVOIR"),
+                ("no counters", native_mass(counters=[]), inv.BLOCKED, "PARTICLE_LEDGER_UNAVAILABLE"),
+                ("grams", self.species(unit="g"), inv.INTEGRITY_ERROR, "UNIT_MISMATCH"),
+                ("no unit", self.species(unit=None), inv.INTEGRITY_ERROR, "UNIT_MISMATCH"),
+                ("missing particle", native_mass(particles=3), inv.INTEGRITY_ERROR, "PARTICLE_COUNT_INCONSISTENT"),
+                ("duplicate particle", native_mass(particle_ids=[1, 2, 2, 4]),
+                 inv.INTEGRITY_ERROR, "PARTICLE_COUNT_INCONSISTENT"),
+                ("no final output", native_mass(
+                    times_s=[1800], species=[{**first, "values": first["values"][:1]}], counters=[alive]),
+                 inv.INTEGRITY_ERROR, "OUTPUT_WINDOW_MISMATCH"),
+                ("undeclared time", native_mass(times_s=[1700, 3600]), inv.INTEGRITY_ERROR, "OUTPUT_WINDOW_MISMATCH"),
+                ("one time without masses", native_mass(
+                    species=[{**first, "values": first["values"][:1]}]), inv.INTEGRITY_ERROR, "OUTPUT_WINDOW_MISMATCH"),
+                ("other start", native_mass(time_unit="seconds since 2024-01-02 00:00"),
+                 inv.INTEGRITY_ERROR, "OUTPUT_WINDOW_MISMATCH")):
+            with self.subTest(name):
+                self.assert_closure(document, verdict, error_id)
+
+    def test_unsupported_cases_stay_blocked(self):
+        for process in ("dry_deposition", "wet_deposition", "decay"):
+            with self.subTest(process):
+                case = adv_case()
+                case["physics_switches"][process] = True
+                self.assert_closure(native_mass(), inv.BLOCKED, "MISSING_RESERVOIR", case)
+        case = adv_case()
+        case["release"]["timing"] = {"kind": "window", "start": "20240101000000", "end": "20240101003000"}
+        self.assertEqual(self.closure(native_mass(), case)["verdict"], inv.BLOCKED)
+
+    def test_transcript_must_belong_to_the_native_output(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            raw = write_flexpart_output(Path(temporary) / "raw")
+            native, log = raw / "partoutput_20240101000000_init.nc", raw.parent / "fortran.log"
+            native.write_bytes(b"native")
+            log.write_bytes(b"log")
+            evidence, _ = evaluate_case.oracle_output_evidence(raw)
+            self.assertIsNone(evidence["native_mass"])
+            document = native_mass(native_sha256=provenance.digest(native), log_sha256=provenance.digest(log))
+            (raw.parent / "native_particle_mass.json").write_text(json.dumps(document), encoding="utf-8")
+            evidence, labeled = evaluate_case.oracle_output_evidence(raw)
+            self.assertEqual(evidence["native_mass"], document)
+            self.assertLessEqual({"oracle_native_particle_mass.json", f"oracle_{native.name}", "oracle_fortran.log"},
+                                 {label for label, _, _ in labeled})
+            native.write_bytes(b"changed")
+            with self.assertRaises(inv.InvariantGateError) as caught:
+                evaluate_case.oracle_output_evidence(raw)
+            self.assertEqual(caught.exception.error_id, "ORACLE_OUTPUT_INCOMPLETE")
 
 
 class DisabledAndAnalyticNegativeTest(unittest.TestCase):

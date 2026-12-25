@@ -4,12 +4,16 @@ use super::super::{SnapshotRef, VerticalOrdering, VerticalReference};
 use super::VerticalTransformError;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
+use std::io::BufWriter;
 
 /// Accepted #30 pressure identities for current and previously serialized geometry.
 pub(crate) const PRESSURE_ALGORITHM_IDS: [&str; 2] = [
     "ecmwf_hybrid_ab_local_ps_fulllevel_coefficient_mean_v2",
     "hybrid_interface_ab_local_ps_fulllevel_adjacent_mean_v1",
 ];
+
+/// Encoded text collected before one digest update [bytes]. It has no effect on the digest.
+const ENCODING_BUFFER_BYTES: usize = 64 * 1024;
 
 /// Machine-readable identity of the canonical vertical transformation.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -54,13 +58,17 @@ impl VerticalTransformProvenance {
 }
 
 /// Hash the existing compact serde encoding to retain exact input lineage.
+///
+/// The text goes to the digest in blocks. One analysis encodes to about 60 MB, which no
+/// consumer needs as a whole (#547). An error leaves no digest of the partial text.
 pub(in crate::meteorology) fn sha256_serialized<T: Serialize>(
     value: &T,
     input: &'static str,
 ) -> Result<String, VerticalTransformError> {
-    let encoded = serde_json::to_vec(value)
-        .map_err(|_| VerticalTransformError::ProvenanceSerialization { input })?;
-    let digest = Sha256::digest(encoded);
+    let failed = || VerticalTransformError::ProvenanceSerialization { input };
+    let mut text = BufWriter::with_capacity(ENCODING_BUFFER_BYTES, Sha256::new());
+    serde_json::to_writer(&mut text, value).map_err(|_| failed())?;
+    let digest = text.into_inner().map_err(|_| failed())?.finalize();
     Ok(digest.iter().map(|byte| format!("{byte:02x}")).collect())
 }
 

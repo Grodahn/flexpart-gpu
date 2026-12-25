@@ -1,0 +1,300 @@
+{
+ "candidate_revision": "bdef77e1c00bb1923f5c143fdbbdf6c14af3f450",
+ "cases": [
+  {
+   "as_expected": true,
+   "case": "complete run",
+   "evidence": {
+    "candidate": {
+     "implementation_id": "forward-mass-ledger",
+     "input_sha256": "04b572b0f55886677d59f08195de269a929a1cd53a9f3d760a6d40f99381f908",
+     "revision": "bdef77e1c00bb1923f5c143fdbbdf6c14af3f450",
+     "shader_sha256": "2cb65f0a4e7ad0319e6a7ed02f4a6e3bd2dcf6f2c71c7219e84edc822c61464f"
+    },
+    "case_id": "530-audit-complete run",
+    "comparison": {
+     "candidate_value_count": 0,
+     "compared_value_count": 0,
+     "first_failure": null,
+     "max_absolute_error": null,
+     "max_relative_error": null,
+     "oracle_value_count": 0,
+     "policy": null,
+     "verdict": "not_evaluated"
+    },
+    "execution": {
+     "adapter": {
+      "adapter_class": "hardware_gpu",
+      "backend": "vulkan",
+      "device_id": 7312,
+      "device_type": "discrete_gpu",
+      "driver": "NVIDIA",
+      "driver_info": "582.42",
+      "name": "NVIDIA GeForce MX150",
+      "software_fallback_requested": false,
+      "vendor_id": 4318
+     },
+     "calculation_path": "wgsl_device",
+     "failure": null,
+     "skip_reason": null,
+     "status": "passed"
+    },
+    "oracle": null,
+    "schema": {
+     "id": "flexpart-gpu.gpu-execution-evidence",
+     "version": 1
+    }
+   },
+   "expected": "Accepted",
+   "invalid_mass": false,
+   "step_without_audit": null,
+   "verdict": "Ok(())"
+  },
+  {
+   "as_expected": true,
+   "case": "last step",
+   "evidence": {
+    "candidate": {
+     "implementation_id": "forward-mass-ledger",
+     "input_sha256": "04b572b0f55886677d59f08195de269a929a1cd53a9f3d760a6d40f99381f908",
+     "revision": "bdef77e1c00bb1923f5c143fdbbdf6c14af3f450",
+     "shader_sha256": "2cb65f0a4e7ad0319e6a7ed02f4a6e3bd2dcf6f2c71c7219e84edc822c61464f"
+    },
+    "case_id": "530-audit-last step",
+    "comparison": {
+     "candidate_value_count": 0,
+     "compared_value_count": 0,
+     "first_failure": null,
+     "max_absolute_error": null,
+     "max_relative_error": null,
+     "oracle_value_count": 0,
+     "policy": null,
+     "verdict": "not_evaluated"
+    },
+    "execution": {
+     "adapter": {
+      "adapter_class": "hardware_gpu",
+      "backend": "vulkan",
+      "device_id": 7312,
+      "device_type": "discrete_gpu",
+      "driver": "NVIDIA",
+      "driver_info": "582.42",
+      "name": "NVIDIA GeForce MX150",
+      "software_fallback_requested": false,
+      "vendor_id": 4318
+     },
+     "calculation_path": "wgsl_device",
+     "failure": null,
+     "skip_reason": null,
+     "status": "passed"
+    },
+    "oracle": null,
+    "schema": {
+     "id": "flexpart-gpu.gpu-execution-evidence",
+     "version": 1
+    }
+   },
+   "expected": "Unavailable",
+   "invalid_mass": false,
+   "step_without_audit": 4,
+   "verdict": "Err(MassLedgerUnavailable)"
+  },
+  {
+   "as_expected": false,
+   "case": "first step",
+   "evidence": {
+    "candidate": {
+     "implementation_id": "forward-mass-ledger",
+     "input_sha256": "04b572b0f55886677d59f08195de269a929a1cd53a9f3d760a6d40f99381f908",
+     "revision": "bdef77e1c00bb1923f5c143fdbbdf6c14af3f450",
+     "shader_sha256": "2cb65f0a4e7ad0319e6a7ed02f4a6e3bd2dcf6f2c71c7219e84edc822c61464f"
+    },
+    "case_id": "530-audit-first step",
+    "comparison": {
+     "candidate_value_count": 0,
+     "compared_value_count": 0,
+     "first_failure": null,
+     "max_absolute_error": null,
+     "max_relative_error": null,
+     "oracle_value_count": 0,
+     "policy": null,
+     "verdict": "not_evaluated"
+    },
+    "execution": {
+     "adapter": {
+      "adapter_class": "hardware_gpu",
+      "backend": "vulkan",
+      "device_id": 7312,
+      "device_type": "discrete_gpu",
+      "driver": "NVIDIA",
+      "driver_info": "582.42",
+      "name": "NVIDIA GeForce MX150",
+      "software_fallback_requested": false,
+      "vendor_id": 4318
+     },
+     "calculation_path": "wgsl_device",
+     "failure": null,
+     "skip_reason": null,
+     "status": "passed"
+    },
+    "oracle": null,
+    "schema": {
+     "id": "flexpart-gpu.gpu-execution-evidence",
+     "version": 1
+    }
+   },
+   "expected": "Refused(5, 1, 8)",
+   "invalid_mass": false,
+   "step_without_audit": 0,
+   "verdict": "Err(MassLedgerRejected { code: 3, step: 1, lane: 0 })"
+  },
+  {
+   "as_expected": false,
+   "case": "middle step",
+   "evidence": {
+    "candidate": {
+     "implementation_id": "forward-mass-ledger",
+     "input_sha256": "04b572b0f55886677d59f08195de269a929a1cd53a9f3d760a6d40f99381f908",
+     "revision": "bdef77e1c00bb1923f5c143fdbbdf6c14af3f450",
+     "shader_sha256": "2cb65f0a4e7ad0319e6a7ed02f4a6e3bd2dcf6f2c71c7219e84edc822c61464f"
+    },
+    "case_id": "530-audit-middle step",
+    "comparison": {
+     "candidate_value_count": 0,
+     "compared_value_count": 0,
+     "first_failure": null,
+     "max_absolute_error": null,
+     "max_relative_error": null,
+     "oracle_value_count": 0,
+     "policy": null,
+     "verdict": "not_evaluated"
+    },
+    "execution": {
+     "adapter": {
+      "adapter_class": "hardware_gpu",
+      "backend": "vulkan",
+      "device_id": 7312,
+      "device_type": "discrete_gpu",
+      "driver": "NVIDIA",
+      "driver_info": "582.42",
+      "name": "NVIDIA GeForce MX150",
+      "software_fallback_requested": false,
+      "vendor_id": 4318
+     },
+     "calculation_path": "wgsl_device",
+     "failure": null,
+     "skip_reason": null,
+     "status": "passed"
+    },
+    "oracle": null,
+    "schema": {
+     "id": "flexpart-gpu.gpu-execution-evidence",
+     "version": 1
+    }
+   },
+   "expected": "Refused(5, 2, 8)",
+   "invalid_mass": false,
+   "step_without_audit": 1,
+   "verdict": "Ok(())"
+  },
+  {
+   "as_expected": true,
+   "case": "audited invalid mass",
+   "evidence": {
+    "candidate": {
+     "implementation_id": "forward-mass-ledger",
+     "input_sha256": "04b572b0f55886677d59f08195de269a929a1cd53a9f3d760a6d40f99381f908",
+     "revision": "bdef77e1c00bb1923f5c143fdbbdf6c14af3f450",
+     "shader_sha256": "2cb65f0a4e7ad0319e6a7ed02f4a6e3bd2dcf6f2c71c7219e84edc822c61464f"
+    },
+    "case_id": "530-audit-audited invalid mass",
+    "comparison": {
+     "candidate_value_count": 0,
+     "compared_value_count": 0,
+     "first_failure": null,
+     "max_absolute_error": null,
+     "max_relative_error": null,
+     "oracle_value_count": 0,
+     "policy": null,
+     "verdict": "not_evaluated"
+    },
+    "execution": {
+     "adapter": {
+      "adapter_class": "hardware_gpu",
+      "backend": "vulkan",
+      "device_id": 7312,
+      "device_type": "discrete_gpu",
+      "driver": "NVIDIA",
+      "driver_info": "582.42",
+      "name": "NVIDIA GeForce MX150",
+      "software_fallback_requested": false,
+      "vendor_id": 4318
+     },
+     "calculation_path": "wgsl_device",
+     "failure": null,
+     "skip_reason": null,
+     "status": "passed"
+    },
+    "oracle": null,
+    "schema": {
+     "id": "flexpart-gpu.gpu-execution-evidence",
+     "version": 1
+    }
+   },
+   "expected": "Refused(2, 1, 1200)",
+   "invalid_mass": true,
+   "step_without_audit": null,
+   "verdict": "Err(MassLedgerRejected { code: 2, step: 1, lane: 1200 })"
+  },
+  {
+   "as_expected": false,
+   "case": "unaudited invalid mass",
+   "evidence": {
+    "candidate": {
+     "implementation_id": "forward-mass-ledger",
+     "input_sha256": "04b572b0f55886677d59f08195de269a929a1cd53a9f3d760a6d40f99381f908",
+     "revision": "bdef77e1c00bb1923f5c143fdbbdf6c14af3f450",
+     "shader_sha256": "2cb65f0a4e7ad0319e6a7ed02f4a6e3bd2dcf6f2c71c7219e84edc822c61464f"
+    },
+    "case_id": "530-audit-unaudited invalid mass",
+    "comparison": {
+     "candidate_value_count": 0,
+     "compared_value_count": 0,
+     "first_failure": null,
+     "max_absolute_error": null,
+     "max_relative_error": null,
+     "oracle_value_count": 0,
+     "policy": null,
+     "verdict": "not_evaluated"
+    },
+    "execution": {
+     "adapter": {
+      "adapter_class": "hardware_gpu",
+      "backend": "vulkan",
+      "device_id": 7312,
+      "device_type": "discrete_gpu",
+      "driver": "NVIDIA",
+      "driver_info": "582.42",
+      "name": "NVIDIA GeForce MX150",
+      "software_fallback_requested": false,
+      "vendor_id": 4318
+     },
+     "calculation_path": "wgsl_device",
+     "failure": null,
+     "skip_reason": null,
+     "status": "passed"
+    },
+    "oracle": null,
+    "schema": {
+     "id": "flexpart-gpu.gpu-execution-evidence",
+     "version": 1
+    }
+   },
+   "expected": "Refused(5, 2, 8)",
+   "invalid_mass": true,
+   "step_without_audit": 1,
+   "verdict": "Ok(())"
+  }
+ ],
+ "schema": "flexpart-gpu.missing-audit-test.v1"
+}

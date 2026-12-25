@@ -14,7 +14,7 @@ invalid only in the step without an audit stayed unknown. The audit now accepts 
 accepted step before it. It refuses a gap with code 5 and lane 8. No buffer, dispatch or host wait was added.
 
 **Validation**: the audit left out in the first, a middle and the last step, without a host readback in between
-([tests](../src/gpu/meteorology/pass_completion_tests.rs)). Production-path integration evidence, no parity claim.
+([tests](../src/gpu/meteorology/pass_completion_tests.rs), [report](benchmarks/missing-audit-530-v1.md)). Production-path integration evidence, no parity claim.
 
 ## Reused intermediate buffers of the forward transport (#548)
 

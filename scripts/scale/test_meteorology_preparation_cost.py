@@ -6,7 +6,7 @@ import unittest
 import meteorology_preparation_cost as cost
 
 ROOT = Path(__file__).resolve().parents[2]
-RECEIPT = ROOT / "fixtures/scale/meteorology-preparation-cost-570-v1/receipt.json"
+RECEIPTS = ROOT / "fixtures/scale/meteorology-preparation-cost-570-v1"
 REPORT = ROOT / "docs/research/meteorology-preparation-cost-570.md"
 PARTS = ("file_read_cached", "file_digest", "endian_decode", "field_copies", "motion_identity", "snapshot_validate_once",
          "uv_pack", "w_pack", "uv_lane_digest", "w_lane_digest", "uv_staging_copy", "w_staging_copy", "uv_buffer_allocation",
@@ -44,11 +44,12 @@ class PreparationCost(unittest.TestCase):
             with self.assertRaises(ValueError):
                 cost.process(raw() | change)
 
-    def test_receipt_supports_the_report(self):
-        receipt, text = cost.load(RECEIPT), REPORT.read_text(encoding="utf-8")
-        for name in ("sha-software", "sha-instructions"):
-            arm = receipt["arms"][name]
-            self.assertEqual((arm["processes"], arm["analyses"], arm["adapter"]["adapter_class"]), (3, 9, "software_wgsl"))
+    def test_receipts_support_the_report(self):
+        text = REPORT.read_text(encoding="utf-8")
+        for file, name, adapter in (("cloud", "sha-software", "software_wgsl"), ("cloud", "sha-instructions", "software_wgsl"),
+                                    ("laptop", "plain", "hardware_gpu")):
+            arm = cost.load(RECEIPTS / f"{file}.json")["arms"][name]
+            self.assertEqual((arm["processes"], arm["analyses"], arm["adapter"]["adapter_class"]), (3, 9, adapter))
             exclusive = {key: value["median"] for key, value in arm["seconds"]["exclusive_s"].items()}
             production = sum(value["median"] for value in arm["seconds"]["production_s"].values())
             self.assertAlmostEqual(sum(exclusive.values()), production, delta=0.01 * production)
@@ -56,7 +57,17 @@ class PreparationCost(unittest.TestCase):
             for row in ("file_digest", "snapshot_identity", "motion_identity", "geometry_arithmetic", "lane_packing",
                         "lane_digests", "three_validations"):
                 value = arm["seconds"]["exclusive_s"][row]
-                self.assertIn(f"{value['median']:.3f} ({value['min']:.3f}-{value['max']:.3f})", text)
+                spread = f" ({value['min']:.3f}-{value['max']:.3f})" if file == "laptop" else " |"
+                self.assertIn(f"{value['median']:.3f}{spread}", text)
+
+    def test_laptop_probe_agrees_with_the_runner_except_the_wait(self):
+        """The wait has its own row in the report. The host groups must not depend on the probe."""
+        laptop = cost.load(RECEIPTS / "laptop.json")
+        production = laptop["arms"]["plain"]["seconds"]["production_s"]
+        for group in ("read_and_hash_ms", "geometry_ms", "upload_encode_submit_ms"):
+            runner = laptop["runner_s"][group]["median"]
+            self.assertAlmostEqual(production[group]["median"], runner, delta=0.03 * runner)
+        self.assertTrue(laptop["arms"]["timestamps"]["device_timestamps"])
 
 
 if __name__ == "__main__":

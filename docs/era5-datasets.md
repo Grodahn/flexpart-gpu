@@ -1,0 +1,180 @@
+# Historical ERA5 datasets of a declared region
+
+[#578](https://github.com/Grodahn/flexpart-gpu/issues/578) replaces the fixed domains of #466 with a declaration.
+From region and period, [`era5_dataset.py`](../scripts/scale/era5_dataset.py) derives the requests, retrieves and
+verifies them. [`prepare_era5_dataset.py`](../scripts/scale/prepare_era5_dataset.py) runs the pinned flex_extract
+routines through the accepted #466 tool and publishes the analyses with one manifest. There is no new
+preprocessing, no new provider, no forecast and no runtime loader (#579).
+
+## Status
+
+| Requirement | State |
+| --- | --- |
+| Requests of stages B and C | Equal to `retrieve_m1_scale.py`, checked offline |
+| Europe, 14 and 21 days | Dry run only. No data were retrieved. |
+| Order of work, continuation, rejections | Checked in CI on synthetic values with the original source code of `calc_etadot` and `deacc_fluxes`. This build is not the qualified executable. |
+| Decoder of #540 | Reads the prepared synthetic files bit for bit like `member.f32`. The manifest of stage B declares what it needs. |
+| **Real stage B through the new path** | **Open.** Needs the retained raw data and the locked image, see [local acceptance](#local-acceptance). |
+
+## Declaration
+
+Example: [`m1-scale-b.json`](../fixtures/meteorology/era5-dataset-v1/m1-scale-b.json). Every key is required, and an
+unknown key is an error.
+
+| Key | Meaning |
+| --- | --- |
+| `schema` | `flexpart-gpu.era5-dataset.v1` |
+| `id` | Name of the dataset: lower-case letters, digits, `.` and `-` |
+| `product` | Only `reanalysis-era5-complete` |
+| `region` | Outermost grid points `west`, `east`, `south`, `north` in degrees, multiples of 0.25. West and east lie inside ±180, south and north inside ±90. The region cannot cross 180° or touch a pole. |
+| `grid_spacing_deg`, `model_levels`, `analysis_interval_hours` | Only 0.25, 137 and 3. No other value has evidence, and nothing is interpolated to look finer. |
+| `start_utc`, `end_utc` | Simulation period, `1994-10-23T18:00:00Z` |
+| `raw_directory`, `prepared_directory` | Separate directories below `FLEXPART_DATA_ROOT`. Raw data lie below `ERA5`. |
+
+## Time coverage
+
+- **Analyses:** the two that enclose the period, all between them and one more on each side.
+- **Rain:** the hourly amounts from 1 h before the first to 2 h after the last analysis. `deacc_fluxes` with
+  `RRINT=0` reads four of them for each analysis.
+- **Forecast cycles:** steps 1 to 12 of the runs at 06 and 18 UTC. ERA5 amounts are hourly, so no
+  difference is taken over a reset.
+- There is one request per UTC day and field group, and one per forecast run. The rules are the same over
+  day, month, year and leap day.
+
+## Commands
+
+Set `FLEXPART_DATA_ROOT` ([storage contract](meteorological-data-storage.md)). The dry run needs neither the root nor a network:
+
+```bash
+python3 scripts/scale/era5_dataset.py plan --summary fixtures/meteorology/era5-dataset-v1/europe-21d.json
+```
+
+Without `--summary` it lists every request. Retrieval needs `cdsapi` and a CDS key in `CDS_API` or in the file of the client:
+
+```bash
+python3 scripts/scale/era5_dataset.py retrieve --jobs 4 DECLARATION.json
+```
+
+```bash
+python3 scripts/scale/era5_dataset.py verify-raw DECLARATION.json
+```
+
+The preparation runs in the locked flex_extract image, with a clean checkout of the pinned release:
+
+```bash
+python3 scripts/scale/prepare_era5_dataset.py --jobs 4 DECLARATION.json CALC_ETADOT FLEX_EXTRACT_CHECKOUT
+```
+
+```bash
+python3 scripts/scale/era5_dataset.py verify --declaration DECLARATION.json PREPARED/dataset.json
+```
+
+`--bundle` also writes `member.f32`. Only the historical runs need it.
+
+## Failures and continuation
+
+- A raw file becomes visible only with the right number of complete GRIB messages, together with its receipt.
+  `retrieve` keeps good files and repeats only the failed ones. The retrieval is complete only if `verify-raw` passes.
+- The preparation works in `<prepared_directory>.staging`. The final directory appears in one rename with all analyses
+  and `dataset.json`. A repeated command keeps finished analyses if their inputs and bytes are the same.
+- One writer holds a lock. After a kill or a power loss the lock stays. If that writer has really stopped, repeat with `--take-over`.
+- A stored file that differs from its receipt is an error. It stays for inspection.
+- Periods that ended less than 92 days ago are refused, because CDS may return preliminary data (ERA5T). The preparation
+  also checks this in every message.
+- Error texts are printed without the CDS key.
+
+## Resources
+
+Calculated by the dry run from the packing of accepted files:
+
+| Dataset | Analyses | Raw | Prepared | Scratch of the preparation |
+| --- | ---: | ---: | ---: | ---: |
+| Stage B, 121 x 81 | 11 | 0.17 GB | 0.16 GB | 0.35 GB |
+| Stage C, 201 x 141 | 19 | 0.78 GB | 0.76 GB | 0.97 GB |
+| Europe, 281 x 169, 14 days | 115 | 7.80 GB | 7.68 GB | 1.60 GB |
+| Europe, 281 x 169, 21 days | 171 | 11.61 GB | 11.42 GB | 1.60 GB |
+
+`member.f32` would add 131 MB per Europe analysis, 22.5 GB over 21 days.
+
+Memory does not grow with the period, because the preparation reads one UTC day at a time. Measured on synthetic
+values with an unqualified build:
+
+| Columns | One `calc_etadot` | Preparation tool, two analyses per day |
+| ---: | ---: | ---: |
+| 2,665 | 156 MB | 135 MB |
+| 9,801 | 207 MB | 270 MB |
+| 47,489 | 476 MB | 968 MB |
+
+The estimate `preparation_memory_bytes` of `plan --jobs N` adds up a full day of raw messages, the checks and N processes.
+
+## Manifest
+
+`dataset.json` has the schema `flexpart-gpu.prepared-dataset.v1`. Example: the
+[manifest of the accepted stage B](../fixtures/meteorology/era5-dataset-v1/m1-scale-b.dataset.json).
+
+| Key | Content |
+| --- | --- |
+| `dataset_sha256` | Identity of the dataset: SHA-256 of the manifest without this key and `evidence`, as JSON with sorted keys and without spaces |
+| `id`, `provider`, `coverage` | Declaration, product, period, interval and halo |
+| `grid` | Fields of `HorizontalGrid` |
+| `model_levels`, `hybrid_a_interface_pa`, `hybrid_b_interface` | 137 levels, 138 interfaces from top to bottom |
+| `preprocessor` | Fields of `Preprocessor` of the decoder |
+| `preparation` | flex_extract version and source hashes, ecCodes, namelist, `RRINT`, meaning of parameter 77 |
+| `request_sha256`, `raw` | Every raw file with request and SHA-256 |
+| `analyses` | In order of time: `valid_time_utc`, `valid_time_epoch_seconds`, `file` relative to the manifest, `bytes`, `sha256` of `complete.grib` |
+| `evidence` | Results of the checks and optional hashes of `member.f32`. Not part of the identity. |
+
+Two preparations of one declaration have the same identity only if all files are the same. The directories are not part of
+it, so a dataset can move. `verify` derives times, requests and paths again from grid and period. Missing, repeated or
+shifted analyses are therefore errors even if the identity in the file fits.
+
+### Stage B without a new preparation
+
+`adopt` checks the files of an accepted `preparation.json` and writes `dataset.json` next to it. The receipt stays unchanged:
+
+```bash
+python3 scripts/scale/era5_dataset.py adopt fixtures/meteorology/era5-dataset-v1/m1-scale-b.json "$PREPARED_STAGE_B"
+```
+
+## Handoff
+
+- **#579 (loader):** one `PreparedAnalysis` is `grid`, both hybrid lists and `preprocessor` of the manifest with
+  `sha256` and `valid_time_epoch_seconds` of the entry. The
+  [test](../tests/prepared_flex_extract.rs) `test_prepared_dataset_manifest_declares_a_genuine_analysis` shows it.
+  The loader must check `schema` and `dataset_sha256`, and that the analyses follow each other at the declared interval
+  and enclose the run. The decoder checks the file hash, grid, time, levels and coefficients. Files are immutable after publication.
+  Start with `adopt` on stage B, or with the committed manifest where no files are needed.
+- **#572 (cache):** `dataset_sha256` names the dataset, `sha256` of an entry the source of one analysis. Key an analysis
+  on the latter with the other parts that the [decoder](prepared-flex-extract-decoder.md#handoff) lists, not on
+  the dataset. Then overlapping datasets can share entries.
+- **Rain** is in `complete.grib` and verified, but the decoder does not use it.
+
+## Local acceptance
+
+This check is open. It proves that the new path gives the accepted stage B files from the real raw data. It needs Docker, the raw
+data in `$FLEXPART_DATA_ROOT/ERA5/ETEX-1994/complete-m1-scale-b` and a clean checkout of flex_extract at the
+[pin](../reference/flex-extract.json) in `$FLEX_EXTRACT`. It retrieves nothing. First check the raw data:
+
+```bash
+python3 scripts/scale/era5_dataset.py verify-raw fixtures/meteorology/era5-dataset-v1/m1-scale-b.json
+```
+
+Then build `calc_etadot` in the locked image and prepare. Use a new folder for `$BUILD_PARENT`:
+
+```bash
+docker run --rm --network none -v "$PWD:/repo:ro" -v "$FLEX_EXTRACT:/flex_extract:ro" -v "$BUILD_PARENT:/build" ghcr.io/grodahn/flexpart-gpu-oracle-flex-extract@sha256:48a1510aad40fea78ec8f1223a73b63045233cadf0a024fda33d8504fd63d7dc python3 /repo/scripts/flex_extract_probe.py build --checkout /flex_extract --out /build/calc_etadot
+```
+
+```bash
+docker run --rm --network none -e FLEXPART_DATA_ROOT=/data -v "$PWD:/repo:ro" -v "$FLEX_EXTRACT:/flex_extract:ro" -v "$BUILD_PARENT:/build:ro" -v "$FLEXPART_DATA_ROOT:/data" ghcr.io/grodahn/flexpart-gpu-oracle-flex-extract@sha256:48a1510aad40fea78ec8f1223a73b63045233cadf0a024fda33d8504fd63d7dc python3 /repo/scripts/scale/prepare_era5_dataset.py --jobs 4 /repo/fixtures/meteorology/era5-dataset-v1/m1-scale-b.json /build/calc_etadot/calc_etadot_fast.out /flex_extract
+```
+
+PASS means exactly this identity, the one of the committed manifest:
+
+```text
+"dataset_sha256": "6a4cdf9747a76dfbc00333ccd53c26a6c2b1300ca25a4878f5dcdafa2c81a2f1"
+```
+
+It covers the raw hashes and all 11 `complete.grib`. #540 decoded files with the same hashes bit for bit
+([receipt](../fixtures/meteorology/prepared-flex-extract-v1/stage-b.json)), so this check needs no second decode.
+If the identity differs, compare `raw` and `analyses` of both manifests and report the first difference.

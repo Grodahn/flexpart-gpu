@@ -4,6 +4,7 @@
 //! into end-to-end timestep workflows.
 
 pub mod timeloop;
+pub mod weather;
 
 pub use timeloop::{
     BackwardReceptorConfig, BackwardSourceCollection, BackwardSourceRegionConfig,

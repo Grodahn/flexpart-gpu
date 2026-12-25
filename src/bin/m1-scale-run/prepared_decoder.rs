@@ -3,11 +3,8 @@
 //! `read_bundle` is what the runs of #466 used, so equality here covers the values, the
 //! metadata, the vertical coordinate and the lineage of the canonical input at once.
 
-use super::{read_bundle, sha256_hex, Preparation, PreparedMember};
-use flexpart_gpu::{
-    io::prepared_flex_extract::{decode_prepared_analysis, PreparedAnalysis, Preprocessor},
-    meteorology::{HorizontalGrid, LongitudeDomain},
-};
+use super::{native_weather::declaration, read_bundle, sha256_hex, Preparation, PreparedMember};
+use flexpart_gpu::io::prepared_flex_extract::decode_prepared_analysis;
 use serde_json::{json, Value};
 use std::{
     fs,
@@ -20,34 +17,13 @@ const PREPARED: &str = "FLEXPART_GPU_540_PREPARED";
 const OUTPUT: &str = "FLEXPART_GPU_540_OUTPUT";
 const STAGE_B_ANALYSES: usize = 11;
 
-fn declaration(receipt: &Value, preparation: &Preparation, stamp: &str) -> PreparedAnalysis {
-    let member = &preparation.members[stamp];
-    let grid = &preparation.grid;
-    PreparedAnalysis {
-        sha256: member.sha256["complete.grib"].clone(),
-        preprocessor: serde_json::from_value::<Preprocessor>(receipt["preparation"].clone())
-            .expect("preprocessor of the receipt"),
-        valid_time_epoch_seconds: member.epoch_s,
-        grid: HorizontalGrid {
-            nx: grid.nx,
-            ny: grid.ny,
-            xlon0_deg: grid.xlon0_deg,
-            ylat0_deg: grid.ylat0_deg,
-            dx_deg: grid.dx_deg,
-            dy_deg: grid.dy_deg,
-            longitude_domain: LongitudeDomain::Minus180To180,
-        },
-        hybrid_a_interface_pa: preparation.hybrid_a_interface_pa.clone(),
-        hybrid_b_interface: preparation.hybrid_b_interface.clone(),
-    }
-}
-
 /// Decode one analysis and compare it with its bundle. Returns the record of the check.
 fn compare(receipt: &Value, stamp: &str, grib: &Path, bundle: &Path) -> Value {
     let preparation: Preparation =
         serde_json::from_value(receipt.clone()).expect("preparation receipt");
     let start = Instant::now();
-    let decoded = decode_prepared_analysis(grib, &declaration(receipt, &preparation, stamp))
+    let declared = declaration(receipt, &preparation, stamp).expect("declaration");
+    let decoded = decode_prepared_analysis(grib, &declared)
         .unwrap_or_else(|error| panic!("{stamp}: {error}"));
     let decode_ms = super::milliseconds(start);
 
@@ -98,9 +74,8 @@ fn test_prepared_decoder_equals_bundle_reader_on_synthetic_file() {
     // The bundle comes from the values of the decoder. The independent hash above binds them.
     let grib = fixture.join("synthetic.grib");
     let preparation: Preparation = serde_json::from_value(receipt.clone()).expect("receipt");
-    let decoded =
-        decode_prepared_analysis(&grib, &declaration(&receipt, &preparation, "synthetic"))
-            .expect("synthetic analysis");
+    let declared = declaration(&receipt, &preparation, "synthetic").expect("declaration");
+    let decoded = decode_prepared_analysis(&grib, &declared).expect("synthetic analysis");
     let mut bytes = Vec::new();
     for field in &decoded.snapshot.fields {
         bytes.extend_from_slice(bytemuck::cast_slice(&field.values));

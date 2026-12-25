@@ -29,14 +29,13 @@ ROOT = Path(__file__).resolve().parents[2]
 for folder in ("scripts/etex", "scripts/precipitation", "scripts/scale"):
     sys.path.insert(0, str(ROOT / folder))
 import check_reader_envelope as envelope  # noqa: E402
+from era5_dataset import CALC_ETADOT_SHA256  # noqa: E402
 import prepare_reader_precipitation as rain_tools  # noqa: E402
 from flex_extract_member_trace import FLEX_EXTRACT_PIN, extract_pinned_source  # noqa: E402
 from replay_reader_w_inputs import FORT_FILES  # noqa: E402
 from retrieve_m1_scale import DOMAINS, requests, verify  # noqa: E402
 from retrieve_reader_precipitation import digest  # noqa: E402
 
-# calc_etadot_fast.out of the qualified resolute-eccodes-2.34.1 build (#359).
-CALC_ETADOT_SHA256 = "5fc45a08bd2ef3bdce939efb3d1b5afc739f7283fd2e7b04f8128f3299f0435e"
 LEVELS = 137
 HOUR = timedelta(hours=1)
 SPACING = 0.25
@@ -48,11 +47,12 @@ require = rain_tools.require
 
 
 class Domain:
-    """Grid of one stage, and the grid checks of the M1 tools for it."""
+    """Grid of one stage or declared dataset (#578), and the grid checks of the M1 tools for it."""
 
-    def __init__(self, name):
+    def __init__(self, name, spec=None):
         self.name = name
-        self.north, self.west, self.south, self.east = map(float, DOMAINS[name]["area"].split("/"))
+        self.spec = spec or DOMAINS[name]
+        self.north, self.west, self.south, self.east = map(float, self.spec["area"].split("/"))
         self.nx = round((self.east - self.west) / SPACING) + 1
         self.ny = round((self.north - self.south) / SPACING) + 1
         for module in (rain_tools, envelope):
@@ -101,7 +101,7 @@ class Domain:
 
     def analyses(self):
         return [datetime.fromisoformat(f"{date}T{hour}:00")
-                for date, hours in DOMAINS[self.name]["analyses"].items() for hour in hours.split("/")]
+                for date, hours in self.spec["analyses"].items() for hour in hours.split("/")]
 
 
 def analysis_fields(domain, raw, date):
@@ -142,10 +142,10 @@ def run_calc_etadot(domain, binary, work, fields):
             f"Missing calc_etadot success marker or output: {work}")
 
 
-def rain_intervals(domain, raw):
+def rain_intervals(domain, raw, forecasts):
     """Decoded hourly accumulations by interval end and parameter."""
     observations = {}
-    for date, hour, steps in DOMAINS[domain.name]["rain"]:
+    for date, hour, steps in forecasts:
         base = datetime.fromisoformat(f"{date}T{hour}:00")
         found = set()
         for handle in rain_tools.messages(raw / f"era5-{date}-{hour}-rain.grib"):
@@ -163,19 +163,24 @@ def rain_intervals(domain, raw):
     return observations
 
 
-def run_deacc_fluxes(domain, raw, checkout, out, analyses):
+def load_deacc_fluxes(checkout, source):
+    """The pinned original classes, and the hashes of their source files."""
+    hashes = extract_pinned_source(str(checkout), str(source))
+    sys.path.insert(0, str(source / "Source/Python"))
+    from Classes.EcFlexpart import EcFlexpart
+    from Classes.UioFiles import UioFiles
+    return hashes, (EcFlexpart, UioFiles)
+
+
+def run_deacc_fluxes(domain, raw, classes, out, analyses, forecasts):
     """Rain members of the pinned RRINT=0 path, checked against its two-term equation."""
-    observations = rain_intervals(domain, raw)
+    EcFlexpart, UioFiles = classes
+    observations = rain_intervals(domain, raw, forecasts)
     ends = sorted({end for end, _ in observations})
     require({a + k * HOUR for a in analyses for k in (-1, 0, 1, 2)} <= set(ends)
             and all(b - a == HOUR for a, b in zip(ends, ends[1:])), "Rain must be continuous around every analysis")
-    hashes = extract_pinned_source(str(checkout), str(out / "source"))
-    sys.path.insert(0, str(out / "source/Source/Python"))
-    from Classes.EcFlexpart import EcFlexpart
-    from Classes.UioFiles import UioFiles
-
     files = UioFiles(str(raw), "era5-*-rain.grib")
-    files.files = [str(raw / f"era5-{date}-{hour}-rain.grib") for date, hour, _ in DOMAINS[domain.name]["rain"]]
+    files.files = [str(raw / f"era5-{date}-{hour}-rain.grib") for date, hour, _ in forecasts]
     control = SimpleNamespace(rrint=0, purefc=0, marsclass="EA", dtime="1", basetime=None, maxstep=12,
                               start_date=analyses[0].strftime("%Y%m%d"), end_date=analyses[-1].strftime("%Y%m%d"),
                               inputdir=str(out))
@@ -183,9 +188,8 @@ def run_deacc_fluxes(domain, raw, checkout, out, analyses):
     producer.params = {"OG_acc_SL": ["LSP/CP", "SFC", "1", "0.25/0.25"]}
     producer.number = "OFF"
     producer.deacc_fluxes(files, control)
-    report = {rain_tools.stamp(a): rain_tools.compare_members(out / f"flux{rain_tools.stamp(a)}", a, observations)
-              for a in analyses}
-    return hashes, report
+    return {rain_tools.stamp(a): rain_tools.compare_members(out / f"flux{rain_tools.stamp(a)}", a, observations)
+            for a in analyses}
 
 
 def write_bundle(domain, fields, path):
@@ -206,16 +210,19 @@ def write_bundle(domain, fields, path):
             stream.write(northward(fields[77, level]))
 
 
-def assemble(domain, analysis, work, rain):
+def assemble(domain, analysis, work, rain, bundle=True):
     fields, pv = envelope.decode_inputs(work / "fort.15", rain, work / "surface.grib", analysis)
     recurrence = envelope.compare_w_preprocessing(work / "fort.15", work / "fort.21", fields, pv, analysis)
     complete = work / "complete.grib"
     complete.write_bytes((work / "fort.15").read_bytes() + rain.read_bytes() + (work / "surface.grib").read_bytes())
-    write_bundle(domain, fields, work / "member.f32")
+    names = ["fort.15", "surface.grib", "complete.grib"]
+    if bundle:
+        write_bundle(domain, fields, work / "member.f32")
+        names.append("member.f32")
     record = {"epoch_s": int((analysis - datetime(1970, 1, 1)).total_seconds()),
               "w_recurrence": {key: recurrence[key] for key in ("count", "outside", "max_abs_error_pa_s")},
-              "sha256": {name: digest(work / name) for name in ("fort.15", "surface.grib", "complete.grib", "member.f32")},
-              "bytes": {name: (work / name).stat().st_size for name in ("complete.grib", "member.f32")}}
+              "sha256": {name: digest(work / name) for name in names},
+              "bytes": {name: (work / name).stat().st_size for name in names[2:]}}
     for name in set(FORT_FILES.values()):
         (work / name).unlink()  # Staged copies of raw bytes. The archive keeps the originals.
     return record, pv
@@ -245,7 +252,8 @@ def main():
             list(pool.map(lambda time: run_calc_etadot(
                 domain, args.calc_etadot, members / rain_tools.stamp(time), fields[time]), fields))
         print(f"calc_etadot {date} complete", flush=True)
-    sources, rain = run_deacc_fluxes(domain, args.raw, args.flex_extract, args.output / "rain", analyses)
+    sources, classes = load_deacc_fluxes(args.flex_extract, args.output / "rain/source")
+    rain = run_deacc_fluxes(domain, args.raw, classes, args.output / "rain", analyses, domain.spec["rain"])
     report, hybrid = {}, None
     for analysis in analyses:
         stamp = rain_tools.stamp(analysis)

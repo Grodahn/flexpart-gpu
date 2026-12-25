@@ -558,6 +558,16 @@
    "comparison": "Exact value digests from the ecCodes Python binding; no numerical tolerance."
   },
   {
+   "id": "ERA5-DATASET-578",
+   "title": "Declarations of ERA5 datasets and the manifest of the accepted stage B preparation (#578)",
+   "kind": "input_definition",
+   "basis": "independent of FLEXPART",
+   "paths": [
+    "fixtures/meteorology/era5-dataset-v1/"
+   ],
+   "sha256": "8986ac148c8a12b2bd5df8545bc6f9aeb6b0a22db745fbcaa88b8f367f9560aa"
+  },
+  {
    "id": "ICON-AUDIT-230",
    "title": "ICON-EU provider feasibility audit",
    "kind": "independent_provider",
@@ -1345,14 +1355,14 @@
   },
   {
    "id": "METEOROLOGY-PREPARATION-COST-570",
-   "title": "Receipt of the cost of each part of the meteorology preparation, on synthetic analyses and a software adapter (#570)",
+   "title": "Receipts of the cost of each part of the meteorology preparation, on the MX150 laptop and in the cloud (#570)",
    "kind": "benchmark",
    "basis": "project",
    "paths": [
     "fixtures/scale/meteorology-preparation-cost-570-v1/"
    ],
-   "sha256": "d1fa90027529160116e7168f60fbb30b2b8ea01161a24b6ea30661eef8a975cd",
-   "comparison": "Equal digests with the production preparation, not an original FLEXPART run. Timing never implies correctness, and software adapter times are no hardware evidence."
+   "sha256": "4c12b0d47d5cc9e6fad6f12246a2aafb6f16c452668b6bc2c1ac96a66aaadcfa",
+   "comparison": "Equal digests with the production preparation, not an original FLEXPART run. Timing never implies correctness, and the software adapter times of cloud.json are no hardware evidence."
   },
   {
    "id": "BRACKET-RESOURCES-541",

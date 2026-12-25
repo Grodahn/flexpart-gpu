@@ -3,7 +3,9 @@
 //! It exists in test builds only. The runner and the library stay as they are, so nothing here can
 //! change a simulation. Each analysis is prepared twice:
 //!
-//! * `production` calls exactly the functions of `Loader::load`, with the four timers of the runner.
+//! * `production` calls exactly the functions of `WeatherStream::load` (#579) in its order,
+//!   with the four timers of the runner. The laptop times are from the loader before #579, which
+//!   called the same functions.
 //! * `parts` times single operations. An operation that the library hides is rebuilt here from
 //!   public accessors, and the test requires the digest or the values of the production result.
 //!   A part is therefore never the time of other work.
@@ -14,18 +16,17 @@
 //! `docs/research/meteorology-preparation-cost-570.md`.
 
 use super::{
-    bracket_of,
     identity_cost::{allocations, timed},
-    milliseconds, read_bundle, sha256_hex, Member, Preparation, PreparedMember,
+    milliseconds, read_bundle, sha256_hex, Preparation, PreparedMember,
 };
 use flexpart_gpu::{
     gpu::{
         meteorology::CanonicalGpuField,
         shared_height::{
-            SharedHeightInitialization, SharedHeightPreparer, SharedHeightSource,
-            SharedHeightTarget,
+            PreparedSharedHeightUv, SharedHeightInitialization, SharedHeightPreparer,
+            SharedHeightSource, SharedHeightTarget,
         },
-        shared_height_w::{SharedHeightWPreparer, SharedHeightWSource},
+        shared_height_w::{PreparedSharedHeightW, SharedHeightWPreparer, SharedHeightWSource},
         vertical::physical_model_column_from_runtime,
         GpuAdapterEvidence, GpuContext,
     },
@@ -38,6 +39,7 @@ use flexpart_gpu::{
         ContentIdentityScheme, FieldId, IdentifiedSnapshot, Requirements, Snapshot, SnapshotRef,
         SnapshotSource,
     },
+    simulation::CanonicalMeteorologyBracket,
 };
 use serde_json::{json, Map, Value};
 use std::{
@@ -69,6 +71,26 @@ impl Times {
         self.0.insert(name.into(), json!(ms));
         result
     }
+}
+
+/// One analysis with its geometry and its resident winds, like `PreparedWeather`.
+struct Member {
+    snapshot: IdentifiedSnapshot,
+    geometry: VerticalTransformResult,
+    uv: Arc<PreparedSharedHeightUv>,
+    w: Arc<PreparedSharedHeightW>,
+}
+
+/// The same call as `WeatherBracket::canonical`.
+fn bracket_of<'m>(first: &'m Member, second: &'m Member) -> CanonicalMeteorologyBracket<'m> {
+    let view = |member: &'m Member| member.geometry.runtime_view().expect("view");
+    CanonicalMeteorologyBracket::from_shared_height_vector(
+        [&first.snapshot, &second.snapshot],
+        [view(first), view(second)],
+        [Arc::clone(&first.uv), Arc::clone(&second.uv)],
+        [Arc::clone(&first.w), Arc::clone(&second.w)],
+    )
+    .expect("bracket")
 }
 
 fn wind_requirements() -> Requirements {
@@ -406,11 +428,10 @@ impl Device {
         let _ = self.ctx.device.poll(wgpu::Maintain::Wait);
     }
 
-    /// `Loader::load` with its four timers and nothing else in between.
+    /// `WeatherStream::load` with its four timers and nothing else in between.
     fn load(
         &mut self,
         preparation: &Preparation,
-        stamp: &str,
         member: &PreparedMember,
         path: &Path,
     ) -> (Member, NativeVerticalMotion, Value) {
@@ -448,8 +469,6 @@ impl Device {
             "geometry_ms": geometry_ms, "upload_encode_submit_ms": upload_ms,
             "device_wait_and_status_ms": milliseconds(wait)});
         let member = Member {
-            stamp: stamp.into(),
-            epoch: member.epoch_s,
             snapshot,
             geometry,
             uv,
@@ -478,7 +497,7 @@ impl Device {
         buffer
     }
 
-    /// The upload of `Loader::load` split into its parts, and a wait after each submission.
+    /// The upload of `WeatherStream::load` split into its parts, and a wait after each submission.
     fn upload_parts(&self, member: &Member, times: &mut Times) {
         let ctx = &self.ctx;
         let snapshot: &Snapshot = &member.snapshot;
@@ -659,7 +678,7 @@ fn host_parts(
 /// Host parts of a bracket adoption that need no driver.
 fn adoption_parts(ctx: &GpuContext, first: &Member, second: &Member) -> Value {
     let mut times = Times::default();
-    let bracket = times.time("bracket", || bracket_of(first, second).expect("bracket"));
+    let bracket = times.time("bracket", || bracket_of(first, second));
     drop(bracket);
     let sources: [SnapshotRef<'_>; 2] =
         [&first.snapshot, &second.snapshot].map(|s| s.bind().expect("identity"));
@@ -679,7 +698,7 @@ fn adoption_parts(ctx: &GpuContext, first: &Member, second: &Member) -> Value {
     Value::Object(times.0)
 }
 
-/// Host allocations of the four steps of `Loader::load`. The driver of the adapter is not counted.
+/// Host allocations of the four steps of `WeatherStream::load`. The driver of the adapter is not counted.
 fn allocation_parts(
     device: &Device,
     preparation: &Preparation,
@@ -741,7 +760,7 @@ fn measure(prepared: &Path, repetitions: usize) -> Value {
         let mut last = None;
         // One excluded warm-up pass before everything else.
         for repetition in usize::from(!rows.is_empty())..=repetitions {
-            let (loaded, motion, production) = device.load(&preparation, stamp, member, &path);
+            let (loaded, motion, production) = device.load(&preparation, member, &path);
             let mut times = Times::default();
             host_parts(&preparation, &path, &loaded, &motion, &mut warm, &mut times);
             device.upload_parts(&loaded, &mut times);

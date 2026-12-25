@@ -1,54 +1,57 @@
 # Cost of the canonical meteorology preparation (#570)
 
-**Status: the host part is measured, the hardware part is open.** The [local job](#open-local-job) needs the MX150 laptop. #570 stays open until then.
+The remaining preparation of stage B takes 5.46 s on the MX150 laptop. All host parts are now measured there.
 
-1. **SHA-256 is the largest cost.** Its digests take an estimated 3.1 to 3.5 s of the 5.46 s on the laptop. At least two thirds of the item "upload" are digests (estimate), not transfer.
-2. **The GPU is not the limit.** The host waits 0.12 s for nine analyses, 2 % of the preparation.
+1. **SHA-256 is the largest cost:** 3.20 s, 59 %. Two thirds of the item "upload" are digests, not transfer.
+2. **The GPU is not the limit.** The runner waits 0.12 s for nine analyses, 2 % of the preparation.
 3. **Much of the remaining host work is avoidable without new results:** 91 complete validations where 9 are enough, and loops that run across the storage order.
-4. **No further research on GPU geometry now.** The columns are independent, and four CPU threads give identical bits about three times as fast.
+4. **No further research on GPU geometry now.** The columns are independent, and four CPU threads give identical bits 3.5 times as fast.
 
 ## Evidence and its limits
 
 | Source | What it is | Used for |
 | --- | --- | --- |
-| **V3** | [#580](https://github.com/Grodahn/flexpart-gpu/pull/580) (#574), stage B of #466, 24 h, 1,000,000 particles, ledger only, MX150, i7-9850H, median of 3 processes, library `b734c513` | groups on the real machine |
-| **Cloud** | probe of this issue, 3 processes for each arm, Xeon 2.30 GHz with 4 logical CPUs, `llvmpipe`, synthetic analyses with the size of stage B | split of the groups |
-| **Laptop rates** | [#547](../benchmarks/snapshot-identity-547-v1.md) and [#553](../benchmarks/meteorology-identity-553-v1.md) | estimates below |
+| **Laptop** | probe of this issue, i7-9850H with MX150, Vulkan, the real analyses of stage B, 3 processes, and 1 with device timestamps, revision `54c207b4` | all parts |
+| **Runner** | [V3](../benchmarks/integrated-transport-v3.md) (#574): stage B of #466, 24 h, 1,000,000 particles, ledger only, same laptop, library `b734c513` | uninstrumented groups, transport |
+| **Cloud** | the same probe, 3 processes for each arm, Xeon 2.30 GHz, `llvmpipe`, synthetic analyses with the size of stage B | effect of SHA instructions |
 
-- The cloud CPU has SHA instructions, the i7-9850H has none. The arm **software SHA** switches them off and is the one that resembles the laptop.
-- Cloud seconds are no laptop seconds. `llvmpipe` times are no GPU evidence.
-- Everything marked *estimate* is calculated, not measured.
+- The i7-9850H has no SHA instructions. The cloud CPU has them; the arm **software SHA** switches them off.
+- `llvmpipe` times are no GPU evidence.
+- *Estimate* marks everything that is calculated, not measured.
+- **Loader of #579.** The measured revisions are older than the weather stream of #579. The stream calls the same functions in the same order for `member.f32`, so the parts still apply. It was not timed again. The native GRIB reader is not part of this report.
 
 ## Cost breakdown
 
-Seconds for all nine analyses. The cloud rows do not overlap and add up to the production calls of the same process. Range: minimum to maximum of the three processes.
+Seconds for all nine analyses, median of three processes, laptop with minimum and maximum. The rows do not overlap and add up to the production calls of the same process.
 
-| # | Part | Cloud, software SHA | Cloud, SHA instructions | Laptop |
+| # | Part | Laptop | Cloud, software SHA | Cloud, SHA instructions |
 | --- | --- | ---: | ---: | ---: |
-| 1 | File read, cached | 0.041 (0.040-0.045) | 0.043 (0.038-0.047) | in 2 |
-| 2 | File digest | 0.700 (0.697-0.740) | 0.204 (0.200-0.209) | 1.11 for 1 to 3; digest 0.86-1.02 *estimate* |
-| 3 | Endian decode and field copies | 0.107 | 0.137 | in 2 |
-| 4 | Three validations for each load | 0.219 (0.216-0.267) | 0.264 (0.235-0.280) | 0.13-0.18 *estimate* |
-| 5 | Snapshot identity | 0.729 (0.729-0.751) | 0.316 (0.314-0.327) | **1.01** |
-| 6 | Motion identity | 0.193 (0.188-0.198) | 0.082 (0.078-0.083) | 0.24 (host benchmark) |
-| 7 | Geometry arithmetic | 1.076 (1.062-1.119) | 1.140 (1.075-1.203) | 0.93-0.97 *estimate* |
-| 8a | Lane packing | 0.583 (0.555-0.591) | 0.593 (0.559-0.667) | 0.29-0.49 for 8a, 8c, 9, 10 *estimate* |
-| 8b | Lane digests | 0.865 (0.820-0.920) | 0.243 (0.230-0.245) | 1.03-1.22 *estimate* |
-| 8c | Copy into mapped memory | 0.041 (0.041-0.043) | 0.043 (0.041-0.046) | in 8a |
-| 9 | GPU buffer allocation | 0.031 (0.031-0.033) | 0.034 (0.032-0.035) | in 8a |
-| 10 | Command encoding and submission | 0.004 | 0.004 | in 8a |
-| 11 | GPU preparation, device time | none | none | **open**, inside 12a |
-| 12a | Wait and status | 0.547, software adapter | 0.567, software adapter | **0.12** |
-| | Two remainders (reading, upload) | 0.003 | -0.020 | |
-| | **Sum of the preparation** | **5.14** | **3.65** | **5.09** |
-| 12b | Bracket adoption, 8 times | 0.574, without driver | 0.687, without driver | **0.36** |
+| 1 | File read, cached | 0.070 (0.068-0.071) | 0.041 | 0.043 |
+| 2 | File digest | **0.903 (0.887-0.904)** | 0.700 | 0.204 |
+| 3 | Endian decode and field copies | 0.084 | 0.107 | 0.137 |
+| 4 | Three validations for each load | 0.169 (0.168-0.169) | 0.219 | 0.264 |
+| 5 | Snapshot identity | **0.984 (0.968-0.985)** | 0.729 | 0.316 |
+| 6 | Motion identity | 0.241 (0.239-0.243) | 0.193 | 0.082 |
+| 7 | Geometry arithmetic | **0.957 (0.939-0.969)** | 1.076 | 1.140 |
+| 8a | Lane packing | 0.389 (0.383-0.392) | 0.583 | 0.593 |
+| 8b | Lane digests | **1.074 (1.052-1.083)** | 0.865 | 0.243 |
+| 8c | Copy into mapped memory | 0.021 (0.021-0.022) | 0.041 | 0.043 |
+| 9 | GPU buffer allocation | 0.008 (0.008-0.008) | 0.031 | 0.034 |
+| 10 | Command encoding and submission | 0.004 (0.004-0.004) | 0.004 | 0.004 |
+| 12a | Wait and status | 0.451 (0.432-0.467), **runner 0.12** | software | software |
+| | Two remainders (reading, upload) | 0.064 | 0.003 | -0.020 |
+| | **Sum of the preparation** | **5.42** | **5.14** | **3.65** |
+| 11 | GPU preparation, inside 12a | 0.092 U/V, 0.194 W, one process | none | none |
+| 12b | Bracket adoption, 8 times | **runner 0.36** | | |
 
-- V3 groups: reading and check without identity 1.11 s, identity 1.01 s, geometry with motion identity 1.29 s, upload to submission 1.57 s, wait 0.12 s, adoption 0.36 s. Total 5.46 s, against 2.39 s transport.
-- **No double counting.** Motion identity and two validations are taken out of the geometry, the third validation out of the upload. The device time of row 11 lies inside the wait and is never added.
-- **Estimates.** SHA-256 runs at 240 to 283 MB/s on the laptop (#547), applied to 244 MB of files and 292 MB of lanes. One validation takes 4.7 to 6.7 ms. The other estimates are the V3 group minus these values.
-- **Row 11.** GPU work starts at the submission. Row 12a therefore bounds the GPU time after the submission call: 13 ms for each analysis.
-- **Cold file cache.** An uncached read takes 0.091 s instead of 0.041 s on the cloud disk. The cache state of the V3 runs was warm: a warm-up process read the same files. The laptop disk is not measured.
-- Geometry arithmetic in the cloud (software SHA): pressure 0.153 s, heights 0.694 s, motion conversion 0.303 s.
+- **Probe against runner.** Without the wait, the probe has 4.97 s and the runner 4.98 s. The probe does not distort the host parts.
+- **The wait differs: 0.45 against 0.12 s.** So the passes also ran slower in the probe than in a real run. A low GPU clock is the likely cause: samples between the probe runs show 240 to 607 MHz, V3 ran at 1,700 MHz. The clock during the probe runs was not recorded.
+- **Therefore the runner gives the bound for row 11.** GPU work starts at the submission, so in a real run it takes at most the 0.12 s of the wait, 13 ms for each analysis, plus the time of the submission call.
+- **No double counting.** Motion identity and two validations are taken out of the geometry, the third validation out of the upload. Row 11 lies inside row 12a and is never added.
+- Runner groups: reading, check and identity 2.12 s, geometry with motion identity 1.28 s, upload to submission 1.57 s, wait 0.12 s, adoption 0.36 s. Total 5.46 s, against 2.39 s transport for the point release.
+- **Cold file cache.** An uncached read takes 0.499 s instead of 0.070 s. A run with a cold cache therefore pays about 0.43 s more. V3 ran with a warm cache.
+- Geometry arithmetic on the laptop: heights 0.550 s, motion conversion 0.229 s, pressure 0.167 s.
+- **Validation.** One scan takes 6.2 ms in the plain build and 4.4 ms in the build with timestamps. The cause is not known. The adoption in the probe is also slower than in the runner, 0.46 s without the driver.
 
 ### Data and allocations for each analysis
 
@@ -66,7 +69,7 @@ Seconds for all nine analyses. The cloud rows do not overlap and add up to the p
 
 | What | Amount | Verdict |
 | --- | --- | --- |
-| Validation of the same immutable snapshot | 3 for each load, 8 for each adoption: **91 complete scans** | 9 are necessary. About 85 % of the adoption in the cloud is this scan |
+| Validation of the same immutable snapshot | 3 for each load, 8 for each adoption: **91 complete scans** | 9 are necessary. More than 80 % of the adoption in the probe is this scan |
 | Vector with all samples between file and fields | 27.1 MB for each analysis | avoidable, direct decode of the fields |
 | Per-column vectors for the lanes | 39,204 allocations | avoidable, packing in storage order |
 | File bytes and snapshot plus motion encoding | the same fields hashed twice | both are contracts: the first proves the file, the second names the content |
@@ -75,21 +78,21 @@ Seconds for all nine analyses. The cloud rows do not overlap and add up to the p
 
 ## Potential savings
 
-Experiments in the cloud with production inputs. The first three rows reproduce the production bits. Laptop values are estimates.
+Experiments on the laptop with production inputs. The first three rows reproduce the production bits.
 
-| Change | Cloud, before to after | Laptop | Uncertainty |
+| Change | Before to after | Saves | Uncertainty |
 | --- | --- | ---: | --- |
-| U/V lanes in storage order | 0.462 to 0.060 s | 0.2-0.35 s | the split of 8a, 8c, 9 and 10 on the laptop is open |
-| Direct decode | 0.107 to 0.042 s | below 0.1 s | small; the gain is 27 MB of memory |
-| Geometry in bands of rows, 1 / 2 / 4 threads | 0.984 / 0.542 / 0.315 s | about 0.6 s | thread scaling of the laptop |
-| Validate once | not implemented | 0.35-0.45 s | needs a type that carries the proof |
-| Five digests at the same time | 2.49 to 1.23 s | up to 1.7 s | upper bound: the lanes exist only after the geometry |
-| Faster SHA-256 code, same digest | 349 to 519 MB/s (OpenSSL) | about 1.0 s | ratio of the cloud CPU |
-| No lane digests | removes 0.865 s | 1.0-1.2 s | contract decision |
+| U/V lanes in storage order | 0.282 to 0.074 s | 0.21 s | small. W was not tried (0.106 s) |
+| Direct decode | 0.084 to 0.049 s | 0.04 s | small; the main gain is 27 MB of memory |
+| Geometry in bands of rows, 1 / 2 / 4 / 6 threads | 0.834 / 0.408 / 0.237 / 0.192 s | 0.60 s with 4 threads | small |
+| Validate once | not implemented | 0.35-0.45 s *estimate* | needs a type that carries the proof |
+| Five digests at the same time | 3.20 to 1.07 s | up to 2.1 s | upper bound: the lanes exist only after the geometry |
+| Faster SHA-256 code, same digest | 349 to 519 MB/s (OpenSSL, cloud) | about 1.0 s *estimate* | ratio of the cloud CPU |
+| No lane digests | removes 1.074 s | 1.07 s | contract decision |
 
 - **Do not add all rows.** The last three compete for the same seconds.
-- The rows without a contract change (storage order, decode, geometry threads, one validation, faster SHA-256) give together 2 to 2.5 s of 5.46 s on the laptop. This is an estimate.
-- Geometry in storage order is a further candidate. The loops go up each column, so neighbouring reads are 39 KB apart. Only the interface pressure was tried: 0.007 s. For heights and motion the gain is a **hypothesis**.
+- The rows without a contract change (storage order, decode, four geometry threads, one validation, faster SHA-256) give together about 2.3 s of 5.46 s. About 0.85 s of this is measured, the rest is an estimate.
+- Geometry in storage order is a further candidate. The loops go up each column, so neighbouring reads are 39 KB apart. Only the interface pressure was tried: 0.008 s. For heights and motion the gain is a **hypothesis**.
 
 ## Recommendations
 
@@ -103,25 +106,27 @@ Experiments in the cloud with production inputs. The first three rows reproduce 
 
 Points 1 and 2 touch files that the M1 registration binds (`shared_height*.rs`, `gpu/meteorology.rs`). They need its repetition procedure.
 
+Point 3 concerns `member.f32` only. The native GRIB reader of #579 replaces rows 1 to 3 by its own work; the rows from the snapshot on stay the same.
+
 ### #572: the boundary after the geometry
 
-| Boundary | Still to pay for each run | Saves on the laptop (*estimate*) |
+| Boundary | Still to pay for each run | Saves (*estimate*) |
 | --- | --- | ---: |
 | Snapshot and motion on disk | read, one digest, geometry, upload | 1.2 s, if the entry stores the canonical encoding, so that one digest proves file **and** identity |
 | **Lanes or prepared fields on disk** | read and one digest: 32.5 MB of lanes, or 16.2 MB of U, V and W. The adoption also needs the snapshot, 21.7 MB more | 2.5-3.4 s |
 | **Prepared analyses in memory of one process** | nothing but the adoption | 5.1 s for every repeated pass |
 
-- **Start with the last row** for the sequential cohort batches of #163. The immutable members already exist as shared objects. Nine analyses need about 146 MB for U, V and W plus 195 MB for the snapshots.
+- **Start with the last row** for the sequential cohort batches of #163. The analyses already exist as shared, immutable `PreparedWeather`, but the stream allows only two at a time. Nine analyses need about 146 MB for U, V and W plus 195 MB for the snapshots.
 - A disk entry after the geometry must bind the target heights and the analysis that defines them, the algorithm version and the producer.
-- **No key contains the cohort.** V3 shows the same preparation time for a point and a spread population. Cohorts in memory share one bracket, which counts once. Without reuse, *n* sequential batches pay the 5.1 s *n* times.
-- The first cache level of the issue saves little here, because these files are already decoded. For GRIB input it is worth more; that is not measured.
+- **No key contains the cohort.** V3 shows the same preparation time for a point and a spread population. Cohorts in memory share one bracket, which counts once. `WeatherStream::restart` reads and prepares everything again today, so *n* sequential batches pay the 5.1 s *n* times.
+- The first cache level of the issue saves little here, because these files are already decoded. For the native GRIB reader it is worth more; that is not measured here.
 
 ### #573: after #571
 
 - **All host work can overlap with the transport:** read, digests, validation, geometry and packing. The preparation passes cannot, because they use the same queue. They are at most 13 ms for each analysis.
 - **Bound.** One bracket takes 0.57 s of preparation and 0.34 s of transport with adoption. The first two analyses are always waited for. Seven can overlap:
 
-| V3 workload | Today | Look-ahead of one, ideal | With half the preparation, no overlap | Both |
+| V3 workload, seconds | Today | Look-ahead of one, ideal | With half the preparation, no overlap | Both |
 | --- | ---: | ---: | ---: | ---: |
 | Point | 7.8 s | 5.4 s | 5.3 s | 3.3 s |
 | Spread | 15.4 s | 11.4 s | 12.8 s | 10.8 s |
@@ -133,7 +138,7 @@ Points 1 and 2 touch files that the M1 registration binds (`shared_height*.rs`, 
 ## Decision on GPU geometry: no further research now
 
 - **Independent parts.** All of the geometry is independent for each column: 1, 2, 4 and 6 bands of rows give identical bits. Inside a column, pressure and motion conversion are independent for each level. The height is a sum from the surface upwards.
-- **Upper bound.** The arithmetic is 0.93 to 0.97 s on the laptop, about 17 % of the preparation. Four threads leave about 0.3 s. A perfect GPU port could save only this rest, and #573 can hide it.
+- **Upper bound.** The arithmetic takes 0.96 s, 18 % of the preparation. Four threads leave about 0.36 s. A perfect GPU port could save only this rest, and #573 can hide it.
 - **FP64.** On this path only `pinned_logf` uses it, for the logarithms of the height sum. WGSL has no 64-bit floats, and the native `wgpu` extension is not portable. The few operations are no speed problem, but an FP32 replacement needs its own proof. The conversion of raw eta-dot also uses FP64 in a recursion over the levels; stage B does not run it, other providers can.
 - **Bit identity.** WGSL division may differ from the correctly rounded result, so other operations would also need a proof.
 - **Identity.** The lane digests need the bytes on the host. A GPU geometry would force a readback or a change of the contract.
@@ -141,9 +146,9 @@ Points 1 and 2 touch files that the M1 registration binds (`shared_height*.rs`, 
 
 All parts grow linearly with cells times levels, so a larger grid keeps these shares. This follows from the loops and was not measured.
 
-## Open local job
+## Reproduction on the laptop
 
-It needs the i7-9850H laptop with the MX150, mains power and no other GPU program. V3 already gives the uninstrumented runs, so no new 24 h run is needed. Git Bash, with `REPO` as a checkout of this revision, `DATA` as `FLEXPART_DATA_ROOT`, `WORK` as a new folder on the data drive:
+i7-9850H with the MX150, mains power and no other GPU program. Git Bash, with `REPO` as a checkout, `DATA` as `FLEXPART_DATA_ROOT` and `WORK` as a new folder on the data drive:
 
 ```bash
 cd "$REPO" && git archive --prefix=source/ HEAD | tar -x -C "$WORK"
@@ -153,9 +158,9 @@ patch -p1 --binary < "$REPO/docs/benchmarks/m1-step-cost-472-v1/wgpu-step-probe.
 
 mkdir "$WORK/bin" && cd "$WORK/source"
 CARGO_TARGET_DIR="$WORK/plain" cargo test --release --locked --no-run --bin m1-scale-run
-cp "$WORK"/plain/release/deps/m1_scale_run-*.exe "$WORK/bin/plain.exe"
+cp "$(find "$WORK/plain/release" -name 'm1_scale_run-*.exe' | head -1)" "$WORK/bin/plain.exe"
 CARGO_TARGET_DIR="$WORK/probe" cargo test --release --no-run --bin m1-scale-run --config "patch.crates-io.wgpu.path='$(cygpath -m "$WORK/wgpu-probe")'"
-cp "$WORK"/probe/release/deps/m1_scale_run-*.exe "$WORK/bin/probe.exe"
+cp "$(find "$WORK/probe/release" -name 'm1_scale_run-*.exe' | head -1)" "$WORK/bin/probe.exe"
 
 mkdir "$DATA/Target/gpu-measurement.lock"   # stop here if it exists
 cd "$REPO"
@@ -167,18 +172,14 @@ python $T report "$WORK/laptop.json" --arm plain "$WORK"/plain-runs/?-plain.json
   --runner "$DATA"/Target/issue-574/campaign-1/0[2-7]-*/result/report.json --revision "$(git rev-parse HEAD)" --machine "i7-9850H, MX150"
 ```
 
-`run` fails on a software adapter, on a missing raw file and without device timestamps. The result closes these gaps:
+`run` fails on a software adapter, on a missing raw file and without device timestamps. `--runner` combines the three point and three spread runs of V3. The preparation is the same in both, but `model_wall_ms` of this group mixes two workloads and has no meaning.
 
-1. rows 1 to 10 on the laptop instead of the estimates, with warm and uncached reads;
-2. row 11: `device_uv_pass` and `device_w_passes` in the arm `timestamps`;
-3. instrumented against uninstrumented: `production_s` against `runner_s`.
+## Method and receipts
 
-## Method, receipt and reproduction
-
-- [Probe](../../src/bin/m1-scale-run/preparation_cost.rs), in test builds only. It times the calls of `Loader::load` and rebuilds their parts through public functions. Equal digests or equal values prove that a part does the production work. No production code was changed.
-- [Runner](../../scripts/scale/meteorology_preparation_cost.py) and [receipt](../../fixtures/scale/meteorology-preparation-cost-570-v1/receipt.json). Three repetitions in each process, arms in alternating order, no discarded run.
-- The timestamps were tried on `llvmpipe` with the patched `wgpu`. The path works; the values are not reported.
-- Not done: the comparison with the native decoder of #540, because ecCodes was not available.
+- [Probe](../../src/bin/m1-scale-run/preparation_cost.rs), in test builds only. It times the calls of the loader (`Loader::load` when measured, `WeatherStream::load` since #579) and rebuilds their parts through public functions. Equal digests or equal values prove that a part does the production work. No production code was changed.
+- [Runner](../../scripts/scale/meteorology_preparation_cost.py) and receipts of the [laptop](../../fixtures/scale/meteorology-preparation-cost-570-v1/laptop.json) and the [cloud](../../fixtures/scale/meteorology-preparation-cost-570-v1/cloud.json). Three repetitions in each process, no discarded run.
+- Laptop conditions: mains power, no build and no other measurement, `gpu-measurement.lock` held. The desktop with a browser was open. Raw data are in `Target/issue-570` under `FLEXPART_DATA_ROOT`.
+- Not done: the cost of the native decoder of #540, the clock during the probe runs, and a repetition on the loader of #579.
 
 The cloud measurement, with `FLEXPART_GPU_SOFTWARE=1`. The arm without SHA instructions is a second build with `--features sha2/force-soft`:
 

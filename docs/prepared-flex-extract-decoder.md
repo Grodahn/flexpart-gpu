@@ -83,10 +83,11 @@ stop and report the field; do not add a tolerance.
 
 ## Handoff
 
-- **#519 (old readers):** this decoder replaces what `src/io/grib2.rs` was kept for. Both checks
-  on genuine data passed. It uses no code of `grib2.rs`, `netcdf.rs` or `transform_hybrid_sigma_to_height`.
-  `VerticalTransformError` still has to move. Pressure levels and NetCDF have no successor here.
+- **#519 (old readers), done:** this decoder replaces what `src/io/grib2.rs` was kept for. The MVP GRIB2 and
+  NetCDF readers and their transform are [removed](research/m2-operational-meteorology.md#f-legacy-readers-519).
+  Pressure levels and NetCDF input have no successor here.
 - **#167 (cache):** key an entry on the `file_sha256`, `decoder_id`, `schema` and `preprocessor` of the provenance,
   the complete declaration, and the snapshot and motion identities of #553. `decoder_id` changes with every
   change of values. The crate and ecCodes versions are recorded for the same purpose. Rain is not in the snapshot.
-- **`m1-scale-run`** still reads `member.f32`. Its switch to this decoder is a separate change.
+- **Runtime (#579):** the [native weather loader](native-weather-loader.md) uses this decoder. `m1-scale-run` reads `member.f32` unless it
+  is started with `--native-grib`.

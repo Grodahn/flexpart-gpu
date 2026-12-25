@@ -122,6 +122,16 @@ pub struct PreparedAnalysis {
     pub hybrid_b_interface: Vec<f64>,
 }
 
+impl PreparedAnalysis {
+    /// Check the declaration alone, without its file. The decoder applies the same rules again.
+    ///
+    /// # Errors
+    /// Rejects a preprocessor, a grid or a hybrid table that the decoder does not support.
+    pub fn check(&self) -> Result<(), PreparedAnalysisError> {
+        Expected::new(self).map(|_| ())
+    }
+}
+
 /// Canonical data of one analysis with their lineage.
 #[derive(Debug, Clone, PartialEq)]
 pub struct DecodedAnalysis {

@@ -402,7 +402,7 @@ def _integrity_report(case_id, case_file, oracle_dir, detail, fields=None):
     }
 
 
-def build_report(case_id, case, oracle_dir, *, derived_from=None):
+def build_report(case_id, case, oracle_dir, *, derived_from=None, oracle_inputs=None):
     """Build the canonical input-equivalence report for one resolved case.
 
     ``case`` is an already-parsed #51 v2 dict; ``oracle_dir`` holds the
@@ -415,6 +415,10 @@ def build_report(case_id, case, oracle_dir, *, derived_from=None):
     successor reuses; only :func:`evaluate_reference_successor` supplies it.
     """
     oracle_dir = Path(oracle_dir)
+    oracle_inputs = oracle_inputs or {}
+    def oracle_path(name):
+        return oracle_inputs.get(name, oracle_dir / name)
+
     case_file = f"fixtures/corpus/cases/{case_id}.json"
 
     try:
@@ -577,7 +581,7 @@ def build_report(case_id, case, oracle_dir, *, derived_from=None):
     required_names = ["COMMAND", "RELEASES", "OUTGRID"]
     if not is_real_weather:
         required_names += ["METEO_ARGS.txt", "INPUT_DERIVATION.json"]
-    missing = [n for n in required_names if not (oracle_dir / n).is_file()]
+    missing = [n for n in required_names if not oracle_path(n).is_file()]
     if missing:
         fields = [
             _integrity(
@@ -603,7 +607,7 @@ def build_report(case_id, case, oracle_dir, *, derived_from=None):
     if not is_real_weather:
         try:
             derivation = json.loads(
-                (oracle_dir / "INPUT_DERIVATION.json").read_text(encoding="utf-8")
+                oracle_path("INPUT_DERIVATION.json").read_text(encoding="utf-8")
             )
             release_lon, _, release_lat, _ = GEN.release_lonlat(case_id, case)
             release_z, _, _ = GEN.release_vertical(case_id, case)
@@ -895,7 +899,7 @@ def build_report(case_id, case, oracle_dir, *, derived_from=None):
     try:
         if not is_real_weather:
             expected_args = GEN.meteo_args(case_id, case)
-            actual_args = (oracle_dir / "METEO_ARGS.txt").read_text(encoding="utf-8").strip()
+            actual_args = oracle_path("METEO_ARGS.txt").read_text(encoding="utf-8").strip()
             oracle_profile = case["oracle_meteorology_profile"]
             if actual_args == expected_args:
                 fields.append(_equivalent(FIELD_METEOROLOGY_IDENTITY,
@@ -925,7 +929,7 @@ def build_report(case_id, case, oracle_dir, *, derived_from=None):
             total_s = int(integration["total_s"])
             coverage_s = ((total_s + cadence_s - 1) // cadence_s) * cadence_s
             hours = coverage_s // 3600
-            actual_args = (oracle_dir / "METEO_ARGS.txt").read_text(encoding="utf-8")
+            actual_args = oracle_path("METEO_ARGS.txt").read_text(encoding="utf-8")
             if f"--hours {hours}" in actual_args:
                 fields.append(_equivalent(FIELD_METEOROLOGY_COVERAGE,
                     f"Synthetic meteorology covers simulation ({total_s}s rounded up to {coverage_s}s at {cadence_s}s cadence).",
@@ -1389,7 +1393,7 @@ def _reference_successor_predecessor(case_id, root=REPO):
     return predecessor
 
 
-def equivalence_input_paths(case_path, case, oracle_dir):
+def equivalence_input_paths(case_path, case, oracle_dir, *, retained=False):
     """The concrete input files read by the #52 field evaluator, by role."""
     oracle_dir = Path(oracle_dir)
     contract = REPO / case["release"]["species"]["physics_contract"]["path"]
@@ -1411,14 +1415,48 @@ def equivalence_input_paths(case_path, case, oracle_dir):
                       predecessor_case=REPO / "fixtures/corpus/cases" / f"{successor['predecessor']}.json",
                       reference_selection=REPO / "reference/flexpart-selection.json",
                       reference_manifest=REPO / case["execution_profile"]["manifest_path"])
+    if retained:
+        if successor is None or oracle_dir.name != "options" or oracle_dir.parent.name != case["case_id"]:
+            raise InputEquivalenceError("retained inputs require their registered case and exact options layout")
+        repository = oracle_dir.parent / "repository"
+        oracle.pop("reference_selection")
+        oracle.pop("species_contract")
+        oracle["species_migration"] = repository / "reference/species-physics/flexpart-11.2-sources-v2.json"
+        for label in ("oracle_profile", "successor_registry",
+                      "predecessor_case", "reference_manifest"):
+            oracle[label] = repository / oracle[label].relative_to(REPO)
+        oracle["case"] = repository / "fixtures/corpus/cases" / f"{case['case_id']}.json"
+        for name in ("INPUT_DERIVATION.json", "METEO_ARGS.txt"):
+            oracle[name] = repository / successor["fixture"] / name
     return {"candidate": candidate, "oracle": oracle}
 
 
-def _verify_equivalence_inputs(case_path, case, oracle_dir, manifest_path, selection, search_roots):
+def _verify_retained_species(paths, binding):
+    """Check the producer's migration receipt against the candidate contract and native SPECIES."""
+    migration = json.loads(paths["oracle"]["species_migration"].read_bytes())
+    contract = paths["candidate"]["species_contract"]
+    relative = contract.relative_to(REPO).as_posix()
+    entries = [entry for entry in migration["species"] if entry["predecessor"] == relative]
+    producer = binding["oracle"]["artifacts"]
+    data = contract.read_bytes()
+    # The migration recorded the predecessor Windows checkout. The producer's
+    # SPECIES and the candidate contract are independently verified byte for byte.
+    windows = data.replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
+    if (migration["schema"] != "flexpart-gpu.species-reference-migration.v2"
+            or migration["reference_sha256"] != producer["reference_manifest"]["sha256"]
+            or len(entries) != 1 or entries[0]["admission"] != "RETAINED_INPUT_ONLY"
+            or entries[0]["historical_fixture_sha256"] != producer["species"]["sha256"]
+            or entries[0]["predecessor_sha256"] not in {provenance.hash_bytes(data), provenance.hash_bytes(windows)}):
+        raise InputEquivalenceError("retained species migration does not bind the candidate contract and native SPECIES")
+
+
+def _verify_equivalence_inputs(paths, case, manifest_path, selection, search_roots):
     """Use #53 for both selected execution input sets; the report supplies no expected hash."""
-    paths = equivalence_input_paths(case_path, case, oracle_dir)
-    if set(selection) != {"run_id", "candidate_execution_id", "oracle_execution_id",
-                          "candidate_keys", "oracle_keys"}:
+    expected_fields = {"run_id", "candidate_execution_id", "oracle_execution_id",
+                       "candidate_keys", "oracle_keys"}
+    if selection.get("retained_original") is True:
+        expected_fields.add("retained_original")
+    if set(selection) != expected_fields:
         raise InputEquivalenceError("invalid #52 provenance selection field surface")
     result = {}
     for role, files in paths.items():
@@ -1447,11 +1485,15 @@ def evaluate_verified_case_file(case_path, oracle_dir, manifest_path, selection,
     case_id = case_path.stem
     roots = [*(search_roots or []), REPO, case_path.parent, oracle_dir]
     try:
+        if not isinstance(selection, dict):
+            raise InputEquivalenceError("invalid #52 provenance selection")
         case_sha256 = provenance.digest(case_path)
         case = load_case(case_path)
         if case["case_id"] != case_id:
             raise InputEquivalenceError("case manifest identity mismatch")
-        binding = _verify_equivalence_inputs(case_path, case, oracle_dir, manifest_path, selection, roots)
+        retained = selection.get("retained_original") is True
+        paths = equivalence_input_paths(case_path, case, oracle_dir, retained=retained)
+        binding = _verify_equivalence_inputs(paths, case, manifest_path, selection, roots)
         if case_sha256 != binding["candidate"]["case_manifest_sha256"]:
             raise InputEquivalenceError("case manifest changed during verification")
         predecessor = None
@@ -1460,9 +1502,26 @@ def evaluate_verified_case_file(case_path, oracle_dir, manifest_path, selection,
             if provenance.digest(canonical) != case_sha256:
                 raise InputEquivalenceError("verified successor is not the registered case manifest")
             predecessor = _reference_successor_predecessor(case_id)
-        report = build_report(case_id, case, oracle_dir, derived_from=predecessor)
-        if _verify_equivalence_inputs(case_path, case, oracle_dir, manifest_path, selection, roots) != binding:
+        if retained:
+            from retained_original import retained_validator_context
+
+            document = provenance.load_manifest(manifest_path)
+            execution, = (record for record in document["executions"]
+                          if record["execution_id"] == binding["oracle"]["execution_id"])
+            context = retained_validator_context(REPO, case_id, oracle_dir.parent.parent, execution)
+            _verify_retained_species(paths, binding)
+            archived = paths["oracle"]["oracle_profile"]
+            live = REPO / case["oracle_meteorology_profile"]["manifest_path"]
+            if json.loads(archived.read_bytes()) != json.loads(live.read_bytes()):
+                raise InputEquivalenceError("current meteorology profile differs from the verified retained producer input")
+        report = build_report(case_id, case, oracle_dir, derived_from=predecessor,
+                              oracle_inputs=paths["oracle"] if retained else None)
+        if _verify_equivalence_inputs(paths, case, manifest_path, selection, roots) != binding:
             raise InputEquivalenceError("provenance binding changed while evaluating inputs")
+        if retained:
+            if retained_validator_context(REPO, case_id, oracle_dir.parent.parent, execution) != context:
+                raise InputEquivalenceError("retained validator context changed while evaluating inputs")
+            binding["validator_context"] = context
         report["case_file"] = str(case_path)
         report["provenance_dependency"] = {
             "owner": "#53",

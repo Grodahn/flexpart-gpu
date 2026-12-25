@@ -1,0 +1,292 @@
+{
+  "schema": "flexpart-gpu.candidate-ensemble-characterization.v1",
+  "ensemble_id": "4cef8c964affc1658c5354e19e993b110d0f764478a02db8205d7c899f1e0c07",
+  "index_sha256": "e3f92e8adc06d0d9841a0f1bf59d5b6f3e051a85687aa493bdada8d83a6936a8",
+  "case_id": "WIND-UNI-002-FP112",
+  "state": "CHARACTERIZED",
+  "execution": {
+    "adapter": "llvmpipe (LLVM 20.1.2, 256 bits) backend=Vulkan type=Cpu",
+    "evidence": "SOFTWARE_WGSL_NOT_HARDWARE_EVIDENCE",
+    "execution_path": "legacy-diagnostic-timestep",
+    "qualification": "DIAGNOSTIC_NOT_PRODUCTION_FULL_PHYSICS",
+    "inputs_identity_sha256": "0bf0eb65160b6fbe77f73e2a77fcaa99e4f9011a35343c4ac0d543aa2793232f"
+  },
+  "repeated_identity_pairs": [],
+  "distinct_identity_pairs": {
+    "compared": 45,
+    "indistinguishable": []
+  },
+  "member_evaluation": [
+    {
+      "member_id": "seed_000",
+      "overall_status": "DIAGNOSTIC",
+      "status_detail": "corpus particle-ensemble diagnostics over 1 seeds; no parity verdict; deterministic invariants BLOCKED",
+      "bound_execution_id": "14e74f6fae5524810333a94ca7ad3a7499784dbef8277eb636c5f60f7be3fade",
+      "invariants": {
+        "INV-FIELD-FINITE": "PASS",
+        "INV-FIELD-NONNEGATIVE": "PASS",
+        "INV-CASE-IDENTITY": "PASS",
+        "INV-OUTPUT-UNITS": "PASS",
+        "INV-PARTICLE-COUNT": "PASS",
+        "INV-MASS-CLOSURE": "PASS",
+        "INV-DISABLED-DRY-DEPOSITION-ZERO": "PASS",
+        "INV-DISABLED-WET-DEPOSITION-ZERO": "PASS",
+        "INV-DISABLED-DECAY-NO-LOSS": "PASS",
+        "INV-ANALYTIC-UNIFORM-ADVECTION": "NOT_APPLICABLE",
+        "INV-ANALYTIC-DECAY": "NOT_APPLICABLE",
+        "INV-OUTPUT-GRID": "BLOCKED",
+        "INV-OUTPUT-CHRONOLOGY": "BLOCKED",
+        "INV-PROVENANCE-BINDING": "PASS"
+      },
+      "metric_records": {
+        "COMPUTED": 15,
+        "UNSUPPORTED": 2,
+        "MISSING_EVIDENCE": 39
+      }
+    },
+    {
+      "member_id": "seed_001",
+      "overall_status": "DIAGNOSTIC",
+      "status_detail": "corpus particle-ensemble diagnostics over 1 seeds; no parity verdict; deterministic invariants BLOCKED",
+      "bound_execution_id": "f5d47e28c369971c75924726fde6b315b8dae45a30be37e93263c367610171ee",
+      "invariants": {
+        "INV-FIELD-FINITE": "PASS",
+        "INV-FIELD-NONNEGATIVE": "PASS",
+        "INV-CASE-IDENTITY": "PASS",
+        "INV-OUTPUT-UNITS": "PASS",
+        "INV-PARTICLE-COUNT": "PASS",
+        "INV-MASS-CLOSURE": "PASS",
+        "INV-DISABLED-DRY-DEPOSITION-ZERO": "PASS",
+        "INV-DISABLED-WET-DEPOSITION-ZERO": "PASS",
+        "INV-DISABLED-DECAY-NO-LOSS": "PASS",
+        "INV-ANALYTIC-UNIFORM-ADVECTION": "NOT_APPLICABLE",
+        "INV-ANALYTIC-DECAY": "NOT_APPLICABLE",
+        "INV-OUTPUT-GRID": "BLOCKED",
+        "INV-OUTPUT-CHRONOLOGY": "BLOCKED",
+        "INV-PROVENANCE-BINDING": "PASS"
+      },
+      "metric_records": {
+        "COMPUTED": 15,
+        "UNSUPPORTED": 2,
+        "MISSING_EVIDENCE": 39
+      }
+    },
+    {
+      "member_id": "seed_002",
+      "overall_status": "DIAGNOSTIC",
+      "status_detail": "corpus particle-ensemble diagnostics over 1 seeds; no parity verdict; deterministic invariants BLOCKED",
+      "bound_execution_id": "db152c2f5d11d8e277663892fe344b7146e50afcaf12eafcfe45a3a04cdc9260",
+      "invariants": {
+        "INV-FIELD-FINITE": "PASS",
+        "INV-FIELD-NONNEGATIVE": "PASS",
+        "INV-CASE-IDENTITY": "PASS",
+        "INV-OUTPUT-UNITS": "PASS",
+        "INV-PARTICLE-COUNT": "PASS",
+        "INV-MASS-CLOSURE": "PASS",
+        "INV-DISABLED-DRY-DEPOSITION-ZERO": "PASS",
+        "INV-DISABLED-WET-DEPOSITION-ZERO": "PASS",
+        "INV-DISABLED-DECAY-NO-LOSS": "PASS",
+        "INV-ANALYTIC-UNIFORM-ADVECTION": "NOT_APPLICABLE",
+        "INV-ANALYTIC-DECAY": "NOT_APPLICABLE",
+        "INV-OUTPUT-GRID": "BLOCKED",
+        "INV-OUTPUT-CHRONOLOGY": "BLOCKED",
+        "INV-PROVENANCE-BINDING": "PASS"
+      },
+      "metric_records": {
+        "COMPUTED": 15,
+        "UNSUPPORTED": 2,
+        "MISSING_EVIDENCE": 39
+      }
+    },
+    {
+      "member_id": "seed_003",
+      "overall_status": "DIAGNOSTIC",
+      "status_detail": "corpus particle-ensemble diagnostics over 1 seeds; no parity verdict; deterministic invariants BLOCKED",
+      "bound_execution_id": "b48abf0e190444314dbec14c913a2983094e0941ae5ec5159e0095e07da91322",
+      "invariants": {
+        "INV-FIELD-FINITE": "PASS",
+        "INV-FIELD-NONNEGATIVE": "PASS",
+        "INV-CASE-IDENTITY": "PASS",
+        "INV-OUTPUT-UNITS": "PASS",
+        "INV-PARTICLE-COUNT": "PASS",
+        "INV-MASS-CLOSURE": "PASS",
+        "INV-DISABLED-DRY-DEPOSITION-ZERO": "PASS",
+        "INV-DISABLED-WET-DEPOSITION-ZERO": "PASS",
+        "INV-DISABLED-DECAY-NO-LOSS": "PASS",
+        "INV-ANALYTIC-UNIFORM-ADVECTION": "NOT_APPLICABLE",
+        "INV-ANALYTIC-DECAY": "NOT_APPLICABLE",
+        "INV-OUTPUT-GRID": "BLOCKED",
+        "INV-OUTPUT-CHRONOLOGY": "BLOCKED",
+        "INV-PROVENANCE-BINDING": "PASS"
+      },
+      "metric_records": {
+        "COMPUTED": 15,
+        "UNSUPPORTED": 2,
+        "MISSING_EVIDENCE": 39
+      }
+    },
+    {
+      "member_id": "seed_004",
+      "overall_status": "DIAGNOSTIC",
+      "status_detail": "corpus particle-ensemble diagnostics over 1 seeds; no parity verdict; deterministic invariants BLOCKED",
+      "bound_execution_id": "6d1df0e2b1a9a142a1ca11e81e82b0276b9f654360e0e070af8be42cf4baec21",
+      "invariants": {
+        "INV-FIELD-FINITE": "PASS",
+        "INV-FIELD-NONNEGATIVE": "PASS",
+        "INV-CASE-IDENTITY": "PASS",
+        "INV-OUTPUT-UNITS": "PASS",
+        "INV-PARTICLE-COUNT": "PASS",
+        "INV-MASS-CLOSURE": "PASS",
+        "INV-DISABLED-DRY-DEPOSITION-ZERO": "PASS",
+        "INV-DISABLED-WET-DEPOSITION-ZERO": "PASS",
+        "INV-DISABLED-DECAY-NO-LOSS": "PASS",
+        "INV-ANALYTIC-UNIFORM-ADVECTION": "NOT_APPLICABLE",
+        "INV-ANALYTIC-DECAY": "NOT_APPLICABLE",
+        "INV-OUTPUT-GRID": "BLOCKED",
+        "INV-OUTPUT-CHRONOLOGY": "BLOCKED",
+        "INV-PROVENANCE-BINDING": "PASS"
+      },
+      "metric_records": {
+        "COMPUTED": 15,
+        "UNSUPPORTED": 2,
+        "MISSING_EVIDENCE": 39
+      }
+    },
+    {
+      "member_id": "seed_005",
+      "overall_status": "DIAGNOSTIC",
+      "status_detail": "corpus particle-ensemble diagnostics over 1 seeds; no parity verdict; deterministic invariants BLOCKED",
+      "bound_execution_id": "ed4fb847b80d1ebc3587de6850d92a8acbbfbc5b359275ea5784fe7a3e6ecdad",
+      "invariants": {
+        "INV-FIELD-FINITE": "PASS",
+        "INV-FIELD-NONNEGATIVE": "PASS",
+        "INV-CASE-IDENTITY": "PASS",
+        "INV-OUTPUT-UNITS": "PASS",
+        "INV-PARTICLE-COUNT": "PASS",
+        "INV-MASS-CLOSURE": "PASS",
+        "INV-DISABLED-DRY-DEPOSITION-ZERO": "PASS",
+        "INV-DISABLED-WET-DEPOSITION-ZERO": "PASS",
+        "INV-DISABLED-DECAY-NO-LOSS": "PASS",
+        "INV-ANALYTIC-UNIFORM-ADVECTION": "NOT_APPLICABLE",
+        "INV-ANALYTIC-DECAY": "NOT_APPLICABLE",
+        "INV-OUTPUT-GRID": "BLOCKED",
+        "INV-OUTPUT-CHRONOLOGY": "BLOCKED",
+        "INV-PROVENANCE-BINDING": "PASS"
+      },
+      "metric_records": {
+        "COMPUTED": 15,
+        "UNSUPPORTED": 2,
+        "MISSING_EVIDENCE": 39
+      }
+    },
+    {
+      "member_id": "seed_006",
+      "overall_status": "DIAGNOSTIC",
+      "status_detail": "corpus particle-ensemble diagnostics over 1 seeds; no parity verdict; deterministic invariants BLOCKED",
+      "bound_execution_id": "9f991cb29e0b79f3d4268466fd3ded452fd8d0610ab2b540b5c0ae6ba9cfc124",
+      "invariants": {
+        "INV-FIELD-FINITE": "PASS",
+        "INV-FIELD-NONNEGATIVE": "PASS",
+        "INV-CASE-IDENTITY": "PASS",
+        "INV-OUTPUT-UNITS": "PASS",
+        "INV-PARTICLE-COUNT": "PASS",
+        "INV-MASS-CLOSURE": "PASS",
+        "INV-DISABLED-DRY-DEPOSITION-ZERO": "PASS",
+        "INV-DISABLED-WET-DEPOSITION-ZERO": "PASS",
+        "INV-DISABLED-DECAY-NO-LOSS": "PASS",
+        "INV-ANALYTIC-UNIFORM-ADVECTION": "NOT_APPLICABLE",
+        "INV-ANALYTIC-DECAY": "NOT_APPLICABLE",
+        "INV-OUTPUT-GRID": "BLOCKED",
+        "INV-OUTPUT-CHRONOLOGY": "BLOCKED",
+        "INV-PROVENANCE-BINDING": "PASS"
+      },
+      "metric_records": {
+        "COMPUTED": 15,
+        "UNSUPPORTED": 2,
+        "MISSING_EVIDENCE": 39
+      }
+    },
+    {
+      "member_id": "seed_007",
+      "overall_status": "DIAGNOSTIC",
+      "status_detail": "corpus particle-ensemble diagnostics over 1 seeds; no parity verdict; deterministic invariants BLOCKED",
+      "bound_execution_id": "c68ab29058ca75468b11463c49da27f951f0c78214e1990e6ff3de076d989123",
+      "invariants": {
+        "INV-FIELD-FINITE": "PASS",
+        "INV-FIELD-NONNEGATIVE": "PASS",
+        "INV-CASE-IDENTITY": "PASS",
+        "INV-OUTPUT-UNITS": "PASS",
+        "INV-PARTICLE-COUNT": "PASS",
+        "INV-MASS-CLOSURE": "PASS",
+        "INV-DISABLED-DRY-DEPOSITION-ZERO": "PASS",
+        "INV-DISABLED-WET-DEPOSITION-ZERO": "PASS",
+        "INV-DISABLED-DECAY-NO-LOSS": "PASS",
+        "INV-ANALYTIC-UNIFORM-ADVECTION": "NOT_APPLICABLE",
+        "INV-ANALYTIC-DECAY": "NOT_APPLICABLE",
+        "INV-OUTPUT-GRID": "BLOCKED",
+        "INV-OUTPUT-CHRONOLOGY": "BLOCKED",
+        "INV-PROVENANCE-BINDING": "PASS"
+      },
+      "metric_records": {
+        "COMPUTED": 15,
+        "UNSUPPORTED": 2,
+        "MISSING_EVIDENCE": 39
+      }
+    },
+    {
+      "member_id": "seed_008",
+      "overall_status": "DIAGNOSTIC",
+      "status_detail": "corpus particle-ensemble diagnostics over 1 seeds; no parity verdict; deterministic invariants BLOCKED",
+      "bound_execution_id": "7ea5cb0fa6ff9ffbe7693fd09e8c0921178dcfe5269e28a5f901217a2e3c1fa1",
+      "invariants": {
+        "INV-FIELD-FINITE": "PASS",
+        "INV-FIELD-NONNEGATIVE": "PASS",
+        "INV-CASE-IDENTITY": "PASS",
+        "INV-OUTPUT-UNITS": "PASS",
+        "INV-PARTICLE-COUNT": "PASS",
+        "INV-MASS-CLOSURE": "PASS",
+        "INV-DISABLED-DRY-DEPOSITION-ZERO": "PASS",
+        "INV-DISABLED-WET-DEPOSITION-ZERO": "PASS",
+        "INV-DISABLED-DECAY-NO-LOSS": "PASS",
+        "INV-ANALYTIC-UNIFORM-ADVECTION": "NOT_APPLICABLE",
+        "INV-ANALYTIC-DECAY": "NOT_APPLICABLE",
+        "INV-OUTPUT-GRID": "BLOCKED",
+        "INV-OUTPUT-CHRONOLOGY": "BLOCKED",
+        "INV-PROVENANCE-BINDING": "PASS"
+      },
+      "metric_records": {
+        "COMPUTED": 15,
+        "UNSUPPORTED": 2,
+        "MISSING_EVIDENCE": 39
+      }
+    },
+    {
+      "member_id": "seed_009",
+      "overall_status": "DIAGNOSTIC",
+      "status_detail": "corpus particle-ensemble diagnostics over 1 seeds; no parity verdict; deterministic invariants BLOCKED",
+      "bound_execution_id": "b639b3040c4b8173bf6692b0d6029af6006bff4e15d42b53c40c92e6649a2c04",
+      "invariants": {
+        "INV-FIELD-FINITE": "PASS",
+        "INV-FIELD-NONNEGATIVE": "PASS",
+        "INV-CASE-IDENTITY": "PASS",
+        "INV-OUTPUT-UNITS": "PASS",
+        "INV-PARTICLE-COUNT": "PASS",
+        "INV-MASS-CLOSURE": "PASS",
+        "INV-DISABLED-DRY-DEPOSITION-ZERO": "PASS",
+        "INV-DISABLED-WET-DEPOSITION-ZERO": "PASS",
+        "INV-DISABLED-DECAY-NO-LOSS": "PASS",
+        "INV-ANALYTIC-UNIFORM-ADVECTION": "NOT_APPLICABLE",
+        "INV-ANALYTIC-DECAY": "NOT_APPLICABLE",
+        "INV-OUTPUT-GRID": "BLOCKED",
+        "INV-OUTPUT-CHRONOLOGY": "BLOCKED",
+        "INV-PROVENANCE-BINDING": "PASS"
+      },
+      "metric_records": {
+        "COMPUTED": 15,
+        "UNSUPPORTED": 2,
+        "MISSING_EVIDENCE": 39
+      }
+    }
+  ],
+  "scientific_verdict": "NO_STATISTICAL_INDEPENDENCE_OR_PARITY_VERDICT"
+}

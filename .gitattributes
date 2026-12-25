@@ -78,6 +78,8 @@ fixtures/corpus/proofs/corpus-stochastic-11.2-v1/controls/rejection.log -diff
 
 # #57 indexes name the exact bytes of the member receipts and runner logs.
 fixtures/corpus/proofs/oracle-ensemble-57-v1/** -text !eol whitespace=cr-at-eol
+# #56 does the same for the candidate members.
+fixtures/corpus/proofs/candidate-ensemble-56-v1/** -text !eol whitespace=cr-at-eol
 
 # #332 raw FLEXPART 11.2 routine outputs and probe inputs are hashed in their
 # #53 run manifests and recipes.

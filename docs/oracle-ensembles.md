@@ -82,8 +82,10 @@ Each member has `member_id`, `requested_identity`, `repetition`, `execution_id`,
 
 - **#54 / #55:** one member is enough. Pass `raw`, `run_manifest` and `search_root` as for a
   single original run; `evaluate_member` shows the call.
-- **#56:** compute observables from `raw` of each member and name the member by `execution_id`.
-- **#58:** group by `requested_identity`. Repetitions of one identity are the same realization
+- **#56:** [candidate ensembles](candidate-ensembles.md) use the same index and completeness rules
+  ([`ensemble_contract.py`](../scripts/corpus/ensemble_contract.py)) with their own identities.
+- **#58:** compute observables from `raw` of each member and name the member by `execution_id`.
+  Group by `requested_identity`. Repetitions of one identity are the same realization
   and do not increase the sample size. Independence of different identities is not shown here.
 - **#59:** an incomplete ensemble is not a result. Thresholds belong to that issue.
 - **#60:** run or load the original ensemble here. Candidate runs and pairing belong to that

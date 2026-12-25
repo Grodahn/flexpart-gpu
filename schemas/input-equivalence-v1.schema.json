@@ -53,7 +53,19 @@
       "additionalProperties": false,
       "properties": {
         "candidate": {"$ref": "#/$defs/execution_binding"},
-        "oracle": {"$ref": "#/$defs/execution_binding"}
+        "oracle": {"$ref": "#/$defs/execution_binding"},
+        "validator_context": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "policy_sha256": {"type": "object"},
+            "active_reference": {"type": "object"},
+            "retained_receipt_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+            "retained_run_id": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+            "retained_execution_id": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+          },
+          "required": ["policy_sha256", "active_reference", "retained_receipt_sha256", "retained_run_id", "retained_execution_id"]
+        }
       },
       "required": ["candidate", "oracle"]
     }

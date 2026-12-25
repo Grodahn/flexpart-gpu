@@ -1286,7 +1286,7 @@ def render_gate_summary(block):
 # ---------------------------------------------------------------------------
 
 def provenance_context(manifest_document, verify_result, labeled_paths, *,
-                       case_manifest_sha256=None):
+                       case_manifest_sha256=None, search_roots=None):
     """Build the per-evaluation provenance context from verified #53 results.
 
     ``manifest_document`` is None (no manifest), a legacy document or a v1
@@ -1303,6 +1303,7 @@ def provenance_context(manifest_document, verify_result, labeled_paths, *,
     bindings = {}
     for label, path, role in labeled_paths:
         if label in verified:
-            bindings[label] = provenance.executions_for_artifact(manifest_document, path, role)
+            bindings[label] = provenance.executions_for_artifact(
+                manifest_document, path, role, search_roots=search_roots)
     return {"mode": "v1", "verified": verified, "bindings": bindings,
             "case_manifest_sha256": case_manifest_sha256}

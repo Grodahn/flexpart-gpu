@@ -12,12 +12,11 @@ Run the smallest paired check for one canonical corpus case:
 python scripts/agent_validation.py --check comparison --case ADV-ANA-001
 ```
 
-The [#455 archive](research/retained-producer-455.md) provides the exact original
-input and output root for #108. The compact runner's existing preflight report
-remains diagnostic pending candidate input registration and bound-report
-adoption in [#457](https://github.com/Grodahn/flexpart-gpu/issues/457).
-For the host-only #108 verification use the [focused provenance and equivalence
-checks](run-provenance.md#verification).
+The [#455 archive](research/retained-producer-455.md) provides the original
+input and output root for #108. The compact runner retains the producer
+manifest, independent input selection, bound #52 report and current validator
+context with the evaluation. For host-only verification use the [focused
+provenance and equivalence checks](run-provenance.md#verification).
 
 The successful default output is one JSON line. `state` describes execution
 (`PASS`, `FAIL`, `BLOCKED`, or `ERROR`); it is not a scientific parity verdict.
@@ -29,17 +28,14 @@ stage logs, and evidence directories.
 The reference is FLEXPART 11.2. The comparison maps the case to its registered deterministic successor
 (`ADV-ANA-001-FP112`) and never builds or runs FLEXPART. It
 
-1. copies the original retained in Git after verifying its #53 receipt and all
-   native and decoded hashes ([owner](../scripts/corpus/retained_original.py));
-2. requires #52 `INPUT_EQUIVALENT` for the successor against the unchanged
-   predecessor fixture;
-3. runs the candidate under the successor identity, then the existing input
-   audit and corpus comparison;
-4. writes a #53 manifest that carries the receipt's original execution unchanged
-   next to the new candidate execution; and
-5. runs the [evaluator](evaluation.md) with
-   that manifest. The summary's `evaluation` block reports the invariant
-   verdict and requires paired scoring to be `ELIGIBLE`.
+1. Materializes the verified original producer archive and stages its native and decoded outputs.
+2. Runs the candidate and the existing input audit under the successor identity.
+3. Writes the #53 producer manifest and selects the two output owners. The candidate
+   binds the case, physics profile and species contract actually used by #52.
+4. Creates the bound #52 report from the two producers' exact files and #536
+   validator context, then runs the [evaluator](evaluation.md) with the expected
+   producer run ID. The summary requires paired scoring to be `ELIGIBLE`.
+5. Runs the existing diagnostic corpus comparison for its comparison report.
 
 All artifacts stay in the run directory. `ELIGIBLE` means that both sides are
 bound and their inputs are equivalent; it is not parity. The comparison remains

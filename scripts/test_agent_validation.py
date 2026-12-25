@@ -50,14 +50,16 @@ class AgentValidationTest(unittest.TestCase):
         commands = agent_validation.comparison_commands_for(
             "ADV-ANA-001-FP112", run / "comparison-report.json")
         self.assertEqual([name for name, _ in commands], [
-            "retained-original", "input-equivalence", "candidate", "input-audit",
-            "comparison", "manifest", "evaluation"])
+            "retained-original", "retained-producer", "candidate", "input-audit",
+            "manifest", "input-equivalence", "evaluation", "input-equivalence-diagnostic", "comparison"])
         text = json.dumps(commands)
         for forbidden in ("run-corpus.sh", "docker", "WIND-UNI"):
             self.assertNotIn(forbidden, text)
         by_name = dict(commands)
         self.assertIn("--require-input-equivalence", by_name["comparison"])
         self.assertIn("--require-input-equivalence", by_name["evaluation"])
+        self.assertIn("--input-equivalence-selection", by_name["evaluation"])
+        self.assertNotIn("--consumed", by_name["manifest"])
         for name, command in commands:
             for flag in ("--oracle-dir", "--candidate-dir", "--out-dir", "--output"):
                 if flag in command:

@@ -1,0 +1,78 @@
+{
+  "schema": {
+    "id": "flexpart-gpu.candidate-ensemble-index",
+    "version": 1
+  },
+  "ensemble_id": "319144cc48f6c561cfc5d7041b34c9421812a6c09b628fa799242ffda465dc49",
+  "created_utc": "2026-12-25T06:57:18Z",
+  "state": "INCOMPLETE",
+  "ensemble_name": "hardware-refused-2",
+  "request": {
+    "case": {
+      "case_id": "WIND-UNI-002-FP112",
+      "case_manifest_sha256": "6c05568a7e254eef725f9825cdb9a4b1398f2552ce4cb8d8f833ae283d215fb7",
+      "case_schema_version": 2,
+      "manifest_path": "fixtures/corpus/cases/WIND-UNI-002-FP112.json"
+    },
+    "selection": {
+      "kind": "leading-subset",
+      "count": 1,
+      "declared_count": 10
+    },
+    "philox_derivation": "wrapping_add_key0_v1",
+    "adapter_policy": {
+      "class": "hardware",
+      "backend": null
+    },
+    "build": {
+      "revision": "f9b27f71f37c6b7ff5c5d863cf77efeb62014cc2",
+      "executable_sha256": "4936dc70ac277ddae7d2813d5131425da8f5ea3b4d9fe4292c907978c8125ea8"
+    },
+    "case_reference": {
+      "version": "11.2",
+      "pinned_commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+      "execution_profile": {
+        "id": "flexpart-11.2-single-thread",
+        "version": 1
+      },
+      "oracle_kind": "seedable-validation-oracle"
+    },
+    "members": [
+      {
+        "member_id": "seed_000",
+        "seed_index": 0,
+        "philox_key": [
+          3737180555,
+          305419896
+        ],
+        "philox_counter": [
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    ]
+  },
+  "execution": null,
+  "members": [
+    {
+      "member_id": "seed_000",
+      "state": "FAILED",
+      "run_directory": "candidate-ensembles/WIND-UNI-002-FP112/hardware-refused-2/members/seed_000",
+      "run_manifest_sha256": null,
+      "run_id": null,
+      "execution_id": null,
+      "log_sha256": "575fc98f4457d1892f47a10f86f57c17b56fd2020e169d44436eac938db7714d",
+      "failure": "EnsembleError: the adapter 'llvmpipe (LLVM 20.1.2, 256 bits) backend=Vulkan type=Cpu' violates the declared policy {'class': 'hardware', 'backend': None}"
+    }
+  ],
+  "problems": [],
+  "counts": {
+    "requested": 1,
+    "completed": 0,
+    "failed": 1,
+    "missing": 0
+  },
+  "scientific_verdict": "NO_STATISTICAL_INDEPENDENCE_OR_PARITY_VERDICT"
+}

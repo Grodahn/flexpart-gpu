@@ -1,0 +1,108 @@
+{
+  "schema": {
+    "id": "flexpart-gpu.candidate-ensemble-index",
+    "version": 1
+  },
+  "ensemble_id": "c3e35219152d572046e52bc33175fef46a2fb66a11d8d89abee4aa29189fff39",
+  "created_utc": "2026-12-25T06:57:17Z",
+  "state": "COMPLETE",
+  "ensemble_name": "issue-56-leading-2",
+  "request": {
+    "case": {
+      "case_id": "WIND-UNI-002-FP112",
+      "case_manifest_sha256": "6c05568a7e254eef725f9825cdb9a4b1398f2552ce4cb8d8f833ae283d215fb7",
+      "case_schema_version": 2,
+      "manifest_path": "fixtures/corpus/cases/WIND-UNI-002-FP112.json"
+    },
+    "selection": {
+      "kind": "leading-subset",
+      "count": 2,
+      "declared_count": 10
+    },
+    "philox_derivation": "wrapping_add_key0_v1",
+    "adapter_policy": {
+      "class": "software",
+      "backend": "vulkan"
+    },
+    "build": {
+      "revision": "f9b27f71f37c6b7ff5c5d863cf77efeb62014cc2",
+      "executable_sha256": "4936dc70ac277ddae7d2813d5131425da8f5ea3b4d9fe4292c907978c8125ea8"
+    },
+    "case_reference": {
+      "version": "11.2",
+      "pinned_commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+      "execution_profile": {
+        "id": "flexpart-11.2-single-thread",
+        "version": 1
+      },
+      "oracle_kind": "seedable-validation-oracle"
+    },
+    "members": [
+      {
+        "member_id": "seed_000",
+        "seed_index": 0,
+        "philox_key": [
+          3737180555,
+          305419896
+        ],
+        "philox_counter": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "member_id": "seed_001",
+        "seed_index": 1,
+        "philox_key": [
+          3737180556,
+          305419896
+        ],
+        "philox_counter": [
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    ]
+  },
+  "execution": {
+    "adapter": "llvmpipe (LLVM 20.1.2, 256 bits) backend=Vulkan type=Cpu",
+    "evidence": "SOFTWARE_WGSL_NOT_HARDWARE_EVIDENCE",
+    "execution_path": "legacy-diagnostic-timestep",
+    "qualification": "DIAGNOSTIC_NOT_PRODUCTION_FULL_PHYSICS",
+    "inputs_identity_sha256": "0bf0eb65160b6fbe77f73e2a77fcaa99e4f9011a35343c4ac0d543aa2793232f"
+  },
+  "members": [
+    {
+      "member_id": "seed_000",
+      "state": "COMPLETED",
+      "run_directory": "candidate-ensembles/WIND-UNI-002-FP112/issue-56-leading-2/members/seed_000",
+      "run_manifest_sha256": "55fb6e02248f19e120b9ef03da3de8ea2c3edc801f2eada48b2d729cc7fb5b07",
+      "run_id": "0881c0986413fcda694c2c1f6cd8ea4334000fb2e1f82fbd8f3eb2deded093ed",
+      "execution_id": "14e74f6fae5524810333a94ca7ad3a7499784dbef8277eb636c5f60f7be3fade",
+      "log_sha256": "8fb6554d356ccfcf1701fc9d6ecc17c941d736189d004513479f7406b781ffb0",
+      "failure": null
+    },
+    {
+      "member_id": "seed_001",
+      "state": "COMPLETED",
+      "run_directory": "candidate-ensembles/WIND-UNI-002-FP112/issue-56-leading-2/members/seed_001",
+      "run_manifest_sha256": "0df3d572b045d37457a3aed9bced991d89f9d21b9c8cf964ce833494e000fe01",
+      "run_id": "d855184bd19d064159e37efb235a66f6735b315e6018007d4e1392771afea764",
+      "execution_id": "f5d47e28c369971c75924726fde6b315b8dae45a30be37e93263c367610171ee",
+      "log_sha256": "eabbf7a024746ecadf76aa62d60e1636c74c6835ead6874e3f6834e4543ea453",
+      "failure": null
+    }
+  ],
+  "problems": [],
+  "counts": {
+    "requested": 2,
+    "completed": 2,
+    "failed": 0,
+    "missing": 0
+  },
+  "scientific_verdict": "NO_STATISTICAL_INDEPENDENCE_OR_PARITY_VERDICT"
+}

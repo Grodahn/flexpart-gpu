@@ -93,6 +93,34 @@ class RetainedOriginalTest(unittest.TestCase):
         self.assertEqual(by_role["candidate"]["case_id"], CASE)
         self.assertEqual(manifest["attribution"]["state"], "VERIFIED")
 
+    def test_bound_report_verifies_the_actual_retained_pair(self):
+        retained_original.stage(REPO, CASE, self.oracle)
+        archive = self.run_dir / "archive"
+        retained_original.materialize_archive(REPO, CASE, archive)
+        self.write_seed()
+        with mock.patch.object(retained_original, "candidate_revision", return_value=(REVISION, False)):
+            manifest, selection = retained_original.build_bound_producer(
+                REPO, CASE, self.oracle, self.candidate, self.executable, archive)
+        manifest_path = self.run_dir / "producer.json"
+        manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+        options = archive / CASE / "options"
+        case = REPO / f"fixtures/corpus/cases/{CASE}.json"
+        roots = [archive, self.candidate, REPO]
+        report = input_equivalence.evaluate_verified_case_file(
+            case, options, manifest_path, selection, search_roots=roots)
+        failures = [field["detail"] for field in report["fields"] if field["status"] != "equivalent"]
+        self.assertEqual(report["verdict"], "INPUT_EQUIVALENT", failures[:3])
+        self.assertIn("candidate_profile", report["provenance_binding"]["candidate"]["artifacts"])
+        context = report["provenance_binding"]["validator_context"]
+        self.assertEqual(context["retained_execution_id"], selection["oracle_execution_id"])
+        kwargs = dict(case_path=case, oracle_dir=options, selection=selection,
+                      expected_run_id=manifest["run_id"], candidate_execution_id=selection["candidate_execution_id"],
+                      oracle_execution_id=selection["oracle_execution_id"], search_roots=roots)
+        input_equivalence.verify_report_binding(report, manifest_path, **kwargs)
+        context["retained_receipt_sha256"] = "0" * 64
+        with self.assertRaisesRegex(ValueError, "does not match"):
+            input_equivalence.verify_report_binding(report, manifest_path, **kwargs)
+
     def test_foreign_candidate_identity_is_rejected(self):
         retained_original.stage(REPO, CASE, self.oracle)
         for changes, message in (({"case_id": "ADV-ANA-001"}, "belongs to"),
@@ -204,6 +232,47 @@ class RetainedProducerArchiveTest(unittest.TestCase):
         receipt.write_text(json.dumps(document), encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "receipt bytes changed"):
             retained_original.verify_archive(self.reference, self.root)
+
+    def test_retained_context_binds_current_policy_and_historical_execution(self):
+        retained_original.materialize_archive(REPO, CASE, self.root)
+        execution = self.reference["run"]["executions"][0]
+        context = retained_original.retained_validator_context(REPO, CASE, self.root, execution)
+        self.assertEqual(context["active_reference"]["environment"], "resolute-eccodes-2.34.1")
+        self.assertEqual(context["retained_execution_id"], execution["execution_id"])
+        self.assertEqual(context["policy_sha256"][retained_original.REGISTRY],
+                         retained_original.digest(REPO / retained_original.REGISTRY))
+        for field, value in (("oracle_revision", "0" * 40),
+                             ("oracle_executable_sha256", "0" * 64),
+                             ("oracle_profile", {"id": "unqualified", "version": 1})):
+            with self.subTest(field=field), self.assertRaisesRegex(ValueError, "admitted retained receipt"):
+                retained_original.retained_validator_context(REPO, CASE, self.root,
+                                                            {**execution, field: value})
+        with self.assertRaisesRegex(ValueError, "no retained"):
+            retained_original.retained_validator_context(REPO, "ADV-ANA-001", self.root, execution)
+        for name in ("repository/reference/flexpart-11.2.json", "build.json", "options/COMMAND"):
+            path = self.root / CASE / name
+            data = path.read_bytes()
+            with self.subTest(name=name):
+                path.write_bytes(data + b"\n")
+                with self.assertRaisesRegex(ValueError, "hash mismatch"):
+                    retained_original.retained_validator_context(REPO, CASE, self.root, execution)
+            path.write_bytes(data)
+
+    def test_retained_context_refuses_changed_active_selection(self):
+        project = self.root.parent / "project"
+        paths = (retained_original.REGISTRY, "docs/reference-qualification.json", retained_original.HANDOFF,
+                 "fixtures/corpus/corpus.json", "reference/flexpart-11.2.json")
+        for name in paths:
+            destination = project / name
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            destination.write_bytes((REPO / name).read_bytes())
+        registry = project / retained_original.REGISTRY
+        selected = json.loads(registry.read_bytes())
+        for key, value in (("version", "11.1"), ("environment", "foreign")):
+            registry.write_text(json.dumps({**selected, key: value}), encoding="utf-8")
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                retained_original.retained_validator_context(
+                    project, CASE, self.root, self.reference["run"]["executions"][0])
 
 
 if __name__ == "__main__":

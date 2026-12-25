@@ -1,0 +1,143 @@
+{
+  "schema": {
+    "id": "flexpart-gpu.run-manifest",
+    "version": 1
+  },
+  "run_id": "00e93452a749434e25f520ece8c650ceba0260fe75b2aa2772c6c9b93116d84d",
+  "created_utc": "2026-12-25T06:57:20Z",
+  "cases": [
+    {
+      "case_id": "WIND-UNI-002-FP112",
+      "case_manifest_sha256": "6c05568a7e254eef725f9825cdb9a4b1398f2552ce4cb8d8f833ae283d215fb7",
+      "case_schema_version": 2,
+      "manifest_path": "fixtures/corpus/cases/WIND-UNI-002-FP112.json"
+    }
+  ],
+  "candidate": {
+    "revision": "f9b27f71f37c6b7ff5c5d863cf77efeb62014cc2",
+    "worktree_dirty": false,
+    "executable_sha256": "4936dc70ac277ddae7d2813d5131425da8f5ea3b4d9fe4292c907978c8125ea8",
+    "build": {
+      "id": "flexpart-gpu-candidate-build",
+      "version": 1,
+      "source_revision": "f9b27f71f37c6b7ff5c5d863cf77efeb62014cc2",
+      "executable_sha256": "4936dc70ac277ddae7d2813d5131425da8f5ea3b4d9fe4292c907978c8125ea8",
+      "identity_sha256": "f6f59f7a40b15a222d6d6c4e764b841e34bd32cb3e969e42106dd6db73b61cd2"
+    }
+  },
+  "oracle": {
+    "kind": "seedable-validation-oracle",
+    "pinned_commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "executable_sha256": null,
+    "execution_profile": {
+      "id": "flexpart-11.2-single-thread",
+      "version": 1
+    }
+  },
+  "runtime": {
+    "adapter": "llvmpipe (LLVM 20.1.2, 256 bits) backend=Vulkan type=Cpu"
+  },
+  "executions": [
+    {
+      "execution_id": "ed4fb847b80d1ebc3587de6850d92a8acbbfbc5b359275ea5784fe7a3e6ecdad",
+      "role": "candidate",
+      "case_id": "WIND-UNI-002-FP112",
+      "case_manifest_sha256": "6c05568a7e254eef725f9825cdb9a4b1398f2552ce4cb8d8f833ae283d215fb7",
+      "case_schema_version": 2,
+      "realization": {
+        "seed_index": 5,
+        "philox_key": [
+          3737180560,
+          305419896
+        ],
+        "philox_counter": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "seed_file": "seed_005.json"
+      },
+      "candidate_revision": "f9b27f71f37c6b7ff5c5d863cf77efeb62014cc2",
+      "candidate_build": {
+        "id": "flexpart-gpu-candidate-build",
+        "version": 1,
+        "source_revision": "f9b27f71f37c6b7ff5c5d863cf77efeb62014cc2",
+        "executable_sha256": "4936dc70ac277ddae7d2813d5131425da8f5ea3b4d9fe4292c907978c8125ea8",
+        "identity_sha256": "f6f59f7a40b15a222d6d6c4e764b841e34bd32cb3e969e42106dd6db73b61cd2"
+      },
+      "candidate_executable_sha256": "4936dc70ac277ddae7d2813d5131425da8f5ea3b4d9fe4292c907978c8125ea8",
+      "oracle_kind": null,
+      "oracle_revision": null,
+      "oracle_executable_sha256": null,
+      "oracle_profile": null,
+      "oracle_strategy": null,
+      "runtime_adapter": "llvmpipe (LLVM 20.1.2, 256 bits) backend=Vulkan type=Cpu",
+      "cpu_runtime": null,
+      "inputs_sha256": {
+        "fixtures/corpus/cases/WIND-UNI-002-FP112.json": "6c05568a7e254eef725f9825cdb9a4b1398f2552ce4cb8d8f833ae283d215fb7",
+        "reference/candidate-physics/candidate-forward-timeloop-v1.json": "7ac529182743e4f6b86460f156c99aec2063b27ad5f2cf37d6601b9af2a985cd",
+        "reference/species-physics/species-024-inert-v1.json": "7d234d7a95af107b7984d2a27be98b81ab1841fbeebe29b0bf8f168a3a44062d",
+        "fixtures/corpus/fortran/WIND-UNI-002/SPECIES/SPECIES_024": "bca206e6b79baefbad0478d0e95ae21ef50a5958ee0463df159d3d0a63386020",
+        "fixtures/corpus/corpus.json": "d5f81cae846b0d7eff76942cdea54554650d2e6bab3b6b1434e8689fad317d80",
+        "fixtures/corpus/cases/WIND-UNI-002.json": "65bf25c4b0af287fd34014d613f39760125f4f7835a8a7df751229b52dce3cad"
+      },
+      "outputs_sha256": {
+        "WIND-UNI-002-FP112/seed_005.json": "a3e53a70e068878a8665fddd8c808634b1aa8d1480d0dfaebe2292b07383a6be"
+      },
+      "attribution": "VERIFIED"
+    }
+  ],
+  "artifacts": {
+    "inputs": {
+      "fixtures/corpus/cases/WIND-UNI-002-FP112.json": "6c05568a7e254eef725f9825cdb9a4b1398f2552ce4cb8d8f833ae283d215fb7",
+      "reference/candidate-physics/candidate-forward-timeloop-v1.json": "7ac529182743e4f6b86460f156c99aec2063b27ad5f2cf37d6601b9af2a985cd",
+      "reference/species-physics/species-024-inert-v1.json": "7d234d7a95af107b7984d2a27be98b81ab1841fbeebe29b0bf8f168a3a44062d",
+      "fixtures/corpus/fortran/WIND-UNI-002/SPECIES/SPECIES_024": "bca206e6b79baefbad0478d0e95ae21ef50a5958ee0463df159d3d0a63386020",
+      "fixtures/corpus/corpus.json": "d5f81cae846b0d7eff76942cdea54554650d2e6bab3b6b1434e8689fad317d80",
+      "fixtures/corpus/cases/WIND-UNI-002.json": "65bf25c4b0af287fd34014d613f39760125f4f7835a8a7df751229b52dce3cad"
+    },
+    "outputs": {
+      "WIND-UNI-002-FP112/seed_005.json": "a3e53a70e068878a8665fddd8c808634b1aa8d1480d0dfaebe2292b07383a6be"
+    }
+  },
+  "attribution": {
+    "state": "PARTIAL",
+    "missing": [
+      {
+        "name": "executions.oracle",
+        "reason": "run records no oracle execution; paired attribution is incomplete"
+      },
+      {
+        "name": "oracle.executable_sha256",
+        "reason": "no oracle executable hash tied to the executed artifacts"
+      }
+    ],
+    "notes": [
+      "Candidate-only run. The oracle entry names the release that the case manifest is bound to; no original was executed or compared."
+    ]
+  },
+  "layout": {
+    "version": 1,
+    "base": "target/corpus",
+    "run_dir": "target/corpus/runs/00e93452a749434e",
+    "non_overwriting": true
+  },
+  "execution_receipt": {
+    "exit_code": 0,
+    "arguments": [
+      "--case",
+      "WIND-UNI-002-FP112",
+      "--seed-index",
+      "5"
+    ],
+    "adapter_environment": {
+      "FLEXPART_GPU_SOFTWARE": "1",
+      "WGPU_BACKEND": "vulkan"
+    },
+    "execution_path": "legacy-diagnostic-timestep",
+    "qualification": "DIAGNOSTIC_NOT_PRODUCTION_FULL_PHYSICS",
+    "is_software_adapter": true,
+    "logical_particle_rng_addressing": "logical_population_v1"
+  }
+}

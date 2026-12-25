@@ -184,9 +184,41 @@ artifact bytes. #27 owns injection and artifact registration in that workflow.
 The [#455 archive](research/retained-producer-455.md) materializes all 47
 artifacts from the original `ADV-ANA-001-FP112` execution at their exact #53
 keys. The original receipt travels with the archive and retains `PARTIAL`
-paired attribution. [#457](https://github.com/Grodahn/flexpart-gpu/issues/457)
-owns candidate input registration and compact runner adoption of the bound
-report. The existing unbound preflight report remains diagnostic.
+paired attribution. The [#457 compact runner](agent-validation.md) binds the
+candidate's concrete inputs before generating the report. The evaluation
+recomputes the #536 validator context from its own selected producer and
+archive. The oracle's archived species-migration receipt binds the candidate
+contract to the actual historical SPECIES file through its recorded hashes.
+The diagnostic comparator still uses its existing standalone input audit.
+
+#### Admission of retained producer evidence (#536)
+
+The December 17 producer resolved its reference through the selection registry.
+Its `qualified_inputs` records the resulting release manifest and build receipt,
+the actual Fortran options and meteorology, and the repository inputs used to
+derive them. The current writer also records the environment manifest and image
+lock. Both writers use the registry to resolve a reference before execution.
+The current registry selects the active toolchain and has independent authority
+for today's validation. It cannot be used as evidence of what a past producer
+read.
+
+For retained deterministic evidence, `retained_validator_context` checks all
+archived hashes, the pristine source, the recorded executable and runtime
+through the existing retained receipt checks, and exact equality with the
+oracle execution selected from the consumed outputs. It audits the current
+qualification and checks the successor against the active release. The current
+qualification permits comparisons with a retained deterministic original. The
+#360/#361 evidence behind this policy compares the admitted output fields after
+the toolchain change. The archived build stays identified by its original
+image, compiler, libraries and executable.
+
+The returned context records the current selection, qualification, handoff and
+successor registry digests alongside the retained receipt and execution IDs.
+The #457 consumer recomputes it from independent inputs before accepting a
+bound report. Future historical receipts need a verified producer artifact root
+and explicit admission in the current handoff for their validation use. The #57
+ensemble continues to verify its own current-environment member receipts with
+the shared #53 contract.
 
 ## Oracle distinction
 
@@ -258,5 +290,7 @@ exactly one execution record of its role (case id, case-manifest hash and
   intent, expected artifact classes — referenced only.
 - #57: the index of repeated and multi-identity originals
   ([oracle ensembles](oracle-ensembles.md)); it refers to these manifests.
+- #56: the index of the candidate realizations
+  ([candidate ensembles](candidate-ensembles.md)); it refers to these manifests.
 - Scientific metrics/thresholds, ensemble aggregation and oracle
   execution redesign are out of scope.

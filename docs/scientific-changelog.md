@@ -3,6 +3,21 @@
 Track physics-affecting changes to flexpart-gpu. Every PR that modifies
 shaders, physics kernels, or advection logic must add an entry here.
 
+## Independent expected stock in the forward mass ledger (#509)
+
+**Impact**: particles are bit-identical. The ledger refuses systematic errors that it accepted before.
+**Files**: `src/shaders/{exact_mass_sum,forward_mass_partial,forward_mass_combine,forward_mass_ledger}.wgsl`,
+`src/simulation/timeloop/forward/ledger.rs`
+
+The ledger used its own previous sum as the expected airborne stock. An equal error of all device sums
+therefore cancelled. The expected stock is now the injection that the release producer books from the
+host payload, minus the credited exits ([contract](mass-ledger.md#independent-inventory)). Clauses,
+tolerance, rejection codes and the meaning of stored masses are the same.
+
+**Validation**: injected faults on the previous and the new ledger, a run of 240 steps without a
+residual, and bit-identical particles ([report](benchmarks/mass-ledger-booking-509-v1.md)).
+Production-path integration evidence, no parity claim.
+
 ## Snapshot identity during preparation (#486)
 
 **Impact**: none on results. Preparing one analysis no longer hashes its snapshot three times.

@@ -786,6 +786,17 @@
    "comparison": "Research probe outside the production path (src/bin/vertical-coordinate-probe.rs). It adds retained FLEXPART 11.2 operands in several formats; no trajectory acceptance (#292)."
   },
   {
+   "id": "EUROPE-CAMPAIGN-613",
+   "title": "Frozen workload, limits and interpretation rules of the Europe 48 h / 50M campaign (#613)",
+   "kind": "benchmark",
+   "basis": "project",
+   "paths": [
+    "fixtures/scale/europe-48h-50m-613-v1.json"
+   ],
+   "sha256": "849b0fdb80e4d6a488f425bbc90a37f74ef372115699291ad10db42af56ef484",
+   "comparison": "Input declaration of a deterministic engineering run. It holds no result; no FLEXPART comparison."
+  },
+  {
    "id": "WGPU-CAPABILITIES-601",
    "title": "Record of the #601 audit: optional wgpu 31 capabilities per adapter, exact checks and device cost",
    "kind": "benchmark",

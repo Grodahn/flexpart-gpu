@@ -723,6 +723,18 @@
    "comparison": "Relative/absolute bounds of the consumer contract; exact raw bytes for regeneration."
   },
   {
+   "id": "PHYS-TURBULENCE-SUBSTEP-500",
+   "title": "Vertical turbulence substep: original routines with prescribed random numbers, and device attribution of four differences (#500)",
+   "kind": "direct_routine_oracle",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "scripts/turbulence/substep_oracle.f90",
+    "fixtures/turbulence/substep-500-v1/"
+   ],
+   "sha256": "0ac8b4eb6bbfb4dc8710c1c2bbaeb342b7483dd655355445442b6f66ec3e91c8",
+   "comparison": "Exact raw bytes for regeneration. Tolerances and classes in registration.json; no acceptance rule and no parity verdict."
+  },
+  {
    "id": "PHYS-TOP-180",
    "title": "Direct and flagged transport upper-boundary oracle on FLEXPART 11.2 (direct #180 experiment and shared run evidence)",
    "kind": "direct_routine_oracle",

@@ -76,7 +76,7 @@ Line numbers are the start of the 11.2 routine. "Bound" means M1 source binding,
   The coefficients are host-side and the production ledger rejects wet deposition, so no
   production result is affected today. #33 owns the decision.
 - **Neutral `hanna_short`.** The original stores `dsigwdz` before `sigw` is multiplied by
-  `ust` (`turbulence_mod.f90:561-563`); the candidate includes the factor `ust`. #500 owns this and three related substep differences.
+  `ust` (`turbulence_mod.f90:561-563`); the candidate includes the factor `ust`. #500 owns this and three related substep differences ([measured](../research/turbulence-substep-500.md)).
 - **Abandoned kernel labelled as production.** `particle_step.wgsl` (884 lines) calls itself
   the default production path. `gpu/mod.rs` records it as abandoned and no driver uses it.
   Removal belongs to #132; the label should be corrected now.

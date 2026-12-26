@@ -3,6 +3,18 @@
 Track physics-affecting changes to flexpart-gpu. Every PR that modifies
 shaders, physics kernels, or advection logic must add an entry here.
 
+## One complete validation for each immutable snapshot (#586)
+
+**Impact**: none on results. Checks changed their place, no value, buffer or dispatch.
+**Files**: `src/meteorology/{identity,snapshot}.rs`, `src/meteorology/vertical/{model_levels,pressure}.rs`,
+`src/gpu/shared_height.rs`, `src/gpu/meteorology/shared_uv.rs`, `src/simulation/timeloop/meteorology.rs`
+
+An `IdentifiedSnapshot` keeps the proof that its data are valid. Later consumers check only what depends on them.
+[Which checks stay, and the cost](benchmarks/snapshot-validation-586-v1.md). FLEXPART 11.2 has no such validation.
+
+**Validation**: counted validations, rejections for plain, identified and validated data, and bit-identical particles,
+ledgers and winds on the production path. No parity claim.
+
 ## Execution of one population in cohorts (#577)
 
 **Impact**: none on existing runs. A new, separate entry runs a deterministic population in parts.

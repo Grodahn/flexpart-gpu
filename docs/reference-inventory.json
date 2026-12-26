@@ -1365,6 +1365,17 @@
    "comparison": "Equal digests with the production preparation, not an original FLEXPART run. Timing never implies correctness, and the software adapter times of cloud.json are no hardware evidence."
   },
   {
+   "id": "SNAPSHOT-VALIDATION-586",
+   "title": "Receipt of one complete validation for each snapshot: counted validations and stage B of #466 before and after (#586)",
+   "kind": "benchmark",
+   "basis": "project",
+   "paths": [
+    "fixtures/scale/snapshot-validation-586-v1/"
+   ],
+   "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+   "comparison": "Equal bits with the revision before the change, not an original FLEXPART run. Timing never implies correctness."
+  },
+  {
    "id": "GEOMETRY-WORKERS-588",
    "title": "Receipt of the vertical geometry on 1, 2, 4 and 6 workers: complete stage B runs, exact results and break-even (#588)",
    "kind": "benchmark",

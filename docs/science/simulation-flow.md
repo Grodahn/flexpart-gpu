@@ -165,7 +165,7 @@ In **production mode**, these two stages are fused into a single dispatch
 2. Computes σ\_u, σ\_v, σ\_w, T\_Lu, T\_Lv, T\_Lw, dσ\_w/dz inline
    (Hanna 1982)
 3. Updates turb\_u, turb\_v (horizontal Langevin, full dt)
-4. Sub-steps turb\_w with PBL reflection (Thomson 1987)
+4. Sub-steps turb\_w, which is w/σ\_w, with PBL reflection (Thomson 1987)
 
 This eliminates the intermediate HannaParams buffer (~64 MB for 1M particles)
 and one dispatch barrier.

@@ -1,0 +1,722 @@
+diff --git a/src/bin/m1-scale-run.rs b/src/bin/m1-scale-run.rs
+index 4194e8f9..e423b7e5 100644
+--- a/src/bin/m1-scale-run.rs
++++ b/src/bin/m1-scale-run.rs
+@@ -637,7 +637,7 @@ impl Session<'_> {
+                 ]
+             }
+             "adoption" => vec![self.run(&point.id, &point.geometry(), 1, false).await?],
+-            _ if output == Output::SpreadLedger => {
++            _ if matches!(output, Output::SpreadLedger | Output::SpreadFinal) => {
+                 let release = w.exits.as_ref().context("workload without exits")?;
+                 let count = counts[1].parse()?;
+                 vec![
+@@ -733,6 +733,8 @@ enum Output {
+     Ledger,
+     /// As [`Ledger`](Self::Ledger), for the release box of the mode `exits` (#574).
+     SpreadLedger,
++    SpreadFinal,
++    PointFinal,
+     /// The observations of [`ExitRecord`].
+     Exits,
+     /// The files of [`Files`](Self::Files), but the particles leave the device only for a file.
+@@ -745,13 +747,15 @@ enum Output {
+
+ impl Output {
+     /// Names of the outputs of the mode `performance`. The first two are those of #466 and #535.
+-    const PERFORMANCE: [(&str, Self); 6] = [
++    const PERFORMANCE: [(&str, Self); 8] = [
+         ("ledger", Self::Ledger),
+         ("checkpoints", Self::Files),
+         ("checkpoints-when-due", Self::FilesWhenDue),
+         ("resident-checkpoints", Self::ResidentFiles),
+         ("resident-final", Self::ResidentFinal),
+         ("spread-ledger", Self::SpreadLedger),
++        ("spread-final", Self::SpreadFinal),
++        ("point-final", Self::PointFinal),
+     ];
+
+     fn performance(name: &str) -> Option<Self> {
+@@ -768,7 +772,11 @@ impl Output {
+     fn reads_particles_when_due(self) -> bool {
+         matches!(
+             self,
+-            Self::FilesWhenDue | Self::ResidentFiles | Self::ResidentFinal
++            Self::FilesWhenDue
++                | Self::ResidentFiles
++                | Self::ResidentFinal
++                | Self::SpreadFinal
++                | Self::PointFinal
+         )
+     }
+
+@@ -776,7 +784,7 @@ impl Output {
+     fn file_due(self, elapsed: i64, interval: i64, duration: i64) -> bool {
+         match self {
+             Self::Files | Self::FilesWhenDue | Self::ResidentFiles => elapsed % interval == 0,
+-            Self::ResidentFinal => elapsed == duration,
++            Self::ResidentFinal | Self::SpreadFinal | Self::PointFinal => elapsed == duration,
+             Self::Report | Self::Ledger | Self::SpreadLedger | Self::Exits => false,
+         }
+     }
+@@ -789,6 +797,8 @@ impl Output {
+             }
+             Self::Ledger => "device mass ledger after every step",
+             Self::SpreadLedger => "device mass ledger after every step; spread release",
++            Self::SpreadFinal => "device mass ledger after every step and final particle file; spread release",
++            Self::PointFinal => "device mass ledger after every step and final particle file; point release",
+             Self::Exits => "device mass ledger and observed population after every step",
+             Self::FilesWhenDue => {
+                 "particle checkpoint file and particle readback at every output time; device mass ledger after every step"
+@@ -1079,6 +1089,13 @@ async fn open_weather<'a>(
+     })
+ }
+
++/// WARP can run the exact capture checks in this disposable build, without timing.
++fn c6_software_verification() -> bool {
++    std::env::var("FLEXPART_GPU_SOFTWARE").as_deref() == Ok("1")
++        && std::env::var_os("C6_CAPTURE_DIR").is_some()
++        && std::env::var_os("STEP_PROBE_OUTPUT").is_none()
++}
++
+ async fn execute(arguments: &[String], options: Options) -> Result<()> {
+     let process = Instant::now();
+     let (mode, output) = match (arguments[0].as_str(), arguments.get(4).map(String::as_str)) {
+@@ -1116,10 +1133,21 @@ async fn execute(arguments: &[String], options: Options) -> Result<()> {
+     let timer = Instant::now();
+     let ctx = Arc::new(GpuContext::new().await?);
+     let adapter = GpuAdapterEvidence::from_context(&ctx);
+-    ensure!(
+-        adapter.adapter_class == GpuAdapterClass::HardwareGpu && adapter.backend == "vulkan",
+-        "hardware Vulkan required: {adapter:?}"
+-    );
++    if c6_software_verification() {
++        ensure!(
++            adapter.adapter_class == GpuAdapterClass::SoftwareWgsl
++                && adapter.backend == "dx12"
++                && mode == "performance"
++                && matches!(output, Output::SpreadFinal | Output::PointFinal)
++                && arguments.get(5).is_some_and(|count| count == "1000"),
++            "C6 software capture requires WARP and the bounded final-only workload"
++        );
++    } else {
++        ensure!(
++            adapter.adapter_class == GpuAdapterClass::HardwareGpu && adapter.backend == "vulkan",
++            "hardware Vulkan required: {adapter:?}"
++        );
++    }
+     let context_ms = milliseconds(timer);
+     let session = Session {
+         workload: &workload,
+@@ -1260,7 +1288,10 @@ fn main() -> Result<()> {
+         ("FLEXPART_GPU_PBL_CPU", "0"),
+         ("FLEXPART_GPU_VALIDATION", "0"),
+         ("FLEXPART_GPU_COMPACTION", "0"),
+-        ("FLEXPART_GPU_SOFTWARE", "0"),
++        (
++            "FLEXPART_GPU_SOFTWARE",
++            if c6_software_verification() { "1" } else { "0" },
++        ),
+     ] {
+         ensure!(
+             std::env::var(key).as_deref() == Ok(value),
+diff --git a/src/gpu/advection_resident.rs b/src/gpu/advection_resident.rs
+index 6cd5d973..9eb31bbb 100644
+--- a/src/gpu/advection_resident.rs
++++ b/src/gpu/advection_resident.rs
+@@ -755,7 +755,8 @@ impl ResidentAdvectionStep {
+             predictor_state,
+             ..
+         } = scratch;
+-        let sampling = SharedWindStep::new([capacity, active], queries, &result.status, values);
++        let sampling = SharedWindStep::new([capacity, active], queries, &result.status, values)
++            .for_locality_experiment(step);
+         sampler.encode_qualification(ctx, qualification, encoder);
+         for (stage, time) in (0_u32..).zip(times) {
+             if stage == 0 {
+diff --git a/src/gpu/meteorology/shared_wind.rs b/src/gpu/meteorology/shared_wind.rs
+index d145d9e6..db4f361a 100644
+--- a/src/gpu/meteorology/shared_wind.rs
++++ b/src/gpu/meteorology/shared_wind.rs
+@@ -17,6 +17,9 @@ use crate::gpu::{
+     advection_resident::CountedPass, shared_height::PreparedBuffer,
+     shared_height_w::PreparedSharedHeightW, temporal::temporal_blend_weights, ParticleBuffers,
+ };
++#[path = "wind_locality_experiment.rs"]
++mod locality;
++
+ use std::sync::{
+     atomic::{AtomicBool, Ordering},
+     Arc,
+@@ -33,6 +36,7 @@ pub(crate) struct SharedWindKernels {
+     producer: QueryPass,
+     qualification: QueryPass,
+     sample: QueryPass,
++    locality: locality::LocalityExperiment,
+ }
+
+ /// Device verdict on the two prepared analyses of one adopted bracket (#476).
+@@ -129,6 +133,7 @@ pub(crate) struct SharedWindStep<'a> {
+     winds: &'a wgpu::Buffer,
+     capacity: u32,
+     active_count: u32,
++    locality_iteration: Option<usize>,
+ }
+
+ impl<'a> SharedWindStep<'a> {
+@@ -145,8 +150,15 @@ impl<'a> SharedWindStep<'a> {
+             winds,
+             capacity,
+             active_count,
++            locality_iteration: None,
+         }
+     }
++
++    /// Identify the selected forward transport step in the disposable experiment.
++    pub(crate) fn for_locality_experiment(mut self, iteration: usize) -> Self {
++        self.locality_iteration = Some(iteration);
++        self
++    }
+ }
+
+ impl SharedWindKernels {
+@@ -157,7 +169,12 @@ impl SharedWindKernels {
+
+     /// Build the pipelines. The caller owns the device error scopes.
+     pub(crate) fn new(ctx: &GpuContext) -> Self {
++        let sample_shader = concat!(
++            include_str!("../../shaders/pass_completion.wgsl"),
++            include_str!("../../shaders/shared_height_wind_sample.wgsl")
++        );
+         Self {
++            locality: locality::LocalityExperiment::new(ctx, sample_shader),
+             producer: QueryPass::new(
+                 ctx,
+                 "particle query producer",
+@@ -176,10 +193,7 @@ impl SharedWindKernels {
+             sample: QueryPass::new(
+                 ctx,
+                 "shared-height wind sample",
+-                concat!(
+-                    include_str!("../../shaders/pass_completion.wgsl"),
+-                    include_str!("../../shaders/shared_height_wind_sample.wgsl")
+-                ),
++                sample_shader,
+                 &[
+                     true, true, true, true, true, true, true, true, true, false, false,
+                 ],
+@@ -327,8 +341,22 @@ impl SharedWindKernels {
+         } else {
+             CountedPass::SecondSample
+         };
+-        self.sample
+-            .encode(ctx, &buffers, counted.invocations(step.capacity), encoder);
++        let invocation_count = counted.invocations(step.capacity);
++        let grid = [dimension(source.grid.nx)?, dimension(source.grid.ny)?];
++        if let Some((sampler, order)) = self.locality.order(ctx, step, stage, grid, encoder) {
++            buffers.insert(buffers.len() - 1, &order);
++            sampler.encode(ctx, &buffers, invocation_count, encoder);
++        } else {
++            self.sample.encode(ctx, &buffers, invocation_count, encoder);
++        }
++        self.locality.capture(
++            ctx,
++            step,
++            stage,
++            grid,
++            prepared.target().resident()[0].read_only(),
++            encoder,
++        );
+
+         let metadata = |field: &CanonicalGpuField<'_>| {
+             field.resident_metadata(
+diff --git a/src/gpu/meteorology/wind_locality_experiment.rs b/src/gpu/meteorology/wind_locality_experiment.rs
+new file mode 100644
+index 00000000..a2a095d0
+--- /dev/null
++++ b/src/gpu/meteorology/wind_locality_experiment.rs
+@@ -0,0 +1,223 @@
++use super::{GpuContext, QueryPass, SharedWindStep, SAMPLE_STORAGE_BUFFERS};
++use std::io::Write;
++use std::path::{Path, PathBuf};
++use wgpu::util::DeviceExt;
++
++#[path = "wind_locality_sort.rs"]
++mod sort;
++
++const DIAGNOSTIC_STEPS: [usize; 2] = [1, 84];
++
++/// Offline ordering and capture for the two frozen Stage B observations.
++pub(super) struct LocalityExperiment {
++    capture: Option<PathBuf>,
++    order: Option<PathBuf>,
++    indexed_sample: Option<QueryPass>,
++    sorter: Option<sort::DeviceSort>,
++}
++
++impl LocalityExperiment {
++    /// Build the second sampler only when an offline order is requested.
++    pub(super) fn new(ctx: &GpuContext, shader: &str) -> Self {
++        let capture = std::env::var_os("C6_CAPTURE_DIR").map(PathBuf::from);
++        let order = std::env::var_os("C6_ORDER_DIR").map(PathBuf::from);
++        let sort_arm = std::env::var("C6_DEVICE_SORT").ok();
++        assert!(
++            order.is_none() || sort_arm.is_none(),
++            "choose one C6 ordering mode"
++        );
++        let sorter = sort_arm
++            .as_deref()
++            .map(|arm| sort::DeviceSort::new(ctx, arm));
++        let indexed_sample = (order.is_some() || sorter.is_some()).then(|| {
++            assert!(ctx.device.limits().max_storage_buffers_per_shader_stage > SAMPLE_STORAGE_BUFFERS);
++            let shader = shader
++                .replace(
++                    "@group(0) @binding(11) var<uniform> params: Params;",
++                    "@group(0) @binding(11) var<storage, read> order: array<u32>;\n@group(0) @binding(12) var<uniform> params: Params;",
++                )
++                .replace(
++                    "    sample_vector(gid.y * (nwg.x * 64u) + gid.x);",
++                    "    let invocation = gid.y * (nwg.x * 64u) + gid.x;\n    if (invocation < params.capacity) { sample_vector(order[invocation]); }",
++                );
++            QueryPass::new(
++                ctx,
++                "C6 indexed wind sample",
++                &shader,
++                &[true, true, true, true, true, true, true, true, true, false, false, true],
++            )
++        });
++        Self {
++            capture,
++            order,
++            indexed_sample,
++            sorter,
++        }
++    }
++
++    /// Select a precomputed offline control or a device-resident order.
++    pub(super) fn order(
++        &self,
++        ctx: &GpuContext,
++        step: &SharedWindStep<'_>,
++        stage: u32,
++        grid: [u32; 2],
++        encoder: &mut wgpu::CommandEncoder,
++    ) -> Option<(&QueryPass, wgpu::Buffer)> {
++        if let Some(sorter) = &self.sorter {
++            let pipeline = self.indexed_sample.as_ref().expect("C6 indexed sample");
++            let order = sorter.encode(ctx, step, stage, grid, encoder);
++            self.capture_order(ctx, step, stage, &order, encoder);
++            return Some((pipeline, order));
++        }
++        self.offline_order(ctx, step, stage)
++    }
++
++    /// Retain the exact device permutation only in the untimed comparison.
++    fn capture_order(
++        &self,
++        ctx: &GpuContext,
++        step: &SharedWindStep<'_>,
++        stage: u32,
++        order: &wgpu::Buffer,
++        encoder: &mut wgpu::CommandEncoder,
++    ) {
++        let Some(iteration) = step
++            .locality_iteration
++            .filter(|value| DIAGNOSTIC_STEPS.contains(value))
++        else {
++            return;
++        };
++        let Some(directory) = &self.capture else {
++            return;
++        };
++        let buffer = ctx.device.create_buffer(&wgpu::BufferDescriptor {
++            label: Some("C6 untimed device order"),
++            size: order.size(),
++            usage: wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST,
++            mapped_at_creation: false,
++        });
++        encoder.copy_buffer_to_buffer(order, 0, &buffer, 0, order.size());
++        let mapped = buffer.clone();
++        let file = directory.join(format!("{iteration}-{stage}.order.bin"));
++        encoder.map_buffer_on_submit(&buffer, wgpu::MapMode::Read, .., move |result| {
++            result.expect("map C6 device order");
++            write_capture(&file, [], &mapped);
++        });
++    }
++
++    /// Keep writes in original slot order. Undefined or duplicate indices would invalidate the comparison.
++    fn offline_order(
++        &self,
++        ctx: &GpuContext,
++        step: &SharedWindStep<'_>,
++        stage: u32,
++    ) -> Option<(&QueryPass, wgpu::Buffer)> {
++        let iteration = step
++            .locality_iteration
++            .filter(|value| DIAGNOSTIC_STEPS.contains(value))?;
++        let directory = self.order.as_ref()?;
++        let file = directory.join(format!("{iteration}-{stage}.bin"));
++        let bytes = std::fs::read(&file).expect("read C6 offline permutation");
++        assert_eq!(bytes.len(), step.capacity as usize * size_of::<u32>());
++        let mut seen = vec![false; step.capacity as usize];
++        for word in bytes.chunks_exact(4) {
++            let index = u32::from_le_bytes(word.try_into().expect("one permutation word")) as usize;
++            assert!(
++                index < seen.len() && !seen[index],
++                "invalid C6 offline permutation"
++            );
++            seen[index] = true;
++        }
++        let buffer = ctx
++            .device
++            .create_buffer_init(&wgpu::util::BufferInitDescriptor {
++                label: Some("C6 diagnostic offline permutation"),
++                contents: &bytes,
++                usage: wgpu::BufferUsages::STORAGE,
++            });
++        Some((
++            self.indexed_sample
++                .as_ref()
++                .expect("indexed sample pipeline"),
++            buffer,
++        ))
++    }
++
++    /// Capture the reference query and result regions in a separate untimed run.
++    pub(super) fn capture(
++        &self,
++        ctx: &GpuContext,
++        step: &SharedWindStep<'_>,
++        stage: u32,
++        grid: [u32; 2],
++        heights: &wgpu::Buffer,
++        encoder: &mut wgpu::CommandEncoder,
++    ) {
++        let Some(iteration) = step
++            .locality_iteration
++            .filter(|value| DIAGNOSTIC_STEPS.contains(value))
++        else {
++            return;
++        };
++        let Some(directory) = &self.capture else {
++            return;
++        };
++        let capacity = u64::from(step.capacity);
++        let [nx, ny] = grid;
++        assert_eq!(heights.size() % 4, 0);
++        let levels = u32::try_from(heights.size() / 4).expect("C6 height count fits u32");
++        let regions = [
++            (step.queries, 0, capacity * 32),
++            (heights, 0, heights.size()),
++            (
++                step.winds,
++                u64::from(stage) * 3 * capacity * 4,
++                3 * capacity * 4,
++            ),
++            (
++                step.status,
++                u64::from(stage) * 3 * (capacity + 1) * 4,
++                3 * (capacity + 1) * 4,
++            ),
++        ];
++        let buffer = ctx.device.create_buffer(&wgpu::BufferDescriptor {
++            label: Some("C6 untimed query and sample capture"),
++            size: regions.iter().map(|region| region.2).sum(),
++            usage: wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST,
++            mapped_at_creation: false,
++        });
++        let mut offset = 0;
++        for (source, source_offset, size) in regions {
++            encoder.copy_buffer_to_buffer(source, source_offset, &buffer, offset, size);
++            offset += size;
++        }
++        let mapped = buffer.clone();
++        let file = directory.join(format!("{iteration}-{stage}.bin"));
++        let header = [step.capacity, step.active_count, nx, ny, levels];
++        encoder.map_buffer_on_submit(&buffer, wgpu::MapMode::Read, .., move |result| {
++            result.expect("map C6 diagnostic capture");
++            write_capture(&file, header, &mapped);
++        });
++    }
++}
++
++fn write_capture<const WORDS: usize>(file: &Path, header: [u32; WORDS], buffer: &wgpu::Buffer) {
++    let mut file = std::fs::OpenOptions::new()
++        .write(true)
++        .create_new(true)
++        .open(file)
++        .expect("create fresh C6 capture");
++    for word in header {
++        file.write_all(&word.to_le_bytes())
++            .expect("write C6 capture header");
++    }
++    {
++        let view = buffer
++            .slice(..)
++            .get_mapped_range()
++            .expect("view C6 diagnostic capture");
++        file.write_all(&view).expect("write C6 capture payload");
++    }
++    buffer.unmap();
++}
+diff --git a/src/gpu/meteorology/wind_locality_sort.rs b/src/gpu/meteorology/wind_locality_sort.rs
+new file mode 100644
+index 00000000..a6eb7131
+--- /dev/null
++++ b/src/gpu/meteorology/wind_locality_sort.rs
+@@ -0,0 +1,147 @@
++use super::{GpuContext, QueryPass, SharedWindStep};
++use crate::gpu::meteorology::resident::{storage, uniform};
++use std::sync::Mutex;
++
++const INACTIVE_BUCKETS: u32 = 256;
++const STAGE_B_GRID: [u32; 2] = [121, 81];
++
++/// A small, disposable 32-bit atomic index sort for one Stage B driver.
++pub(super) struct DeviceSort {
++    tile_width: u32,
++    rebuild_steps: usize,
++    histogram: QueryPass,
++    prefix: QueryPass,
++    scatter: QueryPass,
++    resources: Mutex<Option<SortResources>>,
++}
++
++struct SortResources {
++    capacity: u32,
++    active_count: u32,
++    histogram: wgpu::Buffer,
++    order: wgpu::Buffer,
++    params: wgpu::Buffer,
++}
++
++impl DeviceSort {
++    /// Build three portable pipelines with only the storage bindings used by each pass.
++    pub(super) fn new(ctx: &GpuContext, arm: &str) -> Self {
++        let (tile_width, rebuild_steps) = match arm {
++            "cell-step" => (1, 1),
++            "tile-step" => (4, 1),
++            "tile-four" => (4, 4),
++            _ => panic!("unsupported C6 device-sort control: {arm}"),
++        };
++        let build = |name, shader, bindings: &[bool]| QueryPass::new(ctx, name, shader, bindings);
++        Self {
++            tile_width,
++            rebuild_steps,
++            histogram: build(
++                "C6 histogram",
++                concat!(
++                    include_str!("../../shaders/c6_sort_key.wgsl"),
++                    include_str!("../../shaders/c6_sort_histogram.wgsl")
++                ),
++                &[true, false],
++            ),
++            prefix: build(
++                "C6 prefix sum",
++                concat!(
++                    include_str!("../../shaders/c6_sort_key.wgsl"),
++                    include_str!("../../shaders/c6_sort_prefix.wgsl")
++                ),
++                &[false],
++            ),
++            scatter: build(
++                "C6 scatter",
++                concat!(
++                    include_str!("../../shaders/c6_sort_key.wgsl"),
++                    include_str!("../../shaders/c6_sort_scatter.wgsl")
++                ),
++                &[true, false, false],
++            ),
++            resources: Mutex::new(None),
++        }
++    }
++
++    /// The predictor builds the order. The corrector and intervening steps reuse it.
++    /// The order covers all slots, so reuse can change locality without changing ownership.
++    pub(super) fn encode(
++        &self,
++        ctx: &GpuContext,
++        step: &SharedWindStep<'_>,
++        stage: u32,
++        grid: [u32; 2],
++        encoder: &mut wgpu::CommandEncoder,
++    ) -> wgpu::Buffer {
++        let iteration = step
++            .locality_iteration
++            .expect("C6 sort requires a forward step");
++        assert_eq!(grid, STAGE_B_GRID);
++        let mut slot = self.resources.lock().expect("unpoisoned C6 sort resources");
++        let rebuild = stage == 0 && iteration.is_multiple_of(self.rebuild_steps);
++        let buffers = slot.get_or_insert_with(|| {
++            assert!(rebuild, "C6 sort must start on a rebuild boundary");
++            self.allocate(ctx, step, grid)
++        });
++        assert_eq!(
++            (buffers.capacity, buffers.active_count),
++            (step.capacity, step.active_count)
++        );
++        if rebuild {
++            encoder.clear_buffer(&buffers.histogram, 0, None);
++            self.histogram.encode(
++                ctx,
++                &[step.queries, &buffers.histogram, &buffers.params],
++                step.capacity,
++                encoder,
++            );
++            self.prefix
++                .encode(ctx, &[&buffers.histogram, &buffers.params], 64, encoder);
++            self.scatter.encode(
++                ctx,
++                &[
++                    step.queries,
++                    &buffers.histogram,
++                    &buffers.order,
++                    &buffers.params,
++                ],
++                step.capacity,
++                encoder,
++            );
++        }
++        buffers.order.clone()
++    }
++
++    fn allocate(
++        &self,
++        ctx: &GpuContext,
++        step: &SharedWindStep<'_>,
++        [nx, ny]: [u32; 2],
++    ) -> SortResources {
++        let tiles_x = nx.div_ceil(self.tile_width);
++        let tiles = tiles_x * ny.div_ceil(self.tile_width);
++        let buckets = tiles + INACTIVE_BUCKETS;
++        SortResources {
++            capacity: step.capacity,
++            active_count: step.active_count,
++            histogram: storage(ctx, u64::from(buckets), "C6 counts and scatter offsets")
++                .expect("C6 histogram capacity"),
++            order: storage(ctx, u64::from(step.capacity), "C6 original query slots")
++                .expect("C6 order capacity"),
++            params: uniform(
++                ctx,
++                &[
++                    step.capacity,
++                    step.active_count,
++                    nx,
++                    ny,
++                    self.tile_width,
++                    tiles_x,
++                    tiles,
++                    buckets,
++                ],
++            ),
++        }
++    }
++}
+diff --git a/src/shaders/c6_sort_key.wgsl b/src/shaders/c6_sort_key.wgsl
+new file mode 100644
+index 00000000..bb1f3d97
+--- /dev/null
++++ b/src/shaders/c6_sort_key.wgsl
+@@ -0,0 +1,23 @@
++// A key identifies the horizontal source tile of an original query slot.
++struct Query {
++    cell_x: i32, cell_y: i32, fraction_x: f32, fraction_y: f32,
++    height_agl_m: f32, is_active: u32, pad0: u32, pad1: u32,
++};
++struct Params {
++    capacity: u32, active_count: u32, nx: u32, ny: u32,
++    tile_width: u32, tiles_x: u32, tiles: u32, bucket_count: u32,
++};
++const WORKGROUP_SIZE: u32 = 64u;
++const INACTIVE_BUCKETS: u32 = 256u;
++
++fn sort_key(query: Query, lane: u32, p: Params) -> u32 {
++    if (lane >= p.active_count || query.is_active == 0u ||
++        query.cell_x < 0 || query.cell_y < 0 ||
++        u32(query.cell_x) >= p.nx || u32(query.cell_y) >= p.ny) {
++        // Striping the inactive tail avoids a single contended atomic.
++        return p.tiles + (lane % INACTIVE_BUCKETS);
++    }
++    let tile_x = u32(query.cell_x) / p.tile_width;
++    let tile_y = u32(query.cell_y) / p.tile_width;
++    return tile_x + tile_y * p.tiles_x;
++}
+diff --git a/src/shaders/c6_sort_histogram.wgsl b/src/shaders/c6_sort_histogram.wgsl
+new file mode 100644
+index 00000000..a7ac7094
+--- /dev/null
++++ b/src/shaders/c6_sort_histogram.wgsl
+@@ -0,0 +1,12 @@
++// Count every slot once. The caller clears the histogram in the same step encoder.
++@group(0) @binding(0) var<storage, read> queries: array<Query>;
++@group(0) @binding(1) var<storage, read_write> histogram: array<atomic<u32>>;
++@group(0) @binding(2) var<uniform> params: Params;
++
++@compute @workgroup_size(64)
++fn main(@builtin(global_invocation_id) id: vec3<u32>, @builtin(num_workgroups) grid: vec3<u32>) {
++    let lane = id.x + id.y * grid.x * WORKGROUP_SIZE;
++    if (lane < params.capacity) {
++        atomicAdd(&histogram[sort_key(queries[lane], lane, params)], 1u);
++    }
++}
+diff --git a/src/shaders/c6_sort_prefix.wgsl b/src/shaders/c6_sort_prefix.wgsl
+new file mode 100644
+index 00000000..2184992d
+--- /dev/null
++++ b/src/shaders/c6_sort_prefix.wgsl
+@@ -0,0 +1,34 @@
++// Convert counts to exclusive starts. One group avoids any cross-group progress dependency.
++// Every invocation owns a contiguous range in the histogram and rewrites that range in place.
++@group(0) @binding(0) var<storage, read_write> histogram: array<atomic<u32>>;
++@group(0) @binding(1) var<uniform> params: Params;
++var<workgroup> prefixes: array<u32, 64>;
++
++@compute @workgroup_size(64)
++fn main(@builtin(local_invocation_index) lane: u32) {
++    let chunk = (params.bucket_count + WORKGROUP_SIZE - 1u) / WORKGROUP_SIZE;
++    let first = lane * chunk;
++    let end = min(first + chunk, params.bucket_count);
++    var total = 0u;
++    for (var bucket = first; bucket < end; bucket += 1u) {
++        total += atomicLoad(&histogram[bucket]);
++    }
++    prefixes[lane] = total;
++    workgroupBarrier();
++
++    for (var stride = 1u; stride < WORKGROUP_SIZE; stride *= 2u) {
++        var preceding = 0u;
++        if (lane >= stride) {
++            preceding = prefixes[lane - stride];
++        }
++        workgroupBarrier();
++        prefixes[lane] += preceding;
++        workgroupBarrier();
++    }
++    var cursor = prefixes[lane] - total;
++    for (var bucket = first; bucket < end; bucket += 1u) {
++        let count = atomicLoad(&histogram[bucket]);
++        atomicStore(&histogram[bucket], cursor);
++        cursor += count;
++    }
++}
+diff --git a/src/shaders/c6_sort_scatter.wgsl b/src/shaders/c6_sort_scatter.wgsl
+new file mode 100644
+index 00000000..def7e37b
+--- /dev/null
++++ b/src/shaders/c6_sort_scatter.wgsl
+@@ -0,0 +1,15 @@
++// Turn bucket starts into scatter cursors. The original slot remains the value.
++@group(0) @binding(0) var<storage, read> queries: array<Query>;
++@group(0) @binding(1) var<storage, read_write> cursors: array<atomic<u32>>;
++@group(0) @binding(2) var<storage, read_write> order: array<u32>;
++@group(0) @binding(3) var<uniform> params: Params;
++
++@compute @workgroup_size(64)
++fn main(@builtin(global_invocation_id) id: vec3<u32>, @builtin(num_workgroups) grid: vec3<u32>) {
++    let lane = id.x + id.y * grid.x * WORKGROUP_SIZE;
++    if (lane < params.capacity) {
++        let bucket = sort_key(queries[lane], lane, params);
++        let destination = atomicAdd(&cursors[bucket], 1u);
++        order[destination] = lane;
++    }
++}

@@ -43,7 +43,7 @@ def requests(domain):
 
 def requests_of(spec):
     """The same for any area, analyses and forecast steps in the form of ``DOMAINS`` (#578)."""
-    regional = {"area": spec["area"], "grid": GRID}
+    regional = regional_grid(spec)
     plan = {}
     for date, times in spec["analyses"].items():
         analysis = {"date": date, "time": times, "stream": "oper", "type": "an", "format": "grib"}
@@ -52,10 +52,19 @@ def requests_of(spec):
         plan[f"era5-{date}-ml.grib"] = analysis | regional | {
             "levtype": "ml", "levelist": "1/to/137", "param": "77/130/131/132/133"}
     for date, hour, steps in spec["rain"]:
-        plan[f"era5-{date}-{hour}-rain.grib"] = regional | {
-            "date": date, "time": hour, "step": "/".join(map(str, steps)), "class": "ea", "expver": "1",
-            "stream": "oper", "type": "fc", "levtype": "sfc", "param": "142/143", "format": "grib"}
+        plan[f"era5-{date}-{hour}-rain.grib"] = forecast_request(spec, date, hour, steps, "142/143")
     return plan
+
+
+def regional_grid(spec):
+    return {"area": spec["area"], "grid": GRID}
+
+
+def forecast_request(spec, date, hour, steps, parameters):
+    """The accepted request family of hourly accumulated surface fields of one forecast run."""
+    return regional_grid(spec) | {
+        "date": date, "time": hour, "step": "/".join(map(str, steps)), "class": "ea", "expver": "1",
+        "stream": "oper", "type": "fc", "levtype": "sfc", "param": parameters, "format": "grib"}
 
 
 def directory(domain):

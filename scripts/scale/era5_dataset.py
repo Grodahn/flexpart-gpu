@@ -12,6 +12,9 @@ transfer and the receipts are those of ``retrieve_m1_scale.py`` (#466). The prep
   adopt         describe an accepted ``preparation.json`` (#466) with the dataset manifest
   verify        check a manifest and its prepared files. No network.
 
+``plan``, ``retrieve`` and ``verify-raw`` also accept a supplement (#622). It adds the surface
+flux parameters to a declared dataset and leaves the declaration and its raw files as they are.
+
 Needs only the standard library, and ``cdsapi`` for ``retrieve``.
 """
 import argparse
@@ -32,6 +35,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import retrieve_m1_scale as transfer  # noqa: E402
 
 DECLARATION_SCHEMA = "flexpart-gpu.era5-dataset.v1"
+SUPPLEMENT_SCHEMA = "flexpart-gpu.era5-supplement.v1"
 MANIFEST_SCHEMA = "flexpart-gpu.prepared-dataset.v1"
 RECEIPT_SCHEMA = "flexpart-gpu.m1-scale-preparation.v1"
 # Identity of the qualified preprocessor. Other versions need their own evidence first.
@@ -63,6 +67,14 @@ BUNDLE_BYTES_PER_COLUMN = 4 * (6 + 4 * MODEL_LEVELS + MODEL_LEVELS + 1)
 
 DECLARATION_KEYS = {"schema", "id", "product", "region", "grid_spacing_deg", "model_levels", "start_utc", "end_utc",
                     "analysis_interval_hours", "raw_directory", "prepared_directory"}
+SUPPLEMENT_KEYS = {"schema", "id", "base", "parameters", "raw_directory", "prepared_directory"}
+SUPPLEMENT_BASE_KEYS = {"declaration", "declaration_sha256", "request_sha256"}
+# SSHF, EWSS, NSSS and SSR in the order of the OG_acc_SL group of flex_extract 7.1.2.
+FLUX_PARAMETERS = ["146.128", "180.128", "181.128", "176.128"]
+# GRIB 1 section 1, octets 41 to 49: local definition 1, class ea, type fc, stream oper, expver 0001.
+ERA5_FORECAST_LOCAL_SECTION = bytes([1, 23, 9]) + (1025).to_bytes(2, "big") + b"0001"
+ECMWF_CENTRE, ECMWF_TABLE = 98, 128
+GRIB1_HEADER_BYTES = 8 + 52 + 32  # Sections 0, 1 and 2 of an ERA5 field on a regular grid.
 TIME_FORMAT = "%Y-%m-%dT%H:%M:%SZ"
 MANIFEST_NAME, MEMBER = "dataset.json", "members/{}/complete.grib"
 
@@ -120,6 +132,18 @@ def relative_directory(text):
     return PurePosixPath(text)
 
 
+def dataset_directories(declaration):
+    """Raw and prepared directory of a declaration. Raw data lie below ERA5."""
+    raw, prepared = (relative_directory(declaration[name]) for name in ("raw_directory", "prepared_directory"))
+    require(raw.parts[0] == "ERA5", "raw_directory must be below ERA5")
+    require(separate(raw, prepared), "raw and prepared data need separate directories")
+    return raw, prepared
+
+
+def separate(one, other):
+    return one != other and one not in other.parents and other not in one.parents
+
+
 # ---------------------------------------------------------------- declaration and plan
 
 
@@ -140,7 +164,7 @@ class Dataset:
                           ("analysis_interval_hours", INTERVAL_HOURS)):
             require(declaration[key] == only, f"{key} {declaration[key]!r} has no evidence, only {only!r} has")
         self.id = declaration["id"]
-        require(isinstance(self.id, str) and re.fullmatch(r"[a-z0-9][a-z0-9.-]{0,63}", self.id), "invalid id")
+        require(is_identifier(self.id), "invalid id")
         region = declaration["region"]
         require(isinstance(region, dict) and region.keys() == {"west", "east", "south", "north"}, "invalid region")
         self.west, self.east, self.south, self.north = (
@@ -152,11 +176,7 @@ class Dataset:
         self.ny = round((self.north - self.south) / SPACING_DEG) + 1
         self.start, self.end = instant(declaration["start_utc"]), instant(declaration["end_utc"])
         require(self.start < self.end, "the period must end after its start")
-        self.raw, self.prepared = (relative_directory(declaration[name])
-                                   for name in ("raw_directory", "prepared_directory"))
-        require(self.raw.parts[0] == "ERA5", "raw_directory must be below ERA5")
-        require(self.raw != self.prepared and self.raw not in self.prepared.parents
-                and self.prepared not in self.raw.parents, "raw and prepared data need separate directories")
+        self.raw, self.prepared = dataset_directories(declaration)
         self.analyses = self._analyses()
         self.forecasts = self._forecasts()
         first_forecast = datetime.fromisoformat(self.forecasts[0][0]) + int(self.forecasts[0][1]) * HOUR
@@ -201,6 +221,11 @@ class Dataset:
     def requests(self):
         return transfer.requests_of(self.spec)
 
+    @staticmethod
+    def check_file(path, request):
+        """Checks of a raw file beyond its receipt. The preparation reads the headers."""
+        check_messages(path, expected_messages(request))
+
     @property
     def grid(self):
         """Fields of the canonical ``HorizontalGrid``."""
@@ -216,6 +241,69 @@ class Dataset:
     def provider(self):
         return {"name": "Copernicus Climate Data Store", "url": transfer.CDS_URL, "product": PRODUCT, "class": "ea",
                 "stream": "oper", "expver": "1", "doi": "10.24381/cds.143582cf", "licence": "CC BY 4.0"}
+
+
+class Supplement:
+    """More parameters for every forecast run of a declared dataset, in files of their own (#622).
+
+    The base stays as it is: its declaration, requests, receipts and files are only read. The
+    supplement names the base by hash, so it can never be combined with another one.
+    """
+
+    def __init__(self, declaration, base_declaration):
+        require(isinstance(declaration, dict) and declaration.keys() == SUPPLEMENT_KEYS,
+                f"the supplement needs exactly these keys: {sorted(SUPPLEMENT_KEYS)}")
+        require(declaration["schema"] == SUPPLEMENT_SCHEMA, f"unknown schema: {declaration['schema']!r}")
+        require(declaration["parameters"] == FLUX_PARAMETERS,
+                f"parameters {declaration['parameters']!r} are not the supported ones: {FLUX_PARAMETERS}")
+        self.base = Dataset(base_declaration)
+        self.binding = declaration["base"]
+        require(self.binding["declaration_sha256"] == canonical_sha256(base_declaration)
+                and self.binding["request_sha256"] == canonical_sha256(self.base.requests),
+                f"{self.binding['declaration']} is not the dataset that the supplement was declared for")
+        self.id = declaration["id"]
+        require(is_identifier(self.id) and self.id != self.base.id, "invalid id")
+        self.raw, self.prepared = dataset_directories(declaration)
+        for own in (self.raw, self.prepared):
+            for foreign in (self.base.raw, self.base.prepared):
+                # Windows does not distinguish the case of a path.
+                require(separate(*(PurePosixPath(str(path).lower()) for path in (own, foreign))),
+                        f"{own} is not separate from {foreign} of the base")
+        self.nx, self.ny, self.analyses = self.base.nx, self.base.ny, self.base.analyses
+
+    @property
+    def requests(self):
+        """One request for each forecast run of the base: same area, grid, base time and steps."""
+        spec = self.base.spec
+        return {f"era5-{date}-{hour}-pbl-fluxes.grib": transfer.forecast_request(
+            spec, date, hour, steps, "/".join(FLUX_PARAMETERS)) for date, hour, steps in spec["rain"]}
+
+    @property
+    def extended_requests(self):
+        """All requests of the base and the supplement. The file names never collide."""
+        return self.base.requests | self.requests
+
+    def check_file(self, path, request):
+        check_messages(path, expected_messages(request))
+        check_forecast_headers(path, request, self.base)
+
+
+def is_identifier(value):
+    return isinstance(value, str) and re.fullmatch(r"[a-z0-9][a-z0-9.-]{0,63}", value) is not None
+
+
+def load_declaration(path):
+    """A dataset, or a supplement with the base declaration that lies next to it."""
+    declaration = load_json(path)
+    if not isinstance(declaration, dict) or declaration.get("schema") != SUPPLEMENT_SCHEMA:
+        return Dataset(declaration)
+    base = declaration.get("base")
+    require(isinstance(base, dict) and base.keys() == SUPPLEMENT_BASE_KEYS,
+            f"the base needs exactly these keys: {sorted(SUPPLEMENT_BASE_KEYS)}")
+    name = base["declaration"]
+    require(isinstance(name, str) and re.fullmatch(r"[a-z0-9][a-z0-9.-]*\.json", name),
+            f"the base is not a declaration file next to the supplement: {name!r}")
+    return Supplement(declaration, load_json(Path(path).with_name(name)))
 
 
 def expected_messages(request):
@@ -239,10 +327,15 @@ def expected_bytes(request, columns):
     return size
 
 
+def raw_sizes(dataset):
+    """Calculated bytes of every raw file, with the packing of the accepted files."""
+    return {name: expected_bytes(request, dataset.nx * dataset.ny) for name, request in dataset.requests.items()}
+
+
 def estimate(dataset, bundle=False, jobs=1):
     """Calculated bytes. The packing is that of the accepted files, so the archive may differ."""
     columns = dataset.nx * dataset.ny
-    raw = {name: expected_bytes(request, columns) for name, request in dataset.requests.items()}
+    raw = raw_sizes(dataset)
     complete = COMPLETE_VALUES_PER_COLUMN * columns + COMPLETE_OVERHEAD
     member = complete + bundle * BUNDLE_BYTES_PER_COLUMN * columns
     busiest_day = max(len(hours.split("/")) for hours in dataset.spec["analyses"].values())
@@ -260,19 +353,42 @@ def preparation_memory(columns, analyses, analysis_bytes, jobs):
     return checks + jobs * (140_000_000 + 7_200 * columns)
 
 
-def plan(dataset, bundle=False, jobs=1):
-    sizes, raw = estimate(dataset, bundle, jobs)
-    return {"schema": "flexpart-gpu.era5-dataset-plan.v1", "id": dataset.id, "state": "PLANNED",
-            "request_sha256": canonical_sha256(dataset.requests), "grid": dataset.grid,
-            "coverage": dataset.coverage, "analysis_count": len(dataset.analyses),
+def coverage_plan(dataset):
+    """Grid and times of a plan. A supplement covers exactly those of its base."""
+    return {"grid": dataset.grid, "coverage": dataset.coverage, "analysis_count": len(dataset.analyses),
             "first_analysis_utc": dataset.analyses[0].strftime(TIME_FORMAT),
             "last_analysis_utc": dataset.analyses[-1].strftime(TIME_FORMAT),
             "first_rain_interval_end_utc": (dataset.analyses[0] + RAIN_ENDS[0] * HOUR).strftime(TIME_FORMAT),
-            "last_rain_interval_end_utc": (dataset.analyses[-1] + RAIN_ENDS[-1] * HOUR).strftime(TIME_FORMAT),
+            "last_rain_interval_end_utc": (dataset.analyses[-1] + RAIN_ENDS[-1] * HOUR).strftime(TIME_FORMAT)}
+
+
+def request_plan(dataset, raw):
+    return {"request_count": len(raw), "message_count": sum(map(expected_messages, dataset.requests.values())),
+            "requests": [{"file": name, "request_sha256": canonical_sha256(request),
+                          "messages": expected_messages(request), "estimated_bytes": raw[name], "request": request}
+                         for name, request in dataset.requests.items()]}
+
+
+def plan_supplement(supplement):
+    """The additional requests alone. The files of the base are not requested again."""
+    raw, base = raw_sizes(supplement), sum(raw_sizes(supplement.base).values())
+    return {"schema": "flexpart-gpu.era5-supplement-plan.v1", "id": supplement.id, "state": "PLANNED",
+            "request_sha256": canonical_sha256(supplement.requests),
+            "base": {"id": supplement.base.id, **supplement.binding, "request_count": len(supplement.base.requests)},
+            "extended_request_sha256": canonical_sha256(supplement.extended_requests),
+            "parameters": FLUX_PARAMETERS, **coverage_plan(supplement.base),
+            "raw_directory": str(supplement.raw), "prepared_directory": str(supplement.prepared),
+            "estimate": {"raw_bytes": sum(raw.values()), "largest_raw_file_bytes": max(raw.values()),
+                         "base_raw_bytes": base, "extended_raw_bytes": base + sum(raw.values())},
+            **request_plan(supplement, raw)}
+
+
+def plan(dataset, bundle=False, jobs=1):
+    sizes, raw = estimate(dataset, bundle, jobs)
+    return {"schema": "flexpart-gpu.era5-dataset-plan.v1", "id": dataset.id, "state": "PLANNED",
+            "request_sha256": canonical_sha256(dataset.requests), **coverage_plan(dataset),
             "raw_directory": str(dataset.raw), "prepared_directory": str(dataset.prepared),
-            "estimate": sizes, "request_count": len(raw),
-            "requests": [{"file": name, "messages": expected_messages(request), "estimated_bytes": raw[name],
-                          "request": request} for name, request in dataset.requests.items()]}
+            "estimate": sizes, **request_plan(dataset, raw)}
 
 
 # ---------------------------------------------------------------- shared storage
@@ -304,20 +420,71 @@ def require_space(directory, needed):
     require(free >= needed, f"{directory} has {free} free bytes, the estimate needs {needed}")
 
 
-def check_messages(path, expected):
-    """Walk the GRIB frames. A cut or foreign file, or another number of messages, is an error."""
-    size, offset, count = path.stat().st_size, 0, 0
+def grib_headers(path):
+    """First bytes of every message. A cut or foreign file is an error."""
+    size, offset = path.stat().st_size, 0
     with path.open("rb") as stream:
         while offset < size:
             stream.seek(offset)
-            head = stream.read(16)
-            require(len(head) == 16 and head[:4] == b"GRIB" and head[7] in (1, 2), f"damaged GRIB file: {path}")
-            length = int.from_bytes(head[4:7] if head[7] == 1 else head[8:], "big")
+            head = stream.read(GRIB1_HEADER_BYTES)
+            require(len(head) >= 16 and head[:4] == b"GRIB" and head[7] in (1, 2), f"damaged GRIB file: {path}")
+            length = int.from_bytes(head[4:7] if head[7] == 1 else head[8:16], "big")
             require(16 < length <= size - offset, f"incomplete GRIB file: {path}")
             stream.seek(offset + length - 4)
             require(stream.read(4) == b"7777", f"damaged GRIB file: {path}")
-            offset, count = offset + length, count + 1
+            yield head[:length]
+            offset += length
+
+
+def check_messages(path, expected):
+    """Another number of messages than requested is an error, as is a cut or foreign file."""
+    count = sum(1 for _ in grib_headers(path))
     require(count == expected, f"{path} has {count} messages, the request has {expected}")
+
+
+def grib1_forecast_header(date, hour, step, parameter, dataset):
+    """Header fields of the hourly amount that ends at a step, as in the accepted rain files."""
+    def signed(degrees):
+        """Millidegrees as sign and magnitude in three octets."""
+        value = round(abs(degrees) * 1000)
+        return (value | (degrees < 0) << 23).to_bytes(3, "big")
+
+    century, year = divmod(date.year - 1, 100)
+    spacing = round(SPACING_DEG * 1000).to_bytes(2, "big")
+    return {
+        "edition": bytes([1]), "table and centre": bytes([ECMWF_TABLE, ECMWF_CENTRE]), "parameter": bytes([parameter]),
+        "forecast start": bytes([year + 1, date.month, date.day, hour, 0]), "century": bytes([century + 1]),
+        # Unit hour, both ends of the interval, accumulation.
+        "interval": bytes([1, step - 1, step, 4]), "class, type, stream and expver": ERA5_FORECAST_LOCAL_SECTION,
+        "grid": bytes([0]) + dataset.nx.to_bytes(2, "big") + dataset.ny.to_bytes(2, "big")
+        + signed(dataset.north) + signed(dataset.west),
+        "grid end and spacing": signed(dataset.south) + signed(dataset.east) + 2 * spacing + bytes([0])}
+
+
+GRIB1_FIELDS = {"edition": (7, 8), "table and centre": (11, 13), "parameter": (16, 17), "forecast start": (20, 25),
+                "interval": (25, 29), "century": (32, 33), "class, type, stream and expver": (48, 57),
+                "grid": (65, 76), "grid end and spacing": (77, 88)}
+
+
+def check_forecast_headers(path, request, dataset):
+    """Every requested field, step and grid exactly once, whatever the receipt says.
+
+    Reads only headers, so it needs no ecCodes. It proves which fields a file holds, not their values.
+    """
+    date, hour = datetime.fromisoformat(request["date"]), int(request["time"])
+    parameters = [int(value.split(".")[0]) for value in request["param"].split("/")]
+    missing = {(step, parameter) for step in map(int, request["step"].split("/")) for parameter in parameters}
+    for head in grib_headers(path):
+        require(len(head) == GRIB1_HEADER_BYTES, f"damaged GRIB file: {path}")
+        found = {name: head[slice(*place)] for name, place in GRIB1_FIELDS.items()}
+        key = (head[27], head[16])  # End of the interval in hours, parameter.
+        require(found["edition"] == b"\1" and key in missing,
+                f"{path} has a repeated or foreign field: edition {head[7]}, parameter {key[1]}, step {key[0]}")
+        expected = grib1_forecast_header(date, hour, *key, dataset)
+        wrong = [name for name in GRIB1_FIELDS if found[name] != expected[name]]
+        require(not wrong, f"{path} has a field with another {', '.join(wrong)}: parameter {key[1]}, step {key[0]}")
+        missing.remove(key)
+    require(not missing, f"{path} lacks these steps and parameters: {sorted(missing)}")
 
 
 # ---------------------------------------------------------------- raw data
@@ -329,13 +496,30 @@ def verify_raw(dataset):
     for name, request in dataset.requests.items():
         try:
             found[name] = transfer.verify(folder / name, request)["sha256"]
-            check_messages(folder / name, expected_messages(request))
+            dataset.check_file(folder / name, request)
         except FileNotFoundError as error:
             failures.append(f"missing: {error.filename}")
         except (ValueError, KeyError) as error:
             failures.append(str(error))
     require(not failures, "raw data incomplete:\n  " + "\n  ".join(failures))
     return found
+
+
+def verify_extended(supplement):
+    """Check base and supplement and give their identity as one raw input for #623.
+
+    ``extended_raw_sha256`` covers requests and bytes of all files, but no directory, so the data can move.
+    """
+    parts, failures = {}, []
+    for role, part in (("base", supplement.base), ("supplement", supplement)):
+        try:
+            raw = verify_raw(part)
+            parts[role] = {"id": part.id, "request_sha256": canonical_sha256(part.requests), "raw_sha256": raw}
+        except ValueError as error:
+            failures.append(f"{role} {part.id}: {error}")
+    require(not failures, "\n".join(failures))
+    return parts | {"extended_request_sha256": canonical_sha256(supplement.extended_requests),
+                    "extended_raw_sha256": canonical_sha256({"schema": "flexpart-gpu.era5-extended-raw.v1"} | parts)}
 
 
 def retrieve(dataset, jobs, take_over=False):
@@ -350,14 +534,13 @@ def retrieve(dataset, jobs, take_over=False):
                 "If it has stopped, repeat with --take-over")
         for path in left:
             path.unlink()
-        sizes = estimate(dataset)[1]
+        sizes = raw_sizes(dataset)
         require_space(folder, sum(size for name, size in sizes.items() if not (folder / name).exists()))
 
         def one(name, request):
-            count = expected_messages(request)
             try:
-                record = transfer.retrieve(folder, name, request, lambda path: check_messages(path, count))
-                check_messages(folder / name, count)  # Also for a file that was already there.
+                record = transfer.retrieve(folder, name, request, lambda path: dataset.check_file(path, request))
+                dataset.check_file(folder / name, request)  # Also for a file that was already there.
                 return record
             finally:
                 (staging / name).unlink(missing_ok=True)
@@ -511,22 +694,32 @@ def main(argv=None):
     commands.choices["retrieve"].add_argument("--jobs", type=int, default=4, help=f"parallel requests, 1 to {MAX_JOBS}")
     commands.choices["retrieve"].add_argument("--take-over", action="store_true",
                                               help="the former writer has stopped; discard its unfinished files")
+    commands.choices["verify-raw"].add_argument("--supplement-only", action="store_true",
+                                                help="do not read the base of a supplement; gives no extended identity")
     commands.choices["adopt"].add_argument("prepared", type=Path, help="folder with preparation.json and members")
     check = commands.add_parser("verify")
     check.add_argument("manifest", type=Path)
     check.add_argument("--declaration", type=Path, help="also require this declaration")
     args = parser.parse_args(argv)
     try:
-        dataset = Dataset(load_json(args.declaration)) if args.declaration else None
+        dataset = load_declaration(args.declaration) if args.declaration else None
+        supplement = isinstance(dataset, Supplement)
         if args.command == "plan":
             require(args.jobs >= 1, "--jobs must be positive")
-            result = plan(dataset, args.bundle, args.jobs)
+            require(not (supplement and args.bundle), "a supplement has no prepared bundle")
+            result = plan_supplement(dataset) if supplement else plan(dataset, args.bundle, args.jobs)
             if args.summary:
                 del result["requests"]
+        elif args.command == "verify-raw" and supplement and not args.supplement_only:
+            result = {"state": "COMPLETE", "id": dataset.id} | verify_extended(dataset)
         elif args.command in ("retrieve", "verify-raw"):
+            require(supplement or not getattr(args, "supplement_only", False), "the declaration is not a supplement")
             found = retrieve(dataset, args.jobs, args.take_over) if args.command == "retrieve" else verify_raw(dataset)
-            result = {"state": "COMPLETE", "id": dataset.id, "files": len(found), "raw_sha256": found}
+            # The files of a supplement alone say nothing about its base.
+            result = {"state": "SUPPLEMENT_COMPLETE" if supplement else "COMPLETE", "id": dataset.id,
+                      "files": len(found), "raw_sha256": found}
         else:
+            require(not supplement, "a supplement has no prepared dataset of its own; name the base declaration")
             manifest = (adopt(dataset, args.prepared) if args.command == "adopt"
                         else verify_manifest(args.manifest, dataset))
             result = {"state": "COMPLETE", "id": manifest["id"], "analyses": len(manifest["analyses"]),

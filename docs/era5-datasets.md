@@ -71,6 +71,101 @@ python3 scripts/scale/era5_dataset.py verify --declaration DECLARATION.json PREP
 
 `--bundle` also writes `member.f32`. Only the historical runs need it.
 
+## Supplement with the surface flux parameters
+
+[#622](https://github.com/Grodahn/flexpart-gpu/issues/622) adds the four accumulated fields that
+[PBL diagnosis](pbl-turbulence-meteorology-migration.md#b4-proposed-additive-dataset-extension) needs. A dataset
+that is already on disk stays as it is: only the new fields are requested.
+
+**State: tooling only, checked offline. No field was requested from CDS, so it is not proven that the provider serves
+them in this form.** If CDS rejects a parameter or answers in another form, stop and record that in #622.
+
+| MARS parameter | Short name | Field, accumulated over the hour before each step |
+| --- | --- | --- |
+| 146.128 | `sshf` | surface sensible heat flux |
+| 180.128, 181.128 | `ewss`, `nsss` | eastward and northward turbulent surface stress |
+| 176.128 | `ssr` | surface net solar radiation |
+
+### Supplement declaration
+
+The declaration format `flexpart-gpu.era5-dataset.v1` stays unchanged. A second format, `flexpart-gpu.era5-supplement.v1`,
+names a declared dataset as its base. Region, period and steps come from the base and cannot be stated again.
+
+| Key | Meaning |
+| --- | --- |
+| `schema`, `id` | `flexpart-gpu.era5-supplement.v1` and a name other than that of the base |
+| `base.declaration` | File name of the base declaration in the same folder |
+| `base.declaration_sha256` | SHA-256 of the base declaration as JSON with sorted keys and without spaces |
+| `base.request_sha256` | `request_sha256` from the `plan` of the base |
+| `parameters` | Exactly `146.128`, `180.128`, `181.128`, `176.128`, the order of flex_extract 7.1.2 |
+| `raw_directory` | Folder of the new files below `ERA5`, separate from both folders of the base |
+| `prepared_directory` | Reserved for the extended prepared dataset of #623, separate from the base |
+
+Any change of the base declaration breaks the binding and is an error. The committed supplements:
+
+| Supplement | Requests | Messages | Additional raw data | Base raw data, reused |
+| --- | ---: | ---: | ---: | ---: |
+| [`m1-scale-b-pbl-fluxes`](../fixtures/meteorology/era5-dataset-v1/m1-scale-b-pbl-fluxes.json), the small test dataset | 4 | 136 | 2.68 MB | 0.17 GB |
+| [`europe-21d-pbl-fluxes`](../fixtures/meteorology/era5-dataset-v1/europe-21d-pbl-fluxes.json) | 43 | 2,056 | 195.5 MB | 11.61 GB |
+
+The sizes assume 16 bits per value, as in the accepted rain files. The complete
+[dry run for Europe](../fixtures/meteorology/era5-dataset-v1/europe-21d-pbl-fluxes.plan.json) lists every request with its identity.
+
+### Requests, receipts and checks
+
+- There is one request for each forecast run of the base, equal to its rain request except for `param`.
+  The files are called `era5-<date>-<hour>-pbl-fluxes.grib` and have receipts like all other raw files.
+- The supplement has its own folder and its own lock. `retrieve` reads and writes nothing in the folder of the base, so it does not
+  need the lock of a retrieval that still runs there.
+- A file is accepted only if its GRIB 1 headers hold every parameter and step once, with the declared forecast start,
+  hourly interval, grid, class, type, stream and final `expver`. These are the header values of the accepted rain files.
+  The values of the fields are not checked.
+- `verify-raw` checks the supplement and its whole base. It reports `COMPLETE` only if both are right.
+  `extended_request_sha256` identifies all requests, `extended_raw_sha256` all requests and bytes. No directory is part of them.
+- `verify-raw --supplement-only` does not read the base. It and `retrieve` report `SUPPLEMENT_COMPLETE` and give no extended identity.
+
+### Commands for the supplement
+
+**`retrieve` sends requests to CDS and needs the approval of the maintainer.** Start with the small dataset. It proves the request form:
+
+```bash
+python scripts/scale/era5_dataset.py retrieve --jobs 1 fixtures/meteorology/era5-dataset-v1/m1-scale-b-pbl-fluxes.json
+```
+
+```bash
+python scripts/scale/era5_dataset.py verify-raw fixtures/meteorology/era5-dataset-v1/m1-scale-b-pbl-fluxes.json
+```
+
+Then Europe, best after the retrieval of #611 has ended, because both share the CDS queue of the account:
+
+```bash
+python scripts/scale/era5_dataset.py retrieve --jobs 2 fixtures/meteorology/era5-dataset-v1/europe-21d-pbl-fluxes.json
+```
+
+```bash
+python scripts/scale/era5_dataset.py verify-raw --supplement-only fixtures/meteorology/era5-dataset-v1/europe-21d-pbl-fluxes.json
+```
+
+With the base complete, this gives the identity of the extended raw data:
+
+```bash
+python scripts/scale/era5_dataset.py verify-raw fixtures/meteorology/era5-dataset-v1/europe-21d-pbl-fluxes.json
+```
+
+### Handoff to #623
+
+- **Input:** `load_declaration(path)` returns a `Supplement`. `base` is the unchanged `Dataset` with grid, analyses and forecast runs.
+  `raw` is the folder of the flux files and `base.raw` that of all others. `requests` holds the flux requests and
+  `extended_requests` all of them.
+- **Gate:** start only if `verify_extended(supplement)` succeeds. Bind the result `extended_raw_sha256`.
+- **Order of messages:** the header check does not fix it. Select by parameter and step.
+- **Output:** `prepared_directory` of the supplement. The prepared dataset of the base stays valid and is not replaced.
+- **Until then** `prepare_era5_dataset.py`, `adopt` and `verify` reject a supplement, so fluxes cannot be dropped silently.
+- **Open in #623:** the `OG_acc_SL` group, the join of rain and flux files for `deacc_fluxes`, and how the prepared
+  manifest names the supplement. `check_manifest` derives the requests from the base alone and must learn the extended ones.
+  `synthetic_era5_raw.py` does not write flux files yet.
+- Units, sign and temporal kind of the values belong to #624.
+
 ## Failures and continuation
 
 - A raw file becomes visible only with the right number of complete GRIB messages, together with its receipt.

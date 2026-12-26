@@ -1,0 +1,17 @@
+{
+ "schema": "flexpart-gpu.era5-supplement.v1",
+ "id": "europe-21d-pbl-fluxes",
+ "base": {
+  "declaration": "europe-21d.json",
+  "declaration_sha256": "bb11df4bb6668edd58ffcd2dd11d4334bcd74a47661d7ea1b673c35cb29b340d",
+  "request_sha256": "6798322b7e886a9f7f611e3240e8362ff67e5aed11da14c78be02b94cf442363"
+ },
+ "parameters": [
+  "146.128",
+  "180.128",
+  "181.128",
+  "176.128"
+ ],
+ "raw_directory": "ERA5/europe-2018-12/pbl-fluxes",
+ "prepared_directory": "Prepared/ERA5/europe-21d-pbl-fluxes"
+}

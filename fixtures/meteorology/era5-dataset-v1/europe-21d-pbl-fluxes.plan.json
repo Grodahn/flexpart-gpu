@@ -1,0 +1,912 @@
+{
+ "schema": "flexpart-gpu.era5-supplement-plan.v1",
+ "id": "europe-21d-pbl-fluxes",
+ "state": "PLANNED",
+ "request_sha256": "1da2c8e002e5f7f4ae0c31d923fea07c4c893d9948f5bb843d279dc6a8cd6dde",
+ "base": {
+  "id": "europe-21d",
+  "declaration": "europe-21d.json",
+  "declaration_sha256": "bb11df4bb6668edd58ffcd2dd11d4334bcd74a47661d7ea1b673c35cb29b340d",
+  "request_sha256": "6798322b7e886a9f7f611e3240e8362ff67e5aed11da14c78be02b94cf442363",
+  "request_count": 112
+ },
+ "extended_request_sha256": "fe759fcc33e833731110a9bb4345bddf83612b02b78add8bf791df773ffdd1be",
+ "parameters": [
+  "146.128",
+  "180.128",
+  "181.128",
+  "176.128"
+ ],
+ "grid": {
+  "nx": 281,
+  "ny": 169,
+  "xlon0_deg": -25.0,
+  "ylat0_deg": 30.0,
+  "dx_deg": 0.25,
+  "dy_deg": 0.25,
+  "longitude_domain": "minus180_to180"
+ },
+ "coverage": {
+  "start_utc": "2018-12-20T00:00:00Z",
+  "end_utc": "2019-01-10T00:00:00Z",
+  "analysis_interval_seconds": 10800,
+  "halo_analyses": 1
+ },
+ "analysis_count": 171,
+ "first_analysis_utc": "2018-12-19T21:00:00Z",
+ "last_analysis_utc": "2019-01-10T03:00:00Z",
+ "first_rain_interval_end_utc": "2018-12-19T20:00:00Z",
+ "last_rain_interval_end_utc": "2019-01-10T05:00:00Z",
+ "raw_directory": "ERA5/europe-2018-12/pbl-fluxes",
+ "prepared_directory": "Prepared/ERA5/europe-21d-pbl-fluxes",
+ "estimate": {
+  "raw_bytes": 195496816,
+  "largest_raw_file_bytes": 4564128,
+  "base_raw_bytes": 11605368170,
+  "extended_raw_bytes": 11800864986
+ },
+ "request_count": 43,
+ "message_count": 2056,
+ "requests": [
+  {
+   "file": "era5-2018-12-19-18-pbl-fluxes.grib",
+   "request_sha256": "44c7b38562cd7891b3e4d35c85d608162f5dd7b15bcf77428cfb5a398898f1e7",
+   "messages": 44,
+   "estimated_bytes": 4183784,
+   "request": {
+    "area": "72/-25/30/45",
+    "grid": "0.25/0.25",
+    "date": "2018-12-19",
+    "time": "18",
+    "step": "2/3/4/5/6/7/8/9/10/11/12",
+    "class": "ea",
+    "expver": "1",
+    "stream": "oper",
+    "type": "fc",
+    "levtype": "sfc",
+    "param": "146.128/180.128/181.128/176.128",
+    "format": "grib"
+   }
+  },
+  {
+   "file": "era5-2018-12-20-06-pbl-fluxes.grib",
+   "request_sha256": "b3805eb2ee7d13bcdc0c2681f28b27d36c9f889c005ce0585fd8430cf7fe9087",
+   "messages": 48,
+   "estimated_bytes": 4564128,
+   "request": {
+    "area": "72/-25/30/45",
+    "grid": "0.25/0.25",
+    "date": "2018-12-20",
+    "time": "06",
+    "step": "1/2/3/4/5/6/7/8/9/10/11/12",
+    "class": "ea",
+    "expver": "1",
+    "stream": "oper",
+    "type": "fc",
+    "levtype": "sfc",
+    "param": "146.128/180.128/181.128/176.128",
+    "format": "grib"
+   }
+  },
+  {
+   "file": "era5-2018-12-20-18-pbl-fluxes.grib",
+   "request_sha256": "f0002bb3d96ac783adae141d7195da7e01136ec4390c6430de27f54ac502e4f3",
+   "messages": 48,
+   "estimated_bytes": 4564128,
+   "request": {
+    "area": "72/-25/30/45",
+    "grid": "0.25/0.25",
+    "date": "2018-12-20",
+    "time": "18",
+    "step": "1/2/3/4/5/6/7/8/9/10/11/12",
+    "class": "ea",
+    "expver": "1",
+    "stream": "oper",
+    "type": "fc",
+    "levtype": "sfc",
+    "param": "146.128/180.128/181.128/176.128",
+    "format": "grib"
+   }
+  },
+  {
+   "file": "era5-2018-12-21-06-pbl-fluxes.grib",
+   "request_sha256": "fe12544b5f1c378e90bea6f7e8d736587b5f2d9c8d4209b1395ed92f5078f485",
+   "messages": 48,
+   "estimated_bytes": 4564128,
+   "request": {
+    "area": "72/-25/30/45",
+    "grid": "0.25/0.25",
+    "date": "2018-12-21",
+    "time": "06",
+    "step": "1/2/3/4/5/6/7/8/9/10/11/12",
+    "class": "ea",
+    "expver": "1",
+    "stream": "oper",
+    "type": "fc",
+    "levtype": "sfc",
+    "param": "146.128/180.128/181.128/176.128",
+    "format": "grib"
+   }
+  },
+  {
+   "file": "era5-2018-12-21-18-pbl-fluxes.grib",
+   "request_sha256": "9d4b05f462daa791647100a565903109ade8dd878a3a1a8319dcd93e0653f4c2",
+   "messages": 48,
+   "estimated_bytes": 4564128,
+   "request": {
+    "area": "72/-25/30/45",
+    "grid": "0.25/0.25",
+    "date": "2018-12-21",
+    "time": "18",
+    "step": "1/2/3/4/5/6/7/8/9/10/11/12",
+    "class": "ea",
+    "expver": "1",
+    "stream": "oper",
+    "type": "fc",
+    "levtype": "sfc",
+    "param": "146.128/180.128/181.128/176.128",
+    "format": "grib"
+   }
+  },
+  {
+   "file": "era5-2018-12-22-06-pbl-fluxes.grib",
+   "request_sha256": "a359341350336d9f2e16b8994919af8e3f4f10c3ad577fdc30f323cc8da5ef60",
+   "messages": 48,
+   "estimated_bytes": 4564128,
+   "request": {
+    "area": "72/-25/30/45",
+    "grid": "0.25/0.25",
+    "date": "2018-12-22",
+    "time": "06",
+    "step": "1/2/3/4/5/6/7/8/9/10/11/12",
+    "class": "ea",
+    "expver": "1",
+    "stream": "oper",
+    "type": "fc",
+    "levtype": "sfc",
+    "param": "146.128/180.128/181.128/176.128",
+    "format": "grib"
+   }
+  },
+  {
+   "file": "era5-2018-12-22-18-pbl-fluxes.grib",
+   "request_sha256": "d017244a21c6c478c5f16dad5cd43315fe572a581004936d2225f44629d97310",
+   "messages": 48,
+   "estimated_bytes": 4564128,
+   "request": {
+    "area": "72/-25/30/45",
+    "grid": "0.25/0.25",
+    "date": "2018-12-22",
+    "time": "18",
+    "step": "1/2/3/4/5/6/7/8/9/10/11/12",
+    "class": "ea",
+    "expver": "1",
+    "stream": "oper",
+    "type": "fc",
+    "levtype": "sfc",
+    "param": "146.128/180.128/181.128/176.128",
+    "format": "grib"
+   }
+  },
+  {
+   "file": "era5-2018-12-23-06-pbl-fluxes.grib",
+   "request_sha256": "bfddcb4b33d4f8d3f111348d7e8dc9528734621b9fc5b1996a78b15f1139d819",
+   "messages": 48,
+   "estimated_bytes": 4564128,
+   "request": {
+    "area": "72/-25/30/45",
+    "grid": "0.25/0.25",
+    "date": "2018-12-23",
+    "time": "06",
+    "step": "1/2/3/4/5/6/7/8/9/10/11/12",
+    "class": "ea",
+    "expver": "1",
+    "stream": "oper",
+    "type": "fc",
+    "levtype": "sfc",
+    "param": "146.128/180.128/181.128/176.128",
+    "format": "grib"
+   }
+  },
+  {
+   "file": "era5-2018-12-23-18-pbl-fluxes.grib",
+   "request_sha256": "9d6d55c5b355db516d755c9abb5607fdaa8af22fe7e35a7ab05102b192461a31",
+   "messages": 48,
+   "estimated_bytes": 4564128,
+   "request": {
+    "area": "72/-25/30/45",
+    "grid": "0.25/0.25",
+    "date": "2018-12-23",
+    "time": "18",
+    "step": "1/2/3/4/5/6/7/8/9/10/11/12",
+    "class": "ea",
+    "expver": "1",
+    "stream": "oper",
+    "type": "fc",
+    "levtype": "sfc",
+    "param": "146.128/180.128/181.128/176.128",
+    "format": "grib"
+   }
+  },
+  {
+   "file": "era5-2018-12-24-06-pbl-fluxes.grib",
+   "request_sha256": "9cb0eb37e373fa1fd6b25f3abd2f532b8b88672b5a379adc465e9da922abc6ea",
+   "messages": 48,
+   "estimated_bytes": 4564128,
+   "request": {
+    "area": "72/-25/30/45",
+    "grid": "0.25/0.25",
+    "date": "2018-12-24",
+    "time": "06",
+    "step": "1/2/3/4/5/6/7/8/9/10/11/12",
+    "class": "ea",
+    "expver": "1",
+    "stream": "oper",
+    "type": "fc",
+    "levtype": "sfc",
+    "param": "146.128/180.128/181.128/176.128",
+    "format": "grib"
+   }
+  },
+  {
+   "file": "era5-2018-12-24-18-pbl-fluxes.grib",
+   "request_sha256": "ab3c34558c5984517a0fb6b96566c8a556b26038c02fb4888615ec6f934058d1",
+   "messages": 48,
+   "estimated_bytes": 4564128,
+   "request": {
+    "area": "72/-25/30/45",
+    "grid": "0.25/0.25",
+    "date": "2018-12-24",
+    "time": "18",
+    "step": "1/2/3/4/5/6/7/8/9/10/11/12",
+    "class": "ea",
+    "expver": "1",
+    "stream": "oper",
+    "type": "fc",
+    "levtype": "sfc",
+    "param": "146.128/180.128/181.128/176.128",
+    "format": "grib"
+   }
+  },
+  {
+   "file": "era5-2018-12-25-06-pbl-fluxes.grib",
+   "request_sha256": "34af432178c0a3a94ae4df4520c1e5cbcf359d7199e80764872ad39a9927528e",
+   "messages": 48,
+   "estimated_bytes": 4564128,
+   "request": {
+    "area": "72/-25/30/45",
+    "grid": "0.25/0.25",
+    "date": "2018-12-25",
+    "time": "06",
+    "step": "1/2/3/4/5/6/7/8/9/10/11/12",
+    "class": "ea",
+    "expver": "1",
+    "stream": "oper",
+    "type": "fc",
+    "levtype": "sfc",
+    "param": "146.128/180.128/181.128/176.128",
+    "format": "grib"
+   }
+  },
+  {
+   "file": "era5-2018-12-25-18-pbl-fluxes.grib",
+   "request_sha256": "04a8bb77630ee9816457547bff6799186151770e6c3f524f3b2750674eddcc00",
+   "messages": 48,
+   "estimated_bytes": 4564128,
+   "request": {
+    "area": "72/-25/30/45",
+    "grid": "0.25/0.25",
+    "date": "2018-12-25",
+    "time": "18",
+    "step": "1/2/3/4/5/6/7/8/9/10/11/12",
+    "class": "ea",
+    "expver": "1",
+    "stream": "oper",
+    "type": "fc",
+    "levtype": "sfc",
+    "param": "146.128/180.128/181.128/176.128",
+    "format": "grib"
+   }
+  },
+  {
+   "file": "era5-2018-12-26-06-pbl-fluxes.grib",
+   "request_sha256": "ba043b26a042a7fdcfd657b12b14e6823dba9ff09eeceb54c99b6c267741e052",
+   "messages": 48,
+   "estimated_bytes": 4564128,
+   "request": {
+    "area": "72/-25/30/45",
+    "grid": "0.25/0.25",
+    "date": "2018-12-26",
+    "time": "06",
+    "step": "1/2/3/4/5/6/7/8/9/10/11/12",
+    "class": "ea",
+    "expver": "1",
+    "stream": "oper",
+    "type": "fc",
+    "levtype": "sfc",
+    "param": "146.128/180.128/181.128/176.128",
+    "format": "grib"
+   }
+  },
+  {
+   "file": "era5-2018-12-26-18-pbl-fluxes.grib",
+   "request_sha256": "4ce4159590d83e46e4f0f220c783c1223ec220bc622001bf9041f80f0bfd6075",
+   "messages": 48,
+   "estimated_bytes": 4564128,
+   "request": {
+    "area": "72/-25/30/45",
+    "grid": "0.25/0.25",
+    "date": "2018-12-26",
+    "time": "18",
+    "step": "1/2/3/4/5/6/7/8/9/10/11/12",
+    "class": "ea",
+    "expver": "1",
+    "stream": "oper",
+    "type": "fc",
+    "levtype": "sfc",
+    "param": "146.128/180.128/181.128/176.128",
+    "format": "grib"
+   }
+  },
+  {
+   "file": "era5-2018-12-27-06-pbl-fluxes.grib",
+   "request_sha256": "9b70169419f8842de9ba0f0525bfeffd33470a46979ca4db1fb20d5fcf8c78d5",
+   "messages": 48,
+   "estimated_bytes": 4564128,
+   "request": {
+    "area": "72/-25/30/45",
+    "grid": "0.25/0.25",
+    "date": "2018-12-27",
+    "time": "06",
+    "step": "1/2/3/4/5/6/7/8/9/10/11/12",
+    "class": "ea",
+    "expver": "1",
+    "stream": "oper",
+    "type": "fc",
+    "levtype": "sfc",
+    "param": "146.128/180.128/181.128/176.128",
+    "format": "grib"
+   }
+  },
+  {
+   "file": "era5-2018-12-27-18-pbl-fluxes.grib",
+   "request_sha256": "c057835b78b2e5947a3d41ae69b26369be313a583753698129e8b306e5f25013",
+   "messages": 48,
+   "estimated_bytes": 4564128,
+   "request": {
+    "area": "72/-25/30/45",
+    "grid": "0.25/0.25",
+    "date": "2018-12-27",
+    "time": "18",
+    "step": "1/2/3/4/5/6/7/8/9/10/11/12",
+    "class": "ea",
+    "expver": "1",
+    "stream": "oper",
+    "type": "fc",
+    "levtype": "sfc",
+    "param": "146.128/180.128/181.128/176.128",
+    "format": "grib"
+   }
+  },
+  {
+   "file": "era5-2018-12-28-06-pbl-fluxes.grib",
+   "request_sha256": "c27fb9ded849a0284103a0f2b73949ea5f66458d6498fecade4be5715d770507",
+   "messages": 48,
+   "estimated_bytes": 4564128,
+   "request": {
+    "area": "72/-25/30/45",
+    "grid": "0.25/0.25",
+    "date": "2018-12-28",
+    "time": "06",
+    "step": "1/2/3/4/5/6/7/8/9/10/11/12",
+    "class": "ea",
+    "expver": "1",
+    "stream": "oper",
+    "type": "fc",
+    "levtype": "sfc",
+    "param": "146.128/180.128/181.128/176.128",
+    "format": "grib"
+   }
+  },
+  {
+   "file": "era5-2018-12-28-18-pbl-fluxes.grib",
+   "request_sha256": "329b7a5d94b5369877175dbef3becfaaff5ec1f18ebc9b5f616038789a1150bc",
+   "messages": 48,
+   "estimated_bytes": 4564128,
+   "request": {
+    "area": "72/-25/30/45",
+    "grid": "0.25/0.25",
+    "date": "2018-12-28",
+    "time": "18",
+    "step": "1/2/3/4/5/6/7/8/9/10/11/12",
+    "class": "ea",
+    "expver": "1",
+    "stream": "oper",
+    "type": "fc",
+    "levtype": "sfc",
+    "param": "146.128/180.128/181.128/176.128",
+    "format": "grib"
+   }
+  },
+  {
+   "file": "era5-2018-12-29-06-pbl-fluxes.grib",
+   "request_sha256": "eee1896e7894279f271b61dadd0880e66f5d4cf768466ac2eafd935140a037d7",
+   "messages": 48,
+   "estimated_bytes": 4564128,
+   "request": {
+    "area": "72/-25/30/45",
+    "grid": "0.25/0.25",
+    "date": "2018-12-29",
+    "time": "06",
+    "step": "1/2/3/4/5/6/7/8/9/10/11/12",
+    "class": "ea",
+    "expver": "1",
+    "stream": "oper",
+    "type": "fc",
+    "levtype": "sfc",
+    "param": "146.128/180.128/181.128/176.128",
+    "format": "grib"
+   }
+  },
+  {
+   "file": "era5-2018-12-29-18-pbl-fluxes.grib",
+   "request_sha256": "4a199791301fd397445cfaaecae9a03f96c1b1639d1ea0389167da8f06d11855",
+   "messages": 48,
+   "estimated_bytes": 4564128,
+   "request": {
+    "area": "72/-25/30/45",
+    "grid": "0.25/0.25",
+    "date": "2018-12-29",
+    "time": "18",
+    "step": "1/2/3/4/5/6/7/8/9/10/11/12",
+    "class": "ea",
+    "expver": "1",
+    "stream": "oper",
+    "type": "fc",
+    "levtype": "sfc",
+    "param": "146.128/180.128/181.128/176.128",
+    "format": "grib"
+   }
+  },
+  {
+   "file": "era5-2018-12-30-06-pbl-fluxes.grib",
+   "request_sha256": "c37f8e888349c6e647b55392617e381b3ed267724a1bce633287906491191425",
+   "messages": 48,
+   "estimated_bytes": 4564128,
+   "request": {
+    "area": "72/-25/30/45",
+    "grid": "0.25/0.25",
+    "date": "2018-12-30",
+    "time": "06",
+    "step": "1/2/3/4/5/6/7/8/9/10/11/12",
+    "class": "ea",
+    "expver": "1",
+    "stream": "oper",
+    "type": "fc",
+    "levtype": "sfc",
+    "param": "146.128/180.128/181.128/176.128",
+    "format": "grib"
+   }
+  },
+  {
+   "file": "era5-2018-12-30-18-pbl-fluxes.grib",
+   "request_sha256": "2c57b56a2f25e4496cd50c07bcd76dba3f92f5d3810921e6fd038a29b1d98305",
+   "messages": 48,
+   "estimated_bytes": 4564128,
+   "request": {
+    "area": "72/-25/30/45",
+    "grid": "0.25/0.25",
+    "date": "2018-12-30",
+    "time": "18",
+    "step": "1/2/3/4/5/6/7/8/9/10/11/12",
+    "class": "ea",
+    "expver": "1",
+    "stream": "oper",
+    "type": "fc",
+    "levtype": "sfc",
+    "param": "146.128/180.128/181.128/176.128",
+    "format": "grib"
+   }
+  },
+  {
+   "file": "era5-2018-12-31-06-pbl-fluxes.grib",
+   "request_sha256": "5bca084a1aca0fcf48251a3880277043cd5929de028f9c14098b61ae15bed865",
+   "messages": 48,
+   "estimated_bytes": 4564128,
+   "request": {
+    "area": "72/-25/30/45",
+    "grid": "0.25/0.25",
+    "date": "2018-12-31",
+    "time": "06",
+    "step": "1/2/3/4/5/6/7/8/9/10/11/12",
+    "class": "ea",
+    "expver": "1",
+    "stream": "oper",
+    "type": "fc",
+    "levtype": "sfc",
+    "param": "146.128/180.128/181.128/176.128",
+    "format": "grib"
+   }
+  },
+  {
+   "file": "era5-2018-12-31-18-pbl-fluxes.grib",
+   "request_sha256": "b63ad288f28fcb7afdca61fb341dbe07dbc878fc3f21d2e4d278fba27730eb73",
+   "messages": 48,
+   "estimated_bytes": 4564128,
+   "request": {
+    "area": "72/-25/30/45",
+    "grid": "0.25/0.25",
+    "date": "2018-12-31",
+    "time": "18",
+    "step": "1/2/3/4/5/6/7/8/9/10/11/12",
+    "class": "ea",
+    "expver": "1",
+    "stream": "oper",
+    "type": "fc",
+    "levtype": "sfc",
+    "param": "146.128/180.128/181.128/176.128",
+    "format": "grib"
+   }
+  },
+  {
+   "file": "era5-2019-01-01-06-pbl-fluxes.grib",
+   "request_sha256": "119e01a6dfe7c6cab7cae5fee5121be7e5bebc67df1c27c092f3dc2c7b71f976",
+   "messages": 48,
+   "estimated_bytes": 4564128,
+   "request": {
+    "area": "72/-25/30/45",
+    "grid": "0.25/0.25",
+    "date": "2019-01-01",
+    "time": "06",
+    "step": "1/2/3/4/5/6/7/8/9/10/11/12",
+    "class": "ea",
+    "expver": "1",
+    "stream": "oper",
+    "type": "fc",
+    "levtype": "sfc",
+    "param": "146.128/180.128/181.128/176.128",
+    "format": "grib"
+   }
+  },
+  {
+   "file": "era5-2019-01-01-18-pbl-fluxes.grib",
+   "request_sha256": "46d064fb66ca5ac5cbb5a11b7263dece3816385a6a3dba0ce54ff2fb7d29a958",
+   "messages": 48,
+   "estimated_bytes": 4564128,
+   "request": {
+    "area": "72/-25/30/45",
+    "grid": "0.25/0.25",
+    "date": "2019-01-01",
+    "time": "18",
+    "step": "1/2/3/4/5/6/7/8/9/10/11/12",
+    "class": "ea",
+    "expver": "1",
+    "stream": "oper",
+    "type": "fc",
+    "levtype": "sfc",
+    "param": "146.128/180.128/181.128/176.128",
+    "format": "grib"
+   }
+  },
+  {
+   "file": "era5-2019-01-02-06-pbl-fluxes.grib",
+   "request_sha256": "cf9aac2850c9022b80ec49d678500beb3fbb693f83fc45589e62d8db6bb17eb9",
+   "messages": 48,
+   "estimated_bytes": 4564128,
+   "request": {
+    "area": "72/-25/30/45",
+    "grid": "0.25/0.25",
+    "date": "2019-01-02",
+    "time": "06",
+    "step": "1/2/3/4/5/6/7/8/9/10/11/12",
+    "class": "ea",
+    "expver": "1",
+    "stream": "oper",
+    "type": "fc",
+    "levtype": "sfc",
+    "param": "146.128/180.128/181.128/176.128",
+    "format": "grib"
+   }
+  },
+  {
+   "file": "era5-2019-01-02-18-pbl-fluxes.grib",
+   "request_sha256": "1466e8dcc6a06e8b033538273fd6e0a3d68daa3697a09d560a13435918db740e",
+   "messages": 48,
+   "estimated_bytes": 4564128,
+   "request": {
+    "area": "72/-25/30/45",
+    "grid": "0.25/0.25",
+    "date": "2019-01-02",
+    "time": "18",
+    "step": "1/2/3/4/5/6/7/8/9/10/11/12",
+    "class": "ea",
+    "expver": "1",
+    "stream": "oper",
+    "type": "fc",
+    "levtype": "sfc",
+    "param": "146.128/180.128/181.128/176.128",
+    "format": "grib"
+   }
+  },
+  {
+   "file": "era5-2019-01-03-06-pbl-fluxes.grib",
+   "request_sha256": "96e2e141167db605abd6a89e313a55ca2df3e2f44d5e9dd3e647a2cb171aa1e4",
+   "messages": 48,
+   "estimated_bytes": 4564128,
+   "request": {
+    "area": "72/-25/30/45",
+    "grid": "0.25/0.25",
+    "date": "2019-01-03",
+    "time": "06",
+    "step": "1/2/3/4/5/6/7/8/9/10/11/12",
+    "class": "ea",
+    "expver": "1",
+    "stream": "oper",
+    "type": "fc",
+    "levtype": "sfc",
+    "param": "146.128/180.128/181.128/176.128",
+    "format": "grib"
+   }
+  },
+  {
+   "file": "era5-2019-01-03-18-pbl-fluxes.grib",
+   "request_sha256": "8532f964b1b6ef7cbf8834fe0cdd304bea1236629ee02b99b81b8002fd0f7e98",
+   "messages": 48,
+   "estimated_bytes": 4564128,
+   "request": {
+    "area": "72/-25/30/45",
+    "grid": "0.25/0.25",
+    "date": "2019-01-03",
+    "time": "18",
+    "step": "1/2/3/4/5/6/7/8/9/10/11/12",
+    "class": "ea",
+    "expver": "1",
+    "stream": "oper",
+    "type": "fc",
+    "levtype": "sfc",
+    "param": "146.128/180.128/181.128/176.128",
+    "format": "grib"
+   }
+  },
+  {
+   "file": "era5-2019-01-04-06-pbl-fluxes.grib",
+   "request_sha256": "fd05269ccebb5e202cc2ed8a9e82c200e472d85fcad3071a8467b59f8e3ff8b7",
+   "messages": 48,
+   "estimated_bytes": 4564128,
+   "request": {
+    "area": "72/-25/30/45",
+    "grid": "0.25/0.25",
+    "date": "2019-01-04",
+    "time": "06",
+    "step": "1/2/3/4/5/6/7/8/9/10/11/12",
+    "class": "ea",
+    "expver": "1",
+    "stream": "oper",
+    "type": "fc",
+    "levtype": "sfc",
+    "param": "146.128/180.128/181.128/176.128",
+    "format": "grib"
+   }
+  },
+  {
+   "file": "era5-2019-01-04-18-pbl-fluxes.grib",
+   "request_sha256": "64922e533a97c6e4ff69b4ff7df6aef7ec334dcd11cf878e8c829ce6b5df735b",
+   "messages": 48,
+   "estimated_bytes": 4564128,
+   "request": {
+    "area": "72/-25/30/45",
+    "grid": "0.25/0.25",
+    "date": "2019-01-04",
+    "time": "18",
+    "step": "1/2/3/4/5/6/7/8/9/10/11/12",
+    "class": "ea",
+    "expver": "1",
+    "stream": "oper",
+    "type": "fc",
+    "levtype": "sfc",
+    "param": "146.128/180.128/181.128/176.128",
+    "format": "grib"
+   }
+  },
+  {
+   "file": "era5-2019-01-05-06-pbl-fluxes.grib",
+   "request_sha256": "e8ba88b296d810c67559d25fa8bff0badad648ea96f9b4da64c8563f638eb0d5",
+   "messages": 48,
+   "estimated_bytes": 4564128,
+   "request": {
+    "area": "72/-25/30/45",
+    "grid": "0.25/0.25",
+    "date": "2019-01-05",
+    "time": "06",
+    "step": "1/2/3/4/5/6/7/8/9/10/11/12",
+    "class": "ea",
+    "expver": "1",
+    "stream": "oper",
+    "type": "fc",
+    "levtype": "sfc",
+    "param": "146.128/180.128/181.128/176.128",
+    "format": "grib"
+   }
+  },
+  {
+   "file": "era5-2019-01-05-18-pbl-fluxes.grib",
+   "request_sha256": "4684eb1fe7080c34e993b4c1b12228127b83305057684d95e314e230463ed21d",
+   "messages": 48,
+   "estimated_bytes": 4564128,
+   "request": {
+    "area": "72/-25/30/45",
+    "grid": "0.25/0.25",
+    "date": "2019-01-05",
+    "time": "18",
+    "step": "1/2/3/4/5/6/7/8/9/10/11/12",
+    "class": "ea",
+    "expver": "1",
+    "stream": "oper",
+    "type": "fc",
+    "levtype": "sfc",
+    "param": "146.128/180.128/181.128/176.128",
+    "format": "grib"
+   }
+  },
+  {
+   "file": "era5-2019-01-06-06-pbl-fluxes.grib",
+   "request_sha256": "c64eacc39f96a017c004adea56ee2b5429f15cb67ab28d358c6e45f241679260",
+   "messages": 48,
+   "estimated_bytes": 4564128,
+   "request": {
+    "area": "72/-25/30/45",
+    "grid": "0.25/0.25",
+    "date": "2019-01-06",
+    "time": "06",
+    "step": "1/2/3/4/5/6/7/8/9/10/11/12",
+    "class": "ea",
+    "expver": "1",
+    "stream": "oper",
+    "type": "fc",
+    "levtype": "sfc",
+    "param": "146.128/180.128/181.128/176.128",
+    "format": "grib"
+   }
+  },
+  {
+   "file": "era5-2019-01-06-18-pbl-fluxes.grib",
+   "request_sha256": "921c36218b25b5bbc5713df30fbb6d0c71284140ccafcee0825f5641f2275ed2",
+   "messages": 48,
+   "estimated_bytes": 4564128,
+   "request": {
+    "area": "72/-25/30/45",
+    "grid": "0.25/0.25",
+    "date": "2019-01-06",
+    "time": "18",
+    "step": "1/2/3/4/5/6/7/8/9/10/11/12",
+    "class": "ea",
+    "expver": "1",
+    "stream": "oper",
+    "type": "fc",
+    "levtype": "sfc",
+    "param": "146.128/180.128/181.128/176.128",
+    "format": "grib"
+   }
+  },
+  {
+   "file": "era5-2019-01-07-06-pbl-fluxes.grib",
+   "request_sha256": "633e55bb1d9ea79ea046de5db35a70166d291d64bfd1317b9c340319a583823d",
+   "messages": 48,
+   "estimated_bytes": 4564128,
+   "request": {
+    "area": "72/-25/30/45",
+    "grid": "0.25/0.25",
+    "date": "2019-01-07",
+    "time": "06",
+    "step": "1/2/3/4/5/6/7/8/9/10/11/12",
+    "class": "ea",
+    "expver": "1",
+    "stream": "oper",
+    "type": "fc",
+    "levtype": "sfc",
+    "param": "146.128/180.128/181.128/176.128",
+    "format": "grib"
+   }
+  },
+  {
+   "file": "era5-2019-01-07-18-pbl-fluxes.grib",
+   "request_sha256": "fc477a6de274d6f30c063a59cd8baf6cf700896d252edaa383aa429f5412f31f",
+   "messages": 48,
+   "estimated_bytes": 4564128,
+   "request": {
+    "area": "72/-25/30/45",
+    "grid": "0.25/0.25",
+    "date": "2019-01-07",
+    "time": "18",
+    "step": "1/2/3/4/5/6/7/8/9/10/11/12",
+    "class": "ea",
+    "expver": "1",
+    "stream": "oper",
+    "type": "fc",
+    "levtype": "sfc",
+    "param": "146.128/180.128/181.128/176.128",
+    "format": "grib"
+   }
+  },
+  {
+   "file": "era5-2019-01-08-06-pbl-fluxes.grib",
+   "request_sha256": "f747d1d3524f5f5274b94193622ec39b9c4d1748c53e9ed67158e75b558def46",
+   "messages": 48,
+   "estimated_bytes": 4564128,
+   "request": {
+    "area": "72/-25/30/45",
+    "grid": "0.25/0.25",
+    "date": "2019-01-08",
+    "time": "06",
+    "step": "1/2/3/4/5/6/7/8/9/10/11/12",
+    "class": "ea",
+    "expver": "1",
+    "stream": "oper",
+    "type": "fc",
+    "levtype": "sfc",
+    "param": "146.128/180.128/181.128/176.128",
+    "format": "grib"
+   }
+  },
+  {
+   "file": "era5-2019-01-08-18-pbl-fluxes.grib",
+   "request_sha256": "0041409537c94b5eec109a1f9d289ce6de87ed5933493c9204a0aed572ff0943",
+   "messages": 48,
+   "estimated_bytes": 4564128,
+   "request": {
+    "area": "72/-25/30/45",
+    "grid": "0.25/0.25",
+    "date": "2019-01-08",
+    "time": "18",
+    "step": "1/2/3/4/5/6/7/8/9/10/11/12",
+    "class": "ea",
+    "expver": "1",
+    "stream": "oper",
+    "type": "fc",
+    "levtype": "sfc",
+    "param": "146.128/180.128/181.128/176.128",
+    "format": "grib"
+   }
+  },
+  {
+   "file": "era5-2019-01-09-06-pbl-fluxes.grib",
+   "request_sha256": "e278aeafdf29b248e3d7a4ba38f8a1d108819c3439735b38521786e55dfde122",
+   "messages": 48,
+   "estimated_bytes": 4564128,
+   "request": {
+    "area": "72/-25/30/45",
+    "grid": "0.25/0.25",
+    "date": "2019-01-09",
+    "time": "06",
+    "step": "1/2/3/4/5/6/7/8/9/10/11/12",
+    "class": "ea",
+    "expver": "1",
+    "stream": "oper",
+    "type": "fc",
+    "levtype": "sfc",
+    "param": "146.128/180.128/181.128/176.128",
+    "format": "grib"
+   }
+  },
+  {
+   "file": "era5-2019-01-09-18-pbl-fluxes.grib",
+   "request_sha256": "36c0696010f6bc6cbd47aca6e7d85e5a1b344b3f0de521606deb1fd39f494c8f",
+   "messages": 44,
+   "estimated_bytes": 4183784,
+   "request": {
+    "area": "72/-25/30/45",
+    "grid": "0.25/0.25",
+    "date": "2019-01-09",
+    "time": "18",
+    "step": "1/2/3/4/5/6/7/8/9/10/11",
+    "class": "ea",
+    "expver": "1",
+    "stream": "oper",
+    "type": "fc",
+    "levtype": "sfc",
+    "param": "146.128/180.128/181.128/176.128",
+    "format": "grib"
+   }
+  }
+ ]
+}

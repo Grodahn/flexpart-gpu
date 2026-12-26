@@ -189,7 +189,7 @@ impl<'ctx> Probe<'ctx> {
                     let groups = u32::try_from(items.len().div_ceil(64)).expect("groups");
                     pass.dispatch_workgroups(groups, 1, 1);
                 }
-                self.ctx.queue.submit(Some(encoder.finish()));
+                self.ctx.submit(encoder.finish()).expect("submission");
                 pollster::block_on(download_buffer_typed(
                     self.ctx,
                     &output,
@@ -307,7 +307,7 @@ fn production_lanes(ctx: &GpuContext) -> Vec<([f32; 4], [f32; 2])> {
             };
             let (status, rates) = (words("control_status", 1), words("control_rates", 2));
             encode_time(ctx, &kernels, &resources, &rates, &status, &mut encoder);
-            ctx.queue.submit(Some(encoder.finish()));
+            ctx.submit(encoder.finish()).expect("submission");
             let read = |buffer: &wgpu::Buffer, len| -> Vec<f32> {
                 pollster::block_on(download_buffer_typed(ctx, buffer, len, "control"))
                     .expect("readback")

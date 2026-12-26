@@ -31,8 +31,8 @@ use flexpart_gpu::gpu::{
 };
 use flexpart_gpu::meteorology::{
     accumulation::{AccumulatedObservation, AccumulatedSeries, AccumulationError},
-    Accumulation, Calendar, Field, FieldId, FieldTime, Snapshot, SourceQuantization, TemporalKind,
-    Unit,
+    Accumulation, Calendar, Field, FieldId, FieldTime, GribMessageQuantization, Snapshot,
+    SourceQuantization, TemporalKind, Unit,
 };
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
@@ -245,6 +245,10 @@ fn lsp_record(snapshot: &mut Snapshot) -> &mut SourceQuantization {
         .find(|f| f.id == FieldId::LargeScalePrecipitation)
         .and_then(|f| f.source_quantization.as_mut())
         .expect("genuine LSP record")
+}
+
+fn lsp_message(snapshot: &mut Snapshot) -> &mut GribMessageQuantization {
+    grib202::message_mut(lsp_record(snapshot))
 }
 
 fn upload<'c>(ctx: &'c GpuContext, id: FieldId, sources: &[Snapshot]) -> CanonicalGpuField<'c> {
@@ -1210,21 +1214,21 @@ fn test_precipitation_members_fail_closed_matrix() {
             "genuine_202_wrong_message_hash",
             "PackingProvenanceMismatch",
             |s, i| {
-                lsp_record(&mut s[i]).packing.message_sha256 = "0".repeat(64);
+                lsp_message(&mut s[i]).packing.message_sha256 = "0".repeat(64);
             },
         ),
         (
             "genuine_202_era5_class",
             "UnsupportedSourceClass",
             |s, i| {
-                lsp_record(&mut s[i]).packing.mars_class = Some("EA".to_owned());
+                lsp_message(&mut s[i]).packing.mars_class = Some("EA".to_owned());
             },
         ),
         (
             "genuine_202_missing_class",
             "UnsupportedSourceClass",
             |s, i| {
-                lsp_record(&mut s[i - 1]).packing.mars_class = None;
+                lsp_message(&mut s[i - 1]).packing.mars_class = None;
             },
         ),
         (
@@ -1243,7 +1247,7 @@ fn test_precipitation_members_fail_closed_matrix() {
             "genuine_202_malformed_record",
             "malformed source-quantization",
             |s, i| {
-                lsp_record(&mut s[i])
+                lsp_message(&mut s[i])
                     .packing
                     .message_sha256
                     .make_ascii_uppercase();

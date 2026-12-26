@@ -14,8 +14,9 @@ Status: **decided.** DWD ICON-EU run accumulations are admissible as canonical
 | Composition | `ADMIT_COMPONENT_SUM_WITH_CLOSURE`: LSP = `RAIN_GSP + SNOW_GSP`, CP = `RAIN_CON + SNOW_CON`, with a per-cell TOT_PREC closure check |
 | Quantization | `ADMIT_BOUNDED`: a same-run CCSDS decrease inside `B` becomes a `+0.0` interval |
 
-Nothing is implemented. #75/#90/#219 still reject every ICON-EU input. Adoption is
-owned by [#240](https://github.com/Grodahn/flexpart-gpu/issues/240).
+[#240](https://github.com/Grodahn/flexpart-gpu/issues/240) implements this rule in
+[#75/#90](../accumulation-contract.md#icon-eu-component-sums-232). The artifact below is frozen
+and keeps its status from the time of the decision. No provider fills the records yet (#32).
 
 - Machine-readable decision: [decision-v1.json](../../fixtures/meteorology/icon-eu-precipitation-232/decision-v1.json).
 - Evidence: [evidence-v1.json](../../fixtures/meteorology/icon-eu-precipitation-232/evidence-v1.json).

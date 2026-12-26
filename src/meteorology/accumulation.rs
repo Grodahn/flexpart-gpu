@@ -59,18 +59,27 @@
 //! not admit it, [`AccumulationError::PackingDecreaseRejected`] carries the #216
 //! verdict and code. Interval metadata is unchanged by an admission and remains
 //! cell-invariant.
+//!
+//! ## ICON-EU component sums (#232, implemented by #240)
+//!
+//! An observation whose record is an [`super::IconEuComponentSum`] is accepted only if
+//! [`classify_icon_eu_observation`] admits it, with or without a decrease. A same-run pair
+//! with such a record on either side follows [`classify_icon_eu_pair`]. Its `ADMIT_BOUNDED`
+//! verdict uses the projection and diagnostic above; every rejection is
+//! [`AccumulationError::IconEuPrecipitationRejected`]. The declared-reset rules are unchanged.
 
 use serde::Serialize;
 use thiserror::Error;
 
-use super::{FieldId, SourceQuantization, Unit};
+use super::{FieldId, IconEuComponentSum, SourceQuantization, Unit};
 
 mod packing_decrease;
 
 pub use packing_decrease::{
-    classify_packing_decrease, AdmittedPackingBound, PackingClassification,
+    classify_icon_eu_observation, classify_icon_eu_pair, classify_packing_decrease,
+    AdmittedPackingBound, IconEuClassification, IconEuObservation, PackingClassification,
     PackingDecreaseAdmission, PackingDecreaseCode, PackingDecreasePair, PackingDecreaseVerdict,
-    PackingObservation, GRIB_PACKING_DECISION_SCHEMA,
+    PackingObservation, GRIB_PACKING_DECISION_SCHEMA, ICON_EU_PRECIPITATION_DECISION,
 };
 
 /// Seconds in one hour used for the #71 `mm/h` rate handoff conversion.
@@ -226,7 +235,7 @@ pub struct ValidatedIntervalSequence {
     pub quantization_admissions: Vec<PackingDecreaseAdmission>,
 }
 
-/// One cell's accumulated observations with the identity the #216 rule needs.
+/// One cell's accumulated observations with the identity the #216 and #232 rules need.
 ///
 /// `sources[i]` is the optional source record of `observations[i]`'s field. No
 /// record may be synthesized; pass `None` when the provider supplied none.
@@ -251,7 +260,7 @@ pub struct AccumulatedSeries<'a> {
 enum DecreasePolicy<'a> {
     /// Every decrease is `NegativeDelta` (the original #75 rule).
     Strict,
-    /// Decreases are classified with the #216 rule.
+    /// Records are classified with the rule of their source class (#216 or #232).
     Provenance(&'a AccumulatedSeries<'a>),
 }
 
@@ -324,6 +333,13 @@ pub enum AccumulationError {
         index: usize,
         previous: f64,
         current: f64,
+        verdict: PackingDecreaseVerdict,
+        code: PackingDecreaseCode,
+    },
+    /// An observation with an ICON-EU component record that the #232 rule does not admit.
+    #[error("observation {index}: #232 classification {verdict:?}/{code:?} does not admit it")]
+    IconEuPrecipitationRejected {
+        index: usize,
         verdict: PackingDecreaseVerdict,
         code: PackingDecreaseCode,
     },
@@ -793,7 +809,7 @@ fn derive_interval(
     let (metadata, admission) = validate_interval_metadata(observations, index, policy)?;
     let observation = observations[index];
     let interval_amount = if admission.is_some() {
-        // #216 projection: the admitted decrease is +0.0, never a signed amount.
+        // #216/#232 projection: the admitted decrease is +0.0, never a signed amount.
         0.0
     } else if metadata.reset_applied {
         observation.accumulated_amount_kg_per_square_meter
@@ -823,6 +839,118 @@ fn derive_interval(
 fn exact_f32(value: f64) -> Option<f32> {
     let narrowed = value as f32;
     (f64::from(narrowed) == value).then_some(narrowed)
+}
+
+/// The ICON-EU component record of one observation, if the policy supplies one.
+fn icon_eu_record(policy: DecreasePolicy<'_>, index: usize) -> Option<&IconEuComponentSum> {
+    let DecreasePolicy::Provenance(series) = policy else {
+        return None;
+    };
+    series.sources[index].and_then(SourceQuantization::icon_eu)
+}
+
+fn icon_eu_observation<'a>(
+    observations: &[AccumulatedObservation],
+    index: usize,
+    policy: DecreasePolicy<'a>,
+) -> IconEuObservation<'a> {
+    let observation = observations[index];
+    IconEuObservation {
+        canonical_value: Some(observation.accumulated_amount_kg_per_square_meter),
+        valid_time_epoch_seconds: Some(observation.valid_time_epoch_seconds),
+        reset_epoch_seconds: Some(observation.reset_epoch_seconds),
+        source: icon_eu_record(policy, index),
+    }
+}
+
+/// Reject an ICON-EU observation outside the #232 class. Other observations pass.
+fn check_icon_eu_observation(
+    observations: &[AccumulatedObservation],
+    index: usize,
+    policy: DecreasePolicy<'_>,
+) -> Result<(), AccumulationError> {
+    let DecreasePolicy::Provenance(series) = policy else {
+        return Ok(());
+    };
+    if icon_eu_record(policy, index).is_none() {
+        return Ok(());
+    }
+    let admission = if series.canonical_unit == Unit::KilogramPerSquareMeter {
+        classify_icon_eu_observation(
+            series.field_id,
+            &icon_eu_observation(observations, index, policy),
+        )
+    } else {
+        Err((
+            PackingDecreaseVerdict::Reject,
+            PackingDecreaseCode::UnitMismatch,
+        ))
+    };
+    admission.map_err(
+        |(verdict, code)| AccumulationError::IconEuPrecipitationRejected {
+            index,
+            verdict,
+            code,
+        },
+    )
+}
+
+/// Admission of a same-run decrease, or `None` for an ordinary same-run interval.
+///
+/// A pair with an ICON-EU record on either side follows the #232 rule, any other
+/// decrease the #216 rule.
+fn classify_same_run(
+    observations: &[AccumulatedObservation],
+    index: usize,
+    policy: DecreasePolicy<'_>,
+) -> Result<Option<PackingDecreaseAdmission>, AccumulationError> {
+    if icon_eu_record(policy, index - 1).is_some() || icon_eu_record(policy, index).is_some() {
+        return admit_icon_eu_pair(observations, index, policy);
+    }
+    let (previous, current) = (observations[index - 1], observations[index]);
+    if current.accumulated_amount_kg_per_square_meter
+        < previous.accumulated_amount_kg_per_square_meter
+    {
+        admit_decrease(observations, index, policy).map(Some)
+    } else {
+        Ok(None)
+    }
+}
+
+/// Classify the same-run pair ending at `observations[index]` (#232).
+fn admit_icon_eu_pair(
+    observations: &[AccumulatedObservation],
+    index: usize,
+    policy: DecreasePolicy<'_>,
+) -> Result<Option<PackingDecreaseAdmission>, AccumulationError> {
+    let DecreasePolicy::Provenance(series) = policy else {
+        return Ok(None);
+    };
+    let classification = classify_icon_eu_pair(
+        series.field_id,
+        &icon_eu_observation(observations, index - 1, policy),
+        &icon_eu_observation(observations, index, policy),
+    );
+    let admission = match classification.verdict {
+        PackingDecreaseVerdict::OutsideRule => return Ok(None),
+        PackingDecreaseVerdict::AdmitBounded => classification.evaluated.and_then(|bound| {
+            admission_record(
+                observations,
+                index,
+                series,
+                ICON_EU_PRECIPITATION_DECISION,
+                bound,
+            )
+        }),
+        _ => None,
+    };
+    admission
+        .map(Some)
+        .ok_or(AccumulationError::IconEuPrecipitationRejected {
+            index,
+            verdict: classification.verdict,
+            code: classification.code,
+        })
 }
 
 /// Classify a same-run decrease of `observations[index]` (#216).
@@ -874,31 +1002,61 @@ fn admit_decrease(
     let classification = classify_packing_decrease(&PackingDecreasePair {
         field_id: series.field_id,
         canonical_unit: series.canonical_unit,
-        previous: observation(c_prev, previous, previous_source),
-        current: observation(c_cur, current, current_source),
+        previous: observation(
+            c_prev,
+            previous,
+            previous_source.and_then(SourceQuantization::grib_message),
+        ),
+        current: observation(
+            c_cur,
+            current,
+            current_source.and_then(SourceQuantization::grib_message),
+        ),
     });
-    let (Some(bound), Some(previous_source), Some(current_source)) =
-        (classification.admitted, previous_source, current_source)
-    else {
-        return Err(rejected(classification.verdict, classification.code));
-    };
-    Ok(PackingDecreaseAdmission {
-        decision: GRIB_PACKING_DECISION_SCHEMA.to_string(),
-        verdict: classification.verdict,
-        code: classification.code,
+    classification
+        .admitted
+        .and_then(|bound| {
+            admission_record(
+                observations,
+                index,
+                series,
+                GRIB_PACKING_DECISION_SCHEMA,
+                bound,
+            )
+        })
+        .ok_or_else(|| rejected(classification.verdict, classification.code))
+}
+
+/// Typed diagnostic of an admitted pair. `None` if a record or an exact `f32` value is missing.
+fn admission_record(
+    observations: &[AccumulatedObservation],
+    index: usize,
+    series: &AccumulatedSeries<'_>,
+    decision: &str,
+    bound: AdmittedPackingBound,
+) -> Option<PackingDecreaseAdmission> {
+    let (previous, current) = (observations[index - 1], observations[index]);
+    Some(PackingDecreaseAdmission {
+        decision: decision.to_string(),
+        verdict: PackingDecreaseVerdict::AdmitBounded,
+        code: PackingDecreaseCode::QuantizationCompatibleDecrease,
         field_id: series.field_id,
         interval_index: index,
         cell_index: series.cell_index,
         interval_start_epoch_seconds: previous.valid_time_epoch_seconds,
         interval_end_epoch_seconds: current.valid_time_epoch_seconds,
-        previous_canonical_kg_per_square_meter: c_prev,
-        current_canonical_kg_per_square_meter: c_cur,
+        previous_canonical_kg_per_square_meter: exact_f32(
+            previous.accumulated_amount_kg_per_square_meter,
+        )?,
+        current_canonical_kg_per_square_meter: exact_f32(
+            current.accumulated_amount_kg_per_square_meter,
+        )?,
         signed_difference_kg_per_square_meter: bound.signed_difference_kg_per_square_meter,
         signed_difference_exact: bound.signed_difference_exact,
         bound_kg_per_square_meter: bound.bound_kg_per_square_meter,
         bound_exact: bound.bound_exact,
-        previous_source: previous_source.clone(),
-        current_source: current_source.clone(),
+        previous_source: series.sources[index - 1]?.clone(),
+        current_source: series.sources[index]?.clone(),
     })
 }
 
@@ -928,6 +1086,7 @@ fn validate_interval_metadata(
             valid_time: observation.valid_time_epoch_seconds,
         });
     }
+    check_icon_eu_observation(observations, index, policy)?;
 
     let mut admission = None;
     let (interval_start, reset_applied, detected_reset) = if index == 0 {
@@ -949,9 +1108,7 @@ fn validate_interval_metadata(
             });
         }
         if observation.reset_epoch_seconds == previous.reset_epoch_seconds {
-            if amount < previous.accumulated_amount_kg_per_square_meter {
-                admission = Some(admit_decrease(observations, index, policy)?);
-            }
+            admission = classify_same_run(observations, index, policy)?;
             (previous.valid_time_epoch_seconds, false, false)
         } else {
             let reset = observation.reset_epoch_seconds;

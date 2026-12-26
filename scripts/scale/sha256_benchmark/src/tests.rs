@@ -37,7 +37,7 @@ fn test_recorded_content_identities() {
     let text = include_str!("../../../../fixtures/meteorology/content-identity-v1.json");
     let fixture: Value = serde_json::from_str(text).expect("fixture");
     let cases = fixture["cases"].as_array().expect("cases");
-    assert_eq!(cases.len(), 5);
+    assert_eq!(cases.len(), 6);
     for one in hashing() {
         for case in cases {
             let word = |key: &str| case[key].as_str().expect("text");

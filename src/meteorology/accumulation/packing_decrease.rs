@@ -1,4 +1,7 @@
-//! #216 `ADMIT_BOUNDED` classification of same-run accumulation decreases (#219).
+//! `ADMIT_BOUNDED` classification of same-run accumulation decreases.
+//!
+//! This file owns the #216 GRIB1 class (#219) and the types shared by both classes.
+//! [`icon_eu`] owns the #232 ICON-EU GRIB2 component-sum class (#240).
 //!
 //! Normative decision: `fixtures/accumulation/grib-packing-decrease-decision-v1.json`
 //! (`decision`) and `docs/research/grib-packing-accumulation-216.md`, whose
@@ -28,10 +31,17 @@ use std::fmt::Write as _;
 use serde::{Deserialize, Serialize};
 
 use crate::meteorology::{
-    FieldId, GribPackingProvenance, SourceQuantization, Unit,
+    FieldId, GribMessageQuantization, GribPackingProvenance, SourceQuantization, Unit,
     CANONICAL_KG_PER_SQUARE_METER_PER_METRE, CONVECTIVE_PRECIPITATION_PARAM_ID,
     F64_DECODE_UNIT_SCALE_THEN_F32_NEAREST, GRIB1_GRID_SIMPLE_ENCODING,
     LARGE_SCALE_PRECIPITATION_PARAM_ID, MARS_CLASS_OPERATIONAL, SOURCE_UNIT_METRE,
+};
+
+mod icon_eu;
+
+pub use icon_eu::{
+    classify_icon_eu_observation, classify_icon_eu_pair, IconEuClassification, IconEuObservation,
+    ICON_EU_PRECIPITATION_DECISION,
 };
 
 /// Schema of the frozen #216 decision this classifier implements.
@@ -46,7 +56,7 @@ const F32_SUBNORMAL_EXPONENT: i64 = -149;
 /// `f32` exponent bias plus mantissa width: value = mantissa * 2^(biased - 150).
 const F32_EXPONENT_OFFSET: i64 = 150;
 
-/// #216 verdict of one pair (frozen artifact tokens).
+/// Verdict of one pair (frozen #216 and #232 artifact tokens).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 pub enum PackingDecreaseVerdict {
@@ -60,7 +70,7 @@ pub enum PackingDecreaseVerdict {
     OutsideRule,
 }
 
-/// #216 classification code (frozen artifact tokens).
+/// Classification code (frozen #216 and #232 artifact tokens).
 #[allow(missing_docs)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -85,6 +95,12 @@ pub enum PackingDecreaseCode {
     UnsupportedField,
     DeclaredContiguousReset,
     OrdinarySameRunInterval,
+    // #232 only.
+    ComponentSetMismatch,
+    StatisticalProcessingMismatch,
+    MissingClosureReference,
+    ComponentClosureViolation,
+    NonF32CanonicalValue,
 }
 
 /// One observation of a #216 pair. `None` marks absent metadata or values.
@@ -107,14 +123,14 @@ pub struct PackingObservation<'a> {
 }
 
 impl<'a> PackingObservation<'a> {
-    /// Observation of a canonical field, with its optional source record.
+    /// Observation of a canonical field, with its optional single-message record.
     #[must_use]
     pub fn canonical(
         canonical_value: f32,
         valid_time_epoch_seconds: i64,
         reset_epoch_seconds: i64,
         grid_id: &'a str,
-        source: Option<&'a SourceQuantization>,
+        source: Option<&'a GribMessageQuantization>,
     ) -> Self {
         Self {
             canonical_value: Some(canonical_value),
@@ -141,7 +157,7 @@ pub struct PackingDecreasePair<'a> {
     pub current: PackingObservation<'a>,
 }
 
-/// Exact `d` and `B` of an admitted pair.
+/// `d` and `B` of a pair as its decision evaluates them.
 #[derive(Debug, Clone, PartialEq)]
 pub struct AdmittedPackingBound {
     /// `d` rounded to the nearest `f64` (diagnostic float).
@@ -175,14 +191,15 @@ impl PackingClassification {
     }
 }
 
-/// Typed #216 admission of one (interval, cell); never an amount or a rate.
+/// Typed admission of one (interval, cell); never an amount or a rate.
 ///
 /// The canonical #75/#90 products of this interval are `+0.0`; the signed
 /// difference survives only here. The run total telescopes as
 /// `sum(interval amounts) = final total + sum(-signed_difference)`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct PackingDecreaseAdmission {
-    /// Decision identity, [`GRIB_PACKING_DECISION_SCHEMA`].
+    /// Decision identity, [`GRIB_PACKING_DECISION_SCHEMA`] or
+    /// [`ICON_EU_PRECIPITATION_DECISION`].
     pub decision: String,
     /// Always `ADMIT_BOUNDED`.
     pub verdict: PackingDecreaseVerdict,
@@ -219,10 +236,10 @@ pub struct PackingDecreaseAdmission {
 impl PackingDecreaseAdmission {
     /// Message hashes `(previous, current)` of the admitted pair.
     #[must_use]
-    pub fn message_sha256(&self) -> (&str, &str) {
+    pub fn message_sha256(&self) -> (Vec<&str>, Vec<&str>) {
         (
-            &self.previous_source.packing.message_sha256,
-            &self.current_source.packing.message_sha256,
+            self.previous_source.message_sha256(),
+            self.current_source.message_sha256(),
         )
     }
 }

@@ -713,7 +713,7 @@
    "paths": [
     "fixtures/meteorology/content-identity-v1.json"
    ],
-   "sha256": "053d3231c3de0964bb0243c0d3dde4083f044d1447d5eec392f5f0c857a3ffb0",
+   "sha256": "1850c7d8390cab645cc634210b88c762bc4fed7380eaf4f35a0928000ea0fc74",
    "comparison": "Exact digests from the Rust encoder and from the independent encoder scripts/meteorology_identity.py."
   },
   {

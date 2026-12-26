@@ -26,7 +26,7 @@ def leaves(value, path=()):
 
 class ContentIdentityTest(unittest.TestCase):
     def test_vectors_of_the_rust_encoder(self):
-        self.assertEqual(len(VECTORS), 5)
+        self.assertEqual(len(VECTORS), 6)
         for case in VECTORS:
             self.assertEqual(set(case["sha256"]), {identity.JSON_V1, identity.BINARY_V1})
             for scheme, digest in case["sha256"].items():

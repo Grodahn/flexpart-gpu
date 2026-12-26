@@ -143,7 +143,7 @@ pub const ACCUMULATED_GPU_EVIDENCE_SCHEMA_VERSION: u32 = 1;
 /// run (zeroed when `reset_applied` is set), `duration_seconds` is the
 /// host-validated strictly positive interval length, and `reset_applied` is
 /// `1` for a fresh-run amount, `0` for a within-run delta, or `2` for a
-/// host-classified #216 admitted decrease ([`TRANSFORM_MODE_PACKING_ADMISSION`]).
+/// host-classified #216 or #232 admitted decrease ([`TRANSFORM_MODE_PACKING_ADMISSION`]).
 #[repr(C)]
 #[derive(Debug, Clone, Copy, PartialEq, Pod, Zeroable)]
 pub struct AccumulatedTransformInput {
@@ -153,7 +153,7 @@ pub struct AccumulatedTransformInput {
     pub prev_amount_kg_per_square_meter: f32,
     /// Host-validated interval duration in seconds, strictly positive.
     pub duration_seconds: f32,
-    /// Transform mode: `0` delta, `1` fresh run, `2` #216 admitted decrease.
+    /// Transform mode: `0` delta, `1` fresh run, `2` #216 or #232 admitted decrease.
     pub reset_applied: u32,
 }
 

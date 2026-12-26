@@ -6,11 +6,15 @@
 //! compared with `performance` and `exits`.
 //!
 //! The buffer counts of the report are the requests of the plan. Memory of the device is sampled
-//! from outside, as in V2 and V3.
+//! from outside, as in V2 and V3. The report adds what the allocator of `wgpu` has reserved.
+//!
+//! With `--weather-cache` the plan contains the budget of the cache (#572). The device budget of the
+//! plan grows with it, so the cache does not change the partition.
 
 use super::{analysis_records, milliseconds, sha256_hex, write_checkpoint, Session, Weather};
 use anyhow::{bail, ensure, Context, Result};
 use flexpart_gpu::{
+    gpu::GpuContext,
     release::ReleaseTime,
     release_injection::ReleaseAllocationInput,
     simulation::{
@@ -23,6 +27,7 @@ use flexpart_gpu::{
         CanonicalMeteorologySlot, ForwardStepForcing, ForwardTimeLoopMode,
     },
 };
+use serde::Serialize;
 use serde_json::{json, Value};
 use std::{path::Path, sync::Arc, time::Instant};
 
@@ -64,7 +69,12 @@ impl CohortArguments {
 }
 
 /// The plan with the artificial limits. Both only lower what the device offers.
-fn plan(session: &Session<'_>, arguments: &CohortArguments, intervals: u64) -> Result<CohortPlan> {
+fn plan(
+    session: &Session<'_>,
+    weather: &Weather<'_>,
+    arguments: &CohortArguments,
+    intervals: u64,
+) -> Result<CohortPlan> {
     let grid = &session.preparation.grid;
     let limits = session.ctx.device.limits();
     let largest = limits
@@ -75,17 +85,22 @@ fn plan(session: &Session<'_>, arguments: &CohortArguments, intervals: u64) -> R
         .cohort
         .checked_mul(PARTICLE_BYTES)
         .context("cohort size")?;
+    let meteorology = MeteorologyResidency::shared_bracket(
+        u32::try_from(grid.nx)?,
+        u32::try_from(grid.ny)?,
+        // The ground is a common height of its own.
+        u32::try_from(session.preparation.model_levels + 1)?,
+    )
+    .with_weather_cache(
+        weather.cache_statistics().budget,
+        u32::try_from(weather.analyses_per_pass())?,
+    )?;
     let request = |budget| -> Result<CohortPlanRequest> {
         Ok(CohortPlanRequest {
             logical_particles: arguments.particles as u64,
             transport_intervals: intervals,
             features: CohortRunFeatures::DETERMINISTIC,
-            meteorology: MeteorologyResidency::shared_bracket(
-                u32::try_from(grid.nx)?,
-                u32::try_from(grid.ny)?,
-                // The ground is a common height of its own.
-                u32::try_from(session.preparation.model_levels + 1)?,
-            ),
+            meteorology,
             device_limits: (&limits).into(),
             per_buffer_margin: SafetyMargin::Bytes(largest.saturating_sub(capped)),
             gpu_budget: MemoryBudget {
@@ -131,6 +146,7 @@ pub(super) async fn execute(
     };
     let plan = plan(
         session,
+        weather,
         arguments,
         u64::try_from((end - start) / w.dt_seconds)?,
     )?;
@@ -152,6 +168,7 @@ pub(super) async fn execute(
     )?;
     let admission_ms = milliseconds(total);
     let mut batches = Vec::new();
+    let mut allocator = AllocatorPeak::default();
     loop {
         let timer = Instant::now();
         let Some(mut batch) = run.next_batch().await? else {
@@ -159,10 +176,11 @@ pub(super) async fn execute(
         };
         let allocation_ms = milliseconds(timer);
         let timer = Instant::now();
-        let mut row = integrate(&mut batch, weather, end).await?;
+        let mut row = integrate(&mut batch, weather, end, &mut allocator, &session.ctx).await?;
         weather.require_complete()?;
         row["allocation_ms"] = json!(allocation_ms);
         row["horizon_ms"] = json!(milliseconds(timer));
+        row["weather_cache"] = json!(weather.cache_statistics().pass);
         let timer = Instant::now();
         run.complete(batch).await?;
         row["confirmation_and_particle_readback_ms"] = json!(milliseconds(timer));
@@ -193,6 +211,8 @@ pub(super) async fn execute(
         "confirmed_wall_ms": confirmed_ms,
         "simulated_seconds": end - start,
         "weather_preparations": weather.records().len(),
+        "weather_cache": weather.cache_statistics(),
+        "allocator": allocator,
         "analyses": analysis_records(session.preparation, weather.records())?,
         "last_checkpoint": {"file": "particles.bin", "sha256": particles_sha256, "epoch_s": end},
         "live_particles": live,
@@ -206,8 +226,33 @@ pub(super) async fn execute(
     }))
 }
 
+/// Largest state of the device allocator, seen once per bracket. Short peaks are missed.
+#[derive(Default, Serialize)]
+struct AllocatorPeak {
+    /// Zero if the backend reports nothing.
+    samples: usize,
+    allocated_bytes: u64,
+    reserved_bytes: u64,
+}
+
+impl AllocatorPeak {
+    fn sample(&mut self, ctx: &GpuContext) {
+        if let Some(report) = ctx.device.generate_allocator_report() {
+            self.samples += 1;
+            self.allocated_bytes = self.allocated_bytes.max(report.total_allocated_bytes);
+            self.reserved_bytes = self.reserved_bytes.max(report.total_reserved_bytes);
+        }
+    }
+}
+
 /// Bring one batch to the end of the run and time its parts.
-async fn integrate(batch: &mut CohortBatch, weather: &mut Weather<'_>, end: i64) -> Result<Value> {
+async fn integrate(
+    batch: &mut CohortBatch,
+    weather: &mut Weather<'_>,
+    end: i64,
+    allocator: &mut AllocatorPeak,
+    ctx: &GpuContext,
+) -> Result<Value> {
     let forcing = ForwardStepForcing::default();
     let (mut weather_ms, mut adoption_ms, mut transport_ms) = (0.0, 0.0, 0.0);
     let mut step_ms = Vec::new();
@@ -216,6 +261,7 @@ async fn integrate(batch: &mut CohortBatch, weather: &mut Weather<'_>, end: i64)
         let bracket = weather.next_bracket().await?;
         weather_ms += milliseconds(timer);
         let Some(bracket) = bracket else { break };
+        allocator.sample(ctx);
         let second = bracket.analyses().map(PreparedWeather::epoch)[1];
         let timer = Instant::now();
         let canonical = bracket.canonical()?;

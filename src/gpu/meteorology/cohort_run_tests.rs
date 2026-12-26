@@ -17,7 +17,8 @@ use crate::simulation::cohorts::{
 };
 use crate::simulation::timeloop::{LedgerFault, MASS_WORD};
 use crate::simulation::weather::{
-    WeatherInput, WeatherReadError, WeatherSource, WeatherStream, WeatherTimeline,
+    WeatherCacheCounts, WeatherInput, WeatherMemory, WeatherReadError, WeatherSource,
+    WeatherStream, WeatherTimeline,
 };
 use crate::simulation::{ForwardTimeLoopMode, TimeLoopError};
 use pollster::block_on;
@@ -159,15 +160,31 @@ fn drive(
     Ok(())
 }
 
-fn run_cohorts(ctx: &Arc<GpuContext>, mut run: CohortRun) -> (CohortRunResult, usize) {
+fn run_cohorts(ctx: &Arc<GpuContext>, run: CohortRun) -> (CohortRunResult, usize) {
+    let (result, passes) = run_cached_cohorts(ctx, run, WeatherMemory::NONE);
+    let prepared: u64 = passes.iter().map(|pass| pass.prepared).sum();
+    (result, usize::try_from(prepared).unwrap())
+}
+
+/// The run with a budget for prepared analyses, and what the weather stream did for each batch.
+fn run_cached_cohorts(
+    ctx: &Arc<GpuContext>,
+    mut run: CohortRun,
+    budget: WeatherMemory,
+) -> (CohortRunResult, Vec<WeatherCacheCounts>) {
     let mut weather = weather(ctx);
+    weather.set_cache_budget(budget).unwrap();
+    let mut passes = Vec::new();
     while let Some(mut batch) = block_on(run.next_batch()).unwrap() {
         drive(&mut batch, &mut weather, |_| {}).unwrap();
         weather.require_complete().unwrap();
+        passes.push(weather.cache_statistics().pass);
         block_on(run.complete(batch)).unwrap();
         weather.restart().unwrap();
     }
-    (run.finish().unwrap(), weather.records().len())
+    let prepared: u64 = passes.iter().map(|pass| pass.prepared).sum();
+    assert_eq!(weather.records().len() as u64, prepared);
+    (run.finish().unwrap(), passes)
 }
 
 /// Final particles by logical index and the ledger steps of the ordinary driver.
@@ -287,6 +304,52 @@ fn test_cohort_run_equals_the_ordinary_driver_in_every_partition() {
                 .batches
                 .iter()
                 .all(|batch| batch.adopted_brackets == 2));
+        }
+    }
+}
+
+/// A cache changes the number of preparations and nothing else, for every release and partition
+/// (#572). The uncached run is compared with the ordinary driver above.
+#[test]
+fn test_cohort_run_with_weather_cache_equals_the_uncached_run() {
+    if unsupported_process() {
+        return;
+    }
+    let ctx = context();
+    let one = {
+        let bracket = block_on(weather(&ctx).next_bracket()).unwrap().unwrap();
+        bracket.analyses()[0].memory()
+    };
+    let room_for = |analyses: u64| WeatherMemory {
+        host_bytes: analyses * one.host_bytes,
+        gpu_bytes: analyses * one.gpu_bytes,
+    };
+    for (release, seed, capacity, resident, batches) in [
+        (BOX, None, 40, 1, 3),
+        (TIMED_BOX, Some(77), 37, 2, 2),
+        (POINT, None, 30, 2, 2),
+    ] {
+        let setup = setup(release, seed);
+        let run = || admit(&ctx, &setup, plan(&ctx, capacity, resident));
+        let (expected, _) = run_cached_cohorts(&ctx, run(), WeatherMemory::NONE);
+        for entries in 1..=3 {
+            let label = format!("capacity {capacity}, {entries} entries");
+            let (result, passes) = run_cached_cohorts(&ctx, run(), room_for(entries));
+            assert!(
+                bytemuck::cast_slice::<_, u8>(&result.particles)
+                    == bytemuck::cast_slice::<_, u8>(&expected.particles),
+                "{label}: particles"
+            );
+            let [found, uncached] =
+                [&result, &expected].map(|run| format!("{:?} {:?}", run.ledger, run.balances));
+            assert_eq!(found, uncached, "{label}: ledger and balances");
+            let hits: Vec<_> = passes.iter().map(|p| (p.hits, p.prepared)).collect();
+            let mut served = vec![(entries, 3 - entries); batches];
+            served[0] = (0, 3);
+            assert_eq!(hits, served, "{label}");
+            // An adoption is no preparation: it happens in every batch.
+            let mut adopted = result.batches.iter().map(|batch| batch.adopted_brackets);
+            assert!(adopted.all(|brackets| brackets == 2), "{label}");
         }
     }
 }

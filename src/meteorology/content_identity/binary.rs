@@ -19,8 +19,8 @@
 //! Types that the canonical data do not use are errors, not guesses. The encoder keeps NaN and
 //! infinite bits; the admission of a snapshot or motion rejects such values.
 
+use crate::content_digest::ContentDigest;
 use serde::ser::{self, Impossible, Serialize};
-use sha2::{Digest, Sha256};
 use std::fmt::{self, Display};
 
 const DOMAIN: &[u8] = b"flexpart-gpu.canonical-binary-identity\0";
@@ -77,7 +77,7 @@ fn unsupported<T>(name: &str) -> Encoded<T> {
 
 pub(super) struct Encoder {
     block: Vec<u8>,
-    digest: Sha256,
+    digest: ContentDigest,
     position: Position,
 }
 
@@ -85,14 +85,14 @@ pub(super) struct Encoder {
 pub(super) fn sha256<T: Serialize>(value: &T) -> Encoded<String> {
     let mut encoder = Encoder {
         block: Vec::with_capacity(BLOCK_BYTES),
-        digest: Sha256::new(),
+        digest: ContentDigest::new(),
         position: Position::Single,
     };
     encoder.put(DOMAIN);
     encoder.put(&FORMAT_VERSION.to_le_bytes());
     value.serialize(&mut encoder)?;
     encoder.digest.update(&encoder.block);
-    Ok(format!("{:x}", encoder.digest.finalize()))
+    Ok(encoder.digest.finish_hex())
 }
 
 impl Encoder {

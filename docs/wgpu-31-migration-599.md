@@ -53,19 +53,20 @@ The changes of the shader translator between the versions were compared with the
 variables in loops, signed remainder, order of compound assignments, logical operators and atomic reads. None
 changes a result here, and the equal outputs agree with that.
 
-No hardware GPU and no DX12 device ran. This is no evidence for them.
+No hardware GPU and no DX12 device ran for this table. Their results, and the open DX12 memory check, are in the
+[hardware qualification](benchmarks/wgpu-31-hardware-600.md).
 
 ## Risks for the hardware acceptance
 
 - **Time.** Software WGSL is slower. The CI step for the production advection took 1055 s instead of 379 s, and
   the library tests 429 s instead of 249 s (one run each, Ubuntu 22.04). Locally one driver test took 86 s
   instead of 67 s. With the loop limits of the new shader translator switched off for diagnosis, it took 70 s.
-  So these limits are the main cause there. `wgpu` 24 has none. The effect on a hardware GPU is not known. Switching
+  So these limits are the main cause there. `wgpu` 24 has none. The hardware qualification has the times on a GPU. Switching
   them off needs `create_shader_module_trusted`, an unsafe function without that protection, so they stay on.
 - **Memory.** Device memory now comes in blocks of 128 and 256 MiB. On a card with 2 GB the unused rest of a
   block matters ([reserve](cohort-planning.md#what-the-reserve-must-cover)).
 - **Buffer limit.** On Windows with NVIDIA, `wgpu` 31 derives the largest buffer in a new way. Record it.
-- **Release after a timeout** is proven on Lavapipe only.
+- **Release after a timeout** was proven on Lavapipe only when the candidate was handed over.
 
 ## Source bindings
 

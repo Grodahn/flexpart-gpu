@@ -786,6 +786,17 @@
    "comparison": "Research probe outside the production path (src/bin/vertical-coordinate-probe.rs). It adds retained FLEXPART 11.2 operands in several formats; no trajectory acceptance (#292)."
   },
   {
+   "id": "WGPU-CAPABILITIES-601",
+   "title": "Record of the #601 audit: optional wgpu 31 capabilities per adapter, exact checks and device cost",
+   "kind": "benchmark",
+   "basis": "project",
+   "paths": [
+    "docs/research/wgpu-31-capabilities-601/"
+   ],
+   "sha256": "30559e1e14fda25fe92e09e6a36307bd8eefbb07c6f59ccfed0448fb20236931",
+   "comparison": "Research probe outside the production path (src/bin/wgpu-capability-probe.rs). It compares synthetic device results with the host; no FLEXPART comparison."
+  },
+  {
    "id": "PHYS-LEDGER-038",
    "title": "Forward mass-ledger source crosswalk re-traced to FLEXPART 11.2",
    "kind": "source_decision",

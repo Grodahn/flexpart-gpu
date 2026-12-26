@@ -45,6 +45,8 @@ pub use quantization::{
     SOURCE_UNIT_METRE,
 };
 pub use schema::{ContractError, SchemaIdentity, SCHEMA_ID, SCHEMA_V1, SCHEMA_VERSION};
+#[cfg(test)]
+pub(crate) use snapshot::tests::validations_during;
 pub use snapshot::{Provenance, Snapshot};
 #[cfg(test)]
 pub(crate) use temporal::tests::scans_during;

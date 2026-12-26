@@ -33,7 +33,13 @@ pub fn reconstruct_hybrid_pressure(
     snapshot: &Snapshot,
 ) -> Result<HybridPressureGrid, VerticalTransformError> {
     snapshot.validate(&validation_requirements())?;
+    hybrid_pressure_of_valid(snapshot)
+}
 
+/// [`reconstruct_hybrid_pressure`] for a caller that has just validated the same borrowed data.
+pub(super) fn hybrid_pressure_of_valid(
+    snapshot: &Snapshot,
+) -> Result<HybridPressureGrid, VerticalTransformError> {
     let vertical = &snapshot.vertical_coordinate;
     if vertical.kind != VerticalCoordinateKind::HybridSigmaPressure {
         return Err(VerticalTransformError::UnsupportedVerticalCoordinate);

@@ -321,7 +321,7 @@ impl SharedHeightSource {
         runtime: VerticalRuntimeView<'_>,
     ) -> Result<Self, Error> {
         let snapshot = source.snapshot();
-        snapshot.validate(&Requirements {
+        source.require_valid(&Requirements {
             required_fields: [
                 FieldId::WindU,
                 FieldId::WindV,

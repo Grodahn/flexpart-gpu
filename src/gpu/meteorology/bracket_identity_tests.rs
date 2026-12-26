@@ -1,7 +1,7 @@
 //! Production-driver adoption of brackets whose snapshots carry their identity (#473).
 //! Required adapter. Every rejection runs for plain and for identified snapshots.
 
-use super::{analytic_snapshot, bracket, gas_settling, runtime, START_SECONDS};
+use super::{analytic_snapshot, bracket, gas_settling, prepared_vector, runtime, START_SECONDS};
 use crate::{
     coords::GridDomain,
     gpu::{
@@ -9,8 +9,8 @@ use crate::{
         shared_height_w::PreparedSharedHeightW,
     },
     meteorology::{
-        hashes_during, vertical::VerticalTransformResult, FieldId, IdentifiedSnapshot, Snapshot,
-        SnapshotSource, TemporalKind,
+        hashes_during, validations_during, vertical::VerticalTransformResult, FieldId,
+        IdentifiedSnapshot, Requirements, Snapshot, SnapshotSource, TemporalKind,
     },
     release::LegacyReleaseConfig,
     simulation::{
@@ -90,7 +90,19 @@ fn adopt<'a, S: SnapshotSource<'a>>(
     Ok(hashes)
 }
 
-/// Require the same rejection for a plain and for an identified changed snapshot.
+/// Identify the snapshots and validate them, as the preparation of an analysis does.
+fn proven(snapshots: [&Snapshot; 2]) -> [IdentifiedSnapshot; 2] {
+    let none = Requirements {
+        required_fields: std::collections::BTreeSet::new(),
+    };
+    snapshots.map(|s| {
+        let identified = IdentifiedSnapshot::new(s.clone()).expect("identity");
+        (&identified).require_valid(&none).expect("valid content");
+        identified
+    })
+}
+
+/// Require the same rejection for a plain, an identified and an already validated snapshot.
 fn reject(
     name: &str,
     driver: &ForwardTimeLoopDriver,
@@ -101,11 +113,16 @@ fn reject(
 ) {
     let (uv, w) = resources;
     let identified = snapshots.map(|s| IdentifiedSnapshot::new(s.clone()).expect("identity"));
+    let proven = proven(snapshots);
     for (kind, result) in [
         ("plain", adopt(driver, snapshots, runtimes, uv, w)),
         (
             "identified",
             adopt(driver, identified.each_ref(), runtimes, uv, w),
+        ),
+        (
+            "validated",
+            adopt(driver, proven.each_ref(), runtimes, uv, w),
         ),
     ] {
         let error = result.expect_err(name);
@@ -249,5 +266,87 @@ fn test_bracket_adoption_consumes_carried_identity_and_rejects_changed_sources()
         ("other W", (&uv, &swapped_w), "shared-height U/V/W identity"),
     ] {
         reject(name, &driver, plain.each_ref(), runtimes, resources, reason);
+    }
+}
+
+/// A proven snapshot keeps its checks against device, target, fields and other content (#586).
+#[test]
+fn test_bracket_adoption_validates_once_and_keeps_context_checks() {
+    let driver = driver();
+    let plain = [0, 1].map(|i| analytic_snapshot(START_SECONDS + i, true));
+    let runtimes = plain.each_ref().map(|s| runtime(s, SOURCE));
+    let runtimes = runtimes.each_ref();
+    let resources = |context| prepared_vector(context, plain.each_ref(), runtimes, 0);
+    let (uv, w) = resources(driver.meteorology_context());
+
+    let identified = plain
+        .clone()
+        .map(|s| IdentifiedSnapshot::new(s).expect("identity"));
+    for (kind, expected) in [("first adoption", 2), ("later cohort", 0)] {
+        let (result, scans) =
+            validations_during(|| adopt(&driver, identified.each_ref(), runtimes, &uv, &w));
+        result.expect(kind);
+        assert_eq!(scans, expected, "{kind}");
+    }
+    let (result, scans) =
+        validations_during(|| adopt(&driver, plain.each_ref(), runtimes, &uv, &w));
+    result.expect("plain adoption");
+    assert_eq!(scans, 2, "the bracket keeps the proof of its borrowed data");
+
+    let other = pollster::block_on(crate::gpu::GpuContext::new()).expect("second device context");
+    let (foreign_uv, foreign_w) = resources(&other);
+    let (second_uv, second_w) = resources(driver.meteorology_context());
+    let mixed_uv = [Arc::clone(&uv[0]), Arc::clone(&second_uv[1])];
+    let mixed_w = [Arc::clone(&w[0]), Arc::clone(&second_w[1])];
+    reject(
+        "resources of another device context",
+        &driver,
+        plain.each_ref(),
+        runtimes,
+        (&foreign_uv, &foreign_w),
+        "incompatible canonical composition",
+    );
+    reject(
+        "another height target",
+        &driver,
+        plain.each_ref(),
+        runtimes,
+        (&mixed_uv, &mixed_w),
+        NOT_THIS_RESOURCE,
+    );
+
+    let mut missing = plain[1].clone();
+    missing.fields.retain(|field| field.id != FieldId::WindV);
+    reject(
+        "missing V",
+        &driver,
+        [&plain[0], &missing],
+        runtimes,
+        (&uv, &w),
+        "missing required field WindV",
+    );
+    reject(
+        "exchanged analyses",
+        &driver,
+        [&plain[1], &plain[0]],
+        [runtimes[1], runtimes[0]],
+        (
+            &[Arc::clone(&uv[1]), Arc::clone(&uv[0])],
+            &[Arc::clone(&w[1]), Arc::clone(&w[0])],
+        ),
+        "not strictly increasing",
+    );
+
+    let mut invalid = plain[1].clone();
+    field(&mut invalid, FieldId::Temperature).values[5] = f32::NAN;
+    let none = Requirements {
+        required_fields: std::collections::BTreeSet::new(),
+    };
+    let expected = invalid.validate(&none).expect_err("NaN").to_string();
+    let invalid = IdentifiedSnapshot::new(invalid).expect("identity");
+    let first = IdentifiedSnapshot::new(plain[0].clone()).expect("identity");
+    for _ in 0..2 {
+        let error = adopt(&driver, [&first, &invalid], runtimes, &uv, &w).expect_err("NaN");
+        assert!(error.contains(&expected), "{error}");
     }
 }

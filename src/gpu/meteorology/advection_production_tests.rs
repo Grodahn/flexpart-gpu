@@ -256,8 +256,54 @@ pub(super) fn analytic_snapshot(seconds: i64, varying: bool) -> Snapshot {
     s
 }
 
+/// Injected sample failure: wind component (U, V, W) and Petterssen stage.
+type SampleFault = Option<(usize, usize)>;
+
+/// Regular scenarios (backward, varying wind, active particles, failure) of the atomicity test.
+///
+/// The complete product has 48 members. These 18 keep each success per direction and particle
+/// count, each failure per direction across workgroups, and each pair of values of two
+/// dimensions. The backward driver reads neither `FLEXPART_GPU_VALIDATION` nor
+/// `FLEXPART_GPU_COMPACTION`, so those configurations run the nine forward scenarios.
+/// `scripts/check_resident_advection_evidence.py` holds the expected set on its own.
+const REGULAR_ATOMICITY_SCENARIOS: [(bool, bool, usize, SampleFault); 18] = [
+    (false, true, 1, None),
+    (false, false, 3, None),
+    (false, true, 130, None),
+    (true, false, 1, None),
+    (true, true, 3, None),
+    (true, false, 130, None),
+    (false, true, 130, Some((0, 0))),
+    (false, false, 130, Some((1, 1))),
+    (false, true, 130, Some((2, 1))),
+    (true, false, 130, Some((0, 0))),
+    (true, true, 130, Some((1, 1))),
+    (true, false, 130, Some((2, 1))),
+    (false, false, 1, Some((0, 0))),
+    (false, true, 3, Some((1, 1))),
+    (false, false, 1, Some((2, 1))),
+    (true, true, 3, Some((0, 0))),
+    (true, false, 1, Some((1, 1))),
+    (true, true, 3, Some((2, 1))),
+];
+
+/// `FLEXPART_GPU_EXHAUSTIVE_TESTS=1` selects the complete scenario product.
+fn exhaustive_tests() -> bool {
+    match std::env::var("FLEXPART_GPU_EXHAUSTIVE_TESTS").as_deref() {
+        Ok("1") => true,
+        Ok("0") | Err(std::env::VarError::NotPresent) => false,
+        other => panic!("FLEXPART_GPU_EXHAUSTIVE_TESTS must be 0 or 1: {other:?}"),
+    }
+}
+
 #[test]
 fn test_production_forward_backward_resident_petterssen_atomicity() {
+    let exhaustive = exhaustive_tests();
+    let is_set = |name| std::env::var(name).as_deref() == Ok("1");
+    let normal = !is_set("FLEXPART_GPU_VALIDATION") && !is_set("FLEXPART_GPU_COMPACTION");
+    let selected = |scenario: &(bool, bool, usize, SampleFault)| {
+        exhaustive || (REGULAR_ATOMICITY_SCENARIOS.contains(scenario) && (normal || !scenario.0))
+    };
     let root = std::path::Path::new("target/ci-gate/resident-advection-production");
     std::fs::create_dir_all(root).unwrap();
     let report_path = root.join("report.json");
@@ -269,6 +315,9 @@ fn test_production_forward_backward_resident_petterssen_atomicity() {
         for varying in [false, true] {
             for count in [1, 3, 130] {
                 for failure in [None, Some((0, 0)), Some((1, 1)), Some((2, 1))] {
+                    if !selected(&(backward, varying, count, failure)) {
+                        continue;
+                    }
                     let s0 = analytic_snapshot(START_SECONDS, varying);
                     let s1 = analytic_snapshot(START_SECONDS + 1, varying);
                     let r0 = runtime(&s0, "#173 declared synthetic geometry");
@@ -573,6 +622,15 @@ fn test_production_forward_backward_resident_petterssen_atomicity() {
             }
         }
     }
+    let expected_rows = if exhaustive {
+        48
+    } else {
+        REGULAR_ATOMICITY_SCENARIOS
+            .iter()
+            .filter(|s| selected(s))
+            .count()
+    };
+    assert_eq!(rows.len(), expected_rows, "scenarios that ran");
     let shaders = [
         "advection_predictor_query",
         "advection_corrector",
@@ -600,7 +658,7 @@ fn test_production_forward_backward_resident_petterssen_atomicity() {
         .output()
         .unwrap();
     std::fs::write(report_path,serde_json::to_vec_pretty(&json!({"schema":"flexpart-gpu.resident-advection-production.v1",
-        "candidate_revision":String::from_utf8(revision.stdout).unwrap().trim(),"validation_configuration":validation,"compaction_configuration":compaction,"validation_level":"production-path integration and analytical displacement",
+        "candidate_revision":String::from_utf8(revision.stdout).unwrap().trim(),"validation_configuration":validation,"compaction_configuration":compaction,"scenario_scope":if exhaustive {"exhaustive"} else {"regular"},"validation_level":"production-path integration and analytical displacement",
         "scientific_verdict":"NO_FULL_FLEXPART_PARITY_CLAIM","shader_sha256":hashes,"rows":rows,"status":"passed"})).unwrap()).unwrap();
     eprintln!("RESIDENT-ADVECTION-112: actual forward/backward production WGSL, two-stage U/V/W, atomic fatal preservation passed");
 }

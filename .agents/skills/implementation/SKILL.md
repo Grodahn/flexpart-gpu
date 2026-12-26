@@ -36,8 +36,9 @@ use `--check oracle` only when no candidate comparison is needed. Consult the
 shared policy for selector limits, retained artifacts, cache reuse, bounded
 failure diagnostics, and the distinction between execution and scientific verdicts.
 
-Once stable, run final formatting, Clippy, Cargo tests, and all issue-owned
-production/device/oracle/CI gates as required by the shared policy. Strictly
+Once stable, run final formatting, Clippy, the Cargo tests that
+[the shared policy](../../../docs/agent-validation.md#who-runs-what) leaves to agents, and all
+issue-owned production/device/oracle/CI gates. Strictly
 instruction/documentation-only changes use its explicit exception. A passing
 focused diagnostic cannot replace an authoritative scientific gate. Reuse
 passing checks only while their relevant inputs and environment remain valid.

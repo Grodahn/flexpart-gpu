@@ -1,18 +1,19 @@
 #!/usr/bin/env python3
 """Negative audit regressions over fresh required #112 real-driver evidence.
 
-Run after gpu::meteorology::advection_production_tests; absent evidence fails.
+It expects the regular scope and the default configuration. Run after gpu::meteorology::advection_production_tests; absent evidence fails.
 """
 import contextlib
 import copy
 import io
+import itertools
 import json
 from pathlib import Path
 import shutil
 import tempfile
 import unittest
 
-from check_resident_advection_evidence import audit
+from check_resident_advection_evidence import EXHAUSTIVE_SCENARIOS, REGULAR_SCENARIOS, audit
 
 
 class ResidentAdvectionEvidenceTests(unittest.TestCase):
@@ -62,6 +63,43 @@ class ResidentAdvectionEvidenceTests(unittest.TestCase):
 
     def test_missing_case_rejected(self):
         self.reject(lambda r: r["rows"].pop())
+
+    def test_every_single_missing_case_rejected(self):
+        for index in range(len(self.report["rows"])):
+            with self.subTest(index=index):
+                self.reject(lambda r, index=index: r["rows"].pop(index))
+
+    def test_repeated_case_cannot_replace_a_missing_one(self):
+        self.reject(lambda r: r["rows"].__setitem__(-1, copy.deepcopy(r["rows"][0])))
+
+    def test_report_cannot_choose_its_scope(self):
+        for scope in ("exhaustive", None):
+            self.reject(lambda r, scope=scope: r.__setitem__("scenario_scope", scope))
+        with self.assertRaises(AssertionError), contextlib.redirect_stdout(io.StringIO()):
+            audit(self.root, exhaustive=True)
+        report = {**self.report, "scenario_scope": "exhaustive"}
+        (self.root / "report.json").write_text(json.dumps(report), encoding="utf-8")
+        with self.assertRaises(AssertionError), contextlib.redirect_stdout(io.StringIO()):
+            audit(self.root, exhaustive=True)
+
+    def test_other_configuration_rejected(self):
+        for configuration in ({"validation": "1"}, {"compaction": "1"}):
+            with self.assertRaises(AssertionError), contextlib.redirect_stdout(io.StringIO()):
+                audit(self.root, **configuration)
+
+    def test_regular_scope_keeps_the_required_interactions(self):
+        directions, winds, counts, failures = (False, True), (False, True), (1, 3, 130), (None, (0, 0), (1, 1), (2, 1))
+        self.assertLess(REGULAR_SCENARIOS, EXHAUSTIVE_SCENARIOS)
+        self.assertEqual(len(EXHAUSTIVE_SCENARIOS), 48)
+        for direction in directions:
+            for count in counts:
+                self.assertTrue(any((direction, wind, count, None) in REGULAR_SCENARIOS for wind in winds))
+            for failure in failures:
+                self.assertTrue(any((direction, wind, 130, failure) in REGULAR_SCENARIOS for wind in winds))
+        dimensions = (directions, winds, counts, failures)
+        for first, second in itertools.combinations(range(4), 2):
+            self.assertEqual({(s[first], s[second]) for s in REGULAR_SCENARIOS},
+                             set(itertools.product(dimensions[first], dimensions[second])))
 
     def test_other_identity_scheme_rejected(self):
         for scheme in ("canonical-json-v1", "canonical-binary-v2", None):

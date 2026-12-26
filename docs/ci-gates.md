@@ -389,3 +389,45 @@ If a seal fails, its message names the missing stage, report or condition. If th
 aggregate fails, inspect `software-wgpu-aggregate.json` and the domain manifests
 before you rerun tests. This is functional software-WGSL evidence, not a hardware
 performance or parity claim.
+
+The module `gpu::meteorology::advection_production_tests` takes most of the test time. Each of
+its three configurations runs once: the normal one in `gpu-meteorology`, `VALIDATION=1` and
+`COMPACTION=1` in `gpu-transport-physics`. The library suite of `validation-gate.yml` skips the
+module. The contract check fails if a skipped module does not run completely, in the normal
+configuration, in `software-wgpu.yml`. A new push cancels the outdated run of its pull request; runs on
+`main` always finish.
+
+## 8. Regular and exhaustive test scope
+
+`test_production_forward_backward_resident_petterssen_atomicity` can run the complete product
+of direction, wind, 1/3/130 active particles and no or one of three failures: 48 scenarios.
+The regular scope runs 18 of them. It keeps
+
+- each success per direction and particle count,
+- each failure per direction with 130 particles, so across workgroups and with valid peers,
+- each pair of values of any two dimensions.
+
+With `VALIDATION=1` or `COMPACTION=1` the regular scope runs the nine forward scenarios. The
+backward driver reads neither setting, and an offline test keeps that true.
+
+`test_cohort_run_equals_the_ordinary_driver_in_every_partition` compares four releases in five
+partitions. The regular scope runs the timed box, which releases in several steps and loses
+particles, in all five and the other releases in one or two different ones: 9 of 20.
+
+All assertions are the same in both scopes.
+[`check_resident_advection_evidence.py`](../scripts/check_resident_advection_evidence.py) holds
+the expected scenarios itself. The caller states scope and configuration, and any other
+report fails, also a complete one of the other scope.
+
+```bash
+# Regular scope (CI and local default)
+cargo test --lib gpu::meteorology::advection_production_tests -- --nocapture --test-threads=1
+python3 scripts/check_resident_advection_evidence.py
+
+# Exhaustive scope
+FLEXPART_GPU_EXHAUSTIVE_TESTS=1 cargo test --lib gpu::meteorology::advection_production_tests -- --nocapture --test-threads=1
+python3 scripts/check_resident_advection_evidence.py --exhaustive
+```
+
+For the other two configurations set `FLEXPART_GPU_VALIDATION=1` or `FLEXPART_GPU_COMPACTION=1`
+and pass `--validation 1` or `--compaction 1` to the check.

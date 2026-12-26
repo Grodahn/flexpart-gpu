@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Audit required #112 production-driver coverage and content-bound evidence."""
+"""Audit required #112 production-driver coverage and content-bound evidence.
+
+The caller states the scenario scope and the configuration. The report never decides
+whether it is complete.
+"""
+import argparse
 import hashlib
 import itertools
 import json
@@ -10,6 +15,20 @@ import subprocess
 import meteorology_identity
 
 
+# (backward, varying wind, active particles, failed (component, stage)) of the complete product.
+EXHAUSTIVE_SCENARIOS = frozenset(itertools.product(
+    (False, True), (False, True), (1, 3, 130), (None, (0, 0), (1, 1), (2, 1))))
+# Regular scope: each success per direction and count, each failure per direction across
+# workgroups, and each pair of values of two dimensions. The backward driver does not read the
+# configuration, so its scenarios are required in the normal configuration only.
+REGULAR_SCENARIOS = frozenset({
+    (False, True, 1, None), (False, False, 3, None), (False, True, 130, None),
+    (True, False, 1, None), (True, True, 3, None), (True, False, 130, None),
+    (False, True, 130, (0, 0)), (False, False, 130, (1, 1)), (False, True, 130, (2, 1)),
+    (True, False, 130, (0, 0)), (True, True, 130, (1, 1)), (True, False, 130, (2, 1)),
+    (False, False, 1, (0, 0)), (False, True, 3, (1, 1)), (False, False, 1, (2, 1)),
+    (True, True, 3, (0, 0)), (True, False, 1, (1, 1)), (True, True, 3, (2, 1)),
+})
 LEDGER_REFUSAL = 2  # The forward mass ledger raises this bit in the last word when it refuses a step (#511).
 
 
@@ -28,10 +47,13 @@ def audit_status(words, capacity, active_count, successful, preparation_failure=
             assert fatal == 0 and lanes[:active_count] == [2] * active_count
 
 
-def audit(root=Path("target/ci-gate/resident-advection-production")):
+def audit(root=Path("target/ci-gate/resident-advection-production"), exhaustive=False, validation="0", compaction="0"):
+    """Require exactly the scenarios of the scope that the caller expects."""
     report = json.loads((root / "report.json").read_text(encoding="utf-8"))
     assert report["schema"] == "flexpart-gpu.resident-advection-production.v1"
     assert report["status"] == "passed"
+    assert report["scenario_scope"] == ("exhaustive" if exhaustive else "regular")
+    assert (report["validation_configuration"], report["compaction_configuration"]) == (validation, compaction)
     revision = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
     assert report["candidate_revision"] == revision
     assert report["scientific_verdict"] == "NO_FULL_FLEXPART_PARITY_CLAIM"
@@ -40,7 +62,8 @@ def audit(root=Path("target/ci-gate/resident-advection-production")):
     assert set(report["shader_sha256"]) == shaders
     for shader, digest in report["shader_sha256"].items():
         assert hashlib.sha256(Path(f"src/shaders/{shader}.wgsl").read_bytes()).hexdigest() == digest
-    expected = set(itertools.product((False, True), (False, True), (1, 3, 130), (None, (0, 0), (1, 1), (2, 1))))
+    normal = (validation, compaction) == ("0", "0")
+    expected = EXHAUSTIVE_SCENARIOS if exhaustive else {s for s in REGULAR_SCENARIOS if normal or not s[0]}
     observed = set()
     for row in report["rows"]:
         failure = tuple(row["failure"]) if row["failure"] is not None else None
@@ -108,8 +131,19 @@ def audit(root=Path("target/ci-gate/resident-advection-production")):
     assert variants["deferred-fatal"]["live_particles_after_failure"] == 0
     assert variants["changing-top"]["rejected"] is False
     audit_status(variants["changing-top"]["status"], 3, 1, True)
-    print("RESIDENT-ADVECTION-112 evidence audit passed: 48 required real-driver cases")
+    print(f"RESIDENT-ADVECTION-112 evidence audit passed: {len(expected)} required real-driver cases")
+
+
+def main():
+    """Audit the evidence of one test run; every deviation is a nonzero exit."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--exhaustive", action="store_true",
+                        help="require the complete product of FLEXPART_GPU_EXHAUSTIVE_TESTS=1")
+    parser.add_argument("--validation", choices=("0", "1"), default="0")
+    parser.add_argument("--compaction", choices=("0", "1"), default="0")
+    args = parser.parse_args()
+    audit(exhaustive=args.exhaustive, validation=args.validation, compaction=args.compaction)
 
 
 if __name__ == "__main__":
-    audit()
+    main()

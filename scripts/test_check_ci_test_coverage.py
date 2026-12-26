@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 import json
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -64,6 +65,43 @@ class CoverageTests(unittest.TestCase):
             texts[path] = texts[path].replace(command, 'true')
             with self.subTest(command=command):
                 self.assert_unreviewed(texts, 'required test command missing')
+
+    def test_skipped_library_module_must_run_elsewhere(self):
+        module = 'gpu::meteorology::advection_production_tests'
+        contract = coverage.ci_contract.load()
+        for path, old, new in (
+                (coverage.SOFTWARE_WGPU, f'cargo test --lib {module} --', f'cargo test --lib {module}::test_shared_vector --'),
+                (coverage.SOFTWARE_WGPU, f'cargo test --lib {module} --', f'cargo test --lib {module} -- --skip atomicity'),
+                (coverage.SOFTWARE_WGPU, f'FLEXPART_GPU_COMPACTION=0 cargo test --lib {module}',
+                 f'FLEXPART_GPU_COMPACTION=1 cargo test --lib {module}'),
+                (coverage.GATE_WORKFLOW, f'--skip {module}', '--skip gpu::meteorology')):
+            texts = self.workflows()
+            self.assertIn(old, texts[path])
+            texts[path] = texts[path].replace(old, new)
+            contract['required_tests'] = {}
+            with self.subTest(new=new), self.assertRaisesRegex(ValueError, 'run nowhere'):
+                coverage.audit(texts, contract)
+
+    def test_only_the_forward_driver_reads_the_configuration(self):
+        # The regular scope omits backward scenarios under validation and compaction for this reason.
+        source = coverage.ROOT / 'src'
+        readers = {path.relative_to(source).as_posix() for path in source.rglob('*.rs')
+                   if not path.name.endswith('_tests.rs') and 'bin' not in path.relative_to(source).parts
+                   and re.search(r'is_validation_mode|is_compaction_enabled|var\("FLEXPART_GPU_(?:VALIDATION|COMPACTION)"',
+                                 path.read_text(encoding='utf-8'))}
+        self.assertEqual(readers, {'simulation/timeloop/options.rs', 'simulation/timeloop/forward.rs',
+                                   'simulation/timeloop/cohort_plan.rs'})
+
+    def test_local_commands_name_every_target_that_ci_runs_partly_or_not(self):
+        command = coverage.local_commands()[0]
+        # CI filters `integration` and `temporal_gpu` and does not run `mass_ledger`.
+        for target in ('integration', 'temporal_gpu', 'mass_ledger'):
+            self.assertIn(f'--test {target}', command)
+        self.assertNotIn('--test settling_gpu', command)
+        texts = self.workflows()
+        path = coverage.SOFTWARE_WGPU
+        texts[path] = texts[path].replace('cargo test --test settling_gpu --', 'cargo test --test settling_gpu one_case --')
+        self.assertIn('--test settling_gpu', coverage.local_commands(texts)[0])
 
     def test_missing_secondary_validation_cell_fails(self):
         texts = self.workflows()

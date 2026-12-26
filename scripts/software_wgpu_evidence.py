@@ -22,7 +22,22 @@ from ci_contract import CONTRACT, ROOT, require
 
 WORKFLOW = '.github/workflows/software-wgpu.yml'
 SCHEMA = 'flexpart-gpu.software-wgpu-domain.v1'
-DRIVER_MODES = ('validation-0-compaction-0', 'validation-1-compaction-0', 'validation-0-compaction-1')
+# Production advection runs of each domain in their order, as (validation, compaction).
+RESIDENT_MODES = {
+    'gpu-meteorology': {'production': ('0', '0')},
+    'gpu-transport-physics': {'validation': ('1', '0'), 'compaction': ('0', '1')},
+}
+
+
+def driver_reports(domain):
+    """Name the validators of the driver reports of every configuration that a domain runs."""
+    return tuple((script, option, f'{directory}/validation-{validation}-compaction-{compaction}/report.json')
+                 for validation, compaction in RESIDENT_MODES[domain].values()
+                 for script, option, directory in (
+                     ('transport/shared_advection_evidence.py', ('device', '--report'), 'shared-advection'),
+                     ('transport/check_transport_top.py', ('--report',), 'transport-top')))
+
+
 # (validator, options before the report, report below target/ci-gate)
 REPORT_VALIDATORS = {
     'gpu-meteorology': (
@@ -35,13 +50,12 @@ REPORT_VALIDATORS = {
          'precipitation-temporal/software_wgsl.json'),
         ('precipitation/check_genuine_production_replay.py', ('--resident',),
          'precipitation-resident/report-software_wgsl.json'),
+        *driver_reports('gpu-meteorology'),
     ),
-    'gpu-transport-physics': tuple(
-        (script, option, f'{directory}/{mode}/report.json') for mode in DRIVER_MODES
-        for script, option, directory in (
-            ('transport/shared_advection_evidence.py', ('device', '--report'), 'shared-advection'),
-            ('transport/check_transport_top.py', ('--report',), 'transport-top'))),
+    'gpu-transport-physics': driver_reports('gpu-transport-physics'),
 }
+
+
 def artifacts():
     """Return the retained files of each evidence domain."""
     return ci_contract.load()['artifacts']
@@ -119,28 +133,32 @@ def validate_json_files(root, files):
             raise ValueError(f'invalid required JSON artifact {path}: {error}') from error
 
 
-def run_resident_audit(root, directory, label):
+def run_resident_audit(root, directory, label, configuration):
     """Call the existing scientific validator with a selected report directory."""
     code = ('import sys; from pathlib import Path; sys.path.insert(0, sys.argv[1]); '
-            'from check_resident_advection_evidence import audit; audit(Path(sys.argv[2]))')
-    result = subprocess.run([sys.executable, '-c', code, str(ROOT / 'scripts'), str(directory.resolve())],
+            'from check_resident_advection_evidence import audit; '
+            'audit(Path(sys.argv[2]), validation=sys.argv[3], compaction=sys.argv[4])')
+    result = subprocess.run([sys.executable, '-c', code, str(ROOT / 'scripts'), str(directory.resolve()),
+                             *configuration],
                             cwd=root, capture_output=True, text=True)
     require(result.returncode == 0, 'resident advection '+label+': '+result.stderr[-2000:])
 
 
-def revalidate_resident_advection(root):
+def revalidate_resident_advection(root, domain):
     """Validate the original and each configuration without changing hashed files."""
+    modes = RESIDENT_MODES[domain]
     directory = root / 'target/ci-gate/resident-advection-production'
-    run_resident_audit(root, directory, 'original')
+    # The last run of the domain left the original.
+    run_resident_audit(root, directory, 'original', list(modes.values())[-1])
     with tempfile.TemporaryDirectory(prefix='resident-validation-', dir=directory.parent) as name:
         selected = Path(name)
         for path in directory.glob('*.json'):
             if path.name not in ('report.json', 'interior-deferred-boundary.json'):
                 shutil.copyfile(path, selected / path.name)
-        for mode in ('production', 'validation', 'compaction'):
+        for mode, configuration in modes.items():
             for report in ('report', 'interior-deferred-boundary'):
                 shutil.copyfile(directory / f'{mode}-{report}.json', selected / f'{report}.json')
-            run_resident_audit(root, selected, mode)
+            run_resident_audit(root, selected, mode, configuration)
 
 
 def audit_payload(root, domain):
@@ -199,7 +217,7 @@ def audit_payload(root, domain):
             text = (root / 'target/ci-gate' / filename).read_text()
             require(all(m in text for m in required), 'required completion marker absent: '+filename)
         require(logs['target/ci-gate/sw-wgpu-advection.log'] == 1, 'advection executed count')
-        revalidate_resident_advection(root)
+    revalidate_resident_advection(root, domain)
     require(files == files_for(root, domain), 'required evidence changed during validation')
     return execution
 

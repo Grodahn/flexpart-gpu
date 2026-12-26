@@ -7,8 +7,8 @@ Bash/Linux or the documented Docker environment.
 
 Focused checks below are falsification/diagnostic entry points. For Rust/WGSL,
 stable final verification remains `cargo fmt --all -- --check`,
-`cargo clippy`, `cargo test`, plus the owning issue's gates
-([workflow policy](../agent-validation.md#agent-workflow-policy)).
+`cargo clippy`, the affected tests and those that CI does not run, plus the owning
+issue's gates ([who runs what](../agent-validation.md#who-runs-what)).
 Some legacy GPU tests return early without an adapter: a green test result alone
 is not device evidence. Required execution needs actual WGSL output and adapter
 provenance; authoritative oracle comparisons need the issue's pinned raw/decoded

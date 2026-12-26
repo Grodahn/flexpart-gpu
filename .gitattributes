@@ -129,3 +129,7 @@ scripts/etex/original_reference.py text eol=lf
 
 # The #472 probe is applied to LF sources of wgpu.
 docs/benchmarks/m1-step-cost-472-v1/*.patch text eol=lf whitespace=-blank-at-eol
+
+# The candidate ensembles hash the candidate configuration and its species as run inputs.
+reference/candidate-physics/*.json text eol=lf
+reference/species-physics/*.json text eol=lf

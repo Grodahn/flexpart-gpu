@@ -403,7 +403,8 @@ fn test_cohort_run_refuses_what_it_cannot_represent() {
         |plan| plan.batch_count += 1,
         |plan| plan.resident_full_cohorts = 0,
         |plan| plan.meteorology.nx += 1,
-        |plan| plan.device_limits.max_buffer_size = u64::MAX,
+        // A device reports this limit as `u32`, but its `max_buffer_size` can be `u64::MAX`.
+        |plan| plan.device_limits.max_storage_buffer_binding_size = u64::MAX,
     ];
     for (index, change) in changes.into_iter().enumerate() {
         let mut plan = good.clone();

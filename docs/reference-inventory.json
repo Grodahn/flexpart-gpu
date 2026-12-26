@@ -809,6 +809,18 @@
    "comparison": "Input declaration of a deterministic engineering run. It holds no result; no FLEXPART comparison."
   },
   {
+   "id": "DATASET-SIMULATIONS-612",
+   "title": "Receipt of the declared simulations on stage B: partitions, cache, output policy and bitwise repetition of the established releases (#612)",
+   "kind": "benchmark",
+   "basis": "project",
+   "paths": [
+    "fixtures/scale/dataset-simulations-612-v1/",
+    "fixtures/scale/deterministic-stage-b-spread-v1.json"
+   ],
+   "sha256": "5b4baea26dcda759e93d4c62132575f0e9a80e08a9b301391ec79b985cf6068e",
+   "comparison": "Bit identity with accepted paths of the candidate, not an original FLEXPART run. Timing never implies correctness."
+  },
+  {
    "id": "WGPU-CAPABILITIES-601",
    "title": "Record of the #601 audit: optional wgpu 31 capabilities per adapter, exact checks and device cost",
    "kind": "benchmark",

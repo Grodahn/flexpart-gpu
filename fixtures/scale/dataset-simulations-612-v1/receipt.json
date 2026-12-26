@@ -1,0 +1,517 @@
+{
+ "schema": "flexpart-gpu.dataset-simulations-evidence.v1",
+ "issue": 612,
+ "source_revision": "b3d106eada7451a9dd7f98173843a96dc3b2363a",
+ "executable_sha256": "5c02ceb8659ef7128c86c6f4743cd1c2ca7cf82cede7e121e58fb4adf78292d2",
+ "adapter": {
+  "adapter_class": "hardware_gpu",
+  "backend": "vulkan",
+  "device_id": 7312,
+  "device_type": "discrete_gpu",
+  "driver": "NVIDIA",
+  "driver_info": "582.42",
+  "name": "NVIDIA GeForce MX150",
+  "software_fallback_requested": false,
+  "vendor_id": 4318
+ },
+ "dataset": {
+  "dataset_sha256": "6a4cdf9747a76dfbc00333ccd53c26a6c2b1300ca25a4878f5dcdafa2c81a2f1",
+  "id": "m1-scale-b"
+ },
+ "references": {
+  "spread_particles": "docs/benchmarks/weather-cache-572.md",
+  "point_particles": "docs/benchmarks/integrated-transport-v3.md"
+ },
+ "historical_mode_same_program": {
+  "mode": "--native-grib cohorts spread 1000000 400000 1",
+  "report_sha256": "e44e5951f30b52e8689a64b162fd334b787970627783e97cb44310801b58cb19",
+  "particles_sha256": "d29ff2eac946c15b8f95125a40749049faa21b61ae06384b6a546774132292c3",
+  "ledger_sha256": "8a01c69f13ca2c109743ac11204debec7d52cb120e69fed5a981107716dba299"
+ },
+ "runs": {
+  "automatic": {
+   "receipt_sha256": "68b43e9c256edd4daa74077e5eab130ca25a95bda62c054c952f53f42908e50d",
+   "workload_sha256": "8d7535a8e3a281d26272a688688f89de9002a554c03111c2cda04c49713bb953",
+   "simulation_sha256": "dfe92e02abfc651a7728b104a1db66c08eb3523687570541392a415e62c0e1dd",
+   "resources": {
+    "gpu_budget_bytes": 2000000000,
+    "gpu_reserve_bytes": 600000000,
+    "host_budget_bytes": 4000000000,
+    "host_reserve_bytes": 1000000000,
+    "partition": null,
+    "weather_cache": null
+   },
+   "output": "final_particles",
+   "particles_sha256": "d29ff2eac946c15b8f95125a40749049faa21b61ae06384b6a546774132292c3",
+   "ledger_sha256": "8a01c69f13ca2c109743ac11204debec7d52cb120e69fed5a981107716dba299",
+   "boundaries": 97,
+   "cohorts": 1,
+   "batches": 1,
+   "weather_preparations": 9,
+   "cache_total": {
+    "evictions": 0,
+    "hits": 0,
+    "misses": 9,
+    "prepared": 9
+   },
+   "particle_steps": {
+    "active": 65787120,
+    "dispatched": 96000000,
+    "logical": 96000000,
+    "transport_intervals": 96
+   },
+   "final_active": 387318,
+   "process_wall_ms": 21469.9257,
+   "timing": {
+    "model_wall_ms": 20057.775500000003,
+    "stages_ms": {
+     "bracket_adoption": 70.88449999999999,
+     "cohort_allocation": 90.3972,
+     "confirmation_and_particle_readback": 191.5465,
+     "merged_audit": 0.06999999999999999,
+     "transport_with_ledger_readback": 9687.41710000001,
+     "weather": 9973.285100000001
+    },
+    "startup": {
+     "context_ms": 1207.7236,
+     "weather_pipelines_ms": 4.2932
+    },
+    "weather_parts_ms": {
+     "device_wait_and_status": 94.79239999999999,
+     "geometry": 685.2152,
+     "identity": 679.1039000000001,
+     "read_verify_decode": 7665.3807,
+     "upload_encode_submit": 846.4292000000002
+    }
+   },
+   "memory": {
+    "device_allocator_peak": {
+     "allocated_bytes": 275488720,
+     "reserved_bytes": 503316480,
+     "samples": 8
+    },
+    "host_peak_resident_bytes": 678440960,
+    "planned_device_peak_bytes": 746284252,
+    "planned_host_peak_bytes": 1071980798
+   }
+  },
+  "sequential": {
+   "receipt_sha256": "8aed6f04729528319a0217671a6e3cd1deaafe79e1b35526754b9fb1791569b4",
+   "workload_sha256": "048fe408254be47b2510ad3f040df46cc187c0e6529e10e6676e822e63192010",
+   "simulation_sha256": "dfe92e02abfc651a7728b104a1db66c08eb3523687570541392a415e62c0e1dd",
+   "resources": {
+    "gpu_budget_bytes": 2000000000,
+    "gpu_reserve_bytes": 600000000,
+    "host_budget_bytes": 4000000000,
+    "host_reserve_bytes": 1000000000,
+    "partition": {
+     "max_cohort_particles": 400000,
+     "max_resident_cohorts": 1
+    },
+    "weather_cache": null
+   },
+   "output": "final_particles",
+   "particles_sha256": "d29ff2eac946c15b8f95125a40749049faa21b61ae06384b6a546774132292c3",
+   "ledger_sha256": "8a01c69f13ca2c109743ac11204debec7d52cb120e69fed5a981107716dba299",
+   "boundaries": 97,
+   "cohorts": 3,
+   "batches": 3,
+   "weather_preparations": 27,
+   "cache_total": {
+    "evictions": 0,
+    "hits": 0,
+    "misses": 27,
+    "prepared": 27
+   },
+   "particle_steps": {
+    "active": 65787120,
+    "dispatched": 96000000,
+    "logical": 96000000,
+    "transport_intervals": 96
+   },
+   "final_active": 387318,
+   "process_wall_ms": 38408.6157,
+   "timing": {
+    "model_wall_ms": 37725.6881,
+    "stages_ms": {
+     "bracket_adoption": 206.8091,
+     "cohort_allocation": 112.25150000000001,
+     "confirmation_and_particle_readback": 179.0293,
+     "merged_audit": 0.0497,
+     "transport_with_ledger_readback": 10022.268799999998,
+     "weather": 27038.8288
+    },
+    "startup": {
+     "context_ms": 482.16949999999997,
+     "weather_pipelines_ms": 4.422899999999999
+    },
+    "weather_parts_ms": {
+     "device_wait_and_status": 220.28400000000002,
+     "geometry": 2022.9791,
+     "identity": 1985.5988999999995,
+     "read_verify_decode": 20452.9441,
+     "upload_encode_submit": 2349.8489
+    }
+   },
+   "memory": {
+    "device_allocator_peak": {
+     "allocated_bytes": 137211040,
+     "reserved_bytes": 503316480,
+     "samples": 24
+    },
+    "host_peak_resident_bytes": 480944128,
+    "planned_device_peak_bytes": 377606568,
+    "planned_host_peak_bytes": 774380798
+   }
+  },
+  "resident": {
+   "receipt_sha256": "4a9767ed36d8b5dcad0c059b52bb34e9add999ee2d83e3f550c669260863c129",
+   "workload_sha256": "efb8b35a4657e409fb1180446ab2a7ac4e916f243f3fe3eea7a211a14248dfdc",
+   "simulation_sha256": "dfe92e02abfc651a7728b104a1db66c08eb3523687570541392a415e62c0e1dd",
+   "resources": {
+    "gpu_budget_bytes": 2000000000,
+    "gpu_reserve_bytes": 600000000,
+    "host_budget_bytes": 4000000000,
+    "host_reserve_bytes": 1000000000,
+    "partition": {
+     "max_cohort_particles": 400000,
+     "max_resident_cohorts": 3
+    },
+    "weather_cache": null
+   },
+   "output": "final_particles",
+   "particles_sha256": "d29ff2eac946c15b8f95125a40749049faa21b61ae06384b6a546774132292c3",
+   "ledger_sha256": "8a01c69f13ca2c109743ac11204debec7d52cb120e69fed5a981107716dba299",
+   "boundaries": 97,
+   "cohorts": 3,
+   "batches": 1,
+   "weather_preparations": 9,
+   "cache_total": {
+    "evictions": 0,
+    "hits": 0,
+    "misses": 9,
+    "prepared": 9
+   },
+   "particle_steps": {
+    "active": 65787120,
+    "dispatched": 96000000,
+    "logical": 96000000,
+    "transport_intervals": 96
+   },
+   "final_active": 387318,
+   "process_wall_ms": 20332.1618,
+   "timing": {
+    "model_wall_ms": 19649.2239,
+    "stages_ms": {
+     "bracket_adoption": 70.70439999999999,
+     "cohort_allocation": 100.9553,
+     "confirmation_and_particle_readback": 173.5757,
+     "merged_audit": 0.0673,
+     "transport_with_ledger_readback": 9843.5366,
+     "weather": 9413.299
+    },
+    "startup": {
+     "context_ms": 482.3259,
+     "weather_pipelines_ms": 3.7336
+    },
+    "weather_parts_ms": {
+     "device_wait_and_status": 91.1566,
+     "geometry": 690.1782999999999,
+     "identity": 694.7524,
+     "read_verify_decode": 7074.7013,
+     "upload_encode_submit": 860.2799000000001
+    }
+   },
+   "memory": {
+    "device_allocator_peak": {
+     "allocated_bytes": 277535328,
+     "reserved_bytes": 536870912,
+     "samples": 8
+    },
+    "host_peak_resident_bytes": 523182080,
+    "planned_device_peak_bytes": 749446680,
+    "planned_host_peak_bytes": 1073078510
+   }
+  },
+  "sequential-cached": {
+   "receipt_sha256": "571a27ec25d79dddb49b1ea0979f05ad3de57024974aa3b62ff266f3f4b26f55",
+   "workload_sha256": "0dd1637bea926746b9bbd3829a57a4953933f3de149a47dced95c56e945fafa2",
+   "simulation_sha256": "dfe92e02abfc651a7728b104a1db66c08eb3523687570541392a415e62c0e1dd",
+   "resources": {
+    "gpu_budget_bytes": 2000000000,
+    "gpu_reserve_bytes": 600000000,
+    "host_budget_bytes": 4000000000,
+    "host_reserve_bytes": 1000000000,
+    "partition": {
+     "max_cohort_particles": 400000,
+     "max_resident_cohorts": 1
+    },
+    "weather_cache": {
+     "gpu_bytes": 147600000,
+     "host_bytes": 540000000
+    }
+   },
+   "output": "final_particles",
+   "particles_sha256": "d29ff2eac946c15b8f95125a40749049faa21b61ae06384b6a546774132292c3",
+   "ledger_sha256": "8a01c69f13ca2c109743ac11204debec7d52cb120e69fed5a981107716dba299",
+   "boundaries": 97,
+   "cohorts": 3,
+   "batches": 3,
+   "weather_preparations": 9,
+   "cache_total": {
+    "evictions": 0,
+    "hits": 18,
+    "misses": 9,
+    "prepared": 9
+   },
+   "particle_steps": {
+    "active": 65787120,
+    "dispatched": 96000000,
+    "logical": 96000000,
+    "transport_intervals": 96
+   },
+   "final_active": 387318,
+   "process_wall_ms": 21058.2703,
+   "timing": {
+    "model_wall_ms": 20309.6427,
+    "stages_ms": {
+     "bracket_adoption": 224.3126,
+     "cohort_allocation": 106.0421,
+     "confirmation_and_particle_readback": 183.1817,
+     "merged_audit": 0.054200000000000005,
+     "transport_with_ledger_readback": 10015.0605,
+     "weather": 9776.603600000002
+    },
+    "startup": {
+     "context_ms": 498.9686,
+     "weather_pipelines_ms": 3.5233
+    },
+    "weather_parts_ms": {
+     "device_wait_and_status": 77.9245,
+     "geometry": 708.3704,
+     "identity": 698.8158,
+     "read_verify_decode": 7461.3462,
+     "upload_encode_submit": 827.5856
+    }
+   },
+   "memory": {
+    "device_allocator_peak": {
+     "allocated_bytes": 240513888,
+     "reserved_bytes": 541716480,
+     "samples": 24
+    },
+    "host_peak_resident_bytes": 913203200,
+    "planned_device_peak_bytes": 459150888,
+    "planned_host_peak_bytes": 1314380798
+   }
+  },
+  "ledger-cached": {
+   "receipt_sha256": "44ede55b30ebb78b90606a0955a1063987931fc1540c96d8800b72b72e494257",
+   "workload_sha256": "b83ec5aeef91315291fffac505f193a9a6e2a26ae01615cd9dbb0b9dc8674f17",
+   "simulation_sha256": "dfe92e02abfc651a7728b104a1db66c08eb3523687570541392a415e62c0e1dd",
+   "resources": {
+    "gpu_budget_bytes": 2000000000,
+    "gpu_reserve_bytes": 600000000,
+    "host_budget_bytes": 4000000000,
+    "host_reserve_bytes": 1000000000,
+    "partition": {
+     "max_cohort_particles": 400000,
+     "max_resident_cohorts": 1
+    },
+    "weather_cache": {
+     "gpu_bytes": 147600000,
+     "host_bytes": 540000000
+    }
+   },
+   "output": "ledger_only",
+   "particles_sha256": null,
+   "ledger_sha256": "8a01c69f13ca2c109743ac11204debec7d52cb120e69fed5a981107716dba299",
+   "boundaries": 97,
+   "cohorts": 3,
+   "batches": 3,
+   "weather_preparations": 9,
+   "cache_total": {
+    "evictions": 0,
+    "hits": 18,
+    "misses": 9,
+    "prepared": 9
+   },
+   "particle_steps": {
+    "active": 65787120,
+    "dispatched": 96000000,
+    "logical": 96000000,
+    "transport_intervals": 96
+   },
+   "final_active": 387318,
+   "process_wall_ms": 20616.4323,
+   "timing": {
+    "model_wall_ms": 19978.845100000002,
+    "stages_ms": {
+     "bracket_adoption": 209.60139999999996,
+     "cohort_allocation": 107.0082,
+     "confirmation_and_particle_readback": 9.7381,
+     "merged_audit": 0.0613,
+     "transport_with_ledger_readback": 9986.953099999995,
+     "weather": 9661.0551
+    },
+    "startup": {
+     "context_ms": 476.5459,
+     "weather_pipelines_ms": 3.5408000000000004
+    },
+    "weather_parts_ms": {
+     "device_wait_and_status": 78.419,
+     "geometry": 681.5964,
+     "identity": 706.5730000000001,
+     "read_verify_decode": 7384.605199999999,
+     "upload_encode_submit": 807.5071
+    }
+   },
+   "memory": {
+    "device_allocator_peak": {
+     "allocated_bytes": 240513888,
+     "reserved_bytes": 541716480,
+     "samples": 24
+    },
+    "host_peak_resident_bytes": 859467776,
+    "planned_device_peak_bytes": 459150888,
+    "planned_host_peak_bytes": 1002380798
+   }
+  },
+  "ledger-uncached": {
+   "receipt_sha256": "5699548bf2ee902409b1fc264e1634e36f2b50c4c9a313bec2a50bf7fc4ef888",
+   "workload_sha256": "2171acab7a0c3ba2294cd0d9bc630eec3d8b78080fac29f6509e71fe41d40679",
+   "simulation_sha256": "dfe92e02abfc651a7728b104a1db66c08eb3523687570541392a415e62c0e1dd",
+   "resources": {
+    "gpu_budget_bytes": 2000000000,
+    "gpu_reserve_bytes": 600000000,
+    "host_budget_bytes": 4000000000,
+    "host_reserve_bytes": 1000000000,
+    "partition": {
+     "max_cohort_particles": 400000,
+     "max_resident_cohorts": 1
+    },
+    "weather_cache": null
+   },
+   "output": "ledger_only",
+   "particles_sha256": null,
+   "ledger_sha256": "8a01c69f13ca2c109743ac11204debec7d52cb120e69fed5a981107716dba299",
+   "boundaries": 97,
+   "cohorts": 3,
+   "batches": 3,
+   "weather_preparations": 27,
+   "cache_total": {
+    "evictions": 0,
+    "hits": 0,
+    "misses": 27,
+    "prepared": 27
+   },
+   "particle_steps": {
+    "active": 65787120,
+    "dispatched": 96000000,
+    "logical": 96000000,
+    "transport_intervals": 96
+   },
+   "final_active": 387318,
+   "process_wall_ms": 41490.4082,
+   "timing": {
+    "model_wall_ms": 40727.8204,
+    "stages_ms": {
+     "bracket_adoption": 213.39890000000003,
+     "cohort_allocation": 121.0158,
+     "confirmation_and_particle_readback": 9.2729,
+     "merged_audit": 0.0903,
+     "transport_with_ledger_readback": 10067.2614,
+     "weather": 30148.114799999996
+    },
+    "startup": {
+     "context_ms": 662.7543000000001,
+     "weather_pipelines_ms": 4.11
+    },
+    "weather_parts_ms": {
+     "device_wait_and_status": 230.23300000000003,
+     "geometry": 2093.9907999999996,
+     "identity": 2133.6726000000003,
+     "read_verify_decode": 23045.0818,
+     "upload_encode_submit": 2637.9864999999995
+    }
+   },
+   "memory": {
+    "device_allocator_peak": {
+     "allocated_bytes": 137211040,
+     "reserved_bytes": 503316480,
+     "samples": 24
+    },
+    "host_peak_resident_bytes": 442544128,
+    "planned_device_peak_bytes": 377606568,
+    "planned_host_peak_bytes": 462380798
+   }
+  },
+  "point": {
+   "receipt_sha256": "a92a08580bf30061d9485a07e01c61aef90aadbe7132acf898a385ed9143b308",
+   "workload_sha256": "0b23b880ef793f8ed054413b4202e03999d583c0087d92ae138750dd28c4938e",
+   "simulation_sha256": "a3eaf530d252b41de4899cc875cad03bf4b97f43b7c953bce0244031d6c1e1a6",
+   "resources": {
+    "gpu_budget_bytes": 2000000000,
+    "gpu_reserve_bytes": 600000000,
+    "host_budget_bytes": 4000000000,
+    "host_reserve_bytes": 1000000000,
+    "partition": null,
+    "weather_cache": null
+   },
+   "output": "final_particles",
+   "particles_sha256": "77cd286b7340eecc028b37c88218163d719d0862654597a575d4b65e473335fb",
+   "ledger_sha256": "448febf35759fc4cd65dba556aa311838aa5e9165512b657eca3f8bc0be2f277",
+   "boundaries": 97,
+   "cohorts": 1,
+   "batches": 1,
+   "weather_preparations": 9,
+   "cache_total": {
+    "evictions": 0,
+    "hits": 0,
+    "misses": 9,
+    "prepared": 9
+   },
+   "particle_steps": {
+    "active": 96000000,
+    "dispatched": 96000000,
+    "logical": 96000000,
+    "transport_intervals": 96
+   },
+   "final_active": 1000000,
+   "process_wall_ms": 13744.018399999999,
+   "timing": {
+    "model_wall_ms": 13064.3156,
+    "stages_ms": {
+     "bracket_adoption": 60.024699999999996,
+     "cohort_allocation": 83.2319,
+     "confirmation_and_particle_readback": 216.11540000000002,
+     "merged_audit": 0.2693,
+     "transport_with_ledger_readback": 2523.1991000000003,
+     "weather": 10134.765200000002
+    },
+    "startup": {
+     "context_ms": 470.0573,
+     "weather_pipelines_ms": 3.4366000000000003
+    },
+    "weather_parts_ms": {
+     "device_wait_and_status": 91.4513,
+     "geometry": 713.9152,
+     "identity": 742.4249,
+     "read_verify_decode": 7721.750199999999,
+     "upload_encode_submit": 863.1857
+    }
+   },
+   "memory": {
+    "device_allocator_peak": {
+     "allocated_bytes": 275488720,
+     "reserved_bytes": 503316480,
+     "samples": 8
+    },
+    "host_peak_resident_bytes": 672124928,
+    "planned_device_peak_bytes": 746284252,
+    "planned_host_peak_bytes": 1071980798
+   }
+  }
+ },
+ "timing_note": "one process per row, no repetition: indicative only"
+}

@@ -1,0 +1,27 @@
+# Research tool of #587. It has its own lock file, so no candidate enters the graph of the simulator.
+[package]
+name = "sha256-benchmark"
+version = "0.0.0"
+edition = "2021"
+publish = false
+license = "GPL-3.0-or-later"
+# Not `build.rs`: CI keys its compilation cache on files with that name.
+build = "generate.rs"
+
+[dependencies]
+anyhow = "1"
+bytemuck = "1"
+flexpart-gpu = { path = "../../.." }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+# The simulator pins 0.10. Its features are those of the simulator.
+sha2_010 = { package = "sha2", version = "=0.10.9", default-features = false, features = ["std"] }
+sha2_011 = { package = "sha2", version = "=0.11.3", default-features = false }
+ring = "=0.17.14"
+aws-lc-rs = { version = "=1.20.0", default-features = false, features = ["aws-lc-sys", "prebuilt-nasm"] }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+
+[workspace]

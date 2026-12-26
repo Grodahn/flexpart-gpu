@@ -28,6 +28,16 @@ decodes each field directly from the verified bytes. No equation and no check ch
 **Validation**: lanes and first rejections against the column loop, 24 cases of #466, five cases of #446 and
 1,000,000 particles over 24 h, all bit-identical ([report](benchmarks/meteorology-packing-571-v1.md)). No parity claim.
 
+## Large meteorology digests computed with ring (#587)
+
+**Impact**: none on results. Same SHA-256, another implementation.
+**Files**: `src/content_digest.rs`, `src/meteorology/content_identity/binary.rs`, `src/gpu/vertical/provenance.rs`, `src/io/prepared_flex_extract.rs`, `src/bin/m1-scale-run.rs`
+
+Encodings, framing and recorded digests do not change. [Measurement and rejected alternatives](benchmarks/sha256-587-v1.md).
+
+**Validation**: published vectors, the vectors and nine analyses of #553, and equal particles and ledgers of stage B
+with 1,000,000 particles. No parity claim.
+
 ## Weather stream for native prepared analyses (#579)
 
 **Impact**: none on results. The preparation of `m1-scale-run` moved into the library, and its calls and their order are unchanged.

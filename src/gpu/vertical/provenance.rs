@@ -2,12 +2,12 @@
 use super::error::GpuVerticalError;
 use super::pipeline::{REMAP_SHADER_SOURCE, SAMPLE_SHADER_SOURCE};
 use super::resources::{validate_finite_lane, validate_grid_columns, validate_interface_columns};
+pub use crate::content_digest::sha256_hex;
 use crate::gpu::{ComparisonPolicy, GpuEvidenceError, PinnedOracleEvidence};
 use crate::meteorology::{
     vertical::VerticalRuntimeView, vertical_sampling::VerticalSamplingError, VerticalStaggering,
 };
 use serde::Serialize;
-use sha2::{Digest, Sha256};
 
 /// Candidate implementation identity for machine-readable evidence.
 ///
@@ -116,12 +116,6 @@ pub const VERTICAL_GPU_REPORT_SCHEMA_ID: &str = "flexpart-gpu.vertical-gpu-evide
 
 /// Version of the issue-specific vertical GPU evidence schema.
 pub const VERTICAL_GPU_REPORT_SCHEMA_VERSION: u32 = 1;
-
-/// Lowercase hexadecimal SHA-256 of `bytes`.
-#[must_use]
-pub fn sha256_hex(bytes: &[u8]) -> String {
-    format!("{:x}", Sha256::digest(bytes))
-}
 
 /// SHA-256 of the executed sampling WGSL source.
 #[must_use]

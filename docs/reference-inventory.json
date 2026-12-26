@@ -1365,6 +1365,17 @@
    "comparison": "Equal digests with the production preparation, not an original FLEXPART run. Timing never implies correctness, and the software adapter times of cloud.json are no hardware evidence."
   },
   {
+   "id": "SHA256-587",
+   "title": "Receipts of the SHA-256 implementations on processors with and without SHA instructions, and of stage B before and after ring (#587)",
+   "kind": "benchmark",
+   "basis": "project",
+   "paths": [
+    "fixtures/scale/sha256-587-v1/"
+   ],
+   "sha256": "46166a9240cf3d371129f13b397271b04c3be284d70604239e408a02782ea711",
+   "comparison": "Equal digests, particles and ledgers with the revision before the change, not an original FLEXPART run. Timing never implies correctness, and cloud.json used synthetic analyses."
+  },
+  {
    "id": "GEOMETRY-WORKERS-588",
    "title": "Receipt of the vertical geometry on 1, 2, 4 and 6 workers: complete stage B runs, exact results and break-even (#588)",
    "kind": "benchmark",

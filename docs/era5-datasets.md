@@ -11,7 +11,7 @@ preprocessing, no new provider, no forecast and no runtime loader (#579).
 | Requirement | State |
 | --- | --- |
 | Requests of stages B and C | Equal to `retrieve_m1_scale.py`, checked offline |
-| Europe, 14 and 21 days | Dry run only. No data were retrieved. |
+| Europe, 14 and 21 days | #578 planned both declarations offline. [#611 tracks acquisition and verification for 21 days](era5-europe-21d.md). |
 | Order of work, continuation, rejections | Checked in CI on synthetic values with the original source code of `calc_etadot` and `deacc_fluxes`. This build is not the qualified executable. |
 | Decoder of #540 | Reads the prepared synthetic files bit for bit like `member.f32`. The manifest of stage B declares what it needs. |
 | **Real Stage B through the new path** | **PASS.** All 10 raw hashes and all 11 prepared `complete.grib` hashes matched the reference. See the [local acceptance receipt](#stage-b-receipt). |

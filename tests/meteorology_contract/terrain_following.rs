@@ -1,12 +1,11 @@
 //! Schema-v2 source geometry and fail-closed checks backed by pinned #231 columns.
 
+use super::icon_eu_columns::{snapshot, SourceColumn, HALF_LEVELS, VERTICAL_GRID_ID};
 use flexpart_gpu::meteorology::{
     vertical::{reconstruct_hybrid_pressure, VerticalTransformError},
-    Axis, Calendar, ContractError, Field, FieldId, FieldTime, HorizontalGrid, HorizontalStaggering,
-    LongitudeDomain, Requirements, SchemaIdentity, SignConvention, Snapshot, StorageOrder,
-    TemporalKind, TerrainFollowingComponent, TerrainFollowingGeometry, TerrainFollowingVolume,
-    Unit, VerticalCoordinate, VerticalCoordinateKind, VerticalOrdering, VerticalReference,
-    VerticalStaggering,
+    Axis, Calendar, ContractError, FieldId, HorizontalStaggering, Requirements, SchemaIdentity,
+    Snapshot, TemporalKind, TerrainFollowingComponent, TerrainFollowingGeometry, Unit,
+    VerticalCoordinateKind, VerticalOrdering, VerticalReference, VerticalStaggering,
 };
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
@@ -15,10 +14,6 @@ use std::collections::BTreeSet;
 const DECODED_EVIDENCE: &str =
     include_str!("../../fixtures/meteorology/icon-eu-vertical-231-v1/decoded-evidence.json");
 const EVIDENCE_SHA256_LF: &str = "6547e77ea8a33a3aecc7028934ae5e76359e22aadc661037c57b4155a5f3ace9";
-const VERTICAL_GRID_ID: &str = "f4e27f3af03da229299dca84d11c2e40";
-const ICON_GRID_SPACING_DEGREES: f64 = 0.0625;
-const ICON_VALID_TIME_EPOCH_SECONDS: i64 = 1_793_664_000; // 2026-11-03 00:00 UTC
-const HALF_LEVELS: usize = 75;
 const MODEL_LEVELS: usize = 74;
 
 #[derive(Deserialize)]
@@ -31,122 +26,6 @@ struct Evidence {
 struct SourceMessage {
     variable: String,
     uuid_of_vgrid: Option<String>,
-}
-
-#[derive(Deserialize)]
-struct SourceColumn {
-    lon_deg: f64,
-    lat_deg: f64,
-    p_pa: Vec<f64>,
-    hhl_m: Vec<f64>,
-    hsurf_m: f32,
-    ps_pa: f32,
-}
-
-fn time(kind: TemporalKind) -> FieldTime {
-    FieldTime {
-        calendar: Calendar::Gregorian,
-        kind,
-        valid_time_epoch_seconds: ICON_VALID_TIME_EPOCH_SECONDS,
-        interval_start_epoch_seconds: None,
-        interval_end_epoch_seconds: None,
-        accumulation: None,
-    }
-}
-
-fn volume(
-    values: &[f64],
-    unit: Unit,
-    vertical_staggering: VerticalStaggering,
-    kind: TemporalKind,
-    vertical_grid_id: &str,
-) -> TerrainFollowingVolume {
-    TerrainFollowingVolume {
-        shape: [1, 1, values.len()],
-        axis_order: [Axis::X, Axis::Y, Axis::Z],
-        storage_order: StorageOrder::XFastest,
-        unit,
-        horizontal_staggering: HorizontalStaggering::CellCenter,
-        vertical_staggering,
-        time: time(kind),
-        vertical_grid_id: vertical_grid_id.to_owned(),
-        values: values.to_vec(),
-    }
-}
-
-fn surface(id: FieldId, value: f32, unit: Unit, sign: SignConvention, kind: TemporalKind) -> Field {
-    Field {
-        id,
-        shape: vec![1, 1],
-        axis_order: vec![Axis::X, Axis::Y],
-        storage_order: StorageOrder::XFastest,
-        unit,
-        sign,
-        horizontal_staggering: HorizontalStaggering::CellCenter,
-        vertical_staggering: VerticalStaggering::NotApplicable,
-        time: time(kind),
-        values: vec![value],
-        source_quantization: None,
-    }
-}
-
-fn snapshot(column: &SourceColumn, height_grid: &str, pressure_grid: &str) -> Snapshot {
-    Snapshot {
-        schema: SchemaIdentity::default(),
-        horizontal_grid: HorizontalGrid {
-            nx: 1,
-            ny: 1,
-            xlon0_deg: column.lon_deg,
-            ylat0_deg: column.lat_deg,
-            dx_deg: ICON_GRID_SPACING_DEGREES,
-            dy_deg: ICON_GRID_SPACING_DEGREES,
-            longitude_domain: LongitudeDomain::Minus180To180,
-        },
-        vertical_coordinate: VerticalCoordinate {
-            kind: VerticalCoordinateKind::HeightBasedTerrainFollowing,
-            reference: VerticalReference::AboveMeanSeaLevel,
-            ordering: VerticalOrdering::Decreasing,
-            level_values: Vec::new(),
-            interface_values: None,
-            hybrid_a_interface_pa: None,
-            hybrid_b_interface: None,
-            reference_surface_pressure_pa: None,
-            surface_pressure_dependency: None,
-            terrain_following: Some(TerrainFollowingGeometry {
-                half_level_count: HALF_LEVELS,
-                half_level_height: volume(
-                    &column.hhl_m,
-                    Unit::Meter,
-                    VerticalStaggering::LevelInterface,
-                    TemporalKind::Static,
-                    height_grid,
-                ),
-                model_level_pressure: volume(
-                    &column.p_pa,
-                    Unit::Pascal,
-                    VerticalStaggering::LevelCenter,
-                    TemporalKind::Instantaneous,
-                    pressure_grid,
-                ),
-            }),
-        },
-        fields: vec![
-            surface(
-                FieldId::Orography,
-                column.hsurf_m,
-                Unit::Meter,
-                SignConvention::SignedScalar,
-                TemporalKind::Static,
-            ),
-            surface(
-                FieldId::SurfacePressure,
-                column.ps_pa,
-                Unit::Pascal,
-                SignConvention::NonNegative,
-                TemporalKind::Instantaneous,
-            ),
-        ],
-    }
 }
 
 fn source_grid<'a>(evidence: &'a Evidence, variable: &str, count: usize) -> &'a str {

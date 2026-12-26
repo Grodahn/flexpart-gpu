@@ -97,7 +97,7 @@ The folder contains exactly one of three reports. Its `state` and its name say t
 | `ledger.json` | The merged ledger of all boundaries. Same bytes and digest as in the mode `cohorts` |
 | `particles.bin` | Only with `final_particles`: 24 bytes per particle in the order of the logical index |
 
-A process that was killed leaves none of the three reports. Its run has no result.
+A process that was killed leaves none of the three reports. Without `receipt.json` the other files are no result.
 
 | Key of the receipt | Content |
 | --- | --- |
@@ -123,4 +123,47 @@ A process that was killed leaves none of the three reports. Its run has no resul
 
 ## Evidence
 
-@@EVIDENCE@@
+| Claim | Check |
+| --- | --- |
+| Automatic plan, partition, cache off, partial and complete give the particles and the ledger of the ordinary driver; `ledger_only` gives the same ledger and no particle | `test_dataset_run_equals_the_ordinary_driver_for_every_partition_and_cache`, production path, 3,000 particles with exits |
+| Another dataset, missing coverage, other physics, a settling species, a release outside, budgets that are too small or do not exist have no result | `test_dataset_run_refuses_what_it_cannot_run` |
+| `plan` reads no weather, and a damaged file ends the run without a receipt | `test_dataset_run_plan_reads_no_weather` |
+| Strict declaration, budgets, partitions and counts | the tests in `dataset_run.rs` |
+| Established results of stage B on hardware | below |
+
+This is regression evidence against accepted paths of this program. It is no FLEXPART parity and no scientific validation.
+
+### Stage B on hardware
+
+2026-12-26, GeForce MX150, driver 582.42, Vulkan, 24 h, 1,000,000 particles, native GRIB, `gpu-measurement.lock` held.
+[Receipt](../fixtures/scale/dataset-simulations-612-v1/receipt.json)
+
+| Run | Batches x cohorts | Preparations | Final particles | Ledger, 97 boundaries | Process, s | Peak host, MB |
+| --- | --- | ---: | --- | --- | ---: | ---: |
+| Automatic plan | 1 x 1 | 9 | `d29ff2ea` | `8a01c69f` | 21.5 | 678 |
+| 400,000, resident | 1 x 3 | 9 | `d29ff2ea` | `8a01c69f` | 20.3 | 523 |
+| 400,000, sequential | 3 x 1 | 27 | `d29ff2ea` | `8a01c69f` | 38.4 | 481 |
+| the same, cache | 3 x 1 | 9 | `d29ff2ea` | `8a01c69f` | 21.1 | 913 |
+| the same, cache, `ledger_only` | 3 x 1 | 9 | none | `8a01c69f` | 20.6 | 859 |
+| the same, no cache, `ledger_only` | 3 x 1 | 27 | none | `8a01c69f` | 41.5 | 443 |
+| Point release, automatic plan | 1 x 1 | 9 | `77cd286b` | `448febf3` | 13.7 | 672 |
+
+- `d29ff2ea…` and `8a01c69f…` are the established values of the [spread release](benchmarks/weather-cache-572.md#equality), `77cd286b…`
+  that of the [point release](benchmarks/integrated-transport-v3.md). The mode `cohorts` of the same program still gives the first two.
+- Of 96,000,000 dispatched particle steps of the spread release 65,787,120 were active. 387,318 particles stay in the domain.
+- The allocator reserved 503 to 542 MB, up to 125 MB more than the plan of its run. The device reserve must cover this.
+- One process per row without a warm-up, so the times only show the order of magnitude.
+
+The dataset is the one of the [local acceptance of #578](era5-datasets.md#stage-b-receipt), without `preparation.json` and `member.f32`. The
+example workload is the first row. The other rows change `resources` and `output` only, except the point release.
+
+## Large runs
+
+For [#613](https://github.com/Grodahn/flexpart-gpu/issues/613) (Europe, 48 h, 50,000,000 particles):
+
+1. Write the workload with the identity of the verified dataset, `ledger_only`, `partition: null` and `weather_cache: null`.
+2. Run `plan`. Read `plan.batch_count`, `plan.gpu.batch_peak_bytes`, `plan.host.batch_peak_bytes`, `capacity_limit`.
+3. Repeat `plan` with a cache. One Europe analysis needs 288 MB on the host and 79 MB on the device (calculated). Compare the
+   avoided preparations with the additional batches.
+4. Freeze the workload, hold the lock, stop all builds, run `simulate`. The first run without cache is the baseline.
+5. Sample the device memory of the process from outside. Accept only a folder with `receipt.json`.

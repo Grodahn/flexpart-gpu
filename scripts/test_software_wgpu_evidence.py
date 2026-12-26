@@ -178,7 +178,8 @@ class AggregateTests(unittest.TestCase):
     def test_resident_revalidation_preserves_original_bytes(self):
         directory = self.root / 'target/ci-gate/resident-advection-production'
         directory.mkdir(parents=True)
-        modes = ('original', 'production', 'validation', 'compaction')
+        domain = 'gpu-transport-physics'
+        modes = ('original', 'validation', 'compaction')
         for mode in modes:
             prefix = '' if mode == 'original' else mode+'-'
             for name in ('report', 'interior-deferred-boundary'):
@@ -187,7 +188,8 @@ class AggregateTests(unittest.TestCase):
         original = {p.name: p.read_bytes() for p in directory.iterdir()}
         observed = []
 
-        def inspect(root, selected, label):
+        def inspect(root, selected, label, configuration):
+            self.assertEqual(configuration, ('1', '0') if label == 'validation' else ('0', '1'))
             self.assertEqual(root, self.root)
             for name in ('report', 'interior-deferred-boundary'):
                 self.assertEqual(json.loads((selected / f'{name}.json').read_text())['selection'], label)
@@ -195,10 +197,15 @@ class AggregateTests(unittest.TestCase):
             observed.append(label)
 
         with patch.object(evidence, 'run_resident_audit', side_effect=inspect):
-            evidence.revalidate_resident_advection(self.root)
+            evidence.revalidate_resident_advection(self.root, domain)
         self.assertEqual(observed, list(modes))
         self.assertEqual({p.name: p.read_bytes() for p in directory.iterdir()}, original)
         self.assertEqual(list(directory.parent.glob('resident-validation-*')), [])
+
+    def test_the_domains_run_every_production_configuration_once(self):
+        runs = [value for modes in evidence.RESIDENT_MODES.values() for value in modes.values()]
+        self.assertEqual(sorted(runs), [('0', '0'), ('0', '1'), ('1', '0')])
+        self.assertEqual(sum(len(evidence.driver_reports(domain)) for domain in self.domains), 6)
 
     def test_original_resident_report_must_pass_actual_validator(self):
         directory = self.root / 'target/ci-gate/resident-advection-production'
@@ -206,14 +213,14 @@ class AggregateTests(unittest.TestCase):
         report = directory / 'report.json'
         report.write_text('{malformed original}')
         with self.assertRaisesRegex(ValueError, 'resident advection original'):
-            evidence.revalidate_resident_advection(self.root)
+            evidence.revalidate_resident_advection(self.root, 'gpu-meteorology')
         self.assertEqual(report.read_text(), '{malformed original}')
 
     def test_resident_validator_failure_cannot_hide_behind_pass_output(self):
         result = subprocess.CompletedProcess([], 37, stdout='PASS', stderr='')
         with patch.object(evidence.subprocess, 'run', return_value=result):
-            with self.assertRaisesRegex(ValueError, 'resident advection failed-command'):
-                evidence.run_resident_audit(self.root, self.root, 'failed-command')
+            with self.assertRaisesRegex(ValueError, 'resident advection production'):
+                evidence.run_resident_audit(self.root, self.root, 'production', ('0', '0'))
 
     def test_replayed_checks_can_import_the_shared_validators(self):
         checkout, bundle = self.root / 'checkout', self.root / 'replayed'

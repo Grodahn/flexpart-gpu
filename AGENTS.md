@@ -412,8 +412,9 @@ renaming).
    its methodology (scenario sizing, warm-up/sample settings, and GPU/CPU recipe separation).
 5. Read the referenced Fortran source to understand the algorithm being ported.
 6. Write tests before or alongside the implementation (not after).
-7. Once implementation is stable, run `cargo fmt --all -- --check`, `cargo clippy`, and
-   `cargo test` for code changes, plus the issue-owned validation gates. For a strictly
+7. Once implementation is stable, run `cargo fmt --all -- --check`, `cargo clippy`, the
+   affected tests and the tests that CI does not run ([who runs what](docs/agent-validation.md#who-runs-what))
+   for code changes, plus the issue-owned validation gates. For a strictly
    instruction/documentation-only diff, verify links, skill manifests, rule preservation,
    and diff scope instead; explain omitted Cargo/oracle runs in the PR. This exception
    does not apply to scripts, workflows, fixtures, build settings, or executable behavior.

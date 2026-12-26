@@ -236,7 +236,16 @@ fn test_cohort_run_equals_the_ordinary_driver_in_every_partition() {
             !exits || (gone > 0 && gone < PARTICLES as usize),
             "{name}: {gone}"
         );
-        // Capacity, resident full cohorts, and the expected cohorts of each batch.
+        // Capacity, resident full cohorts, and the expected cohorts of each batch. The timed box
+        // releases in several steps and loses particles, so it runs in every partition. In the
+        // regular scope each other source runs in one or two different ones.
+        let partitions: &[u64] = match name {
+            _ if exhaustive_tests() => &[PARTICLES, 40, 30, 37],
+            "timed box" => &[PARTICLES, 40, 30, 37],
+            "point" => &[40],
+            "box" => &[30],
+            _ => &[37],
+        };
         for (capacity, resident, batches) in [
             (PARTICLES, 1, vec![1]),
             (40, 3, vec![3]),
@@ -244,6 +253,9 @@ fn test_cohort_run_equals_the_ordinary_driver_in_every_partition() {
             (30, 2, vec![2, 2]),
             (37, 2, vec![2, 1]),
         ] {
+            if !partitions.contains(&capacity) {
+                continue;
+            }
             let plan = plan(&ctx, capacity, resident);
             let label = format!("{name}, capacity {capacity}, resident {resident}");
             let (result, preparations) = run_cohorts(&ctx, admit(&ctx, &setup, plan));

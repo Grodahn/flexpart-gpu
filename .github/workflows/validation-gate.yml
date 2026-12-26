@@ -11,6 +11,11 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# A new push cancels the outdated run of its pull request. Runs on main always finish.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   technical-gate:
     runs-on: ubuntu-22.04
@@ -84,7 +89,8 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p target/ci-gate
-          cargo test --lib > target/ci-gate/rust-lib.log 2>&1
+          # software-wgpu.yml runs the skipped module completely, also in this configuration.
+          cargo test --lib -- --skip gpu::meteorology::advection_production_tests > target/ci-gate/rust-lib.log 2>&1
           python3 scripts/check_ci_test_coverage.py --library-log target/ci-gate/rust-lib.log
 
       - name: Prove explicit backend selection (#427)

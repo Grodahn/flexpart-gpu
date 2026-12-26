@@ -6,6 +6,7 @@
    "target/ci-gate/accumulation-gpu/*.json",
    "target/ci-gate/canonical-timeloop-meteorology.log",
    "target/ci-gate/canonical-timeloop-meteorology/*.json",
+   "target/ci-gate/forward-mass-ledger/*.json",
    "target/ci-gate/gpu-preflight.json",
    "target/ci-gate/gpu-preflight.log",
    "target/ci-gate/horizontal-gpu.log",
@@ -25,6 +26,9 @@
    "target/ci-gate/precipitation-temporal-unit.log",
    "target/ci-gate/precipitation-temporal.log",
    "target/ci-gate/precipitation-temporal/*.json",
+   "target/ci-gate/resident-advection-production.log",
+   "target/ci-gate/resident-advection-production/*.json",
+   "target/ci-gate/shared-advection/validation-0-compaction-0/*.json",
    "target/ci-gate/shared-height-gpu.log",
    "target/ci-gate/shared-height-gpu/*.json",
    "target/ci-gate/shared-height-query.log",
@@ -34,6 +38,7 @@
    "target/ci-gate/surface-flux-temporal-gpu.log",
    "target/ci-gate/surface-flux-temporal-gpu/*.json",
    "target/ci-gate/temporal-gpu.log",
+   "target/ci-gate/transport-top/validation-0-compaction-0/*.json",
    "target/ci-gate/vertical-gpu.log",
    "target/ci-gate/vertical-gpu/*.json",
    "target/horizontal-gpu-evidence.json",
@@ -57,7 +62,8 @@
    "target/ci-gate/release-injection/run-*/producer/bin/oracle",
    "target/ci-gate/release-injection/run-*/producer/inputs/COMMAND",
    "target/ci-gate/release-injection/run-*/producer/outputs/header",
-   "target/ci-gate/resident-advection-*.log",
+   "target/ci-gate/resident-advection-compaction.log",
+   "target/ci-gate/resident-advection-validation.log",
    "target/ci-gate/resident-advection-production/*.json",
    "target/ci-gate/settling-gpu.log",
    "target/ci-gate/shared-advection/**/*.json",
@@ -166,6 +172,8 @@
   ]
  },
  "required_checks": [
+  "python3 scripts/check_resident_advection_evidence.py --validation 0 --compaction 0",
+  "python3 scripts/check_resident_advection_evidence.py --validation \"$FLEXPART_GPU_VALIDATION\" --compaction \"$FLEXPART_GPU_COMPACTION\"",
   "python3 scripts/check_ci_test_coverage.py --log target/ci-gate/timeloop-production.log --compaction 0 --validation 0 --backward",
   "python3 scripts/check_ci_test_coverage.py --log target/ci-gate/timeloop-validation.log --compaction 0 --validation 1",
   "python3 scripts/check_ci_test_coverage.py --log \"$log\" --compaction 1 --validation \"$validation\"",
@@ -215,7 +223,7 @@
    "cargo test --test vertical_gpu -- --nocapture --test-threads=1"
   ],
   ".github/workflows/validation-gate.yml": [
-   "cargo test --lib",
+   "cargo test --lib -- --skip gpu::meteorology::advection_production_tests",
    "cargo test --lib gpu::meteorology::advection_production_tests::test_shared_vector -- --nocapture --test-threads=1",
    "cargo test --test backend_selection -- --nocapture --test-threads=1",
    "cargo test --test config_contract",
@@ -264,7 +272,7 @@
    }
   },
   ".github/workflows/era5-etex-decoder.yml": {
-   "preamble": "367eb0794d2a9da4ee72d5f70f294fb0151eb7b7b5a22fc34f949a1b1f363209",
+   "preamble": "f7755872c016b7dc08906ba4590abe21660f1a83069c51c7fb013d64f7cea219",
    "jobs": {
     "offline-decoder": {
      "header": "bf73b4b9853dae354ad4b14dbc41ed33c086a37d0652ad463b5aa019ea90e703",
@@ -385,7 +393,7 @@
    }
   },
   ".github/workflows/software-wgpu.yml": {
-   "preamble": "482b541ab7ba5fbd1528f4984780a014eb0bbe27529e70cffc55debcef3fe528",
+   "preamble": "dd05e0eb048b4868e6021077dd38ebfa90897945d229ed94a01c64b51ff87de8",
    "jobs": {
     "gpu-meteorology": {
      "header": "7451f674aed647e3e0e1c3df197fa8b6492b1a49a9dba3cd937665f95a83ea10",
@@ -491,6 +499,18 @@
        "22b1689305cc809d0787f296b22fe6c766e85382de91eb24a105cc80cc12132d"
       ],
       [
+       "Prove canonical forward and backward production advection",
+       "5f086f0198890a7f1a2f38b65f13bddaf2f4d6a28e2d2595ea3c470d5ca7f590"
+      ],
+      [
+       "Audit prepared-vector production drivers in the normal configuration (#197)",
+       "78c13e1497329c4f97cda9e060698be30fe294744f0367301369eee175c66ae4"
+      ],
+      [
+       "Audit original transport-top action in the normal configuration (#198)",
+       "bd126a64fed4e09096ba7032fff855003a9eaed93055e9510b8383e05ebd0e1a"
+      ],
+      [
        "Record dependency cache checksums",
        "62c4da869cde9c3377f755628613a22c6953646810962819f87dc0c3452355d9"
       ],
@@ -568,16 +588,16 @@
        "923fb11cfcf187b9841fb39a30b954837368d160be92611075b4e3368ceaeb77"
       ],
       [
-       "Prove canonical forward and backward production advection",
-       "3ca9296a76a98a806af3a9fd8bf2d59d419b7fa8adba9c9dd23c6e5a7059e760"
+       "Prove canonical production advection with validation and compaction",
+       "f9c75ee0271a6d97d0f5d8d5f12d3fb38c66becd54500eac4d483e0555856cc3"
       ],
       [
        "Audit complete prepared-vector production drivers (#197)",
-       "84c64b258c15b8681bd0abfbd3ce63a654d8d14ee5d6d620701709d04e3ea06a"
+       "4b42bbfcaee65a0c828d7952072ac435a91b053d2a1be841bc042f4acd24c41e"
       ],
       [
        "Audit original transport-top action in production drivers (#198)",
-       "8b0d5c5c7ebad117080876b6da5d79495de969e54b5a906e2855c95889d5c950"
+       "963ef0a2a7ed8961c4f98438b49369a1ffb98b0e616b92ffb649634f84537819"
       ],
       [
        "Prove canonical deposition consumer boundary (#114)",
@@ -621,7 +641,7 @@
    }
   },
   ".github/workflows/validation-gate.yml": {
-   "preamble": "620012a794d2c36a2ec23218119c0e453ad105e6ff9daf1c5c916991aeaafaaa",
+   "preamble": "5215e270227fd55ad599f51610b543a642df7d72d0cb57d5a4a4dd6b95e227a6",
    "jobs": {
     "technical-gate": {
      "header": "9a5c8d9091d398ee85e845dbe11215ed5b1deda17cba3313d90891b19f1b1173",
@@ -660,7 +680,7 @@
       ],
       [
        "Run full Rust library test suite",
-       "fbcae79b868e32d143b61a7cde7a22c27129269f039954472ccc72bec972beb9"
+       "d27d66de4b53fa57a8541ce2028dd95b5751cfbc8c38224f4c5328a2ea089a1e"
       ],
       [
        "Prove explicit backend selection (#427)",

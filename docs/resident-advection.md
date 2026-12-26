@@ -226,7 +226,9 @@ forward sampling, deferred failure rejection before a subsequent release/output,
 and admission of differing native member heights. Deliberately
 contradictory legacy wind proves it is not sampled by the canonical branch.
 Run it separately with `FLEXPART_GPU_VALIDATION=1` and
-`FLEXPART_GPU_COMPACTION=1`; CI retains all configurations.
+`FLEXPART_GPU_COMPACTION=1`; CI retains all configurations. The atomicity test runs 18
+regular scenarios (the nine forward ones in those two configurations), or all 48 with `FLEXPART_GPU_EXHAUSTIVE_TESTS=1`
+([scope and commands](ci-gates.md#8-regular-and-exhaustive-test-scope)).
 
 `target/ci-gate/resident-advection-production/` retains exact canonical/native
 input encodings and derived runtimes, source hashes, adapter identity,

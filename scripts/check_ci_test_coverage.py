@@ -150,6 +150,18 @@ def audit_uploads(texts, contract):
         require(path in uploaded_paths(steps[0]), f'missing retained artifact: {path}')
 
 
+def audit_library_split(rows):
+    """A module that the library suite skips must run there completely in the normal configuration."""
+    normal = {'FLEXPART_GPU_VALIDATION': '0', 'FLEXPART_GPU_COMPACTION': '0'}
+    complete = {row['argv'][3] for row in rows[SOFTWARE_WGPU]
+                if row['argv'][2] == '--lib' and len(row['argv']) > 3 and '--skip' not in row['argv']
+                and all(row['env'].get(key) == value for key, value in normal.items())}
+    for row in rows[GATE_WORKFLOW]:
+        argv = row['argv']
+        skipped = {argv[index + 1] for index, value in enumerate(argv[:-1]) if value == '--skip'}
+        require(argv[2] != '--lib' or skipped <= complete, f'library tests run nowhere: {sorted(skipped - complete)}')
+
+
 def audit(texts=None, contract=None):
     """Check the obligations of the contract, then the reviewed bytes of every workflow."""
     contract = contract or ci_contract.load()
@@ -180,11 +192,28 @@ def audit(texts=None, contract=None):
     for requirement in contract['required_checks']:
         require(any(line == requirement or line.startswith(requirement + ' ') for line in active_lines),
                 f'missing required check: {requirement}')
+    audit_library_split(rows)
     audit_uploads(texts, contract)
     ci_contract.check(texts, contract)
     return {'state': 'PASS', 'test_commands': sum(map(len, rows.values())),
             'required_test_commands': sum(map(len, contract['required_tests'].values())),
             'driver_configuration_cells': len(required_cells(current))}
+
+
+def local_commands(texts=None):
+    """Return the Cargo test commands for everything that no CI job runs completely."""
+    texts = texts or ci_contract.workflow_texts()
+    complete = set()
+    for path in WORKFLOWS:
+        for argv in (row['argv'] for row in invocations(texts[path])):
+            before = argv[2:argv.index('--')] if '--' in argv else argv[2:]
+            names = {name for flag, name in zip(before, before[1:]) if flag == '--test'}
+            if '--skip' not in argv and set(before) == names | {'--test'}:
+                complete |= names
+    targets = {path.stem for path in (ROOT / 'tests').glob('*.rs')}
+    targets |= {path.parent.name for path in (ROOT / 'tests').glob('*/main.rs')}
+    remaining = ' '.join(f'--test {name}' for name in sorted(targets - complete))
+    return [f'cargo test --bins --examples {remaining}', 'cargo test --doc']
 
 
 def summaries(output):
@@ -240,11 +269,15 @@ def main():
     group = parser.add_mutually_exclusive_group()
     group.add_argument('--log', type=Path)
     group.add_argument('--library-log', type=Path)
+    group.add_argument('--local-commands', action='store_true', help='print the tests that CI does not run')
     parser.add_argument('--compaction', choices=('0', '1'))
     parser.add_argument('--validation', choices=('0', '1'))
     parser.add_argument('--backward', action='store_true')
     args = parser.parse_args()
     try:
+        if args.local_commands:
+            print('\n'.join(local_commands()))
+            return 0
         if args.log:
             require(args.compaction is not None and args.validation is not None, 'driver configuration required')
             result = check_driver_log(args.log.read_text(encoding='utf-8'), args.compaction, args.validation, args.backward)

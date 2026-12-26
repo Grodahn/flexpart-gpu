@@ -6,6 +6,11 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# A new push cancels the outdated run of its pull request. Runs on main always finish.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   offline-decoder:
     runs-on: ubuntu-24.04

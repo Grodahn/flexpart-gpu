@@ -44,7 +44,7 @@ selectors, valid caches, compact JSON, artifact paths, and failed-stage tails.
 Never equate a diagnostic execution `PASS` with scientific parity, or a
 candidate-only/zero-test/skipped run with required validation.
 
-Once repairs are stable, run formatting, Clippy, Cargo tests, and issue-owned
+Once repairs are stable, run formatting, Clippy, the affected Cargo tests, and issue-owned
 production/device/oracle/CI gates as required by the shared policy. Apply its
 strict instruction/documentation-only exception when appropriate. Review-only
 work may reuse valid evidence for the reviewed head and add checks necessary

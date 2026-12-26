@@ -85,10 +85,24 @@ Choose the smallest check that can falsify the issue's claim:
 | Task or claim | First check | Stable final verification |
 | --- | --- | --- |
 | Instructions/documentation only | Check local links, skill frontmatter, current-main rule preservation, and `git diff --check` | Review the complete diff and confirm only instruction/documentation files changed; explain omitted executable checks in the PR. |
-| Rust or WGSL change | Relevant unit/integration target and exact test or narrow filter | `cargo fmt --all -- --check`, `cargo clippy`, `cargo test`, plus every issue-owned device/oracle/production gate. |
+| Rust or WGSL change | Relevant unit/integration target and exact test or narrow filter | `cargo fmt --all -- --check`, `cargo clippy`, the affected tests, the [tests that CI does not run](#who-runs-what), plus every issue-owned device/oracle/production gate. |
 | Supported focused corpus comparison | `python scripts/agent_validation.py --check comparison --case <CASE>` | Required broader corpus, production, and CI gates once the change is stable. |
 | Oracle-only investigation | `python scripts/agent_validation.py --check oracle --case <CASE>` | The owning oracle/reproducibility check; oracle-only success proves no candidate comparison. |
 | Scripts, workflows, fixtures, or build inputs | Directly affected checks and artifact/provenance audits | Required consumer and CI gates; these changes do not qualify for the documentation-only exception. |
+
+### Who runs what
+
+- **While developing:** the agent runs the affected tests only.
+- **Before the push:** the agent runs formatting, Clippy and the issue-owned hardware and
+  scientific evidence once on the stable state. CI has no hardware GPU and no Clippy step.
+  `python scripts/check_ci_test_coverage.py --local-commands` prints the Cargo tests that no
+  CI job runs completely. They stay mandatory when the change can affect them.
+- **After the push:** the required CI runs the complete library suite and the software-WGSL
+  regressions. A complete local `cargo test` in addition is not necessary.
+- A passing check is not repeated while its inputs are unchanged.
+- **Complete advection matrix:** the library tests use a [reduced scenario set](ci-gates.md#8-regular-and-exhaustive-test-scope).
+  Run the exhaustive mode for a scientific qualification and for a change of wgpu, of the
+  advection kernels or of the forward or backward driver.
 
 For a supported focused corpus check, use `agent_validation.py` by default
 instead of manually chaining candidate, oracle, audit, comparison, and manifest

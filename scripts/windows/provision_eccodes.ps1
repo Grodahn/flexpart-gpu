@@ -83,18 +83,18 @@ $variables = [ordered]@{
     PKG_CONFIG_PATH          = $pkgconfig.Replace('\', '/')
     LIBCLANG_PATH            = "$sdk/bin"
     BINDGEN_EXTRA_CLANG_ARGS = '--target=x86_64-pc-windows-msvc'
-    # Empty means unset. eccodes_memfs.dll holds the definitions that belong to the library.
-    ECCODES_DEFINITION_PATH  = ''
-    ECCODES_SAMPLES_PATH     = ''
 }
 $bin = "$sdk/bin".Replace('/', '\')
 $settings = @($variables.GetEnumerator() | ForEach-Object { "`$env:$($_.Key) = '$($_.Value)'" })
 $settings += "`$env:PATH = '$bin;' + `$env:PATH"
+# eccodes_memfs.dll holds the definitions of the library. These variables would replace them,
+# and PowerShell 7.5 no longer removes a variable that gets an empty value.
+$settings += 'Remove-Item -ErrorAction SilentlyContinue Env:ECCODES_DEFINITION_PATH, Env:ECCODES_SAMPLES_PATH'
 $environment = Join-Path $local 'env.ps1'
 [IO.File]::WriteAllLines($environment, [string[]]$settings)
 . $environment
 if ($env:GITHUB_ENV) {
-    $variables.GetEnumerator() | Where-Object { $_.Value } |
+    $variables.GetEnumerator() |
         ForEach-Object { "$($_.Key)=$($_.Value)" } | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
     $bin | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
 }

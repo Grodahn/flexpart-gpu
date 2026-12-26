@@ -52,9 +52,10 @@ ROWS = {
     "file_read": lambda p, _: p["file_read_cached"],
     "file_digest": lambda p, _: p["file_digest"],
     "endian_decode": lambda p, _: p["endian_decode"],
-    "field_copies": lambda p, _: p["field_copies"],
+    # Since #571 the decoder writes the fields itself, and there are no copies.
+    "field_copies": lambda p, _: p.get("field_copies", 0.0),
     "read_remainder": lambda p, t: t["read_and_hash_ms"] - t["identity_part_ms"] - sum(
-        p[name] for name in ("file_read_cached", "file_digest", "endian_decode", "field_copies")),
+        p.get(name, 0.0) for name in ("file_read_cached", "file_digest", "endian_decode", "field_copies")),
     "snapshot_identity": lambda _, t: t["identity_part_ms"],
     "motion_identity": lambda p, _: p["motion_identity"],
     # Two scans in the geometry and one in the U/V upload.

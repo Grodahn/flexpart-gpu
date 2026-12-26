@@ -1968,5 +1968,7 @@ mod deterministic_forward_tests;
 #[cfg(feature = "era5-petterssen-replay")]
 #[path = "era5_forward_tests.rs"]
 mod era5_forward_tests;
+#[path = "lane_packing_tests.rs"]
+mod lane_packing_tests;
 #[path = "preparation_identity_tests.rs"]
 mod preparation_identity_tests;

@@ -264,6 +264,15 @@ fn field(
     })
 }
 
+/// Number of samples of a complete bundle, or `None` if the declared sizes overflow.
+fn bundle_samples(grid: &PreparedGrid, levels: usize, layout: &BundleLayout) -> Option<usize> {
+    let volumes = layout.model_level.len().checked_mul(levels)?;
+    let interfaces = levels.checked_add(1)?;
+    let planes = layout.surface.len().checked_add(volumes)?;
+    let cells = grid.nx.checked_mul(grid.ny)?;
+    cells.checked_mul(planes.checked_add(interfaces)?)
+}
+
 /// Snapshot and interface motion of one binary32 bundle.
 fn read_bundle(
     preparation: &Preparation,
@@ -278,24 +287,20 @@ fn read_bundle(
         path.display()
     );
     let grid = &preparation.grid;
-    let (cells, levels) = (grid.nx * grid.ny, preparation.model_levels);
-    let samples: Vec<f32> = bytes
-        .as_chunks::<4>()
-        .0
-        .iter()
-        .map(|word| f32::from_le_bytes(*word))
-        .collect();
+    let levels = preparation.model_levels;
     let layout = &preparation.bundle;
+    let words = bytes.as_chunks::<4>().0;
     ensure!(
-        samples.len()
-            == cells * (layout.surface.len() + layout.model_level.len() * levels + levels + 1),
+        bundle_samples(grid, levels, layout) == Some(words.len()),
         "bundle size differs from the prepared grid"
     );
-    let mut rest = samples.as_slice();
-    let mut take = |count: usize| {
+    let cells = grid.nx * grid.ny;
+    // Each field comes directly from the verified bytes, without a vector of all samples (#571).
+    let mut rest = words;
+    let mut take = |count: usize| -> Vec<f32> {
         let (head, tail) = rest.split_at(count);
         rest = tail;
-        head.to_vec()
+        head.iter().map(|word| f32::from_le_bytes(*word)).collect()
     };
     let mut fields = Vec::new();
     for id in &layout.surface {
@@ -1191,6 +1196,7 @@ mod prepared_decoder;
 #[cfg(test)]
 mod tests {
     use super::*;
+    use flexpart_gpu::meteorology::Requirements;
 
     fn preparation() -> Preparation {
         serde_json::from_value(json!({
@@ -1282,7 +1288,82 @@ mod tests {
         let (_folder, path, mut member) = bundle(&[0.0; 28]);
         member.sha256.insert("member.f32".into(), "0".repeat(64));
         assert!(read_bundle(&preparation(), &member, &path).is_err());
-        let (_folder, path, member) = bundle(&[0.0; 27]);
+        for count in [0, 27, 29, 56] {
+            let (_folder, path, member) = bundle(&vec![0.0; count]);
+            let error = read_bundle(&preparation(), &member, &path).expect_err("wrong size");
+            assert_eq!(
+                error.to_string(),
+                "bundle size differs from the prepared grid"
+            );
+        }
+    }
+
+    #[test]
+    fn test_m1_scale_bundle_rejects_truncated_and_extended_files_of_a_receipt() {
+        let (_folder, path, member) = bundle(&[1.0; 28]);
+        let complete = fs::read(&path).expect("bundle");
+        for length in [0, 1, 108, 111, 113, 116] {
+            let mut bytes = complete.clone();
+            bytes.resize(length, 0);
+            fs::write(&path, bytes).expect("damaged bundle");
+            let error = read_bundle(&preparation(), &member, &path).expect_err("damaged");
+            let text = error.to_string();
+            assert!(text.starts_with("bundle differs from its preparation receipt"));
+        }
+        fs::remove_file(&path).expect("bundle");
         assert!(read_bundle(&preparation(), &member, &path).is_err());
+    }
+
+    #[test]
+    fn test_m1_scale_bundle_rejects_layouts_that_do_not_fit() {
+        let (_folder, path, member) = bundle(&[0.0; 28]);
+        let changes: [fn(&mut Preparation); 7] = [
+            |p| p.bundle.surface.clear(),
+            |p| p.bundle.model_level.push(FieldId::WindU),
+            |p| p.model_levels = 3,
+            |p| p.grid.nx = 0,
+            |p| p.grid.nx = usize::MAX,
+            |p| p.model_levels = usize::MAX,
+            // The product of the cells is 0 in wrapping arithmetic.
+            |p| (p.grid.nx, p.grid.ny) = (1 << (usize::BITS / 2), 1 << (usize::BITS / 2)),
+        ];
+        for (index, change) in changes.iter().enumerate() {
+            let mut preparation = preparation();
+            change(&mut preparation);
+            let error = read_bundle(&preparation, &member, &path).expect_err("layout");
+            assert_eq!(
+                error.to_string(),
+                "bundle size differs from the prepared grid",
+                "change {index}"
+            );
+        }
+    }
+
+    /// The decoder keeps every bit. The validation that every preparation runs refuses the values.
+    #[test]
+    fn test_m1_scale_bundle_keeps_bits_and_nonfinite_values_are_rejected() {
+        let mut samples = [1.0_f32; 28];
+        let special = [0x8000_0000, 0x0000_0001, 0x7F7F_FFFF, 0x3F80_0001];
+        samples[4..8].copy_from_slice(&special.map(f32::from_bits));
+        let (_folder, path, member) = bundle(&samples);
+        let (snapshot, _) = read_bundle(&preparation(), &member, &path).expect("bundle");
+        let bits: Vec<u32> = snapshot.fields[1]
+            .values
+            .iter()
+            .map(|value| value.to_bits())
+            .collect();
+        assert_eq!(bits, special);
+        let nothing_required = Requirements {
+            required_fields: std::iter::empty().collect(),
+        };
+        snapshot.validate(&nothing_required).expect("finite bundle");
+
+        for bits in [0x7FC0_0001, 0x7F80_0000, 0xFF80_0000] {
+            samples[4] = f32::from_bits(bits);
+            let (_folder, path, member) = bundle(&samples);
+            let (snapshot, _) = read_bundle(&preparation(), &member, &path).expect("bundle");
+            assert_eq!(snapshot.fields[1].values[0].to_bits(), bits);
+            assert!(snapshot.validate(&nothing_required).is_err(), "{bits:x}");
+        }
     }
 }

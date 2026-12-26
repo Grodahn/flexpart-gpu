@@ -26,7 +26,8 @@ serde_json = { version = "1", features = ["float_roundtrip"] }
 # SHA-256 of large data, fast also without SHA instructions (src/content_digest.rs).
 ring = { version = "0.17", default-features = false }
 sha2 = { version = "0.10", default-features = false, features = ["std"] }
-eccodes = { version = "0.14", optional = true }
+# Vendored with native Windows support, see [patch.crates-io] below.
+eccodes = { version = "=0.14.0", optional = true }
 eccodes-sys = { version = "0.7", optional = true }
 netcdf = { version = "0.12.0", optional = true }
 
@@ -44,6 +45,10 @@ ash = { version = "0.38", default-features = false }
 
 [target.'cfg(windows)'.dev-dependencies]
 windows = { version = "0.58", features = ["Win32_Graphics_Direct3D12"] }
+
+# The published crate builds on Unix only. vendor/README.md states source, licence and changes (#602).
+[patch.crates-io]
+eccodes = { path = "vendor/eccodes" }
 
 [profile.release]
 opt-level = 3

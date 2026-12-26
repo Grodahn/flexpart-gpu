@@ -47,6 +47,12 @@ in ARM optimized-routines v24.05 (`math/logf.c`, `math/logf_data.c`,
 > OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 > SOFTWARE.
 
+`vendor/eccodes` is the Rust crate `eccodes` 0.14.0 by Jakub Lewandowski
+(<https://github.com/ScaleWeather/eccodes>) under the
+[Apache License 2.0](vendor/eccodes/LICENSE), with changes for native Windows.
+Each changed file says so in its first line; [vendor/README.md](vendor/README.md)
+records the source and the changes.
+
 ## Distribution rules
 
 For publication or distribution of this project:

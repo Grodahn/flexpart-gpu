@@ -25,3 +25,6 @@ coverage/
 
 # Dependency checksum metadata retained outside the cache action's target cleanup.
 /.cargo-cache-integrity/
+
+# Local ecCodes package of scripts/windows/provision_eccodes.ps1
+/.local-eccodes/

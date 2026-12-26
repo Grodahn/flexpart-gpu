@@ -298,6 +298,10 @@
        "3af98f9fa3cf7965b58d6dd67ff2082f3b2d13522adf3c7f720d5c3c2f183a6c"
       ],
       [
+       "Test the vendored ecCodes binding (#602)",
+       "b84ac733e6c7c477f5ee17bbb3860a3a0ae6d63a9f08c29feb67e00d8f3b5741"
+      ],
+      [
        "Compare the genuine prepared analysis with an independent decode (#540)",
        "cf0f818202c97bb585bd011cb7c7305ff452fbfa1568bc703ec042181f1c0823"
       ],
@@ -315,7 +319,32 @@
       ],
       [
        "Prepare a synthetic dataset with the original routines and decode it (#578)",
-       "8f2f236cbdd433661948a2f38cb0e22ba9c159b2128430a925ea980e878924e4"
+       "f42d81057ce6cca4557b36cca4cea017bfe44002d3f363367056ba99e21ad914"
+      ]
+     ]
+    },
+    "windows-eccodes-decoder": {
+     "header": "59abd8627e9edcc3c839010c630278e11ec5c25bdcb53d530c25b90a4824c9d3",
+     "steps": [
+      [
+       "uses: actions/checkout@v4",
+       "a4e983baed45310c3783c9bd7a642d03ac5f8f3beb4e495762b513909634b630"
+      ],
+      [
+       "Install the pinned Rust toolchain",
+       "6183535a43ae64c6544391d8a969e24a51fc5a6904868128d18abc1e8ab365f4"
+      ],
+      [
+       "Provision the pinned ecCodes package",
+       "7ba84c9b4ebce07a6fbd7aa3cc4b0e8c783b5bca94118ac7d442aa7141ab906c"
+      ],
+      [
+       "Build the runner and prove every decoder test",
+       "3f1fe3bf751ae17dec7cac6638b12a280a100d07ed494088296f35c8364bdc2d"
+      ],
+      [
+       "Retain the provenance and the test logs",
+       "aabc14eb63e6f588f09b44fbba5cd51112e5cae01afaa630b03ddd8bfd69b079"
       ]
      ]
     }

@@ -5,7 +5,7 @@ use super::{
     validate_header, validate_parameter_codes, Analysis, Parameter, SourceRequest, MESSAGE_BYTES,
     NX, NY,
 };
-use crate::io::era5_etex::DecodeError;
+use crate::io::{eccodes_access, era5_etex::DecodeError};
 use crate::meteorology::{
     Axis, Field, FieldId, HorizontalStaggering, Requirements, SignConvention, Snapshot,
     StorageOrder, Unit, VerticalStaggering,
@@ -183,6 +183,7 @@ fn decode_pressure(bytes: Vec<u8>, analysis: &Analysis) -> Result<(Vec<f32>, Str
     if bytes.is_empty() {
         return Err(DecodeError::SurfaceCoverage);
     }
+    let _access = eccodes_access::serialize();
     let mut file = CodesFile::new_from_memory(bytes, ProductKind::GRIB)?;
     let mut messages = file.ref_message_iter();
     let mut pressures = BTreeMap::new();

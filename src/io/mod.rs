@@ -8,6 +8,8 @@
 //!
 //! A new meteorology reader must produce a validated [`crate::meteorology::Snapshot`].
 
+#[cfg(feature = "eccodes")]
+mod eccodes_access;
 /// Bounded canonical model-level ingestion for the native ERA5/ETEX fixture.
 #[cfg(feature = "eccodes")]
 pub mod era5_etex;

@@ -2,8 +2,8 @@
 
 `simulation::cohort_plan::CohortPlan::new` splits a logical particle population into cohorts and
 resident batches before any population buffer exists. It is a pure calculation. It opens no device,
-does not schedule and changes no driver. Execution belongs to #577, the complete cohort contract to
-#163.
+does not schedule and changes no driver. The [cohort scheduler](cohort-scheduler.md) (#577) executes the
+plan. The complete cohort contract belongs to #163.
 
 The split into particle subsets that run independently follows Li et al. (2026),
 <https://doi.org/10.3390/atmos17060573>. No code, data or performance number is taken from it.
@@ -152,14 +152,13 @@ It does not cover the particle readback, the host estimate or the driver memory 
 
 ## Handoff to #577
 
-The scheduler receives `CohortPlan`. For each `batch(i)` it creates one driver per `cohort(j)` with
-exactly the length of that range as capacity, runs the complete horizon, drops the drivers and polls
-the device before the next batch. If it cannot keep the sharing condition, it must plan with
-`ReplicatedPerCohort`.
+The [cohort scheduler](cohort-scheduler.md) executes the plan. For each `batch(i)` it creates one driver
+per `cohort(j)` with exactly the length of that range as capacity, runs the complete horizon, drops the
+drivers and waits for the device before the next batch. All drivers of a batch share one bracket. The
+Philox layout keeps the complete population ([logical identity](logical-particle-identity.md)).
 
-Not possible yet, and owned by #577: the driver refuses a release population above its own capacity,
-so it cannot run one cohort of a larger logical population. The Philox layout must keep the complete
-population ([logical identity](logical-particle-identity.md)).
+If the run returns the final particles, the host also keeps 96 bytes per logical particle of all completed
+cohorts. The plan does not contain them. Pass them in `HostMemory::declared_fixed_bytes`.
 
 A cache with lookahead (#572) raises `resident_analyses` or `loading_analyses`. The planner contains no
 cache. It does not choose between more analyses and more cohorts.

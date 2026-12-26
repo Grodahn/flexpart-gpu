@@ -1,0 +1,17 @@
+{
+ "schema": "flexpart-gpu.era5-supplement.v1",
+ "id": "m1-scale-b-pbl-fluxes",
+ "base": {
+  "declaration": "m1-scale-b.json",
+  "declaration_sha256": "efc6b15bdd98f1f7841d3c357cc1dcd0d119d1b8a6918f67f39ccaf9ce2551e7",
+  "request_sha256": "9ccf24c286ebb80c4dbcd909050136b47499248391f12bf7992e4ca41f675182"
+ },
+ "parameters": [
+  "146.128",
+  "180.128",
+  "181.128",
+  "176.128"
+ ],
+ "raw_directory": "ERA5/ETEX-1994/pbl-fluxes-m1-scale-b",
+ "prepared_directory": "Prepared/ERA5/m1-scale-b-pbl-fluxes"
+}

@@ -181,6 +181,9 @@ Cost, from `era5_dataset.py plan` for `europe-21d`: 43 forecast files, 1028 mess
 two parameters out of 11.61 GB raw. Four additional parameters triple the forecast volume, i.e.
 roughly **+195 MB raw (+1.7 %)**; the model-level volume is unchanged.
 
+The request side exists as a separate [supplement](era5-datasets.md#supplement-with-the-surface-flux-parameters)
+to the unchanged declaration (#622). No field was retrieved with it yet.
+
 Open questions that the extension must answer rather than assume are listed in
 Part E below.
 

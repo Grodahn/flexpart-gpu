@@ -15,10 +15,10 @@ use flexpart_gpu::{
 
 const GENUINE: &str = "fixtures/meteorology/prepared-flex-extract-v1/1994102321";
 const MANIFEST: &str = "fixtures/meteorology/era5-dataset-v1/m1-scale-b.dataset.json";
-const STAMPS: [&str; 3] = ["1994102321", "1994102400", "1994102403"];
-const START_TEXT: &str = "19941023210000";
-const END_TEXT: &str = "19941024030000";
-const STEPS: usize = 24;
+pub(super) const STAMPS: [&str; 3] = ["1994102321", "1994102400", "1994102403"];
+pub(super) const START_TEXT: &str = "19941023210000";
+pub(super) const END_TEXT: &str = "19941024030000";
+pub(super) const STEPS: usize = 24;
 
 /// The genuine file with another analysis time in every message.
 fn relabelled(source: &[u8], stamp: &str) -> Vec<u8> {
@@ -38,7 +38,7 @@ fn relabelled(source: &[u8], stamp: &str) -> Vec<u8> {
 }
 
 /// Prepared folder with both file classes and its manifest. Returns the receipt.
-fn stage(folder: &Path) -> Vec<u8> {
+pub(super) fn stage(folder: &Path) -> Vec<u8> {
     let genuine = fs::read(format!("{GENUINE}.grib")).expect("genuine analysis");
     let digests = fs::read(format!("{GENUINE}.json")).expect("digests");
     let digests: Value = serde_json::from_slice(&digests).expect("digests");

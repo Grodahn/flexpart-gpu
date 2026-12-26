@@ -1,8 +1,9 @@
 //! Column-local hybrid pressure reconstruction and physical surface anchoring.
 
 use super::super::{FieldId, Requirements, Snapshot, VerticalCoordinateKind, VerticalOrdering};
-use super::layout::{surface_offset, volume_offset};
-use super::VerticalTransformError;
+use super::layout::surface_offset;
+use super::workers::{for_each_column, Rows};
+use super::{GeometryWorkers, VerticalTransformError};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 
@@ -31,6 +32,14 @@ fn validation_requirements() -> Requirements {
 /// level count or hard-coded index direction is assumed.
 pub fn reconstruct_hybrid_pressure(
     snapshot: &Snapshot,
+) -> Result<HybridPressureGrid, VerticalTransformError> {
+    reconstruct_hybrid_pressure_on(snapshot, GeometryWorkers::SERIAL)
+}
+
+/// [`reconstruct_hybrid_pressure`] on several workers, with the same result and the same error.
+pub(super) fn reconstruct_hybrid_pressure_on(
+    snapshot: &Snapshot,
+    workers: GeometryWorkers,
 ) -> Result<HybridPressureGrid, VerticalTransformError> {
     snapshot.validate(&validation_requirements())?;
 
@@ -85,8 +94,11 @@ pub fn reconstruct_hybrid_pressure(
         .map(|(a, b)| (0.5 * (a[0] + a[1]), 0.5 * (b[0] + b[1])))
         .collect();
 
-    for y in 0..ny {
-        for x in 0..nx {
+    for_each_column(
+        workers,
+        [nx, ny, nz],
+        [&mut interfaces, &mut levels],
+        |x, y, [interfaces, levels]| {
             let horizontal = surface_offset(x, y, nx);
             let ps = surface_pressure.values[horizontal];
             if !ps.is_finite() || ps <= 0.0 {
@@ -105,7 +117,7 @@ pub fn reconstruct_hybrid_pressure(
                 if !pressure.is_finite() || pressure < 0.0 {
                     return Err(VerticalTransformError::InvalidPressureColumn { x, y, index: k });
                 }
-                interfaces[volume_offset(x, y, k, nx, ny)] = pressure;
+                interfaces.set(x, y, k, pressure);
             }
 
             // The FLEXPART W/interface geometry is anchored at the physical
@@ -116,8 +128,7 @@ pub fn reconstruct_hybrid_pressure(
                 VerticalOrdering::Increasing => nz,
                 VerticalOrdering::Decreasing => 0,
             };
-            let surface_interface_pressure =
-                interfaces[volume_offset(x, y, surface_interface, nx, ny)];
+            let surface_interface_pressure = interfaces.get(x, y, surface_interface);
             if !pressure_close(surface_interface_pressure, ps) {
                 return Err(VerticalTransformError::SurfaceInterfacePressureMismatch {
                     x,
@@ -127,16 +138,7 @@ pub fn reconstruct_hybrid_pressure(
                 });
             }
 
-            validate_column_ordering(
-                &interfaces,
-                x,
-                y,
-                interface_count,
-                nx,
-                ny,
-                vertical.ordering,
-                true,
-            )?;
+            validate_column_ordering(interfaces, x, y, interface_count, vertical.ordering, true)?;
 
             for (k, &(full_a_pa, full_b)) in full_level_coefficients.iter().enumerate() {
                 // verttransform_mod.f90:2027-2029 uses separate binary32
@@ -147,12 +149,12 @@ pub fn reconstruct_hybrid_pressure(
                 if !pressure.is_finite() || pressure <= 0.0 {
                     return Err(VerticalTransformError::InvalidPressureColumn { x, y, index: k });
                 }
-                levels[volume_offset(x, y, k, nx, ny)] = pressure;
+                levels.set(x, y, k, pressure);
             }
 
-            validate_column_ordering(&levels, x, y, nz, nx, ny, vertical.ordering, false)?;
-        }
-    }
+            validate_column_ordering(levels, x, y, nz, vertical.ordering, false)
+        },
+    )?;
 
     Ok(HybridPressureGrid {
         nx,
@@ -169,24 +171,22 @@ fn pressure_close(actual: f32, expected: f32) -> bool {
 }
 
 fn validate_column_ordering(
-    values: &[f32],
+    values: &Rows<'_>,
     x: usize,
     y: usize,
     count: usize,
-    nx: usize,
-    ny: usize,
     ordering: VerticalOrdering,
     allow_zero_endpoint: bool,
 ) -> Result<(), VerticalTransformError> {
     for k in 0..count {
-        let value = values[volume_offset(x, y, k, nx, ny)];
+        let value = values.get(x, y, k);
         if !value.is_finite() || (!allow_zero_endpoint && value <= 0.0) || value < 0.0 {
             return Err(VerticalTransformError::InvalidPressureColumn { x, y, index: k });
         }
         if k == 0 {
             continue;
         }
-        let previous = values[volume_offset(x, y, k - 1, nx, ny)];
+        let previous = values.get(x, y, k - 1);
         let ordered = match ordering {
             VerticalOrdering::Increasing => value > previous,
             VerticalOrdering::Decreasing => value < previous,

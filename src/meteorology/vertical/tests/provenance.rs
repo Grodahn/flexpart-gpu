@@ -3,7 +3,7 @@
 use super::super::motion::normalize_vertical_motion;
 use super::super::test_support::geometry_snapshot;
 use super::super::{
-    reconstruct_vertical_geometry, NativeVerticalMotion, NativeVerticalMotionKind,
+    reconstruct_vertical_geometry, GeometryWorkers, NativeVerticalMotion, NativeVerticalMotionKind,
     NativeVerticalMotionProvenance, NativeVerticalMotionSign, NativeVerticalMotionUnit,
 };
 use super::*;
@@ -24,7 +24,9 @@ fn vertical_motion_provenance_records_source_and_output_staggering() {
         },
     };
 
-    let normalized = normalize_vertical_motion(&snapshot, &geometry, &native).expect("normalize");
+    let normalized =
+        normalize_vertical_motion(&snapshot, &geometry, &native, GeometryWorkers::SERIAL)
+            .expect("normalize");
     assert_eq!(
         normalized.provenance.source_vertical_staggering,
         VerticalStaggering::LevelInterface
@@ -81,11 +83,17 @@ fn provenance_hashes_change_when_transform_inputs_change() {
             source_id: "hash-binding".to_string(),
         },
     };
-    let first = normalize_vertical_motion(&snapshot, &geometry, &native).expect("normalize");
+    let first = normalize_vertical_motion(&snapshot, &geometry, &native, GeometryWorkers::SERIAL)
+        .expect("normalize");
     let mut changed_native = native.clone();
     changed_native.values[2] = -1.25;
-    let second =
-        normalize_vertical_motion(&snapshot, &geometry, &changed_native).expect("normalize");
+    let second = normalize_vertical_motion(
+        &snapshot,
+        &geometry,
+        &changed_native,
+        GeometryWorkers::SERIAL,
+    )
+    .expect("normalize");
     assert_ne!(
         first.provenance.source_native_motion_sha256,
         second.provenance.source_native_motion_sha256

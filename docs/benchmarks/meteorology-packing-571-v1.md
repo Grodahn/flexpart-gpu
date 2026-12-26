@@ -90,7 +90,7 @@ Validation, hashing, geometry threads and caching belong to #586, #587, #588 and
 ## Limits
 
 - One laptop, one grid. The times are of revision `741d1d98`. The comparisons of the results ran on the merge with
-  #577, which was not timed.
+  #577, which was not timed. The geometry workers of [#588](geometry-workers-588-v1.md) came later and are in none of these times.
 - `gpu/shared_height.rs` and `gpu/shared_height_w.rs` are bound by the M1 registration. Their new state is
   [recorded](../research/m1-trajectory-registration-292.md#bound-sources-that-changed-after-the-execution); the
   registration and its evidence are untouched.

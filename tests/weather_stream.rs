@@ -9,7 +9,7 @@ mod gpu_context;
 
 use flexpart_gpu::{
     gpu::{meteorology::MeteorologyCompositionError, GpuContext},
-    meteorology::FieldId,
+    meteorology::{vertical::GeometryWorkers, FieldId},
     simulation::weather::{
         WeatherBracket, WeatherError, WeatherInput, WeatherReadError, WeatherSource, WeatherStream,
         WeatherTimeline,
@@ -195,6 +195,31 @@ fn test_weather_stream_restart_repeats_every_bracket_exactly() {
     assert_eq!(batches[0].len(), 3);
     assert!(batches[0] == batches[1], "the second batch differs");
     assert_eq!(stream.source().reads, [0, 1, 2, 0, 1, 2]);
+}
+
+/// More geometry threads change neither the identities nor the prepared winds nor the heights.
+#[test]
+fn test_weather_stream_geometry_workers_keep_every_bit() {
+    let context = context();
+    let run = |workers: GeometryWorkers| {
+        let run = WeatherStream::new(Arc::clone(&context), source(3), 0, 2 * HOUR);
+        let mut stream = block_on(run).unwrap().with_geometry_workers(workers);
+        assert_eq!(stream.geometry_workers(), workers);
+        let mut brackets = Vec::new();
+        while let Some(bracket) = next(&mut stream).unwrap() {
+            brackets.push(content(&context, &bracket));
+        }
+        let heights = block_on(stream.heights()).unwrap().unwrap();
+        let motions = stream.records().iter();
+        let motions: Vec<_> = motions.map(|r| r.native_motion_sha256.clone()).collect();
+        let heights: Vec<_> = heights.iter().map(|z| z.to_bits()).collect();
+        (brackets, heights, motions)
+    };
+    let serial = run(GeometryWorkers::SERIAL);
+    for count in [2, 3, 4] {
+        let workers = GeometryWorkers::new(count).unwrap().on_any_grid();
+        assert!(run(workers) == serial, "{count} workers");
+    }
 }
 
 /// Break the third of four analyses. The run gets its first bracket and never a complete one.

@@ -94,9 +94,9 @@ Median with minimum and maximum, in seconds.
 | Check | State of the code | Result |
 | --- | --- | --- |
 | Particles at every checkpoint, 1,000,000 records, ledgers, heights | before and now | bit-identical, final SHA-256 `77cd286b…35fb` |
-| The same final particles | with #571 and #588 | the same SHA-256 |
-| 24 science cases of #466 and one repetition, with prepared winds and ledgers | with #571 and #588 | bit-identical |
-| M1 device observation, five cases of #446 | with #571 and #588 | 81,796 compared values, 0 differ. This is no registered result |
+| The same final particles | with #571, #587 and #588 | the same SHA-256 |
+| 24 science cases of #466 and one repetition, with prepared winds and ledgers | with #571, #587 and #588 | bit-identical |
+| M1 device observation, five cases of #446 | with #571, #587 and #588 | 81,796 compared values, 0 differ. This is no registered result |
 | Validations counted in the [weather stream](../../src/gpu/meteorology/preparation_identity_tests.rs), four analyses, each bracket adopted twice | tests | 4 |
 
 **Rejections.** The tests require the same error for plain, identified and already validated data:
@@ -117,7 +117,9 @@ Median with minimum and maximum, in seconds.
 
 ## Receipts and reproduction
 
-[`receipt.json`](../../fixtures/scale/snapshot-validation-586-v1/receipt.json) holds all runs, the counts and the hashes. Raw
+[`receipt.json`](../../fixtures/scale/snapshot-validation-586-v1/receipt.json) holds all runs, the counts and the hashes,
+[`repeat-466.json`](../../fixtures/scale/snapshot-validation-586-v1/repeat-466.json) and
+[`m1-regression-446.json`](../../fixtures/scale/snapshot-validation-586-v1/m1-regression-446.json) the comparisons at `0f780472`. Raw
 data are in `Target/issue-586` under `FLEXPART_DATA_ROOT`. The counter was a temporary line in a copy of the sources: it
 printed the time of each complete validation.
 

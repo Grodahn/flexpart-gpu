@@ -3,7 +3,7 @@
 
 use super::{analytic_snapshot, native_motion, START_SECONDS};
 use crate::simulation::weather::{
-    WeatherInput, WeatherReadError, WeatherSource, WeatherStream, WeatherTimeline,
+    WeatherInput, WeatherMemory, WeatherReadError, WeatherSource, WeatherStream, WeatherTimeline,
 };
 use crate::{
     gpu::{
@@ -328,4 +328,85 @@ fn test_weather_stream_validates_each_analysis_once() {
     let error = pollster::block_on(stream.next_bracket()).err();
     let error = error.expect("invalid analysis").to_string();
     assert!(error.contains("vertical geometry"), "{error}");
+}
+
+/// One pass over the horizon. Returns epoch, identities and wind bits of every analysis.
+fn pass(ctx: &GpuContext, stream: &mut WeatherStream<Memory>) -> Vec<(i64, String, Vec<u32>)> {
+    let mut content = Vec::new();
+    while let Some(bracket) = pollster::block_on(stream.next_bracket()).expect("bracket") {
+        for analysis in bracket.analyses() {
+            let [u, v] = pollster::block_on(analysis.uv().read_winds(ctx)).expect("U and V");
+            let w = pollster::block_on(analysis.w().read_wind(ctx)).expect("W");
+            let bits = [u, v, w].concat().into_iter().map(f32::to_bits).collect();
+            content.push((analysis.epoch(), analysis.snapshot().sha256().into(), bits));
+        }
+    }
+    stream.restart().expect("released brackets");
+    content
+}
+
+/// A cached analysis is used only with the target, source, time and device of this stream (#572).
+#[test]
+fn test_weather_cache_refuses_every_foreign_analysis() {
+    const INDEX: usize = 2;
+    let open = || Arc::new(pollster::block_on(GpuContext::new()).expect("required WGSL adapter"));
+    let (context, other_device) = (open(), open());
+    let cached = |context: &Arc<GpuContext>, source, first: i64| {
+        let (start, end) = (START_SECONDS + first, START_SECONDS + 3);
+        let stream = WeatherStream::new(Arc::clone(context), source, start, end);
+        let mut stream = pollster::block_on(stream).expect("stream");
+        let unlimited = WeatherMemory {
+            host_bytes: u64::MAX,
+            gpu_bytes: u64::MAX,
+        };
+        stream.set_cache_budget(unlimited).expect("budget");
+        let content = pass(context, &mut stream);
+        (stream, content)
+    };
+    let mut changed = memory(4);
+    let mut fields = changed.analyses[INDEX].snapshot.fields.iter_mut();
+    let wind = fields.find(|field| field.id == FieldId::WindU);
+    flip_last_bit(&mut wind.expect("U").values[7]);
+
+    let (mut stream, expected) = cached(&context, memory(4), 0);
+    // The same bytes, but a target of their own.
+    let (other_target, same) = cached(&context, memory(4), 0);
+    assert!(same == expected);
+    let (other_anchor, _) = cached(&context, memory(4), 1);
+    let (other_source, _) = cached(&context, changed, 0);
+    let (elsewhere, _) = cached(&other_device, memory(4), 0);
+    // Hits, preparations and evictions of one more pass, whose content must not change.
+    let served = |stream: &mut WeatherStream<Memory>, name: &str| {
+        let before = stream.cache_statistics().total;
+        assert!(pass(&context, stream) == expected, "{name}: content");
+        let after = stream.cache_statistics().total;
+        [
+            after.hits - before.hits,
+            after.prepared - before.prepared,
+            after.evictions - before.evictions,
+        ]
+    };
+    assert_eq!(served(&mut stream, "own"), [4, 0, 0]);
+    for (name, foreign) in [
+        ("target", other_target.cached(INDEX)),
+        ("anchor", other_anchor.cached(INDEX)),
+        ("source", other_source.cached(INDEX)),
+        ("device", elsewhere.cached(INDEX)),
+    ] {
+        drop(stream.replace_cached(INDEX, foreign));
+        assert_eq!(served(&mut stream, name), [3, 1, 1], "{name}");
+        assert_eq!(served(&mut stream, name), [4, 0, 0], "{name}");
+    }
+
+    // Target and device are right, but two analyses have changed places.
+    let own = stream.cached(INDEX);
+    let earlier = stream.replace_cached(INDEX - 1, own);
+    drop(stream.replace_cached(INDEX, earlier));
+    assert_eq!(served(&mut stream, "time"), [2, 2, 2]);
+    assert_eq!(served(&mut stream, "time"), [4, 0, 0]);
+
+    // Whoever got the raw buffer could have written to it.
+    let _ = stream.cached(INDEX).uv().u();
+    assert_eq!(served(&mut stream, "lent"), [3, 1, 1]);
+    assert_eq!(served(&mut stream, "lent"), [4, 0, 0]);
 }

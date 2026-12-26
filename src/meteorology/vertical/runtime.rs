@@ -65,6 +65,24 @@ pub struct VerticalRuntimeView<'a> {
 }
 
 impl VerticalTransformResult {
+    /// Host memory of all values \[bytes\], for the budget of a cache (#572).
+    pub(crate) fn value_bytes(&self) -> usize {
+        let motion = self.vertical_velocity.as_ref();
+        [
+            self.interface_pressure_pa.as_slice(),
+            &self.interface_height_asl_m,
+            &self.interface_height_agl_m,
+            &self.level_pressure_pa,
+            &self.terrain_asl_m,
+            &self.height_asl_m,
+            &self.height_agl_m,
+            motion.map_or(&[], |motion| motion.values_ms()),
+        ]
+        .into_iter()
+        .map(std::mem::size_of_val)
+        .sum()
+    }
+
     /// Validate all derived array shapes before exposing this result to #31.
     pub fn runtime_view(&self) -> Result<VerticalRuntimeView<'_>, VerticalTransformError> {
         let horizontal =

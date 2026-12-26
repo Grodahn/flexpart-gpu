@@ -298,6 +298,12 @@ fn surface_resources(columns: u64) -> Result<Vec<Resource>, CohortPlanError> {
     ])
 }
 
+/// Device bytes of one prepared analysis: U, V and W on all heights and two column statuses.
+pub(super) fn prepared_analysis_bytes(met: &MeteorologyResidency) -> Result<u64, CohortPlanError> {
+    let words = 3 * u64::from(met.levels) + 2;
+    product("prepared_analysis", &[met.columns()?, words, WORD])
+}
+
 fn meteorology_resources(met: &MeteorologyResidency) -> Result<Vec<Resource>, CohortPlanError> {
     use ResourceLifetime::{Preparation, Run};
     use ResourcePlace::{DeviceControl, DeviceStorage, Host, Staging};
@@ -308,7 +314,12 @@ fn meteorology_resources(met: &MeteorologyResidency) -> Result<Vec<Resource>, Co
     };
     let columns = met.columns()?;
     let levels = u64::from(met.levels);
-    let [resident, loading] = [met.resident_analyses, met.loading_analyses].map(u64::from);
+    let [resident, loading, cached] = [
+        met.resident_analyses,
+        met.loading_analyses,
+        met.cached_analyses,
+    ]
+    .map(u64::from);
     let nodes = |name, words| product(name, &[columns, levels, words, WORD]);
     let entry = |name, lifetime, place, buffers, bytes| Resource {
         name,
@@ -335,6 +346,21 @@ fn meteorology_resources(met: &MeteorologyResidency) -> Result<Vec<Resource>, Co
             DeviceStorage,
             2 * resident,
             status,
+        ),
+        entry("cached_winds", Run, DeviceStorage, 3 * cached, wind),
+        entry(
+            "cached_column_status",
+            Run,
+            DeviceStorage,
+            2 * cached,
+            status,
+        ),
+        entry(
+            "host_cached_analyses",
+            Run,
+            Host,
+            cached.min(1),
+            met.cached_host_bytes,
         ),
         entry("target_heights", Run, DeviceStorage, 1, levels * WORD),
         entry(

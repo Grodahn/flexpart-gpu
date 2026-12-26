@@ -18,6 +18,7 @@ use super::options::{is_compaction_enabled, is_validation_mode};
 use crate::gpu::retirement_records::RetirementRecords;
 use crate::gpu::workgroups_1d;
 use crate::particle_identity::{LogicalParticleIdentityError, LogicalParticlePopulation};
+use crate::simulation::weather::WeatherMemory;
 use inventory::{resources, Resource, Space};
 use serde::Serialize;
 use std::ops::Range;
@@ -251,11 +252,15 @@ pub struct MeteorologyResidency {
     pub levels: u32,
     /// Shared or replicated preparation.
     pub ownership: MeteorologyOwnership,
-    /// Analyses that stay prepared: two for a bracket. A cache with lookahead adds its own.
+    /// Analyses that stay prepared: two for a bracket. A lookahead adds its own.
     pub resident_analyses: u32,
     /// Analyses that are loaded while all resident ones still exist. One is the safe value for a
     /// change of bracket, because the device frees a dropped analysis only after its last step.
     pub loading_analyses: u32,
+    /// Analyses that a weather cache keeps in addition to the resident and loading ones (#572).
+    pub cached_analyses: u32,
+    /// Host budget of this cache: snapshots and geometry [bytes].
+    pub cached_host_bytes: u64,
     /// Whether the caller keeps the native uploads instead of calling
     /// `PreparedSharedHeightW::release_native_uploads`.
     pub native_uploads_retained: bool,
@@ -272,8 +277,37 @@ impl MeteorologyResidency {
             ownership: MeteorologyOwnership::SharedBracket,
             resident_analyses: BRACKET_ANALYSES,
             loading_analyses: 1,
+            cached_analyses: 0,
+            cached_host_bytes: 0,
             native_uploads_retained: false,
         }
+    }
+
+    /// Add the cache of a [`WeatherStream`](crate::simulation::weather::WeatherStream) with this
+    /// budget, for a run that needs `horizon` analyses.
+    ///
+    /// The cache shares its entries with the bracket. When the last analysis is loaded, at most
+    /// `horizon - 1` others exist. So the part of the horizon that the resident and loading
+    /// analyses already cover is not counted again.
+    ///
+    /// # Errors
+    /// Rejects a grid whose size overflows.
+    pub fn with_weather_cache(
+        self,
+        budget: WeatherMemory,
+        horizon: u32,
+    ) -> Result<Self, CohortPlanError> {
+        let analysis = inventory::prepared_analysis_bytes(&self)?;
+        let counted = self.resident_analyses.saturating_add(self.loading_analyses);
+        let uncounted = horizon.saturating_sub(counted);
+        let admitted = budget.gpu_bytes.checked_div(analysis).unwrap_or(0);
+        let cached = u32::try_from(admitted).map_or(uncounted, |n| n.min(uncounted));
+        let keeps_any = cached > 0 && budget.host_bytes > 0;
+        Ok(Self {
+            cached_analyses: if keeps_any { cached } else { 0 },
+            cached_host_bytes: if keeps_any { budget.host_bytes } else { 0 },
+            ..self
+        })
     }
 
     fn columns(&self) -> Result<u64, CohortPlanError> {

@@ -297,6 +297,65 @@ fn test_cohort_plan_resident_analyses_and_retained_uploads_add_their_bytes() {
     );
 }
 
+/// The entries of a cache count once: those of the bracket are no additional ones (#572).
+#[test]
+fn test_cohort_plan_weather_cache_adds_only_what_the_bracket_does_not_hold() {
+    const HORIZON: u32 = 9;
+    let columns = 121 * 81;
+    let analysis = 12 * columns * 138 + 8 * columns;
+    let request = |cache: WeatherMemory| CohortPlanRequest {
+        meteorology: STAGE_B.with_weather_cache(cache, HORIZON).expect("size"),
+        ..request(1_000)
+    };
+    let shared = |entries: u64, host_bytes| {
+        let cache = WeatherMemory {
+            host_bytes,
+            gpu_bytes: entries * analysis,
+        };
+        let plan = CohortPlan::new(&request(cache)).expect("plan");
+        (plan.gpu.shared_bytes, plan.host.shared_bytes)
+    };
+    let (gpu, host) = shared(0, 1_000);
+    assert_eq!(
+        request(WeatherMemory::NONE).meteorology,
+        STAGE_B,
+        "no cache"
+    );
+    assert_eq!(shared(4, 0), (gpu, host), "no host budget admits nothing");
+    assert_eq!(shared(4, 1_000), (gpu + 4 * analysis, host + 1_000));
+    // Two in the bracket, one that loads and six others are the complete horizon.
+    for entries in [6, 8, 9, 100] {
+        assert_eq!(shared(entries, 1_000).0, gpu + 6 * analysis, "{entries}");
+    }
+    let short = STAGE_B.with_weather_cache(
+        WeatherMemory {
+            host_bytes: 1,
+            gpu_bytes: u64::MAX,
+        },
+        2,
+    );
+    assert_eq!(short, Ok(STAGE_B));
+
+    // A cache competes with the cohorts for the same budget, and it is never left out of the plan.
+    let mut limited = request(WeatherMemory {
+        host_bytes: 1_000,
+        gpu_bytes: 9 * analysis,
+    });
+    let peak = CohortPlan::new(&limited)
+        .expect("plan")
+        .gpu
+        .batch_peak_bytes;
+    limited.gpu_budget = budget(peak - 1);
+    let plan = CohortPlan::new(&limited).expect("plan");
+    assert!(plan.cohort_capacity < 1_000);
+    assert_complete(&plan);
+    limited.host.budget = Some(budget(999));
+    assert!(matches!(
+        CohortPlan::new(&limited),
+        Err(CohortPlanError::NoAdmissibleCohort(_))
+    ));
+}
+
 #[test]
 fn test_cohort_plan_fixed_buffer_above_a_cap_is_refused_by_name() {
     // The native U/V upload is the largest meteorological buffer and larger than one particle.

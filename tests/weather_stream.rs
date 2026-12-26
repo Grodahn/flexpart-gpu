@@ -8,11 +8,11 @@ mod fixture;
 mod gpu_context;
 
 use flexpart_gpu::{
-    gpu::{meteorology::MeteorologyCompositionError, GpuContext},
+    gpu::{buffers::wait_for_submitted_work, meteorology::MeteorologyCompositionError, GpuContext},
     meteorology::{vertical::GeometryWorkers, FieldId},
     simulation::weather::{
-        WeatherBracket, WeatherError, WeatherInput, WeatherReadError, WeatherSource, WeatherStream,
-        WeatherTimeline,
+        WeatherBracket, WeatherError, WeatherInput, WeatherMemory, WeatherReadError, WeatherSource,
+        WeatherStream, WeatherTimeline,
     },
 };
 use pollster::block_on;
@@ -25,6 +25,8 @@ struct Memory {
     timeline: WeatherTimeline,
     analyses: Vec<Option<WeatherInput>>,
     reads: Vec<usize>,
+    /// Number of reads after which every file is damaged.
+    readable: usize,
 }
 
 impl WeatherSource for Memory {
@@ -33,6 +35,9 @@ impl WeatherSource for Memory {
     }
 
     fn read(&mut self, index: usize) -> Result<WeatherInput, WeatherReadError> {
+        if self.reads.len() == self.readable {
+            return Err("damaged later".into());
+        }
         self.reads.push(index);
         self.analyses[index].clone().ok_or("damaged file".into())
     }
@@ -57,6 +62,7 @@ fn source(count: usize) -> Memory {
         timeline: WeatherTimeline::new(epochs.collect(), HOUR).unwrap(),
         analyses: (0..count).map(|index| Some(analysis(index))).collect(),
         reads: Vec::new(),
+        readable: usize::MAX,
     }
 }
 
@@ -220,6 +226,185 @@ fn test_weather_stream_geometry_workers_keep_every_bit() {
         let workers = GeometryWorkers::new(count).unwrap().on_any_grid();
         assert!(run(workers) == serial, "{count} workers");
     }
+}
+
+/// Memory of one prepared analysis of the fixture, `count` times.
+fn room_for(context: &Arc<GpuContext>, count: u64) -> WeatherMemory {
+    let run = WeatherStream::new(Arc::clone(context), source(2), 0, HOUR);
+    let bracket = next(&mut block_on(run).unwrap()).unwrap().expect("bracket");
+    let one = bracket.analyses()[0].memory();
+    assert!(one.host_bytes > 0 && one.gpu_bytes > 0);
+    WeatherMemory {
+        host_bytes: count * one.host_bytes,
+        gpu_bytes: count * one.gpu_bytes,
+    }
+}
+
+fn pass(context: &GpuContext, stream: &mut WeatherStream<Memory>) -> Vec<(String, Vec<u32>)> {
+    let mut batch = Vec::new();
+    while let Some(bracket) = next(stream).unwrap() {
+        batch.extend(content(context, &bracket));
+    }
+    let heights = block_on(stream.heights()).unwrap().unwrap();
+    batch.push((
+        "heights".into(),
+        heights.iter().map(|z| z.to_bits()).collect(),
+    ));
+    stream.require_complete().unwrap();
+    batch
+}
+
+/// Every budget gives the content of the uncached stream. One that is smaller than the horizon
+/// still serves each of its entries in every later pass, although the passes are linear (#572).
+#[test]
+fn test_weather_cache_serves_its_entries_in_every_later_pass() {
+    const ANALYSES: usize = 5;
+    let context = context();
+    let budget = |count| room_for(&context, count);
+    let half = |count, host, gpu| WeatherMemory {
+        host_bytes: budget(count).host_bytes / host,
+        gpu_bytes: budget(count).gpu_bytes / gpu,
+    };
+    let mut expected = None;
+    for (name, budget, entries) in [
+        ("disabled", WeatherMemory::NONE, 0),
+        ("too small", half(1, 1, 2), 0),
+        ("host only", half(5, 1, usize::MAX as u64), 0),
+        ("device only", half(5, usize::MAX as u64, 1), 0),
+        ("partial", budget(2), 2),
+        ("host limits", half(4, 2, 1), 2),
+        ("device limits", half(4, 1, 2), 2),
+        ("full", budget(5), 5),
+        ("larger", budget(50), 5),
+    ] {
+        let run = WeatherStream::new(Arc::clone(&context), source(ANALYSES), 0, 4 * HOUR);
+        let mut stream = block_on(run).unwrap();
+        assert_eq!(stream.analyses_per_pass(), ANALYSES);
+        stream.set_cache_budget(budget).unwrap();
+        for index in 0..4 {
+            let found = pass(&context, &mut stream);
+            assert!(
+                *expected.get_or_insert_with(|| found.clone()) == found,
+                "{name}, pass {index}"
+            );
+            let hits = if index == 0 { 0 } else { entries };
+            let state = stream.cache_statistics();
+            assert_eq!(state.pass.hits, hits as u64, "{name}, pass {index}");
+            assert_eq!(state.pass.prepared, (ANALYSES - hits) as u64, "{name}");
+            assert_eq!(state.pass.misses, state.pass.prepared, "{name}");
+            assert_eq!((state.entries, state.total.evictions), (entries, 0));
+            assert_eq!(state.held, state.peak, "{name}: nothing was replaced");
+            assert_eq!(state.held, room_for(&context, entries as u64), "{name}");
+            assert!(state.held.host_bytes <= budget.host_bytes);
+            assert!(state.held.gpu_bytes <= budget.gpu_bytes);
+            stream.restart().unwrap();
+        }
+        // The source sees the misses only, and always the same analyses.
+        let mut reads: Vec<usize> = (0..ANALYSES).collect();
+        for _ in 1..4 {
+            reads.extend(entries..ANALYSES);
+        }
+        assert_eq!(stream.source().reads, reads, "{name}");
+        assert_eq!(stream.records().len(), reads.len(), "{name}");
+    }
+}
+
+/// Entries in use are not evicted, and the rules for released brackets stay as without a cache.
+#[test]
+fn test_weather_cache_evicts_only_released_analyses() {
+    let context = context();
+    let budget = |count| room_for(&context, count);
+    let run = WeatherStream::new(Arc::clone(&context), source(4), 0, 3 * HOUR);
+    let mut stream = block_on(run).unwrap();
+    stream.set_cache_budget(budget(4)).unwrap();
+    let first = next(&mut stream).unwrap().expect("bracket");
+    assert!(matches!(
+        next(&mut stream),
+        Err(WeatherError::StillInUse(0))
+    ));
+    assert!(matches!(stream.restart(), Err(WeatherError::StillInUse(0))));
+    drop(first);
+    while next(&mut stream).unwrap().is_some() {}
+    stream.restart().unwrap();
+
+    let bracket = next(&mut stream).unwrap().expect("bracket");
+    let before = content(&context, &bracket);
+    let state = stream.cache_statistics();
+    for count in [0, 1] {
+        let refused = stream.set_cache_budget(budget(count));
+        assert!(matches!(refused, Err(WeatherError::StillInUse(_))));
+        assert_eq!(
+            stream.cache_statistics(),
+            state,
+            "a refusal changes nothing"
+        );
+    }
+    // The two released analyses are enough for this budget.
+    stream.set_cache_budget(budget(2)).unwrap();
+    let state = stream.cache_statistics();
+    assert_eq!((state.entries, state.pass.evictions), (2, 2));
+    assert_eq!((state.held, state.peak), (budget(2), budget(4)));
+    assert!(content(&context, &bracket) == before);
+    // A driver keeps the winds of the first analysis, whose eviction would free nothing.
+    let winds = Arc::clone(bracket.analyses()[0].uv());
+    drop(bracket);
+    while next(&mut stream).unwrap().is_some() {}
+    stream.restart().unwrap();
+    let refused = stream.set_cache_budget(WeatherMemory::NONE);
+    assert!(matches!(refused, Err(WeatherError::StillInUse(0))));
+    drop(winds);
+    stream.set_cache_budget(WeatherMemory::NONE).unwrap();
+    let state = stream.cache_statistics();
+    assert_eq!((state.entries, state.held), (0, WeatherMemory::NONE));
+
+    // The stream goes on without a cache.
+    let bracket = next(&mut stream).unwrap().expect("bracket");
+    assert!(content(&context, &bracket) == before);
+}
+
+/// The counted memory is what the device holds, and a failed stream holds nothing.
+#[test]
+fn test_weather_cache_frees_device_memory_after_eviction_and_failure() {
+    let context = context();
+    let settled = || {
+        wait_for_submitted_work(&context).expect("completed device work");
+        let counters = context.device.get_internal_counters();
+        u64::try_from(counters.hal.buffer_memory.read()).expect("byte count")
+    };
+    let budget = room_for(&context, 3);
+    let mut source = source(4);
+    source.readable = 8;
+    let run = WeatherStream::new(Arc::clone(&context), source, 0, 3 * HOUR);
+    let mut stream = block_on(run).unwrap();
+    // The target of the run stays without a cache, too.
+    while next(&mut stream).unwrap().is_some() {}
+    stream.restart().unwrap();
+    let empty = settled();
+    stream.set_cache_budget(budget).unwrap();
+    while next(&mut stream).unwrap().is_some() {}
+    stream.restart().unwrap();
+    let held = stream.cache_statistics().held;
+    assert_eq!(held, budget);
+    let counted = settled() - empty;
+    println!("cache: {held:?}, device {counted} bytes");
+    // The device can round each of the 15 buffers up to a page.
+    assert!(counted >= held.gpu_bytes && counted <= held.gpu_bytes + 15 * 65_536);
+
+    // The last analysis is not cached. After its failure the three others are of no use, either.
+    drop(next(&mut stream).unwrap());
+    drop(next(&mut stream).unwrap());
+    assert_eq!(stream.cache_statistics().pass.hits, 3);
+    let error = next(&mut stream).err().expect("damaged file");
+    assert!(matches!(error, WeatherError::Read { .. }), "{error}");
+    let state = stream.cache_statistics();
+    assert_eq!((state.entries, state.held), (0, WeatherMemory::NONE));
+    assert_eq!((state.pass.misses, state.pass.prepared), (1, 0));
+    assert!(matches!(
+        stream.set_cache_budget(budget),
+        Err(WeatherError::Failed)
+    ));
+    assert!(matches!(next(&mut stream), Err(WeatherError::Failed)));
+    assert_eq!(settled(), empty, "the failed stream still holds buffers");
 }
 
 /// Break the third of four analyses. The run gets its first bracket and never a complete one.

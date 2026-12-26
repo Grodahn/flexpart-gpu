@@ -8,17 +8,20 @@
 //! A bracket owns its two analyses through shared, immutable [`PreparedWeather`]. Every driver on
 //! the same device can adopt the same bracket, so a batch of cohorts needs one preparation. An
 //! analysis is released when its last owner is gone. The stream refuses to load another one before
-//! that, therefore at most two prepared analyses exist at the same time.
+//! that, therefore at most two prepared analyses exist at the same time, plus those that an
+//! optional cache keeps within its budget ([`WeatherStream::set_cache_budget`], #572).
 //!
 //! The first analysis of the run defines the heights of all others (`verttransform_init` of the
 //! original works on the first field, too). [`WeatherStream::restart`] keeps this target.
 //!
 //! Every failure ends the stream. A caller must then discard the run.
 
+mod cache;
 #[cfg(feature = "eccodes")]
 mod dataset_manifest;
 #[cfg(feature = "eccodes")]
 mod prepared_dataset;
+pub use cache::{WeatherCacheCounts, WeatherCacheStatistics, WeatherMemory};
 #[cfg(feature = "eccodes")]
 pub use dataset_manifest::{dataset_sha256, DatasetIdentity};
 #[cfg(feature = "eccodes")]
@@ -41,6 +44,7 @@ use crate::meteorology::{
     },
     HorizontalGrid, IdentifiedSnapshot, Snapshot, VerticalCoordinate,
 };
+use cache::WeatherCache;
 use serde::Serialize;
 use std::{
     sync::{Arc, Weak},
@@ -94,7 +98,7 @@ pub enum WeatherError {
     #[error("weather preparation is not available: {0}")]
     Device(#[source] MeteorologyCompositionError),
     /// A consumer still owns an analysis that the next bracket does not need.
-    #[error("the analysis at {0} s is still in use, release its bracket first")]
+    #[error("the analysis at {0} s is still in use, release its bracket and its drivers first")]
     StillInUse(i64),
     /// An earlier failure has ended the stream.
     #[error("the weather stream has failed before")]
@@ -276,6 +280,7 @@ pub struct WeatherStream<S> {
     /// Later analysis of the last bracket.
     upper: Option<Arc<PreparedWeather>>,
     lent: Vec<Weak<PreparedWeather>>,
+    cache: WeatherCache,
     records: Vec<WeatherRecord>,
     failed: bool,
 }
@@ -312,6 +317,7 @@ impl<S: WeatherSource> WeatherStream<S> {
             position: first,
             upper: None,
             lent: Vec::new(),
+            cache: WeatherCache::default(),
             records: Vec::new(),
             failed: false,
         })
@@ -332,6 +338,34 @@ impl<S: WeatherSource> WeatherStream<S> {
         self.geometry_workers
     }
 
+    /// Set how much memory prepared analyses may keep for later passes over the horizon (#572).
+    ///
+    /// The default is [`WeatherMemory::NONE`]: every pass reads and prepares everything. Results do
+    /// not depend on the budget. An analysis that does not fit is prepared again when it is needed.
+    /// The budget comes on top of the current bracket. The plan of the cohorts must contain it, see
+    /// [`MeteorologyResidency::with_weather_cache`](super::cohort_plan::MeteorologyResidency::with_weather_cache).
+    ///
+    /// # Errors
+    /// Fails after an earlier failure. [`WeatherError::StillInUse`] changes nothing: a smaller
+    /// budget needs entries that a bracket or a driver still uses.
+    pub fn set_cache_budget(&mut self, budget: WeatherMemory) -> Result<(), WeatherError> {
+        self.require_usable()?;
+        let result = self.cache.set_budget(budget);
+        result.map_err(WeatherError::StillInUse)
+    }
+
+    /// Hits, preparations and memory of the cache. Without a budget it counts the preparations.
+    #[must_use]
+    pub fn cache_statistics(&self) -> WeatherCacheStatistics {
+        self.cache.statistics()
+    }
+
+    /// Number of analyses that one pass over the run needs.
+    #[must_use]
+    pub fn analyses_per_pass(&self) -> usize {
+        self.last - self.first + 1
+    }
+
     /// Prepare the next bracket, or return `None` after the one that contains the end of the run.
     ///
     /// Drop the previous bracket and everything that borrows it first.
@@ -340,46 +374,51 @@ impl<S: WeatherSource> WeatherStream<S> {
     /// [`WeatherError::StillInUse`] changes nothing. Every other error ends the stream, also a
     /// call whose future was dropped before it finished.
     pub async fn next_bracket(&mut self) -> Result<Option<WeatherBracket>, WeatherError> {
-        if self.failed {
-            return Err(WeatherError::Failed);
-        }
+        self.require_usable()?;
         if self.position == self.last {
             return Ok(None);
         }
         self.require_released()?;
         self.failed = true;
+        let analyses = self.advance().await;
+        if analyses.is_err() {
+            self.cache.clear();
+        }
+        let analyses = analyses?;
+        self.failed = false;
+        Ok(Some(WeatherBracket { analyses }))
+    }
+
+    async fn advance(&mut self) -> Result<[Arc<PreparedWeather>; 2], WeatherError> {
         let lower = match self.upper.take() {
             Some(analysis) => analysis,
-            None => self.load(self.position).await?,
+            None => self.obtain(self.position).await?,
         };
-        let upper = self.load(self.position + 1).await?;
+        let upper = self.obtain(self.position + 1).await?;
         self.lent = vec![Arc::downgrade(&lower), Arc::downgrade(&upper)];
         self.upper = Some(Arc::clone(&upper));
         self.position += 1;
-        self.failed = false;
-        Ok(Some(WeatherBracket {
-            analyses: [lower, upper],
-        }))
+        Ok([lower, upper])
     }
 
     /// Go back to the first bracket, for the next batch of cohorts of the same run.
     ///
-    /// The analyses are read and prepared again, for the same heights.
+    /// The analyses are read and prepared again, for the same heights, except those that the cache
+    /// still has.
     ///
     /// # Errors
     /// Fails after an earlier failure, and if a bracket is still in use.
     pub fn restart(&mut self) -> Result<(), WeatherError> {
-        if self.failed {
-            return Err(WeatherError::Failed);
-        }
+        self.require_usable()?;
         self.require_released()?;
         if let Some(upper) = &self.upper {
-            if Arc::strong_count(upper) > 1 {
+            if Arc::strong_count(upper) > 1 + self.cache.owners_of(upper) {
                 return Err(WeatherError::StillInUse(upper.epoch));
             }
         }
         self.upper = None;
         self.position = self.first;
+        self.cache.start_pass();
         Ok(())
     }
 
@@ -395,7 +434,7 @@ impl<S: WeatherSource> WeatherStream<S> {
         }
     }
 
-    /// One record for each analysis that was read and prepared, in this order.
+    /// One record for each analysis that was read and prepared, in this order. A hit adds none.
     #[must_use]
     pub fn records(&self) -> &[WeatherRecord] {
         &self.records
@@ -418,14 +457,48 @@ impl<S: WeatherSource> WeatherStream<S> {
         }
     }
 
-    /// Only the later analysis of the last bracket may still exist when another one is loaded.
+    /// A failed stream lends nothing again, so it also keeps nothing.
+    fn require_usable(&mut self) -> Result<(), WeatherError> {
+        if self.failed {
+            self.cache.clear();
+            return Err(WeatherError::Failed);
+        }
+        Ok(())
+    }
+
+    /// Only the later analysis of the last bracket may still have an owner outside of the stream
+    /// when another one is loaded.
     fn require_released(&self) -> Result<(), WeatherError> {
         let kept = self.upper.as_ref().map(Arc::as_ptr);
-        let mut used = self.lent.iter().filter_map(Weak::upgrade);
-        match used.find(|analysis| Some(Arc::as_ptr(analysis)) != kept) {
+        let mut lent = self.lent.iter().filter_map(Weak::upgrade);
+        // The upgrade itself is one owner.
+        let in_use = |analysis: &Arc<PreparedWeather>| {
+            Arc::strong_count(analysis) > 1 + self.cache.owners_of(analysis)
+        };
+        match lent.find(|analysis| Some(Arc::as_ptr(analysis)) != kept && in_use(analysis)) {
             Some(analysis) => Err(WeatherError::StillInUse(analysis.epoch)),
             None => Ok(()),
         }
+    }
+
+    /// The analysis from the cache, or from the source if the cache has none that is reusable.
+    async fn obtain(&mut self, index: usize) -> Result<Arc<PreparedWeather>, WeatherError> {
+        let epoch = self.source.timeline().epochs()[index];
+        let mut records = self.records.iter().rev();
+        let record = records.find(|record| record.epoch_s == epoch);
+        let (context, target) = (&self.context, self.target.as_ref());
+        let cached = self.cache.get(index, |analysis| {
+            target
+                .zip(record)
+                .is_some_and(|(target, record)| analysis.is_reusable(context, target, record))
+        });
+        if let Some(analysis) = cached {
+            return Ok(analysis);
+        }
+        // Only a preparation that the device has confirmed completely reaches the cache.
+        let analysis = self.load(index).await?;
+        self.cache.offer(index, &analysis);
+        Ok(analysis)
     }
 
     async fn load(&mut self, index: usize) -> Result<Arc<PreparedWeather>, WeatherError> {
@@ -544,6 +617,22 @@ impl<S: WeatherSource> WeatherStream<S> {
             return error("vertical coordinate");
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+impl<S: WeatherSource> WeatherStream<S> {
+    /// Put a foreign analysis into the cache, to test the checks of a hit.
+    pub(crate) fn replace_cached(
+        &mut self,
+        index: usize,
+        analysis: Arc<PreparedWeather>,
+    ) -> Arc<PreparedWeather> {
+        self.cache.replace(index, analysis)
+    }
+
+    pub(crate) fn cached(&self, index: usize) -> Arc<PreparedWeather> {
+        self.cache.entry(index)
     }
 }
 

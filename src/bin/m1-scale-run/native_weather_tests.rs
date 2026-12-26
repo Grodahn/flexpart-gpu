@@ -249,3 +249,47 @@ fn test_native_weather_damaged_file_publishes_no_result() {
     assert!(format!("{error:#}").contains("SHA-256"), "{error:#}");
     assert!(!folder.path().join("particles.bin").exists());
 }
+
+/// A cached analysis of either file class needs no file, and both classes prepare the same (#572).
+#[test]
+fn test_native_weather_and_bundles_share_the_cache_of_the_stream() {
+    let ctx = context();
+    let epoch = |text| ReleaseTime::parse_utc(text).map(ReleaseTime::unix_seconds);
+    let (start, end) = (epoch(START_TEXT).unwrap(), epoch(END_TEXT).unwrap());
+    let winds = [false, true].map(|native| {
+        let prepared = tempfile::tempdir().expect("stage");
+        let receipt = stage(prepared.path());
+        let preparation: Preparation = serde_json::from_slice(&receipt).expect("receipt");
+        let source = if native {
+            native_source(&receipt, &preparation, prepared.path()).expect("native source")
+        } else {
+            StageSource::Bundle(BundleSource::new(&preparation, prepared.path()).expect("bundles"))
+        };
+        pollster::block_on(async {
+            let stream = WeatherStream::new(Arc::clone(&ctx), source, start, end);
+            let mut weather = stream.await.expect("stream");
+            let unlimited = WeatherMemory {
+                host_bytes: u64::MAX,
+                gpu_bytes: u64::MAX,
+            };
+            weather.set_cache_budget(unlimited).expect("budget");
+            let mut passes = Vec::new();
+            for _ in 0..2 {
+                let mut pass = Vec::new();
+                while let Some(bracket) = weather.next_bracket().await.expect("bracket") {
+                    for analysis in bracket.analyses() {
+                        pass.push(prepared_winds(&ctx, analysis).await.expect("winds"));
+                    }
+                }
+                passes.push(pass);
+                weather.restart().expect("released brackets");
+                fs::remove_dir_all(prepared.path().join("members")).ok();
+            }
+            assert!(passes[0] == passes[1], "native {native}: the second pass");
+            let total = weather.cache_statistics().total;
+            assert_eq!((total.prepared, total.hits), (3, 3), "native {native}");
+            passes.swap_remove(0)
+        })
+    });
+    assert!(winds[0] == winds[1], "the file classes differ");
+}

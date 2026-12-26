@@ -18,8 +18,11 @@
 //!
 //! `--geometry-workers N` sets the threads of the vertical geometry (#588). No result depends on it.
 //!
-//! Only the two analyses of the current bracket are resident. The next one replaces the
-//! older one, as in `getfields_mod.f90`. All analyses share the heights of the first one.
+//! `--weather-cache HOST_BYTES GPU_BYTES` lets the mode `cohorts` keep prepared analyses for the
+//! next batch within these budgets (#572). No result depends on it.
+//!
+//! Without this cache only the two analyses of the current bracket are resident. The next one
+//! replaces the older one, as in `getfields_mod.f90`. All analyses share the heights of the first one.
 //!
 //! Every step reads the device mass ledger, which carries the sticky status of the run. Only the two
 //! `resident` outputs of `performance` do not (#549): there the driver confirms the status at each
@@ -50,8 +53,8 @@ use flexpart_gpu::{
     release::{ReleaseSpec, ReleaseTime},
     simulation::{
         weather::{
-            PreparedWeather, WeatherInput, WeatherReadError, WeatherRecord, WeatherSource,
-            WeatherStream, WeatherTimeline,
+            PreparedWeather, WeatherInput, WeatherMemory, WeatherReadError, WeatherRecord,
+            WeatherSource, WeatherStream, WeatherTimeline,
         },
         CanonicalMeteorologySlot, ForwardStepForcing, ForwardTimeLoopConfig, ForwardTimeLoopDriver,
         ForwardTimeLoopMode, ForwardXDisplacementScaling, ProvisionalOutput,
@@ -1068,7 +1071,8 @@ async fn open_weather<'a>(
     let w = session.workload;
     let [start, end] = [&w.start, &w.end].map(|text| ReleaseTime::parse_utc(text));
     let (start, end) = (start?.unix_seconds(), end?.unix_seconds());
-    let weather = WeatherStream::new(Arc::clone(&session.ctx), source, start, end).await?;
+    let mut weather = WeatherStream::new(Arc::clone(&session.ctx), source, start, end).await?;
+    weather.set_cache_budget(options.weather_cache)?;
     Ok(match options.geometry_workers {
         Some(workers) => weather.with_geometry_workers(workers),
         None => weather,
@@ -1193,11 +1197,14 @@ usage: m1-scale-run science WORKLOAD.json PREPARED_DIR NEW_OUTPUT_DIR
        m1-scale-run --native-grib MODE ...
          reads complete.grib instead of member.f32; needs the feature eccodes
        m1-scale-run --geometry-workers N MODE ...
-         threads of the vertical geometry; the results do not depend on it";
+         threads of the vertical geometry; the results do not depend on it
+       m1-scale-run --weather-cache HOST_BYTES GPU_BYTES cohorts ...
+         budgets for prepared analyses that the next batch reuses; the results do not depend on it";
 
 /// Selects the native files. Without it every mode reads the files of its registered records.
 const NATIVE_WEATHER: &str = "--native-grib";
 const GEOMETRY_WORKERS: &str = "--geometry-workers";
+const WEATHER_CACHE: &str = "--weather-cache";
 
 /// Options before the mode.
 #[derive(Debug, Default, PartialEq)]
@@ -1205,6 +1212,7 @@ struct Options {
     native: bool,
     /// `None` keeps the default of the weather stream.
     geometry_workers: Option<GeometryWorkers>,
+    weather_cache: WeatherMemory,
 }
 
 impl Options {
@@ -1218,6 +1226,13 @@ impl Options {
                     let count = arguments.get(1).context(USAGE)?.parse()?;
                     options.geometry_workers = Some(GeometryWorkers::new(count)?);
                     arguments.remove(0);
+                }
+                WEATHER_CACHE => {
+                    options.weather_cache = WeatherMemory {
+                        host_bytes: arguments.get(1).context(USAGE)?.parse()?,
+                        gpu_bytes: arguments.get(2).context(USAGE)?.parse()?,
+                    };
+                    arguments.drain(..2);
                 }
                 _ => bail!("{USAGE}"),
             }
@@ -1234,6 +1249,10 @@ fn main() -> Result<()> {
     ensure!(
         matches!((cohorts, arguments.len()), (true, 8) | (false, 4..=6)),
         "{USAGE}"
+    );
+    ensure!(
+        cohorts || options.weather_cache == WeatherMemory::NONE,
+        "only the mode cohorts passes the horizon more than once"
     );
     // Profiling would wait after every step, and the other switches select other paths.
     for (key, value) in [
@@ -1324,6 +1343,14 @@ mod tests {
         let options = |native, workers: Option<usize>| Options {
             native,
             geometry_workers: workers.map(|count| GeometryWorkers::new(count).expect("count")),
+            weather_cache: WeatherMemory::NONE,
+        };
+        let cached = Options {
+            weather_cache: WeatherMemory {
+                host_bytes: 5,
+                gpu_bytes: 7,
+            },
+            ..options(true, None)
         };
         for (text, expected) in [
             ("science a", options(false, None)),
@@ -1333,6 +1360,7 @@ mod tests {
                 "--native-grib --geometry-workers 1 science a",
                 options(true, Some(1)),
             ),
+            ("--weather-cache 5 7 --native-grib science a", cached),
         ] {
             let found = take(text).expect(text);
             assert_eq!(found, (expected, "science a".to_string()), "{text}");
@@ -1343,6 +1371,10 @@ mod tests {
             "--geometry-workers 0 a",
             "--geometry-workers x a",
             "--geometry-workers 17 a",
+            "--weather-cache",
+            "--weather-cache 5",
+            "--weather-cache 5 a",
+            "--weather-cache -1 5 a",
         ] {
             assert!(take(text).is_err(), "{text}");
         }

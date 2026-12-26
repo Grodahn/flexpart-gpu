@@ -4,7 +4,8 @@ use super::super::{FieldId, Snapshot, VerticalOrdering};
 use super::layout::{
     field_values, interface_offset, model_level_index_from_surface, surface_offset, volume_offset,
 };
-use super::{VerticalTransformError, VerticalTransformResult};
+use super::workers::for_each_column;
+use super::{GeometryWorkers, VerticalTransformError, VerticalTransformResult};
 
 /// Preserve FLEXPART `pinmconv` on W/interfaces, including the artificial ground level.
 /// Ported from `verttransform_mod.f90:2052-2063` at the pinned 11.2 revision.
@@ -12,6 +13,7 @@ pub(super) fn pressure_velocity_interfaces_to_geometric(
     snapshot: &Snapshot,
     geometry: &VerticalTransformResult,
     omega_pa_s: &[f32],
+    workers: GeometryWorkers,
 ) -> Result<Vec<f32>, VerticalTransformError> {
     let nx = geometry.nx;
     let ny = geometry.ny;
@@ -22,52 +24,54 @@ pub(super) fn pressure_velocity_interfaces_to_geometric(
     let surface_pressure = field_values(snapshot, FieldId::SurfacePressure)?;
     let mut result = vec![0.0_f32; omega_pa_s.len()];
 
-    for y in 0..ny {
-        for x in 0..nx {
-            let horizontal_index = surface_offset(x, y, nx);
-            let ps = surface_pressure[horizontal_index];
+    for_each_column(workers, [nx, ny, nz], [&mut result], |x, y, [result]| {
+        let horizontal_index = surface_offset(x, y, nx);
+        let ps = surface_pressure[horizontal_index];
 
-            // FLEXPART physical indexing is bottom -> top and includes the
-            // artificial ground UV level. Rebuild that exact center sequence.
-            let mut center_height_bottom_up = Vec::with_capacity(nz + 1);
-            let mut center_pressure_bottom_up = Vec::with_capacity(nz + 1);
-            center_height_bottom_up.push(0.0);
-            center_pressure_bottom_up.push(ps);
-            for step in 0..nz {
-                let z =
-                    model_level_index_from_surface(snapshot.vertical_coordinate.ordering, nz, step);
-                let index = volume_offset(x, y, z, nx, ny);
-                center_height_bottom_up.push(geometry.height_agl_m[index]);
-                center_pressure_bottom_up.push(geometry.level_pressure_pa[index]);
-            }
-
-            let mut pinmconv_bottom_up = vec![0.0_f32; nz + 1];
-            for k in 0..=nz {
-                let (a, b) = derivative_pair(k, nz + 1);
-                let dz = center_height_bottom_up[b] - center_height_bottom_up[a];
-                let dp = center_pressure_bottom_up[b] - center_pressure_bottom_up[a];
-                let dzdp = dz / dp;
-                if !dzdp.is_finite() || dzdp >= 0.0 {
-                    return Err(VerticalTransformError::InvalidPressureToHeightDerivative {
-                        x,
-                        y,
-                        z: k,
-                    });
-                }
-                pinmconv_bottom_up[k] = dzdp;
-            }
-
-            for interface in 0..=nz {
-                let physical_index = match snapshot.vertical_coordinate.ordering {
-                    VerticalOrdering::Increasing => nz - interface,
-                    VerticalOrdering::Decreasing => interface,
-                };
-                let canonical_index = interface_offset(x, y, interface, nx, ny);
-                result[canonical_index] =
-                    omega_pa_s[canonical_index] * pinmconv_bottom_up[physical_index];
-            }
+        // FLEXPART physical indexing is bottom -> top and includes the
+        // artificial ground UV level. Rebuild that exact center sequence.
+        let mut center_height_bottom_up = Vec::with_capacity(nz + 1);
+        let mut center_pressure_bottom_up = Vec::with_capacity(nz + 1);
+        center_height_bottom_up.push(0.0);
+        center_pressure_bottom_up.push(ps);
+        for step in 0..nz {
+            let z = model_level_index_from_surface(snapshot.vertical_coordinate.ordering, nz, step);
+            let index = volume_offset(x, y, z, nx, ny);
+            center_height_bottom_up.push(geometry.height_agl_m[index]);
+            center_pressure_bottom_up.push(geometry.level_pressure_pa[index]);
         }
-    }
+
+        let mut pinmconv_bottom_up = vec![0.0_f32; nz + 1];
+        for k in 0..=nz {
+            let (a, b) = derivative_pair(k, nz + 1);
+            let dz = center_height_bottom_up[b] - center_height_bottom_up[a];
+            let dp = center_pressure_bottom_up[b] - center_pressure_bottom_up[a];
+            let dzdp = dz / dp;
+            if !dzdp.is_finite() || dzdp >= 0.0 {
+                return Err(VerticalTransformError::InvalidPressureToHeightDerivative {
+                    x,
+                    y,
+                    z: k,
+                });
+            }
+            pinmconv_bottom_up[k] = dzdp;
+        }
+
+        for interface in 0..=nz {
+            let physical_index = match snapshot.vertical_coordinate.ordering {
+                VerticalOrdering::Increasing => nz - interface,
+                VerticalOrdering::Decreasing => interface,
+            };
+            let canonical_index = interface_offset(x, y, interface, nx, ny);
+            result.set(
+                x,
+                y,
+                interface,
+                omega_pa_s[canonical_index] * pinmconv_bottom_up[physical_index],
+            );
+        }
+        Ok(())
+    })?;
     Ok(result)
 }
 
@@ -86,11 +90,10 @@ const fn derivative_pair(index: usize, count: usize) -> (usize, usize) {
 /// Ported from `verttransform_mod.f90:2045-2050` at the pinned 11.2 revision.
 pub(super) fn reconstruct_flexpart_w_heights(
     ordering: VerticalOrdering,
-    nx: usize,
-    ny: usize,
-    nz: usize,
+    [nx, ny, nz]: [usize; 3],
     level_height_agl_m: &[f32],
     terrain_asl_m: &[f32],
+    workers: GeometryWorkers,
 ) -> Result<(Vec<f32>, Vec<f32>), VerticalTransformError> {
     if nz == 0 {
         return Err(VerticalTransformError::InsufficientVerticalLevels);
@@ -99,8 +102,11 @@ pub(super) fn reconstruct_flexpart_w_heights(
     let mut interface_agl = vec![0.0_f32; nx * ny * (nz + 1)];
     let mut interface_asl = vec![0.0_f32; nx * ny * (nz + 1)];
 
-    for y in 0..ny {
-        for x in 0..nx {
+    for_each_column(
+        workers,
+        [nx, ny, nz],
+        [&mut interface_agl, &mut interface_asl],
+        |x, y, [interface_agl, interface_asl]| {
             let terrain = terrain_asl_m[surface_offset(x, y, nx)];
             let mut uv_bottom_up = Vec::with_capacity(nz + 1);
             uv_bottom_up.push(0.0_f32);
@@ -135,7 +141,6 @@ pub(super) fn reconstruct_flexpart_w_heights(
                     VerticalOrdering::Increasing => nz - interface,
                     VerticalOrdering::Decreasing => interface,
                 };
-                let index = interface_offset(x, y, interface, nx, ny);
                 let height_asl_m = w_bottom_up[physical_index] + terrain;
                 if !height_asl_m.is_finite() {
                     return Err(VerticalTransformError::InvalidAbsoluteHeight {
@@ -146,11 +151,12 @@ pub(super) fn reconstruct_flexpart_w_heights(
                         terrain_asl_m: terrain,
                     });
                 }
-                interface_agl[index] = w_bottom_up[physical_index];
-                interface_asl[index] = height_asl_m;
+                interface_agl.set(x, y, interface, w_bottom_up[physical_index]);
+                interface_asl.set(x, y, interface, height_asl_m);
             }
-        }
-    }
+            Ok(())
+        },
+    )?;
 
     Ok((interface_agl, interface_asl))
 }

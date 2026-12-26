@@ -16,6 +16,8 @@
 //! `--native-grib` before the mode reads the `complete.grib` files with the Rust decoder (#579)
 //! instead of the `member.f32` bundles. Both go through the same weather stream.
 //!
+//! `--geometry-workers N` sets the threads of the vertical geometry (#588). No result depends on it.
+//!
 //! Only the two analyses of the current bracket are resident. The next one replaces the
 //! older one, as in `getfields_mod.f90`. All analyses share the heights of the first one.
 //!
@@ -34,8 +36,8 @@ use flexpart_gpu::{
     io::TimeBoundsBehavior,
     meteorology::{
         vertical::{
-            NativeVerticalMotion, NativeVerticalMotionKind, NativeVerticalMotionProvenance,
-            NativeVerticalMotionSign, NativeVerticalMotionUnit,
+            GeometryWorkers, NativeVerticalMotion, NativeVerticalMotionKind,
+            NativeVerticalMotionProvenance, NativeVerticalMotionSign, NativeVerticalMotionUnit,
         },
         Axis, Calendar, ContentIdentityScheme, Field, FieldId, FieldTime, HorizontalGrid,
         HorizontalStaggering, LongitudeDomain, Requirements, SchemaIdentity, Snapshot,
@@ -1055,7 +1057,29 @@ fn write_new(path: &Path, value: &Value) -> Result<()> {
     Ok(())
 }
 
-async fn execute(arguments: &[String], native: bool) -> Result<()> {
+/// The stream over the analyses of the run, with the file class and the workers of the options.
+async fn open_weather<'a>(
+    session: &Session<'a>,
+    receipt: &[u8],
+    folder: &'a Path,
+    options: &Options,
+) -> Result<Weather<'a>> {
+    let source = if options.native {
+        native_source(receipt, session.preparation, folder)?
+    } else {
+        StageSource::Bundle(BundleSource::new(session.preparation, folder)?)
+    };
+    let w = session.workload;
+    let [start, end] = [&w.start, &w.end].map(|text| ReleaseTime::parse_utc(text));
+    let (start, end) = (start?.unix_seconds(), end?.unix_seconds());
+    let weather = WeatherStream::new(Arc::clone(&session.ctx), source, start, end).await?;
+    Ok(match options.geometry_workers {
+        Some(workers) => weather.with_geometry_workers(workers),
+        None => weather,
+    })
+}
+
+async fn execute(arguments: &[String], options: Options) -> Result<()> {
     let process = Instant::now();
     let (mode, output) = match (arguments[0].as_str(), arguments.get(4).map(String::as_str)) {
         ("science", None) => ("science", Output::Report),
@@ -1114,14 +1138,7 @@ async fn execute(arguments: &[String], native: bool) -> Result<()> {
     };
     let driver_ms = milliseconds(timer);
     let timer = Instant::now();
-    let source = if native {
-        native_source(&preparation_bytes, &preparation, folder)?
-    } else {
-        StageSource::Bundle(BundleSource::new(&preparation, folder)?)
-    };
-    let [start, end] = [&workload.start, &workload.end].map(|text| ReleaseTime::parse_utc(text));
-    let (start, end) = (start?.unix_seconds(), end?.unix_seconds());
-    let mut weather: Weather<'_> = WeatherStream::new(Arc::clone(&ctx), source, start, end).await?;
+    let mut weather = open_weather(&session, &preparation_bytes, folder, &options).await?;
     let preparer_ms = milliseconds(timer);
     let mut report = if let Some(arguments) = &cohort_run {
         cohorts::execute(&session, &mut weather, arguments, result).await?
@@ -1158,9 +1175,12 @@ async fn execute(arguments: &[String], native: bool) -> Result<()> {
         report["exits"] = json!({"live_by_step": observed.live_by_step,
             "state_sha256_by_step": observed.state_sha256_by_step, "tracks": observed.tracks});
     }
-    if native {
+    if options.native {
         report["native_weather"] = native_weather_report(&weather);
     }
+    let (grid, workers) = (&preparation.grid, weather.geometry_workers());
+    report["geometry_workers"] = json!({"allowed": workers.count(),
+        "used": workers.used_for(grid.nx, grid.ny, preparation.model_levels)});
     report["process_wall_ms"] = json!(milliseconds(process));
     report["state"] = json!("COMPLETE");
     write_new(&result.join("report.json"), &report)
@@ -1175,19 +1195,45 @@ usage: m1-scale-run science WORKLOAD.json PREPARED_DIR NEW_OUTPUT_DIR
        m1-scale-run cohorts WORKLOAD.json PREPARED_DIR NEW_OUTPUT_DIR SOURCE PARTICLES COHORT RESIDENT
          SOURCE: point|spread; COHORT: largest cohort; RESIDENT: full cohorts in one batch
        m1-scale-run --native-grib MODE ...
-         reads complete.grib instead of member.f32; needs the feature eccodes";
+         reads complete.grib instead of member.f32; needs the feature eccodes
+       m1-scale-run --geometry-workers N MODE ...
+         threads of the vertical geometry; the results do not depend on it";
 
 /// Selects the native files. Without it every mode reads the files of its registered records.
 const NATIVE_WEATHER: &str = "--native-grib";
+const GEOMETRY_WORKERS: &str = "--geometry-workers";
+
+/// Options before the mode.
+#[derive(Debug, Default, PartialEq)]
+struct Options {
+    native: bool,
+    /// `None` keeps the default of the weather stream.
+    geometry_workers: Option<GeometryWorkers>,
+}
+
+impl Options {
+    /// Remove the options from the front of the arguments.
+    fn take(arguments: &mut Vec<String>) -> Result<Self> {
+        let mut options = Self::default();
+        while let Some(name) = arguments.first().filter(|first| first.starts_with("--")) {
+            match name.as_str() {
+                NATIVE_WEATHER => options.native = true,
+                GEOMETRY_WORKERS => {
+                    let count = arguments.get(1).context(USAGE)?.parse()?;
+                    options.geometry_workers = Some(GeometryWorkers::new(count)?);
+                    arguments.remove(0);
+                }
+                _ => bail!("{USAGE}"),
+            }
+            arguments.remove(0);
+        }
+        Ok(options)
+    }
+}
 
 fn main() -> Result<()> {
     let mut arguments: Vec<_> = std::env::args().skip(1).collect();
-    let native = arguments
-        .first()
-        .is_some_and(|first| first == NATIVE_WEATHER);
-    if native {
-        arguments.remove(0);
-    }
+    let options = Options::take(&mut arguments)?;
     let cohorts = arguments.first().is_some_and(|mode| mode == "cohorts");
     ensure!(
         matches!((cohorts, arguments.len()), (true, 8) | (false, 4..=6)),
@@ -1206,7 +1252,7 @@ fn main() -> Result<()> {
             "{key} must be explicitly {value}"
         );
     }
-    pollster::block_on(execute(&arguments, native))
+    pollster::block_on(execute(&arguments, options))
 }
 
 #[path = "m1-scale-run/cohorts.rs"]
@@ -1225,6 +1271,11 @@ mod identity_cost;
 #[cfg(test)]
 #[path = "m1-scale-run/preparation_cost.rs"]
 mod preparation_cost;
+
+// Workers of the vertical geometry (#588). Test builds only.
+#[cfg(test)]
+#[path = "m1-scale-run/geometry_workers.rs"]
+mod geometry_workers;
 
 #[cfg(all(test, feature = "eccodes"))]
 #[path = "m1-scale-run/native_weather_tests.rs"]
@@ -1266,6 +1317,39 @@ mod tests {
             sha256,
         };
         (folder, path, member)
+    }
+
+    #[test]
+    fn test_m1_scale_options_come_before_the_mode_and_are_checked() {
+        let take = |text: &str| {
+            let mut arguments: Vec<_> = text.split_whitespace().map(String::from).collect();
+            Options::take(&mut arguments).map(|options| (options, arguments.join(" ")))
+        };
+        let options = |native, workers: Option<usize>| Options {
+            native,
+            geometry_workers: workers.map(|count| GeometryWorkers::new(count).expect("count")),
+        };
+        for (text, expected) in [
+            ("science a", options(false, None)),
+            ("--native-grib science a", options(true, None)),
+            ("--geometry-workers 4 science a", options(false, Some(4))),
+            (
+                "--native-grib --geometry-workers 1 science a",
+                options(true, Some(1)),
+            ),
+        ] {
+            let found = take(text).expect(text);
+            assert_eq!(found, (expected, "science a".to_string()), "{text}");
+        }
+        for text in [
+            "--other a",
+            "--geometry-workers",
+            "--geometry-workers 0 a",
+            "--geometry-workers x a",
+            "--geometry-workers 17 a",
+        ] {
+            assert!(take(text).is_err(), "{text}");
+        }
     }
 
     /// The outputs of V1 and V2 keep their meaning, and each new one omits what its name says.

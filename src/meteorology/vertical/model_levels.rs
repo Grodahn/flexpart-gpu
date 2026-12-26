@@ -5,7 +5,10 @@ use super::interfaces::reconstruct_flexpart_w_heights;
 use super::layout::{field_values, model_level_index_from_surface, surface_offset, volume_offset};
 use super::pinned_logf::pinned_logf;
 use super::pressure::hybrid_pressure_of_valid;
-use super::{VerticalTransformError, VerticalTransformProvenance, VerticalTransformResult};
+use super::workers::for_each_column;
+use super::{
+    GeometryWorkers, VerticalTransformError, VerticalTransformProvenance, VerticalTransformResult,
+};
 use crate::constants::{GA, R_AIR};
 
 fn vertical_transform_requirements() -> Requirements {
@@ -39,13 +42,24 @@ fn vertical_transform_requirements() -> Requirements {
 ///
 /// The lineage records the snapshot identity. A plain `&Snapshot` is hashed for it, and an
 /// [`IdentifiedSnapshot`](crate::meteorology::IdentifiedSnapshot) lends the one it carries.
-#[allow(clippy::needless_pass_by_value)] // every source is a reference
 pub fn reconstruct_vertical_geometry<'a>(
     source: impl SnapshotSource<'a>,
 ) -> Result<VerticalTransformResult, VerticalTransformError> {
+    reconstruct_vertical_geometry_on(source, GeometryWorkers::SERIAL)
+}
+
+/// [`reconstruct_vertical_geometry`] on several workers, with the same result and the same error.
+///
+/// Pressure, model heights and W heights are three passes over all columns. A pass starts only
+/// after every column of the one before is valid, so the order of the checks does not change.
+#[allow(clippy::needless_pass_by_value)] // every source is a reference
+pub(super) fn reconstruct_vertical_geometry_on<'a>(
+    source: impl SnapshotSource<'a>,
+    workers: GeometryWorkers,
+) -> Result<VerticalTransformResult, VerticalTransformError> {
     let snapshot = source.snapshot();
     source.require_valid(&vertical_transform_requirements())?;
-    let pressure = hybrid_pressure_of_valid(snapshot)?;
+    let pressure = hybrid_pressure_of_valid(snapshot, workers)?;
 
     let surface_pressure = field_values(snapshot, FieldId::SurfacePressure)?;
     let temperature = field_values(snapshot, FieldId::Temperature)?;
@@ -80,8 +94,11 @@ pub fn reconstruct_vertical_geometry<'a>(
     let mut height_agl_m = vec![0.0_f32; volume];
     let mut height_asl_m = vec![0.0_f32; volume];
 
-    for y in 0..ny {
-        for x in 0..nx {
+    for_each_column(
+        workers,
+        [nx, ny, nz],
+        [&mut height_agl_m, &mut height_asl_m],
+        |x, y, [height_agl_m, height_asl_m]| {
             let horizontal_index = surface_offset(x, y, nx);
             let ps = surface_pressure[horizontal_index];
             let terrain_m = terrain[horizontal_index];
@@ -160,23 +177,23 @@ pub fn reconstruct_vertical_geometry<'a>(
                         terrain_asl_m: terrain_m,
                     });
                 }
-                height_agl_m[index] = current_height_agl_m;
-                height_asl_m[index] = current_height_asl_m;
+                height_agl_m.set(x, y, z, current_height_agl_m);
+                height_asl_m.set(x, y, z, current_height_asl_m);
 
                 previous_pressure_pa = current_pressure_pa;
                 previous_virtual_temperature_k = current_virtual_temperature_k;
                 previous_height_agl_m = current_height_agl_m;
             }
-        }
-    }
+            Ok(())
+        },
+    )?;
 
     let (interface_height_agl_m, interface_height_asl_m) = reconstruct_flexpart_w_heights(
         snapshot.vertical_coordinate.ordering,
-        nx,
-        ny,
-        nz,
+        [nx, ny, nz],
         &height_agl_m,
         terrain,
+        workers,
     )?;
 
     Ok(VerticalTransformResult {

@@ -2,6 +2,7 @@
 
 use super::super::interfaces::pressure_velocity_interfaces_to_geometric;
 use super::super::test_support::{eta_dot_motion, eta_dot_snapshot, geometry_snapshot};
+use super::super::GeometryWorkers;
 use super::super::{
     reconstruct_vertical_geometry, NativeVerticalMotionSign, NativeVerticalMotionUnit,
 };
@@ -143,6 +144,7 @@ fn eta_dot_output_composes_with_flexpart_geometry_consumers() {
         &snapshot,
         &geometry,
         &result.values_interface_pa_s,
+        GeometryWorkers::SERIAL,
     )
     .expect("validated pressure velocity composes with the existing pinmconv path");
     assert_eq!(geometric.len(), 6);

@@ -1974,6 +1974,9 @@ mod transport_scratch_tests;
 #[path = "terminal_failure_tests.rs"]
 mod terminal_failure_tests;
 
+#[path = "cohort_run_tests.rs"]
+mod cohort_run_tests;
+
 #[path = "step_time_tests.rs"]
 mod step_time_tests;
 

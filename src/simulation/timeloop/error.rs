@@ -75,6 +75,15 @@ pub enum TimeLoopError {
     /// An output of the complete run was requested before its last step.
     #[error("the forward run is not complete: time steps remain")]
     RunIncomplete,
+    /// The cohorts of a population cannot run, or do not form one complete run (#577).
+    #[error("cohort run: {0}")]
+    CohortRun(&'static str),
+    /// The plan of the cohorts does not admit this run.
+    #[error("cohort plan: {0}")]
+    CohortPlan(#[from] super::cohort_plan::CohortPlanError),
+    /// The merged mass ledger of all cohorts does not close.
+    #[error("merged mass ledger of all cohorts: {0}")]
+    CohortLedger(#[from] crate::validation::mass_ledger::MassLedgerError),
     /// A run output file could not be written or renamed.
     #[error("run output file: {0}")]
     OutputFile(#[from] std::io::Error),

@@ -14,7 +14,7 @@ preprocessing, no new provider, no forecast and no runtime loader (#579).
 | Europe, 14 and 21 days | Dry run only. No data were retrieved. |
 | Order of work, continuation, rejections | Checked in CI on synthetic values with the original source code of `calc_etadot` and `deacc_fluxes`. This build is not the qualified executable. |
 | Decoder of #540 | Reads the prepared synthetic files bit for bit like `member.f32`. The manifest of stage B declares what it needs. |
-| **Real stage B through the new path** | **Open.** Needs the retained raw data and the locked image, see [local acceptance](#local-acceptance). |
+| **Real Stage B through the new path** | **PASS.** All 10 raw hashes and all 11 prepared `complete.grib` hashes matched the reference. See the [local acceptance receipt](#stage-b-receipt). |
 
 ## Declaration
 
@@ -151,7 +151,7 @@ python3 scripts/scale/era5_dataset.py adopt fixtures/meteorology/era5-dataset-v1
 
 ## Local acceptance
 
-This check is open. It proves that the new path gives the accepted stage B files from the real raw data. It needs Docker, the raw
+This check reproduces the accepted Stage B files from the real raw data. It needs Docker, the raw
 data in `$FLEXPART_DATA_ROOT/ERA5/ETEX-1994/complete-m1-scale-b` and a clean checkout of flex_extract at the
 [pin](../reference/flex-extract.json) in `$FLEX_EXTRACT`. It retrieves nothing. First check the raw data:
 
@@ -159,14 +159,23 @@ data in `$FLEXPART_DATA_ROOT/ERA5/ETEX-1994/complete-m1-scale-b` and a clean che
 python3 scripts/scale/era5_dataset.py verify-raw fixtures/meteorology/era5-dataset-v1/m1-scale-b.json
 ```
 
-Then build `calc_etadot` in the locked image and prepare. Use a new folder for `$BUILD_PARENT`:
+Copy the declaration to `$BUILD_PARENT/declaration.json` in a new build folder. Set only
+`prepared_directory` to a new path relative to `FLEXPART_DATA_ROOT`. The output path is outside the identity,
+so a reproduction can use a fresh destination every time. Build `calc_etadot` in the locked image:
 
 ```bash
-docker run --rm --network none -v "$PWD:/repo:ro" -v "$FLEX_EXTRACT:/flex_extract:ro" -v "$BUILD_PARENT:/build" ghcr.io/grodahn/flexpart-gpu-oracle-flex-extract@sha256:48a1510aad40fea78ec8f1223a73b63045233cadf0a024fda33d8504fd63d7dc python3 /repo/scripts/flex_extract_probe.py build --checkout /flex_extract --out /build/calc_etadot
+docker run --rm --pull never --network none -v "$PWD:/repo:ro" -v "$FLEX_EXTRACT:/flex_extract:ro" -v "$BUILD_PARENT:/build" ghcr.io/grodahn/flexpart-gpu-oracle-flex-extract@sha256:48a1510aad40fea78ec8f1223a73b63045233cadf0a024fda33d8504fd63d7dc python3 /repo/scripts/flex_extract_probe.py build --checkout /flex_extract --out /build/calc_etadot
 ```
 
 ```bash
-docker run --rm --network none -e FLEXPART_DATA_ROOT=/data -v "$PWD:/repo:ro" -v "$FLEX_EXTRACT:/flex_extract:ro" -v "$BUILD_PARENT:/build:ro" -v "$FLEXPART_DATA_ROOT:/data" ghcr.io/grodahn/flexpart-gpu-oracle-flex-extract@sha256:48a1510aad40fea78ec8f1223a73b63045233cadf0a024fda33d8504fd63d7dc python3 /repo/scripts/scale/prepare_era5_dataset.py --jobs 4 /repo/fixtures/meteorology/era5-dataset-v1/m1-scale-b.json /build/calc_etadot/calc_etadot_fast.out /flex_extract
+docker run --rm --pull never --network none -e FLEXPART_DATA_ROOT=/data -v "$PWD:/repo:ro" -v "$FLEX_EXTRACT:/flex_extract:ro" -v "$BUILD_PARENT:/build:ro" -v "$FLEXPART_DATA_ROOT:/data" ghcr.io/grodahn/flexpart-gpu-oracle-flex-extract@sha256:48a1510aad40fea78ec8f1223a73b63045233cadf0a024fda33d8504fd63d7dc python3 /repo/scripts/scale/prepare_era5_dataset.py --jobs 4 /build/declaration.json /build/calc_etadot/calc_etadot_fast.out /flex_extract
+```
+
+Set `$PREPARED` to the new output directory. Rehash the published files against the declaration and compare `raw`, `analyses` and
+`dataset_sha256` with the [reference manifest](../fixtures/meteorology/era5-dataset-v1/m1-scale-b.dataset.json).
+
+```bash
+python3 scripts/scale/era5_dataset.py verify --declaration "$BUILD_PARENT/declaration.json" "$PREPARED/dataset.json"
 ```
 
 PASS means exactly this identity, the one of the committed manifest:
@@ -178,3 +187,21 @@ PASS means exactly this identity, the one of the committed manifest:
 It covers the raw hashes and all 11 `complete.grib`. #540 decoded files with the same hashes bit for bit
 ([receipt](../fixtures/meteorology/prepared-flex-extract-v1/stage-b.json)), so this check needs no second decode.
 If the identity differs, compare `raw` and `analyses` of both manifests and report the first difference.
+
+### Stage B receipt
+
+On 2026-12-26 the offline run at `6803aced5558b0123902abfa1b2684cd60f1770c` verified all ten raw files
+(169,078,114 bytes) and prepared eleven analyses (159,351,962 GRIB bytes) with four workers in the locked
+image above. The clean `flex_extract` checkout was at `e0005c99ac81d12faa45a8ff799debbd592b0dc0`.
+The rebuilt executable had SHA-256 `5fc45a08bd2ef3bdce939efb3d1b5afc739f7283fd2e7b04f8128f3299f0435e`.
+
+The post-publication `verify` command passed. The entire identity-bearing manifest, including every raw
+request and hash and every analysis timestamp, size and hash, equaled the committed manifest.
+The eleven prepared GRIB hashes and eleven `fort.15` hashes also matched the existing #540 decoder
+receipt. The published `dataset.json` has file SHA-256
+`a2f391648bff3e099d314f503b9ce24d7168a59ba4f5ec79df5c94d358c3c1e2` and the dataset identity listed above.
+
+Under `$FLEXPART_DATA_ROOT/Target/issue-578/acceptance-6803aced`, the retained evidence includes
+`declaration.json`, `verify-raw.json`, `calc_etadot/result.json`, `prepare.log`, `prepared/dataset.json`,
+`verify-prepared.json` and `compare-reference.json`. The output directory in the copied declaration
+was the only declaration change.

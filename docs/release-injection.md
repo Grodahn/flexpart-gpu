@@ -21,8 +21,9 @@ or after that instant. An off-tick release end is valid if it fits within the
 configured run. The terminal boundary may release the last members. This
 consumes #169's represented per-species binary32 mass bits, logical index and
 release ordinal directly. The runtime population bound is #168's 2^31 members;
-resident capacity must hold the full population until #163 supplies its cohort
-scheduler.
+resident capacity must hold all members of the run. A cohort of the
+[cohort scheduler](cohort-scheduler.md) is a run whose members are a contiguous
+part of the admitted population; its capacity is exactly that part.
 
 Host preparation normalizes lower and upper geographic source bounds into
 cell-relative grid coordinates and validates representable AGL geometry. It

@@ -15,9 +15,10 @@ use crate::particles::{Particle, ParticleError, ParticleInit};
 use crate::physics::PhiloxKey;
 use crate::release::{
     AllocationError, AllocationPolicy, AllocationVerificationError, ReleaseAllocation,
-    ReleaseAllocationReceipt, ReleaseError as LegacyReleaseError, ReleaseHeightRef, ReleaseManager,
-    ReleaseSpec, ReleaseTime, VerifiedReleaseAllocation,
+    ReleaseAllocationEntry, ReleaseAllocationReceipt, ReleaseError as LegacyReleaseError,
+    ReleaseHeightRef, ReleaseManager, ReleaseSpec, ReleaseTime, VerifiedReleaseAllocation,
 };
+use std::ops::Range;
 use std::sync::Arc;
 use thiserror::Error;
 
@@ -48,6 +49,16 @@ pub enum ReleaseInjectionError {
     /// Logical population out of range.
     #[error(transparent)]
     LogicalIdentity(#[from] LogicalParticleIdentityError),
+    /// A cohort must own a nonempty part of the complete logical population.
+    #[error("cohort {start}..{end} is no part of the population of {total} particles")]
+    CohortRange {
+        /// First logical index.
+        start: u64,
+        /// End of the logical indices.
+        end: u64,
+        /// Complete logical population.
+        total: u64,
+    },
     /// The resident batch exceeds capacity.
     #[error(transparent)]
     Particle(#[from] ParticleError),
@@ -159,7 +170,10 @@ impl SourceGeometry {
 struct CanonicalReleaseSchedule {
     admission: Arc<AdmittedReleaseAllocation>,
     geometries: Arc<Vec<SourceGeometry>>,
+    /// Members of each release that are out, counted from its first member.
     emitted: Vec<u64>,
+    /// End of the members of each release that this schedule owns.
+    ends: Arc<Vec<u64>>,
 }
 
 impl CanonicalReleaseSchedule {
@@ -190,10 +204,39 @@ impl CanonicalReleaseSchedule {
             .iter()
             .map(|release| SourceGeometry::new(release, grid))
             .collect::<Result<Vec<_>, _>>()?;
+        let ends = releases.iter().map(|release| release.particle_count);
         Ok(Self {
             admission,
             geometries: Arc::new(geometries),
             emitted: vec![0; releases.len()],
+            ends: Arc::new(ends.collect()),
+        })
+    }
+
+    /// The part of the same admission that owns the logical indices `range` (#577).
+    ///
+    /// Only the first and the last member of each release change. Identity, mass, time, geometry
+    /// and random address of a member still follow from the complete allocation.
+    fn cohort(&self, range: &Range<u64>) -> Result<Self, ReleaseInjectionError> {
+        let allocation = self.admission.allocation();
+        if range.is_empty() || range.end > allocation.total_logical_particles {
+            return Err(ReleaseInjectionError::CohortRange {
+                start: range.start,
+                end: range.end,
+                total: allocation.total_logical_particles,
+            });
+        }
+        let member = |index: u64, release: &ReleaseAllocationEntry| {
+            index
+                .saturating_sub(release.first_logical_index)
+                .min(release.particle_count)
+        };
+        let releases = &allocation.releases;
+        Ok(Self {
+            admission: Arc::clone(&self.admission),
+            geometries: Arc::clone(&self.geometries),
+            emitted: releases.iter().map(|r| member(range.start, r)).collect(),
+            ends: Arc::new(releases.iter().map(|r| member(range.end, r)).collect()),
         })
     }
 
@@ -205,7 +248,7 @@ impl CanonicalReleaseSchedule {
         let allocation = self.admission.allocation();
         let entry = &allocation.releases[ordinal];
         let mut lower = self.emitted[ordinal];
-        let mut upper = entry.particle_count;
+        let mut upper = self.ends[ordinal];
         while lower < upper {
             let member = lower + (upper - lower) / 2;
             if allocation
@@ -314,6 +357,32 @@ impl ForwardReleaseSchedule {
         })
     }
 
+    /// The part of an admitted canonical schedule that owns the logical indices `range`.
+    ///
+    /// The historical host scheduler knows no cohorts, so the part has none.
+    pub(crate) fn cohort(&self, range: &Range<u64>) -> Result<Self, ReleaseInjectionError> {
+        let canonical = self
+            .canonical
+            .as_ref()
+            .ok_or(ReleaseInjectionError::InjectionEvidence(
+                "cohorts require a canonical release schedule",
+            ))?;
+        Ok(Self {
+            canonical: Some(canonical.cohort(range)?),
+            legacy: None,
+        })
+    }
+
+    /// Members that this schedule has not released yet.
+    pub(crate) fn pending_members(&self) -> Option<u64> {
+        self.canonical.as_ref().map(|schedule| {
+            let ends = schedule.ends.iter();
+            ends.zip(&schedule.emitted)
+                .map(|(end, out)| end - out)
+                .sum()
+        })
+    }
+
     pub(crate) fn legacy(manager: ReleaseManager) -> Self {
         Self {
             canonical: None,
@@ -325,6 +394,13 @@ impl ForwardReleaseSchedule {
         self.canonical
             .as_ref()
             .map(|schedule| schedule.admission.as_ref())
+    }
+
+    /// The admission as all cohorts share it.
+    pub(crate) fn shared_admission(&self) -> Option<Arc<AdmittedReleaseAllocation>> {
+        self.canonical
+            .as_ref()
+            .map(|schedule| Arc::clone(&schedule.admission))
     }
 
     pub(crate) fn supports_legacy_diagnostics(&self) -> bool {
@@ -383,3 +459,7 @@ impl ForwardReleaseSchedule {
 #[cfg(test)]
 #[path = "fraction_tests.rs"]
 mod fraction_tests;
+
+#[cfg(test)]
+#[path = "cohort_tests.rs"]
+mod cohort_tests;

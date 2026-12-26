@@ -256,8 +256,9 @@ binary32 masses and the first tick at or after each nominal instant. It is not
   #168 can tighten.
 - **#163** partitions logical indices, for example with contiguous ranges, and
   checks each plan with `verify_cohort_cover`. That check sorts an explicit
-  index list, so its cost is O(N) memory. This suits validation; production
-  range plans need an equivalent range check. It materializes members with
+  index list, so its cost is O(N) memory. This suits validation. For range
+  plans, the [cohort scheduler](cohort-scheduler.md) (#577) checks the cover on
+  the ranges. It materializes members with
   `logical_particle`. A cohort's expected ledger injection is
   `cohort_member_counts` times the lane masses.
 - **#38 and #170** keep their reduction and accumulation tolerances. The

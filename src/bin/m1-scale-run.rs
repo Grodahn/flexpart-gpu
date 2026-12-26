@@ -10,6 +10,8 @@
 //! * `exits` spreads the particles of one release over a box, so that a part of a large population
 //!   leaves the domain in many steps (#535). It checks and records the complete particle state.
 //!   The output `spread-ledger` of `performance` times the same release without these readbacks (#574).
+//! * `cohorts` runs the point or the spread release through the cohort scheduler (#577), with an
+//!   artificial cohort size. `m1-scale-run/cohorts.rs` describes it.
 //!
 //! `--native-grib` before the mode reads the `complete.grib` files with the Rust decoder (#579)
 //! instead of the `member.f32` bundles. Both go through the same weather stream.
@@ -42,7 +44,7 @@ use flexpart_gpu::{
     },
     particles::Particle,
     physics::VelocityToGridScale,
-    release::ReleaseTime,
+    release::{ReleaseSpec, ReleaseTime},
     simulation::{
         weather::{
             PreparedWeather, WeatherInput, WeatherReadError, WeatherRecord, WeatherSource,
@@ -528,8 +530,16 @@ struct Session<'a> {
     ctx: Arc<GpuContext>,
 }
 
+/// Inputs of a deterministic run, before a driver exists.
+struct RunInputs {
+    config: ForwardTimeLoopConfig,
+    releases: Vec<ReleaseSpec>,
+    species: Vec<SpeciesConfig>,
+    grid: GridDomain,
+}
+
 impl Session<'_> {
-    async fn run(&self, id: &str, geometry: &str, count: usize, sync: bool) -> Result<Run> {
+    fn inputs(&self, id: &str, geometry: &str, count: usize, sync: bool) -> Result<RunInputs> {
         let w = self.workload;
         let grid = &self.preparation.grid;
         let source = format!(
@@ -562,7 +572,7 @@ impl Session<'_> {
             collect_deposition_probabilities_each_step: false,
             ..ForwardTimeLoopConfig::default()
         };
-        let domain = GridDomain {
+        let grid = GridDomain {
             xlon0: grid.xlon0_deg,
             ylat0: grid.ylat0_deg,
             dx: grid.dx_deg,
@@ -570,12 +580,22 @@ impl Session<'_> {
             nx: grid.nx,
             ny: grid.ny,
         };
+        Ok(RunInputs {
+            config,
+            releases,
+            species: species.to_vec(),
+            grid,
+        })
+    }
+
+    async fn run(&self, id: &str, geometry: &str, count: usize, sync: bool) -> Result<Run> {
+        let inputs = self.inputs(id, geometry, count, sync)?;
         let driver = ForwardTimeLoopDriver::new_on_context(
             Arc::clone(&self.ctx),
-            config,
-            &releases,
-            &species,
-            domain,
+            inputs.config,
+            &inputs.releases,
+            &inputs.species,
+            inputs.grid,
             count,
             ForwardTimeLoopMode::DeterministicAdvectionOnly,
         )
@@ -1040,6 +1060,7 @@ async fn execute(arguments: &[String], native: bool) -> Result<()> {
             Output::performance(name).with_context(|| USAGE)?,
         ),
         ("adoption", Some(_)) => ("adoption", Output::Ledger),
+        ("cohorts", Some(_)) => ("cohorts", Output::Ledger),
         _ => bail!("{USAGE}"),
     };
     let folder = Path::new(&arguments[2]);
@@ -1078,7 +1099,14 @@ async fn execute(arguments: &[String], native: bool) -> Result<()> {
         ctx: Arc::clone(&ctx),
     };
     let timer = Instant::now();
-    let mut runs = session.runs(mode, output, &arguments[4..]).await?;
+    let cohort_run = (mode == "cohorts")
+        .then(|| cohorts::CohortArguments::parse(&arguments[4..]))
+        .transpose()?;
+    let mut runs = if cohort_run.is_some() {
+        Vec::new()
+    } else {
+        session.runs(mode, output, &arguments[4..]).await?
+    };
     let driver_ms = milliseconds(timer);
     let timer = Instant::now();
     let source = if native {
@@ -1090,7 +1118,9 @@ async fn execute(arguments: &[String], native: bool) -> Result<()> {
     let (start, end) = (start?.unix_seconds(), end?.unix_seconds());
     let mut weather: Weather<'_> = WeatherStream::new(Arc::clone(&ctx), source, start, end).await?;
     let preparer_ms = milliseconds(timer);
-    let mut report = if mode == "adoption" {
+    let mut report = if let Some(arguments) = &cohort_run {
+        cohorts::execute(&session, &mut weather, arguments, result).await?
+    } else if mode == "adoption" {
         adopt_only(&session, &runs[0], &mut weather, arguments[4].parse()?).await?
     } else {
         integrate(&session, &mut weather, &mut runs, output, result).await?
@@ -1102,8 +1132,10 @@ async fn execute(arguments: &[String], native: bool) -> Result<()> {
     report["executable_sha256"] = json!(sha256_hex(&fs::read(std::env::current_exe()?)?));
     report["adapter"] = json!(adapter);
     report["device_limits"] = device_limits(&ctx);
-    report["particles"] = json!(runs.iter().map(|r| r.count).sum::<usize>());
-    if mode != "adoption" {
+    if cohort_run.is_none() {
+        report["particles"] = json!(runs.iter().map(|r| r.count).sum::<usize>());
+    }
+    if !matches!(mode, "adoption" | "cohorts") {
         report["output"] = json!(output.description());
     }
     report["startup"] = json!({"context_ms": context_ms, "driver_ms": driver_ms,
@@ -1135,6 +1167,8 @@ usage: m1-scale-run science WORKLOAD.json PREPARED_DIR NEW_OUTPUT_DIR
          OUTPUT: ledger|checkpoints|checkpoints-when-due|resident-checkpoints|resident-final|spread-ledger
        m1-scale-run exits WORKLOAD.json PREPARED_DIR NEW_OUTPUT_DIR PARTICLES
        m1-scale-run adoption WORKLOAD.json PREPARED_DIR NEW_OUTPUT_DIR REPETITIONS
+       m1-scale-run cohorts WORKLOAD.json PREPARED_DIR NEW_OUTPUT_DIR SOURCE PARTICLES COHORT RESIDENT
+         SOURCE: point|spread; COHORT: largest cohort; RESIDENT: full cohorts in one batch
        m1-scale-run --native-grib MODE ...
          reads complete.grib instead of member.f32; needs the feature eccodes";
 
@@ -1149,7 +1183,11 @@ fn main() -> Result<()> {
     if native {
         arguments.remove(0);
     }
-    ensure!(matches!(arguments.len(), 4..=6), "{USAGE}");
+    let cohorts = arguments.first().is_some_and(|mode| mode == "cohorts");
+    ensure!(
+        matches!((cohorts, arguments.len()), (true, 8) | (false, 4..=6)),
+        "{USAGE}"
+    );
     // Profiling would wait after every step, and the other switches select other paths.
     for (key, value) in [
         ("FLEXPART_GPU_PROFILE", "0"),
@@ -1165,6 +1203,9 @@ fn main() -> Result<()> {
     }
     pollster::block_on(execute(&arguments, native))
 }
+
+#[path = "m1-scale-run/cohorts.rs"]
+mod cohorts;
 
 #[cfg(feature = "eccodes")]
 #[path = "m1-scale-run/native_weather.rs"]

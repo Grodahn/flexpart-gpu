@@ -75,8 +75,9 @@ Line numbers are the start of the 11.2 routine. "Bound" means M1 source binding,
   threshold is also subtracted; mixed phase spans 250.16-273.16 K there and 253-273 K here.
   The coefficients are host-side and the production ledger rejects wet deposition, so no
   production result is affected today. #33 owns the decision.
-- **Neutral `hanna_short`.** The original stores `dsigwdz` before `sigw` is multiplied by
-  `ust` (`turbulence_mod.f90:561-563`); the candidate includes the factor `ust`. #500 owns this and three related substep differences ([measured](../research/turbulence-substep-500.md)).
+- **Neutral `hanna_short` (resolved by #500).** The original stores `dsigwdz` before `sigw` is
+  multiplied by `ust` (`turbulence_mod.f90:561-563`). The candidate now follows this and three
+  related [substep points](../research/turbulence-substep-500.md).
 - **Abandoned kernel labelled as production.** `particle_step.wgsl` (884 lines) calls itself
   the default production path. `gpu/mod.rs` records it as abandoned and no driver uses it.
   Removal belongs to #132; the label should be corrected now.
@@ -108,6 +109,8 @@ a reviewed entry, and probe sources may not change at all without new evidence.
   by the M1 run manifest and by release receipts and are excluded too.
 - Bound files hold 73 of the 303 citations. Their anchors are refreshed when the maintainer
   approves the next successor binding for another reason. Comments alone do not justify one.
+- Known stale comment: `particles/mod.rs` still calls `turb_w` a velocity in m/s. Since #500 it is
+  w/sigw without a unit, as `langevin_update.wgsl` says. Correct it with the next binding.
 - Turbulence, PBL, deposition, convection and gridding sources are not bound.
 
 ## Pilot: turbulence
@@ -188,7 +191,7 @@ The sections above keep the state of the baseline. Result of the slices:
 
 | Matrix rows | Disposition | Owner of the rest |
 | --- | --- | --- |
-| Turbulence, CBL | Done in #491 (A+B) | Substep #500; #62, #63, #64 |
+| Turbulence, CBL | Done in #491 (A+B) | Substep done in #500; #62, #63, #64 |
 | PBL | Done in #495 (A) | #63, #113 |
 | Dry and wet deposition | Done in #496 (A) | #33, #34, #36, #37 |
 | Control order, convection, sampling | Done in #497 (A) | #23 to #25, #34, #37, #39, #41 |

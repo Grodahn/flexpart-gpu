@@ -6,22 +6,23 @@
 // Original semantics, with r = dt/TL:
 //   u, v:  r < 0.5   u' = (1-r) u + eta sigu sqrt(2r)
 //          else      u' = exp(-r) u + eta sigu sqrt(1-exp(-2r))
-//   w:     `ifine` substeps with the same two forms plus the drift dsigwdz + rhograd/rho sigw
-//          (Thomson 1987; density term after Stohl & Thomson 1999).
-//   Each w substep runs in this order: update w, displace z, reflect at 0 and h, and, except
-//   after the last substep, `hanna_short`.
+//   w:     `ifine` substeps with the same two forms for w/sigw plus the drift
+//          dsigwdz + rhograd/rho sigw (Thomson 1987; density term after Stohl & Thomson 1999).
+//          This is the branch `turbswitch`, used when CTL >= 0.1.
+//   r of the w substeps is fixed before the loop (85). TLw itself is updated.
+//   Each w substep runs in this order: update w/sigw, displace z by w/sigw sigw dt, reflect at
+//   0 and h, and, except after the last substep, `hanna_short` at the height before the
+//   displacement (176-180). The kernels follow this order (#500).
+//
+// `turb_w` is w/sigw and has no unit. `turb_u` and `turb_v` are velocities in m/s.
 //
 // Candidate differences, in the functions below and in the substep loops of the kernels:
-//   - `turb_w` is a velocity in m/s. With CTL >= 0.1 the original integrates w/sigw and multiplies
-//     by the current sigw for the displacement. Both agree only while sigw is constant.
-//   - `hanna_short` uses the height after the displacement (original: before it, 176-180), and
-//     each substep uses its own TLw (original: dtf/TLw is fixed before the loop, 85).
 //   - Reflection is at `min_height_m` and h, up to ten times, and flips turb_w at once. The
 //     original first reduces |dz| > h by mod(dz, h), reflects once at 0 and h, and applies the
 //     sign in the next update (159-174).
 //   - A step has a fixed number of substeps (at most 4) instead of the adaptive `idt`.
 //   - The convective closure `cbl` (CBL option and -h/L > 5) is not composed. Owner: #63.
-// None of these is qualified against 11.2. Owners: #500 for the substep, #62 for the boundary.
+// None of these is qualified against 11.2. Owner of the boundary: #62.
 //
 // Requires `hanna_profiles.wgsl`. Has no entry point; see there.
 
@@ -53,10 +54,12 @@ fn update_horizontal_component(previous: f32, sigma_in: f32, tl_in: f32, dt: f32
     return 0.0;
 }
 
+// Returns the next w/sigw. `dt_over_tlw` is a parameter because it stays fixed over the substeps.
 fn update_vertical_component(
     previous: f32,
     hanna: HannaParams,
     dt: f32,
+    dt_over_tlw: f32,
     rho_grad_over_rho: f32,
     eta: f32
 ) -> f32 {
@@ -66,15 +69,14 @@ fn update_vertical_component(
         return 0.0;
     }
 
-    let drift = sigma_w * (hanna.dsigwdz + rho_grad_over_rho * sigma_w);
-    let ratio = dt / tlw;
+    let drift = hanna.dsigwdz + rho_grad_over_rho * sigma_w;
     var next: f32;
-    if (ratio < 0.5) {
-        next = (1.0 - ratio) * previous + eta * sigma_w * sqrt(max(2.0 * ratio, 0.0)) + dt * drift;
+    if (dt_over_tlw < 0.5) {
+        next = (1.0 - dt_over_tlw) * previous + eta * sqrt(max(2.0 * dt_over_tlw, 0.0)) + dt * drift;
     } else {
-        let corr = exp(-ratio);
+        let corr = exp(-dt_over_tlw);
         next = corr * previous
-            + eta * sigma_w * sqrt(max(1.0 - corr * corr, 0.0))
+            + eta * sqrt(max(1.0 - corr * corr, 0.0))
             + tlw * (1.0 - corr) * drift;
     }
 

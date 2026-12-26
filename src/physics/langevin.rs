@@ -73,11 +73,14 @@ pub struct LangevinNoise {
     pub eta_w: f32,
 }
 
-/// Turbulent velocity fluctuation after one update [m/s].
+/// Turbulent velocity fluctuation after one update.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct TurbulentVelocity {
+    /// Velocity in x [m/s].
     pub u: f32,
+    /// Velocity in y [m/s].
     pub v: f32,
+    /// Vertical velocity divided by its standard deviation, `w/sigw` [-].
     pub w: f32,
 }
 
@@ -135,6 +138,7 @@ fn update_horizontal_component(previous: f32, sigma: f32, tl: f32, dt: f32, eta:
     }
 }
 
+/// Returns the next `w/sigw`.
 #[inline]
 fn update_vertical_component(
     previous: f32,
@@ -149,17 +153,13 @@ fn update_vertical_component(
         return 0.0;
     }
 
-    // FLEXPART drift term in the "turbswitch" branch:
-    // sigw * (d(sigw)/dz + (1/rho) d(rho)/dz * sigw)
-    let drift = sigma_w * (params.dsigwdz + rho_grad_over_rho * sigma_w);
+    let drift = params.dsigwdz + rho_grad_over_rho * sigma_w;
     let ratio = dt / tlw;
     let next = if ratio < 0.5 {
-        (1.0 - ratio) * previous + eta * sigma_w * (2.0 * ratio).max(0.0).sqrt() + dt * drift
+        (1.0 - ratio) * previous + eta * (2.0 * ratio).max(0.0).sqrt() + dt * drift
     } else {
         let corr = (-ratio).exp();
-        corr * previous
-            + eta * sigma_w * (1.0 - corr * corr).max(0.0).sqrt()
-            + tlw * (1.0 - corr) * drift
+        corr * previous + eta * (1.0 - corr * corr).max(0.0).sqrt() + tlw * (1.0 - corr) * drift
     };
 
     if next.is_finite() {

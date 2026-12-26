@@ -9,10 +9,10 @@
 //   The original adds 1e-2 m/s to every sigma. It then applies the minima 10, 10 and 30 s to
 //   the time scales and replaces a zero dsigwdz by 1e-10.
 //   `hanna_short` repeats only sigw, dsigwdz and tlw for a new height within one step.
+//   Neutral dsigwdz differs between the two: `hanna` contains the factor ust, `hanna_short`
+//   takes it before sigw is multiplied by ust (561-563). Both functions below follow this (#500).
 //
 // Candidate differences:
-//   - Neutral `hanna_short` of the original takes dsigwdz before it multiplies sigw by ust
-//     (561-563). `hanna_short_w` keeps the factor ust, as `hanna` does. Open: #500.
 //   - Exponents are 1/3 and 2/3 instead of 0.33333 and 0.66666.
 //   - The candidate limits ust in every branch (original: neutral only), limits h to 1 m and
 //     z to [0, h], and replaces non-finite results. L = +inf stands for a neutral 1/L.
@@ -178,9 +178,9 @@ fn hanna_short_w(ust_in: f32, wst_in: f32, ol: f32, h_in: f32, z_in: f32,
 
     if (!is_finite_scalar(ol) || ol == 0.0 || h / abs(ol) < 1.0) {
         let corr = z / ust;
-        sigw = 1.3 * ust * exp(-2.0e-4 * corr);
-        dsigwdz = -2.0e-4 * sigw;
-        sigw = sigw + SIGMA_FLOOR;
+        let sigw_over_ust = 1.3 * exp(-2.0e-4 * corr);
+        dsigwdz = -2.0e-4 * sigw_over_ust;
+        sigw = sigw_over_ust * ust + SIGMA_FLOOR;
         tlw = 0.5 * z / sigw / (1.0 + 1.5e-3 * corr);
     } else if (ol < 0.0) {
         let sigw_sq = 1.2 * wst * wst * (1.0 - 0.9 * zeta) * pow(zeta, 2.0 / 3.0)

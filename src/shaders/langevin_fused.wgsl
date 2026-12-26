@@ -247,9 +247,10 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(num_workgroups) 
     if (params.n_substeps == 0u) {
         particle.turb_w = update_vertical_component(
             particle.turb_w, hanna, params.dt_seconds,
-            params.rho_grad_over_rho, eta_w01.x);
+            params.dt_seconds / hanna.tlw, params.rho_grad_over_rho, eta_w01.x);
     } else {
         let dt_sub = params.dt_seconds / f32(params.n_substeps);
+        let dt_over_tlw = dt_sub / hanna.tlw;
         let h = hanna.h;
         let z_min = params.min_height_m;
 
@@ -259,9 +260,10 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(num_workgroups) 
 
             particle.turb_w = update_vertical_component(
                 particle.turb_w, hanna, dt_sub,
-                params.rho_grad_over_rho, eta);
+                dt_over_tlw, params.rho_grad_over_rho, eta);
 
-            particle.pos_z = particle.pos_z + particle.turb_w * dt_sub;
+            let z_before = particle.pos_z;
+            particle.pos_z = z_before + particle.turb_w * hanna.sigw * dt_sub;
 
             if (h > z_min) {
                 var z = particle.pos_z;
@@ -284,17 +286,18 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(num_workgroups) 
                 particle.cbt = cbt;
             }
 
+            // At the height before the displacement, as in the original.
             if (sub < params.n_substeps - 1u) {
                 var new_sigw: f32;
                 var new_dsigwdz: f32;
                 var new_tlw: f32;
-                hanna_short_w(hanna.ust, hanna.wst, hanna.ol, hanna.h, particle.pos_z,
+                hanna_short_w(hanna.ust, hanna.wst, hanna.ol, hanna.h, z_before,
                               &new_sigw, &new_dsigwdz, &new_tlw);
                 hanna.sigw = new_sigw;
                 hanna.dsigwdz = new_dsigwdz;
                 hanna.dsigw2dz = 2.0 * new_sigw * new_dsigwdz;
                 hanna.tlw = new_tlw;
-                hanna.zeta = clamp(particle.pos_z / hanna.h, 0.0, 1.0);
+                hanna.zeta = clamp(z_before / hanna.h, 0.0, 1.0);
             }
         }
     }

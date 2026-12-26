@@ -32,9 +32,11 @@ The vertical component also has a **drift correction** (Thomson, 1987; density t
 and Thomson, 1999). Without it, particles would collect where σ\_w is small, and a well-mixed
 tracer would not stay well mixed.
 
-The vertical update is split into `n_substeps` (at most 4). After each substep the particle is
-displaced, reflected at the ground and at the mixing height, and the vertical profile is
-evaluated again at the new height.
+The vertical component is integrated as w/σ\_w, and the drift is the one that belongs to this
+form. The update is split into `n_substeps` (at most 4). In each substep the particle is displaced
+by w and reflected at the ground and at the mixing height. The next substep uses the vertical
+profile at the height before this displacement, as in the original
+([comparison](../research/turbulence-substep-500.md)).
 
 ## 2. Turbulence Profiles
 

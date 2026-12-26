@@ -1,0 +1,336 @@
+--- a/src/codes_file/mod.rs
++++ b/src/codes_file/mod.rs
+@@ -1,16 +1,19 @@
++// Modified by flexpart-gpu (#602) for native Windows support; see vendor/README.md.
+ //! Definition and constructors of `CodesFile`
+ //! used for accessing GRIB files
+ 
+-use crate::{CodesError, intermediate_bindings::codes_handle_new_from_file, pointer_guard};
++use crate::CodesError;
++#[cfg(unix)]
++use crate::{intermediate_bindings::codes_handle_new_from_file, pointer_guard};
+ use eccodes_sys::{ProductKind_PRODUCT_GRIB, codes_handle};
++#[cfg(unix)]
+ use errno::errno;
++#[cfg(unix)]
+ use libc::{FILE, size_t};
+-use std::{
+-    fmt::Debug,
+-    fs::{File, OpenOptions},
+-    os::unix::prelude::AsRawFd,
+-    path::Path,
+-};
++use std::{fmt::Debug, fs::File, path::Path};
++#[cfg(unix)]
++use std::{fs::OpenOptions, os::unix::prelude::AsRawFd};
++#[cfg(unix)]
+ use tracing::instrument;
+ 
+ pub use iterator::{ArcMessageIter, RefMessageIter};
+@@ -34,8 +37,12 @@
+ #[derive(Debug)]
+ pub struct CodesFile<D: Debug> {
+     // fields are dropped from top
++    #[cfg(unix)]
+     pointer: *mut FILE,
++    #[cfg(unix)]
+     product_kind: ProductKind,
++    #[cfg(windows)]
++    messages: std::io::Cursor<Vec<u8>>,
+     _data: D,
+ }
+ 
+@@ -54,9 +61,58 @@
+ // and on rust side by destructors of data_container we own.
+ 
+ impl<D: Debug> CodesFile<D> {
++    #[cfg(unix)]
+     fn generate_codes_handle(&mut self) -> Result<*mut codes_handle, CodesError> {
+         unsafe { codes_handle_new_from_file(self.pointer, self.product_kind) }
+     }
++
++    #[cfg(windows)]
++    fn generate_codes_handle(&mut self) -> Result<*mut codes_handle, CodesError> {
++        use crate::errors::CodesInternal::{CodesDecodingError, CodesInvalidMessage};
++
++        let position =
++            usize::try_from(self.messages.position()).map_err(|_| CodesInvalidMessage)?;
++        let remaining = self
++            .messages
++            .get_ref()
++            .get(position..)
++            .ok_or(CodesInvalidMessage)?;
++        if remaining.is_empty() {
++            return Ok(std::ptr::null_mut());
++        }
++        let length = grib_frame_length(remaining).ok_or(CodesInvalidMessage)?;
++        let frame = &remaining[..length];
++        // The returned RefMessage or ArcMessage keeps the stable byte allocation alive.
++        let handle = unsafe {
++            eccodes_sys::codes_handle_new_from_message(
++                std::ptr::null_mut(),
++                frame.as_ptr().cast(),
++                length,
++            )
++        };
++        if handle.is_null() {
++            return Err(CodesDecodingError.into());
++        }
++        self.messages.set_position((position + length) as u64);
++        Ok(handle)
++    }
++}
++
++#[cfg(windows)]
++fn grib_frame_length(bytes: &[u8]) -> Option<usize> {
++    if !bytes.starts_with(b"GRIB") {
++        return None;
++    }
++    let edition = *bytes.get(7)?;
++    let length = match edition {
++        1 if bytes[4] & 0x80 == 0 => {
++            usize::from(bytes[4]) << 16 | usize::from(bytes[5]) << 8 | usize::from(bytes[6])
++        }
++        2 => usize::try_from(u64::from_be_bytes(bytes.get(8..16)?.try_into().ok()?)).ok()?,
++        _ => return None,
++    };
++    let minimum = if edition == 1 { 12 } else { 20 };
++    (length >= minimum && bytes.get(..length)?.ends_with(b"7777")).then_some(length)
+ }
+ 
+ /// Enum representing the kind of product (file type) inside handled file.
+@@ -67,6 +123,7 @@
+     GRIB = ProductKind_PRODUCT_GRIB as isize,
+ }
+ 
++#[cfg(unix)]
+ impl CodesFile<File> {
+     /// Opens file at given [`Path`] as selected [`ProductKind`] and contructs `CodesFile`.
+     ///
+@@ -115,6 +172,21 @@
+         })
+     }
+ }
++#[cfg(windows)]
++impl CodesFile<File> {
++    /// Loads a Windows GRIB file into the in-memory decoder.
++    ///
++    /// # Errors
++    ///
++    /// Returns an error if the file cannot be read.
++    pub fn new_from_file<P: AsRef<Path> + Debug>(
++        file_path: P,
++        product_kind: ProductKind,
++    ) -> Result<CodesFile<Vec<u8>>, CodesError> {
++        CodesFile::new_from_memory(std::fs::read(file_path)?, product_kind)
++    }
++}
++
+ impl CodesFile<Vec<u8>> {
+     /// Opens data in provided buffer as selected [`ProductKind`] and contructs `CodesFile`.
+     ///
+@@ -150,6 +222,7 @@
+     ///
+     /// Returns [`CodesError::Internal`] with error code
+     /// when internal [`codes_handle`] cannot be created.
++    #[cfg(unix)]
+     #[instrument(level = "trace")]
+     pub fn new_from_memory(
+         mut file_data: Vec<u8>,
+@@ -163,8 +236,25 @@
+             pointer: file_pointer,
+         })
+     }
++
++    /// Retains a stream of standard GRIB frames for in-memory decoding on Windows.
++    ///
++    /// # Errors
++    ///
++    /// Invalid or unsupported frames are reported when the stream is read.
++    #[cfg(windows)]
++    pub fn new_from_memory(
++        file_data: Vec<u8>,
++        _product_kind: ProductKind,
++    ) -> Result<Self, CodesError> {
++        Ok(Self {
++            _data: Vec::new(),
++            messages: std::io::Cursor::new(file_data),
++        })
++    }
+ }
+ 
++#[cfg(unix)]
+ #[instrument(level = "trace")]
+ fn open_with_fdopen(file: &File) -> Result<*mut FILE, CodesError> {
+     let file_ptr = unsafe { libc::fdopen(file.as_raw_fd(), "r".as_ptr().cast()) };
+@@ -178,6 +268,7 @@
+     Ok(file_ptr)
+ }
+ 
++#[cfg(unix)]
+ #[instrument(level = "trace")]
+ fn open_with_fmemopen(file_data: &mut [u8]) -> Result<*mut FILE, CodesError> {
+     let file_data_ptr = file_data.as_mut_ptr();
+--- a/src/intermediate_bindings/codes_get.rs
++++ b/src/intermediate_bindings/codes_get.rs
+@@ -1,3 +1,4 @@
++// Modified by flexpart-gpu (#602) for native Windows support; see vendor/README.md.
+ #![allow(non_camel_case_types)]
+ #![allow(clippy::module_name_repetitions)]
+ 
+@@ -48,12 +49,12 @@
+         pointer_guard::non_null!(handle);
+ 
+         let key = CString::new(key).unwrap();
+-        let mut key_value: i64 = 0;
++        let mut key_value: std::ffi::c_long = 0;
+ 
+         let error_code = eccodes_sys::codes_get_long(handle, key.as_ptr(), &raw mut key_value);
+         error_code_to_result(error_code)?;
+ 
+-        Ok(key_value)
++        Ok(i64::from(key_value))
+     }
+ }
+ 
+@@ -105,7 +106,7 @@
+         let mut key_size = codes_get_size(handle, key)?;
+         let key = CString::new(key).unwrap();
+ 
+-        let mut key_values: Vec<i64> = vec![0; key_size];
++        let mut key_values: Vec<std::ffi::c_long> = vec![0; key_size];
+ 
+         let error_code = eccodes_sys::codes_get_long_array(
+             handle,
+@@ -115,7 +116,8 @@
+         );
+         error_code_to_result(error_code)?;
+ 
+-        Ok(key_values)
++        key_values.truncate(key_size);
++        Ok(key_values.into_iter().map(i64::from).collect())
+     }
+ }
+ 
+--- a/src/intermediate_bindings/codes_handle.rs
++++ b/src/intermediate_bindings/codes_handle.rs
+@@ -1,17 +1,23 @@
++// Modified by flexpart-gpu (#602) for native Windows support; see vendor/README.md.
+ #![allow(non_camel_case_types)]
+ #![allow(clippy::module_name_repetitions)]
+ 
++#[cfg(unix)]
+ use std::ptr::{self};
+ 
+-use eccodes_sys::{codes_context, codes_handle};
++#[cfg(unix)]
++use eccodes_sys::codes_context;
++use eccodes_sys::codes_handle;
++#[cfg(unix)]
+ use libc::FILE;
+ use tracing::instrument;
+ 
+-use crate::{
+-    codes_file::ProductKind, errors::CodesError, intermediate_bindings::error_code_to_result,
+-    pointer_guard,
+-};
++use crate::{errors::CodesError, intermediate_bindings::error_code_to_result, pointer_guard};
+ 
++#[cfg(unix)]
++use crate::codes_file::ProductKind;
++
++#[cfg(unix)]
+ #[instrument(level = "trace")]
+ pub unsafe fn codes_handle_new_from_file(
+     file_pointer: *mut FILE,
+--- a/src/intermediate_bindings/codes_keys.rs
++++ b/src/intermediate_bindings/codes_keys.rs
+@@ -1,3 +1,4 @@
++// Modified by flexpart-gpu (#602) for native Windows support; see vendor/README.md.
+ #![allow(non_camel_case_types)]
+ #![allow(clippy::module_name_repetitions)]
+ 
+@@ -20,8 +21,11 @@
+ 
+         let namespace = CString::new(namespace).unwrap();
+ 
+-        let kiter =
+-            eccodes_sys::codes_keys_iterator_new(handle, u64::from(flags), namespace.as_ptr());
++        let kiter = eccodes_sys::codes_keys_iterator_new(
++            handle,
++            std::ffi::c_ulong::from(flags),
++            namespace.as_ptr(),
++        );
+ 
+         if kiter.is_null() {
+             return Err(CodesError::KeysIteratorFailed);
+--- a/src/intermediate_bindings/codes_set.rs
++++ b/src/intermediate_bindings/codes_set.rs
+@@ -1,3 +1,4 @@
++// Modified by flexpart-gpu (#602) for native Windows support; see vendor/README.md.
+ #![allow(non_camel_case_types)]
+ #![allow(clippy::module_name_repetitions)]
+ 
+@@ -17,6 +18,9 @@
+ 
+         let key = CString::new(key).unwrap();
+ 
++        #[cfg(windows)]
++        let value = std::ffi::c_long::try_from(value)
++            .map_err(|_| crate::errors::CodesInternal::CodesInvalidArgument)?;
+         let error_code = eccodes_sys::codes_set_long(handle, key.as_ptr(), value);
+         error_code_to_result(error_code)?;
+ 
+@@ -51,10 +55,15 @@
+ 
+         let key = CString::new(key).unwrap();
+ 
+-        let length = values.len();
+-
++        #[cfg(windows)]
++        let values = values
++            .iter()
++            .copied()
++            .map(std::ffi::c_long::try_from)
++            .collect::<Result<Vec<_>, _>>()
++            .map_err(|_| crate::errors::CodesInternal::CodesInvalidArgument)?;
+         let error_code =
+-            eccodes_sys::codes_set_long_array(handle, key.as_ptr(), values.as_ptr().cast(), length);
++            eccodes_sys::codes_set_long_array(handle, key.as_ptr(), values.as_ptr(), values.len());
+         error_code_to_result(error_code)?;
+ 
+         Ok(())
+--- a/src/intermediate_bindings/grib_nearest.rs
++++ b/src/intermediate_bindings/grib_nearest.rs
+@@ -1,3 +1,4 @@
++// Modified by flexpart-gpu (#602) for native Windows support; see vendor/README.md.
+ #![allow(non_camel_case_types)]
+ #![allow(clippy::module_name_repetitions)]
+ 
+@@ -69,7 +70,7 @@
+             handle,
+             lat,
+             lon,
+-            u64::from(flags),
++            std::ffi::c_ulong::from(flags),
+             addr_of_mut!(output_lats[0]),
+             addr_of_mut!(output_lons[0]),
+             addr_of_mut!(output_values[0]),
+--- a/src/intermediate_bindings/mod.rs
++++ b/src/intermediate_bindings/mod.rs
+@@ -1,3 +1,4 @@
++// Modified by flexpart-gpu (#602) for native Windows support; see vendor/README.md.
+ #![allow(non_camel_case_types)]
+ 
+ //!Module containing intermediate (type) bindings to ecCodes functions.
+@@ -30,7 +31,9 @@
+     codes_get_long_array, codes_get_message, codes_get_native_type, codes_get_size,
+     codes_get_string,
+ };
+-pub use codes_handle::{codes_handle_clone, codes_handle_delete, codes_handle_new_from_file};
++#[cfg(unix)]
++pub use codes_handle::codes_handle_new_from_file;
++pub use codes_handle::{codes_handle_clone, codes_handle_delete};
+ pub use codes_keys::{
+     codes_keys_iterator_delete, codes_keys_iterator_get_name, codes_keys_iterator_new,
+     codes_keys_iterator_next,

@@ -23,6 +23,7 @@
 //! (`META=1`, `MDPDETA=1`) wrote Pa/s. The header cannot show this. Therefore the caller
 //! declares the preprocessor and the file hash, and the decoder accepts only the qualified one.
 
+use super::eccodes_access;
 use crate::content_digest::sha256_hex;
 use crate::meteorology::vertical::{
     NativeVerticalMotion, NativeVerticalMotionKind, NativeVerticalMotionProvenance,
@@ -443,6 +444,7 @@ impl Expected {
     }
 
     fn decode(&self, bytes: Vec<u8>, frames: usize) -> Result<Volumes, PreparedAnalysisError> {
+        let _access = eccodes_access::serialize();
         let mut file = CodesFile::new_from_memory(bytes, ProductKind::GRIB)?;
         let mut messages = file.ref_message_iter();
         let mut volumes = Volumes::new();

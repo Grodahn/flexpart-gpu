@@ -1,5 +1,8 @@
 # Stage B acceptance on native Windows
 
+> Evidence of #579 at its recorded source revision. Since #602 the repository contains the binding patch:
+> use [the Windows setup](../windows-eccodes.md) and leave out the steps for the registry copy and `$patch`.
+
 This procedure builds the #579 runner on Windows x64 with MSVC, Rust 1.98.1, and ecCodes 2.34.1.
 The [local binding patch](eccodes-0.14.0-windows.patch) applies to the registry source for `eccodes 0.14.0`.
 It uses the ecCodes in-memory API for GRIB1 and GRIB2 frames and gives the C calls platform-width

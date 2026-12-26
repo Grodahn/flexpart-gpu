@@ -133,3 +133,8 @@ docs/benchmarks/m1-step-cost-472-v1/*.patch text eol=lf whitespace=-blank-at-eol
 # The candidate ensembles hash the candidate configuration and its species as run inputs.
 reference/candidate-physics/*.json text eol=lf
 reference/species-physics/*.json text eol=lf
+
+# #602 checks the vendored ecCodes binding, its patch and the Windows package lock by hash.
+vendor/** text eol=lf whitespace=-blank-at-eol,-blank-at-eof,-space-before-tab
+scripts/windows/*.lock text eol=lf
+scripts/windows/*.json text eol=lf

@@ -1,4 +1,5 @@
 use super::DecodeError;
+use crate::io::eccodes_access;
 use crate::meteorology::{
     Axis, Calendar, ContractError, Field, FieldId, FieldTime, HorizontalGrid, HorizontalStaggering,
     LongitudeDomain, Requirements, SchemaIdentity, Snapshot, StorageOrder, TemporalKind,
@@ -554,6 +555,7 @@ fn decode_verified(
     epoch: i64,
 ) -> Result<(Snapshot, Vec<f32>), DecodeError> {
     validate_frames(&bytes)?;
+    let _access = eccodes_access::serialize();
     let mut file = CodesFile::new_from_memory(bytes, ProductKind::GRIB)?;
     let mut messages = file.ref_message_iter();
     let mut seen = BTreeSet::new();

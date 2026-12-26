@@ -37,6 +37,8 @@ jobs:
           /usr/bin/python3 -I scripts/fixtures/prepared_flex_extract.py check synthetic
           cargo test --locked --features eccodes --bin m1-scale-run prepared_decoder
           cargo test --locked --features eccodes --test prepared_flex_extract -- --skip genuine_analysis
+      - name: Test the vendored ecCodes binding (#602)
+        run: cargo test --locked --features eccodes --test eccodes_binding
       - name: Compare the genuine prepared analysis with an independent decode (#540)
         run: |
           /usr/bin/python3 -I scripts/fixtures/prepared_flex_extract.py check 1994102321
@@ -72,3 +74,32 @@ jobs:
           export CALC_ETADOT="$PWD/../flex_extract_build/Source/Fortran/calc_etadot_fast.out"
           /usr/bin/python3 -I -m unittest discover -s scripts/scale -p test_prepare_era5_dataset.py
           cargo test --locked --features eccodes --test prepared_flex_extract -- --ignored --exact test_prepared_dataset_of_the_configurable_preparation_decodes
+
+  # Native Windows build and decoder of #602: no GPU and no weather data from outside.
+  windows-eccodes-decoder:
+    runs-on: windows-2025
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the pinned Rust toolchain
+        uses: dtolnay/rust-toolchain@1.98.1
+        with:
+          targets: x86_64-pc-windows-msvc
+      - name: Provision the pinned ecCodes package
+        shell: pwsh
+        run: ./scripts/windows/provision_eccodes.ps1
+      - name: Build the runner and prove every decoder test
+        shell: pwsh
+        env:
+          PULL_REQUEST_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: python scripts/windows/decoder_checks.py
+      - name: Retain the provenance and the test logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-eccodes-decoder-${{ github.run_id }}-${{ github.run_attempt }}
+          path: target/windows-eccodes/
+          if-no-files-found: error
+          retention-days: 90

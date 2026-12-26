@@ -456,8 +456,6 @@ dependencies = [
 [[package]]
 name = "eccodes"
 version = "0.14.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5dccc5ca41f38faa517f9d27c6b46ad81cb4f96a4d47e7f9005546b55f289ec3"
 dependencies = [
  "eccodes-sys",
  "errno",

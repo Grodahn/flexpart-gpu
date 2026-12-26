@@ -1,0 +1,176 @@
+# Vertical turbulence substep: attribution against FLEXPART 11.2 (#500)
+
+Preparation for the decision in [#500](https://github.com/Grodahn/flexpart-gpu/issues/500).
+It measures the four differences P1-P4 one by one. It changes no production code, accepts no
+deviation and gives no parity verdict.
+
+**Result.** The four points explain the whole difference in the measured configuration: with all
+four adopted, the device equals the original within the registered tolerance. All four are
+numerically relevant. P1 and P4 also change a known physical property and bring the candidate
+closer to it. P2 and P3 can only be judged by ensembles (#64). The recommendation is to adopt
+all four; the maintainer decides.
+
+Evidence level: isolated kernel, with prescribed random numbers. It says nothing about
+concentrations and does not replace #64.
+
+## Source crosswalk
+
+Original: `d511c8cf8877a7fd1e57c48308706d0930687a62`, `turbulence_mod.f90`. Order in one call of
+`turbulence_pbl` (24-185) with CTL >= 0.1 and CBL 0:
+
+1. `hanna` (265-384) at the start height; `u`, `v`; then `dtftlw = dtf/tlw` once (85).
+2. For each of the `ifine` substeps: update `wp` (w/sigw), displace by `wp*sigw*dtf`, reflect
+   (159-174), and, except after the last substep, `hanna_short` (176-180).
+3. `zts` takes the new height only after `hanna_short`. The profile is therefore one displacement old.
+
+| Point | Original | Candidate |
+| --- | --- | --- |
+| P1 | `hanna_short`, neutral (561-563): `dsigwdz = -2e-4*sigw` before `sigw` is multiplied by `ust` | [`hanna_short_w`](../../src/shaders/hanna_profiles.wgsl) includes the factor `ust` |
+| P2 | `hanna_short(zts)` before `zts` is updated (176-180) | Substep loops of [`langevin_fused.wgsl`](../../src/shaders/langevin_fused.wgsl) and [`langevin.wgsl`](../../src/shaders/langevin.wgsl) use the new height |
+| P3 | `dtftlw` fixed before the loop (85); `tlw` itself is updated | Same loops: each substep uses its own `dtf/tlw` |
+| P4 | `turbswitch`: `wp` is w/sigw, drift `dsigwdz + rhoaux*sigw` | [`update_vertical_component`](../../src/shaders/langevin_update.wgsl): w in m/s, drift multiplied by `sigw` |
+
+Units: `z`, `h`, `ol` in m; `ust`, `wst`, `sigw` in m/s; `tlw`, `dt` in s; `dsigwdz` in 1/s;
+`rhoaux = rhograd/rhoa` in 1/m.
+
+Callers and inputs:
+
+- Original: `advance_mod.f90`, `adv_in_pbl`, sets `zeta = zts/h`, interpolates density, calls
+  `turbulence_pbl` and then derives the next step from `tlw`, `h/w` and `dsigwdz`, times `ctl`.
+  `readoptions_mod.f90:645-653` sets `turbswitch` for CTL >= 0.1 and `ctl = 1/CTL`.
+- Candidate: the [forward sequence](../../src/simulation/timeloop/forward/operators.rs) encodes the
+  fused kernel, the [backward path](../../src/simulation/timeloop/backward.rs) the separated ones.
+  The step is fixed. The PBL corpus cases use 300 s with 4 substeps, so `dtf` is 75 s.
+
+## Method
+
+The rules were committed before the first candidate run (`bda4fa67`):
+[`registration.json`](../../fixtures/turbulence/substep-500-v1/registration.json).
+
+- **Original.** A [driver](../../scripts/turbulence/substep_oracle.f90) calls the unmodified
+  `hanna`, `hanna_short` and `turbulence_pbl`. The random numbers are written into the array that
+  the original reads. Two independent builds gave identical bytes.
+  [`oracle.json`](../../fixtures/turbulence/substep-500-v1/oracle.json) holds the build identity.
+- **Candidate.** [`turbulence_substep_500.rs`](../../tests/turbulence_substep_500.rs) runs on the
+  device: the unchanged production kernel, the separated kernels, and 16 diagnostic variants, one
+  for each subset of P1-P4. The variants are made in the test by checked text replacement of the
+  production source.
+- **Cases.** Six regimes: two neutral, two stable, two unstable. Groups differ in step length:
+
+| Group | Step, substeps | Purpose |
+| --- | --- | --- |
+| memory | 20 s, 1 | Only the velocity memory between steps can differ |
+| short | 20 s, 4 | Close to the adaptive steps of the original |
+| medium | 60 s, 4 | Transition between both update forms |
+| corpus | 300 s, 4 | Step of the candidate in the PBL corpus cases |
+| density | 60 s, 4 | With a density gradient |
+| drift | 2 s, 4 | Mean acceleration in well-mixed turbulence |
+
+- **Tolerance.** 1e-4 m/s or 1e-4 relative. Steps from the first reflection on are left out,
+  because reflection belongs to #62: 1 particle in `medium`, 16 of 72 in `corpus`.
+
+"Alone" adds one point to the candidate. "Last" adds it when the other three are already adopted.
+The interaction is what remains of the total effect after the four "alone" effects are subtracted.
+
+## Results
+
+NVIDIA GeForce MX150 (Vulkan), revision `c972f074`, 1776 compared steps:
+[raw values](../../fixtures/turbulence/substep-500-v1/device-geforce-mx150.json),
+[report](../../fixtures/turbulence/substep-500-v1/report-geforce-mx150.json).
+A run on the software adapter (Microsoft Basic Render Driver, D3D12) gave the same classes; its
+files are not stored.
+
+- **All four points against the original:** at most 3.0e-5 m/s, nothing outside the tolerance.
+  There is no fifth difference in this configuration.
+- **Fused and separated kernels:** equal bits.
+
+RMS difference relative to the original, in percent. First number: mean velocity of the
+displacement. Second number: turbulent velocity passed to the next step.
+
+| Group | Candidate today | P1 alone | P2 alone | P3 alone | P4 alone | Interaction, share of the total |
+| --- | --- | --- | --- | --- | --- | --- |
+| memory | 1.4 / 3.7 | 0 / 0 | 0 / 0 | 0 / 0 | 1.4 / 3.7 | 0 / 0 |
+| short | 1.7 / 3.3 | 0.1 / 0.2 | 0.5 / 0.6 | 0.9 / 1.1 | 1.6 / 3.0 | 31 / 18 |
+| medium | 3.5 / 6.6 | 0.2 / 0.4 | 1.5 / 2.3 | 2.5 / 4.1 | 2.6 / 4.9 | 48 / 37 |
+| corpus | 9.1 / 18.0 | 0.7 / 1.2 | 6.3 / 8.7 | 7.6 / 10.4 | 4.7 / 15.5 | 77 / 58 |
+| density | 4.8 / 8.2 | 0.2 / 0.3 | 2.3 / 3.1 | 4.7 / 7.4 | 1.5 / 3.2 | 48 / 38 |
+
+In `corpus`, the displacement differs by 13.7 and 8.3 % (neutral), 15.8 and 16.2 % (stable), 6.7 and
+13.4 % (unstable).
+
+### Known physical properties
+
+**S1, slope of sigma_w.** The original `hanna_short` returns the exact derivative of its own
+neutral profile. The candidate value is too small by the factor `ust`: 50 % at 0.5 m/s, 87.5 % at
+0.125 m/s.
+
+**S2, well-mixed drift.** In well-mixed turbulence of uniform density the mean acceleration must be
+`d(sigw^2)/dz` (Thomson 1987). Deviation from it, in percent:
+
+| Regime | Original | Candidate today | Candidate with P4 only |
+| --- | --- | --- | --- |
+| neutral / weak | 6.8 / 11.2 | 78 / 94 | 28 / 44 |
+| stable / strong | 1.4 / 1.4 | 53 / 54 | 4 / 4 |
+| unstable / weak | 0.8 / 1.3 | 51 / 48 | 1 / 5 |
+
+The candidate has about half of the required drift. It integrates w in m/s but uses the drift that
+belongs to w/sigw, and so lacks the term `w^2/sigw * dsigwdz`. The original has no such mixture:
+its w/sigw branch needs no extra term, its CTL < 0.1 branch uses `dsigw2dz`, and its Gaussian CBL
+branch contains the term. Particles can therefore collect where `sigw` is small. How much this
+changes concentrations is not measured here.
+
+## Decision table
+
+| Point | Proven equivalent | Numerically relevant | Scientifically relevant | Not yet decidable | Recommendation |
+| --- | --- | --- | --- | --- | --- |
+| P1 | Stable and unstable; one substep | Yes, neutral | **Yes** (S1, S2) | Effect on concentrations | Adopt, in `hanna_short_w` only |
+| P2 | One substep | Yes | No decision by S1 or S2 | **Yes**, needs #64 | Adopt together with P3 and P4 |
+| P3 | One substep | Yes | No decision by S1 or S2 | **Yes**, needs #64 | Adopt together with P2 and P4 |
+| P4 | First step with one substep, displacement only | Yes, all regimes | **Yes** (S2) | Effect on concentrations | Adopt |
+
+P2 and P3 are not improvements in themselves: they use an older height and an older time scale. The
+reason to adopt them is that the effects interact strongly at the 300 s step. A partial adoption
+gives a scheme that is neither the original nor validated on its own.
+
+## Recommended production packages
+
+The changes need a maintainer decision in #500. Each package needs an entry in the
+[scientific changelog](../scientific-changelog.md); this test is its first check.
+
+1. **P1.** One line in `hanna_short_w`. Keep `compute_hanna` as it is, because the original
+   `hanna` does contain the factor `ust`. Neutral regime only.
+2. **P4 with P2 and P3.** Changes `update_vertical_component` and both substep loops. `turb_w` then
+   holds w/sigw instead of m/s. Particle layout, bindings and random-number addresses stay the same.
+   Check every reader of `turb_w` first, in particular restart data and the standalone `cbl.wgsl`.
+3. **Ensembles after both** (#64), before any statement about concentrations.
+
+If a point is not adopted, #500 requires the maintainer to accept it with the effect measured here.
+
+## Limits and open questions
+
+- One hardware adapter. The software run used a second backend, but no second vendor.
+- **Registered profile tolerance exceeded.** Two unstable values of `dsigwdz` differ by 1.75e-4 and
+  1.60e-4 relative (limit 1e-4), or 5e-9 1/s. Both lie near the zero crossing of the slope. The cause
+  is the exponents 1/3 and 2/3 instead of 0.33333 and 0.66666. The tolerance was not changed, and the
+  velocities stay within theirs. Whether to use the original constants is a separate small decision.
+- **Time step.** The original adapts its step; the candidate uses 300 s in the PBL cases. The
+  differences grow with the step, so this choice may matter as much as P1-P4. It has no owner yet.
+- **Initial velocity.** The original starts with a random turbulent velocity
+  (`initialise_mod.f90:779-789`), the candidate with zero. Not measured.
+- **`hanna` in the original.** Its neutral slope contains the factor `ust` and is not the derivative
+  of its own profile, unlike `hanna_short`. Parity means keeping it.
+- Not covered: reflection (#62), `hanna1`, CTL < 0.1 and the convective closure (#63).
+
+## Reproduce
+
+```sh
+python scripts/turbulence/substep_attribution.py check     # stored evidence, no GPU
+python scripts/turbulence/test_substep_attribution.py
+python scripts/gate_oracle.py --help                       # group turbulence-substep: fresh original
+FLEXPART_GPU_TURBULENCE_SUBSTEP_REPORT=device.json \
+  cargo test --test turbulence_substep_500 -- --nocapture  # hold gpu-measurement.lock
+python scripts/turbulence/substep_attribution.py compare --device device.json --output report.json
+```
+
+The device test runs locally; the software-adapter workflow in CI does not include it. The offline
+suite in CI checks the stored evidence.

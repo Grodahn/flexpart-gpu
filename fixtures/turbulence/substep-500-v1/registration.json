@@ -1,0 +1,63 @@
+{
+ "schema": "flexpart-gpu.turbulence-substep-registration.v1",
+ "issue": 500,
+ "statement": "Declared before the first candidate run. Classification of differences only: no acceptance rule, no parity verdict, no approval of a deviation.",
+ "reference": {
+  "version": "11.2",
+  "commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+  "environment": "resolute-eccodes-2.34.1",
+  "routines": ["turbulence_mod::hanna", "turbulence_mod::hanna_short", "turbulence_mod::turbulence_pbl"],
+  "configuration": "turbswitch true (CTL >= 0.1), cblflag 0"
+ },
+ "points": {
+  "P1": "neutral hanna_short: dsigwdz without the factor ust",
+  "P2": "hanna_short at the height before the displacement of the substep",
+  "P3": "dtf/tlw fixed before the substep loop",
+  "P4": "integrate w/sigw, multiply by the current sigw for the displacement"
+ },
+ "regimes": [
+  {"id": "neutral", "ust": 0.5, "wst": 0.0, "ol": 1024.0, "h": 800.0},
+  {"id": "neutral-weak", "ust": 0.125, "wst": 0.0, "ol": -1024.0, "h": 600.0},
+  {"id": "stable", "ust": 0.3, "wst": 0.0, "ol": 128.0, "h": 400.0},
+  {"id": "stable-strong", "ust": 0.15, "wst": 0.0, "ol": 64.0, "h": 200.0},
+  {"id": "unstable", "ust": 0.3, "wst": 1.5, "ol": -64.0, "h": 2000.0},
+  {"id": "unstable-weak", "ust": 0.4, "wst": 0.7, "ol": -256.0, "h": 800.0}
+ ],
+ "profile_zeta": [0.01, 0.05, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 0.99],
+ "start_zeta": [0.2, 0.5, 0.8],
+ "philox_key": [3737180555, 305419896],
+ "groups": [
+  {"id": "memory", "purpose": "one substep per step: P1-P3 cannot act, only the velocity memory between steps differs", "substeps": 1, "steps": 6, "dt_s": 20.0, "rho_gradient_per_m": 0.0, "noise": "philox"},
+  {"id": "short", "purpose": "dt/tlw of the adaptive original (CTL 5, IFINE 4)", "substeps": 4, "steps": 6, "dt_s": 20.0, "rho_gradient_per_m": 0.0, "noise": "philox"},
+  {"id": "medium", "purpose": "transition between both update forms", "substeps": 4, "steps": 4, "dt_s": 60.0, "rho_gradient_per_m": 0.0, "noise": "philox"},
+  {"id": "corpus", "purpose": "step of the candidate in PBL-STABLE-004, PBL-NEUTRAL-005 and PBL-UNSTABLE-006", "substeps": 4, "steps": 3, "dt_s": 300.0, "rho_gradient_per_m": 0.0, "noise": "philox"},
+  {"id": "density", "purpose": "with density gradient", "substeps": 4, "steps": 2, "dt_s": 60.0, "rho_gradient_per_m": -0.0001, "noise": "philox"},
+  {"id": "drift", "purpose": "exact first and second moments over w/sigw and the random numbers", "substeps": 4, "steps": 1, "dt_s": 2.0, "rho_gradient_per_m": 0.0, "noise": "two_level"}
+ ],
+ "philox_start_w_over_sigw": [-1.2, -0.4, 0.4, 1.2],
+ "comparison": {
+  "quantities": {
+   "displacement_velocity": "(z after the step - start height) / elapsed time [m/s]",
+   "velocity_memory": "turbulent velocity that enters the next step [m/s]; original w/sigw times sigw of hanna at the new height"
+  },
+  "rule": "equal if |c-o| <= absolute or |c-o|/max(|c|,|o|) <= relative (GPU contract, generic finite comparison)",
+  "absolute_m_s": 0.0001,
+  "relative": 0.0001,
+  "basis": "1e-4 is the existing relative tolerance of composed vertical GPU calculations (#71, #73, VERTICAL_GPU_RELATIVE_TOLERANCE_MODEL). The absolute part is the same number at the velocity scale 1 m/s. It covers f32 and the exponents 1/3 and 2/3 instead of 0.33333 and 0.66666 (up to 5e-5 relative).",
+  "profile": {"relative": 0.0001, "absolute": 1e-09},
+  "exclusion": "A lane is compared up to its last step without reflection. The original decides: icbt = -1 or |displacement| > h in any substep. Reflection belongs to #62. The report counts excluded lanes."
+ },
+ "properties": {
+  "S1": "dsigwdz of hanna_short equals the analytic derivative of its own sigw profile",
+  "S2": "mean acceleration in well-mixed Gaussian turbulence with uniform density equals d(sigw^2)/dz = 2 sigw dsigw/dz (Thomson 1987); group drift, sum of absolute deviations over the start heights divided by the sum of the absolute expected values"
+ },
+ "classification": {
+  "EQUIVALENT": "adopting the point alone and as the last of the four changes no compared value by more than the tolerance",
+  "NUMERICALLY_RELEVANT": "a compared value changes by more than the tolerance",
+  "SCIENTIFICALLY_RELEVANT": "numerically relevant, and adoption alone or last changes the deviation from S1 or S2 by more than property_change in any regime",
+  "NOT_YET_DECIDABLE": "numerically relevant without a decision by S1 or S2; the effect on concentrations needs an ensemble (#64)",
+  "property_change": 0.05,
+  "limits": "property_change separates classes in this report. It is not an acceptance margin; the acceptance registry is empty and #64 owns the margins."
+ },
+ "closure": "The variant with all four points must equal the original within the tolerance in all compared lanes. Otherwise a fifth difference exists and the attribution is incomplete."
+}

@@ -89,6 +89,8 @@ reader is the only difference. The native report has the additional entry `nativ
 the `dataset.json` of the stage. [`adopt`](era5-datasets.md#stage-b-without-a-new-preparation) writes it next to the
 frozen `preparation.json` of #466. The runner requires that both declare the same analyses.
 
+`m1-scale-run simulate` needs only `dataset.json` and a [declared workload](dataset-simulations.md) (#612).
+
 ## Local acceptance
 
 The standard build uses Linux with ecCodes and a hardware Vulkan adapter. Native Windows has its own [setup](windows-eccodes.md).

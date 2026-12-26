@@ -497,7 +497,18 @@
     "fixtures/interpolation/precipitation-temporal-v2/"
    ],
    "sha256": "446be1b67dda711df2d03affd0e15fbb815e28f4f413725576c0008e9ae3126b",
-   "comparison": "Per-quantity tolerances recorded in the fixture; the adapter-dependent failure #306 stays separate."
+   "comparison": "Per-quantity tolerances recorded in the fixture; the adapter-dependent rounding is attributed in MET-PRECIP-ROUNDING-306."
+  },
+  {
+   "id": "MET-PRECIP-ROUNDING-306",
+   "title": "Per-operation f32 rounding of the #119 kernel on the MX150 and WARP (#306)",
+   "kind": "paired_candidate_evidence",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "docs/research/precipitation-rounding-306/"
+   ],
+   "sha256": "5761ffd222773ac5ee1ac2969d4605c078b5e82c5699d9b4f037a072c421bb5a",
+   "comparison": "Control rates against MET-PRECIP-TIME-119 under the #71 rule; single operations against IEEE 754, recorded only."
   },
   {
    "id": "MET-CP-211",
@@ -723,6 +734,18 @@
    "comparison": "Relative/absolute bounds of the consumer contract; exact raw bytes for regeneration."
   },
   {
+   "id": "PHYS-TURBULENCE-SUBSTEP-500",
+   "title": "Vertical turbulence substep: original routines with prescribed random numbers, and device attribution of four differences (#500)",
+   "kind": "direct_routine_oracle",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "scripts/turbulence/substep_oracle.f90",
+    "fixtures/turbulence/substep-500-v1/"
+   ],
+   "sha256": "0ac8b4eb6bbfb4dc8710c1c2bbaeb342b7483dd655355445442b6f66ec3e91c8",
+   "comparison": "Exact raw bytes for regeneration. Tolerances and classes in registration.json; no acceptance rule and no parity verdict."
+  },
+  {
    "id": "PHYS-TOP-180",
    "title": "Direct and flagged transport upper-boundary oracle on FLEXPART 11.2 (direct #180 experiment and shared run evidence)",
    "kind": "direct_routine_oracle",
@@ -784,6 +807,29 @@
    ],
    "sha256": "e140cc6eae82b2ce8626d27174a9f6de0c9d13a91061b67f62f0d2ff4e46b064",
    "comparison": "Research probe outside the production path (src/bin/vertical-coordinate-probe.rs). It adds retained FLEXPART 11.2 operands in several formats; no trajectory acceptance (#292)."
+  },
+  {
+   "id": "EUROPE-CAMPAIGN-613",
+   "title": "Frozen workload, limits and interpretation rules of the Europe 48 h / 50M campaign (#613)",
+   "kind": "benchmark",
+   "basis": "project",
+   "paths": [
+    "fixtures/scale/europe-48h-50m-613-v1.json"
+   ],
+   "sha256": "849b0fdb80e4d6a488f425bbc90a37f74ef372115699291ad10db42af56ef484",
+   "comparison": "Input declaration of a deterministic engineering run. It holds no result; no FLEXPART comparison."
+  },
+  {
+   "id": "DATASET-SIMULATIONS-612",
+   "title": "Receipt of the declared simulations on stage B: partitions, cache, output policy and bitwise repetition of the established releases (#612)",
+   "kind": "benchmark",
+   "basis": "project",
+   "paths": [
+    "fixtures/scale/dataset-simulations-612-v1/",
+    "fixtures/scale/deterministic-stage-b-spread-v1.json"
+   ],
+   "sha256": "5b4baea26dcda759e93d4c62132575f0e9a80e08a9b301391ec79b985cf6068e",
+   "comparison": "Bit identity with accepted paths of the candidate, not an original FLEXPART run. Timing never implies correctness."
   },
   {
    "id": "WGPU-CAPABILITIES-601",

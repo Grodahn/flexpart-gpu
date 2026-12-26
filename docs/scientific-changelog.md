@@ -3,6 +3,19 @@
 Track physics-affecting changes to flexpart-gpu. Every PR that modifies
 shaders, physics kernels, or advection logic must add an entry here.
 
+## Runtime geometry from provider half-level heights (#243)
+
+**Impact**: none on existing runs. Schema-v2 terrain-following snapshots, rejected before, now give #30 geometry.
+**Files**: `src/meteorology/vertical/{terrain_following,runtime,model_levels,motion,provenance,error}.rs`
+
+ICON-EU `HHL` is used directly, without the FLEXPART height integration and without its `wzlev` construction.
+Interior and top interface pressure and every vertical motion are refused with typed errors.
+[Transformations and blocked quantities](vertical-transform.md#height-based-terrain-following-coordinates-243).
+FLEXPART 11.2 has no counterpart.
+
+**Validation**: all seven real columns of #231 equal the analytical values up to one binary32 rounding, and the frozen
+bytes of the hybrid geometry are unchanged. No parity claim.
+
 ## Migration to wgpu 31 (#599)
 
 **Impact**: none on results. No shader, layout, precision or dispatch order changed.

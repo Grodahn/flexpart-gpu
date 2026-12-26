@@ -28,7 +28,7 @@ pub struct VerticalTransformResult {
     pub(super) nx: usize,
     pub(super) ny: usize,
     pub(super) nz: usize,
-    pub(super) interface_pressure_pa: Vec<f32>,
+    pub(super) interface_pressure_pa: InterfacePressure,
     pub(super) interface_height_asl_m: Vec<f32>,
     pub(super) interface_height_agl_m: Vec<f32>,
     pub(super) level_pressure_pa: Vec<f32>,
@@ -37,6 +37,35 @@ pub struct VerticalTransformResult {
     pub(super) height_agl_m: Vec<f32>,
     pub(super) vertical_velocity: Option<NormalizedVerticalMotion>,
     pub(super) provenance: VerticalTransformProvenance,
+}
+
+/// Pressures \[Pa\] on W/interfaces, as far as the source coordinate defines them.
+///
+/// Pressures at all interfaces serialize as the plain array they always were. The other case is an
+/// object, so a reader of the array cannot mistake it for complete data.
+#[derive(Debug, Clone, Serialize, PartialEq)]
+#[serde(untagged)]
+pub(super) enum InterfacePressure {
+    /// Hybrid coefficients define the pressure at every interface, `[x,y,z+1]`.
+    AllInterfaces(Vec<f32>),
+    /// Only the surface pressure is known, `[x,y]` (#231, #242).
+    SurfaceOnly {
+        surface_interface: usize,
+        surface_pressure_pa: Vec<f32>,
+    },
+}
+
+impl InterfacePressure {
+    /// All stored values, for shape checks and the memory budget.
+    pub(super) fn values(&self) -> &[f32] {
+        match self {
+            Self::AllInterfaces(values)
+            | Self::SurfaceOnly {
+                surface_pressure_pa: values,
+                ..
+            } => values,
+        }
+    }
 }
 
 /// One model-level point exposed through the immutable #30 runtime boundary.
@@ -55,6 +84,13 @@ pub struct VerticalInterfacePoint {
     pub height_asl_m: f32,
 }
 
+/// Geometric height of one W/interface point. It exists for every coordinate and every interface.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct VerticalInterfaceHeight {
+    pub height_agl_m: f32,
+    pub height_asl_m: f32,
+}
+
 /// Borrowed, validated provider-independent runtime view intended for #31.
 ///
 /// It exposes vertical geometry and motion without performing horizontal,
@@ -69,7 +105,7 @@ impl VerticalTransformResult {
     pub(crate) fn value_bytes(&self) -> usize {
         let motion = self.vertical_velocity.as_ref();
         [
-            self.interface_pressure_pa.as_slice(),
+            self.interface_pressure_pa.values(),
             &self.interface_height_asl_m,
             &self.interface_height_agl_m,
             &self.level_pressure_pa,
@@ -108,6 +144,11 @@ impl VerticalTransformResult {
             },
         )?;
 
+        let interface_pressure_count = match self.interface_pressure_pa {
+            InterfacePressure::AllInterfaces(_) => interface_count,
+            InterfacePressure::SurfaceOnly { .. } => horizontal,
+        };
+
         for (field, actual, expected) in [
             ("terrain_asl_m", self.terrain_asl_m.len(), horizontal),
             (
@@ -119,8 +160,8 @@ impl VerticalTransformResult {
             ("height_agl_m", self.height_agl_m.len(), level_count),
             (
                 "interface_pressure_pa",
-                self.interface_pressure_pa.len(),
-                interface_count,
+                self.interface_pressure_pa.values().len(),
+                interface_pressure_count,
             ),
             (
                 "interface_height_asl_m",
@@ -203,12 +244,37 @@ impl VerticalRuntimeView<'_> {
     }
 
     /// Read the distinct W/interface pressure and AGL/ASL height at its own index.
+    ///
+    /// # Errors
+    /// An index outside of the geometry, or [`VerticalTransformError::UnsupportedInterfacePressure`]
+    /// where the source has no pressure. [`interface_height`](Self::interface_height) works there.
     pub fn interface(
         &self,
         x: usize,
         y: usize,
         interface: usize,
     ) -> Result<VerticalInterfacePoint, VerticalTransformError> {
+        let VerticalInterfaceHeight {
+            height_agl_m,
+            height_asl_m,
+        } = self.interface_height(x, y, interface)?;
+        Ok(VerticalInterfacePoint {
+            pressure_pa: self.interface_pressure_pa(x, y, interface)?,
+            height_agl_m,
+            height_asl_m,
+        })
+    }
+
+    /// Read the AGL/ASL height of one W/interface without its pressure.
+    ///
+    /// # Errors
+    /// An index outside of the geometry.
+    pub fn interface_height(
+        &self,
+        x: usize,
+        y: usize,
+        interface: usize,
+    ) -> Result<VerticalInterfaceHeight, VerticalTransformError> {
         validate_xyz(
             x,
             y,
@@ -218,8 +284,7 @@ impl VerticalRuntimeView<'_> {
             self.result.nz + 1,
         )?;
         let index = interface_offset(x, y, interface, self.result.nx, self.result.ny);
-        Ok(VerticalInterfacePoint {
-            pressure_pa: self.result.interface_pressure_pa[index],
+        Ok(VerticalInterfaceHeight {
             height_agl_m: self.result.interface_height_agl_m[index],
             height_asl_m: self.result.interface_height_asl_m[index],
         })
@@ -250,13 +315,37 @@ impl VerticalRuntimeView<'_> {
     }
 
     /// Read interface pressure in pascals while retaining interface identity.
+    ///
+    /// # Errors
+    /// An index outside of the geometry, or [`VerticalTransformError::UnsupportedInterfacePressure`]
+    /// where the source has no pressure.
     pub fn interface_pressure_pa(
         &self,
         x: usize,
         y: usize,
         interface: usize,
     ) -> Result<f32, VerticalTransformError> {
-        Ok(self.interface(x, y, interface)?.pressure_pa)
+        let (nx, ny, nz) = self.dimensions();
+        validate_xyz(x, y, interface, nx, ny, nz + 1)?;
+        match &self.result.interface_pressure_pa {
+            InterfacePressure::AllInterfaces(values) => {
+                Ok(values[interface_offset(x, y, interface, nx, ny)])
+            }
+            InterfacePressure::SurfaceOnly {
+                surface_interface,
+                surface_pressure_pa,
+            } if interface == *surface_interface => {
+                Ok(surface_pressure_pa[surface_offset(x, y, nx)])
+            }
+            InterfacePressure::SurfaceOnly {
+                surface_interface, ..
+            } => Err(VerticalTransformError::UnsupportedInterfacePressure {
+                x,
+                y,
+                interface,
+                surface_interface: *surface_interface,
+            }),
+        }
     }
 
     /// Borrow upward-positive geometric motion with its retained staggering.

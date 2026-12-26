@@ -12,6 +12,14 @@ pub enum VerticalTransformError {
     UnsupportedVerticalCoordinate,
     #[error("missing canonical field {0:?}")]
     MissingField(FieldId),
+    /// The source publishes no pressure there, and no derivation is admitted (#231, #242).
+    #[error("the source has no pressure at interface {interface} (x={x}, y={y}); only the surface interface {surface_interface} is supported")]
+    UnsupportedInterfacePressure {
+        x: usize,
+        y: usize,
+        interface: usize,
+        surface_interface: usize,
+    },
     #[error("invalid local surface pressure at (x={x}, y={y}): {pressure_pa} Pa")]
     InvalidSurfacePressure {
         x: usize,

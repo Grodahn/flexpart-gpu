@@ -27,6 +27,12 @@ canonical Snapshot using a SHA-256 of its compact serialized representation.
 When native vertical motion is normalized, its complete provider-independent
 contract is bound independently by SHA-256 as well.
 
+The coordinate kind of the Snapshot selects one of two branches. Hybrid
+sigma-pressure columns are reconstructed as described in the next two sections.
+Columns with provider half-level heights follow
+[their own section](#height-based-terrain-following-coordinates-243). No branch
+falls back to the other, and every other coordinate kind is rejected.
+
 ## Hybrid pressure and FLEXPART level mapping
 
 Schema v1 preserves the provider/native half-level coefficients `A_half` [Pa]
@@ -116,6 +122,48 @@ The canonical top-to-bottom/bottom-to-top storage direction is preserved by
 `VerticalOrdering`; no nearest-level or vertical interpolation occurs here.
 #31 receives each interface pressure together with its W geometric height and
 the retained interface-staggered vertical velocity.
+
+## Height-based terrain-following coordinates (#243)
+
+A [schema-v2 Snapshot](meteorology-contract.md#schema-v2-terrain-following-source-geometry)
+with `kind = "height_based_terrain_following"` (DWD ICON-EU `HHL`) already
+contains its heights. The [#231 decision](research/icon-eu-vertical-231.md) owns
+the transformations, and
+[`terrain_following.rs`](../src/meteorology/vertical/terrain_following.rs)
+applies exactly these:
+
+| Runtime quantity | Value |
+| --- | --- |
+| Terrain ASL | `orography`, which must equal the surface half level exactly |
+| Interface height ASL / AGL | `z_half(h)` / `z_half(h)` − terrain; the surface interface is exactly 0 m AGL |
+| Model-level height ASL / AGL | `0.5 * (z_half(k) + z_half(k+1))` / ASL − terrain |
+| Model-level pressure | provider full-level pressure |
+| Surface interface pressure | `surface_pressure` |
+
+The source is binary64. Each result is calculated in binary64 and rounded once to
+the binary32 storage. A column whose heights or pressures are no longer strictly
+ordered after this rounding is rejected. All levels and interfaces keep their
+storage order. No temperature, humidity or 2 m field is read.
+
+`source_vertical_ordering` in the provenance is the order of **heights** for this
+kind. For the hybrid kind it is the order of pressures, so the same word means the
+opposite direction. The branch has its own three algorithm identities.
+
+### Blocked quantities
+
+| Quantity | Behavior | Owner |
+| --- | --- | --- |
+| Interior and top interface pressure | `interface` and `interface_pressure_pa` return `UnsupportedInterfacePressure`; `interface_height` and `interface_heights_agl_m` still give the heights. Serialized geometry holds an object with the surface pressure instead of the array | [#242](research/icon-eu-interface-pressure-242.md): permanent until a provider exports half-level pressure |
+| Vertical motion of any kind | `reconstruct_vertical_geometry_with_motion` returns `InvalidNativeVerticalMotion` | [#234](research/icon-eu-w-234.md) |
+| Sampling, GPU preparation, turbulence, convection, deposition | not adapted. The sampler reads the order as an order of pressures and rejects the column as malformed | later consumer issues |
+
+The derivation runs on the host like the hybrid one: #30 geometry is the input of
+the explicit upload in the [GPU contract](GPU_CONTRACT.md#end-to-end-device-residency),
+and no production path accepts ICON-EU yet.
+
+`cargo test --test icon_eu_vertical_geometry` compares all seven retained #231
+columns bit by bit with the analytical values. This is analytical and real-data
+evidence at column level. No FLEXPART oracle reads ICON data, so it is not parity.
 
 ## Oracle validation
 
@@ -333,7 +381,9 @@ The borrowed `VerticalRuntimeView` provides:
 - runtime dimensions;
 - local terrain ASL by horizontal cell;
 - pressure, AGL height and ASL height at model-level indices;
-- interface pressure plus FLEXPART `wzlev`-compatible AGL/ASL height;
+- interface pressure plus FLEXPART `wzlev`-compatible AGL/ASL height
+  ([other coordinates](#height-based-terrain-following-coordinates-243) have
+  provider heights and only surface pressure);
 - the normalized vertical-motion field with its retained staggering.
 
 The view performs no clamping or interpolation. Out-of-bounds access fails.

@@ -138,3 +138,6 @@ reference/species-physics/*.json text eol=lf
 vendor/** text eol=lf whitespace=-blank-at-eol,-blank-at-eof,-space-before-tab
 scripts/windows/*.lock text eol=lf
 scripts/windows/*.json text eol=lf
+
+# #500 hashes the original driver and its launcher in the fixture receipt.
+scripts/turbulence/** text eol=lf

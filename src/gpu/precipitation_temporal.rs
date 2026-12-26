@@ -542,6 +542,9 @@ pub fn precipitation_temporal_shader_sha256() -> String {
 }
 
 #[cfg(test)]
+mod rounding_probe;
+
+#[cfg(test)]
 mod tests {
     use super::*;
     use crate::meteorology::HorizontalGrid;
@@ -710,6 +713,7 @@ mod tests {
         // Pinned FLEXPART real(4) results. #119 compares this kernel with the
         // frozen #71 policy, not bitwise: WGSL f32 division may be up to 2.5 ULP
         // from the correctly rounded quotient (e.g. 1800/1200 -> 1.4999999).
+        // Cause and measurement (#306): docs/research/precipitation-rounding-306.md.
         let oracle = [
             9.75, 1.5, 84.75, 2.25, 159.75, 3.0, 234.75, 3.75, 309.75, 4.5,
         ];

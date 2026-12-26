@@ -1,6 +1,8 @@
 //! Explicit native motion semantics and same-Snapshot geometric normalization.
 
-use super::super::{ContentIdentityScheme, Snapshot, SnapshotSource, VerticalStaggering};
+use super::super::{
+    ContentIdentityScheme, Snapshot, SnapshotSource, VerticalCoordinateKind, VerticalStaggering,
+};
 use super::interfaces::pressure_velocity_interfaces_to_geometric;
 use super::model_levels::reconstruct_vertical_geometry_on;
 use super::{GeometryWorkers, VerticalTransformError, VerticalTransformResult};
@@ -151,6 +153,11 @@ pub fn reconstruct_vertical_geometry_with_workers<'a>(
     workers: GeometryWorkers,
 ) -> Result<VerticalTransformResult, VerticalTransformError> {
     let snapshot = source.snapshot();
+    if snapshot.vertical_coordinate.kind == VerticalCoordinateKind::HeightBasedTerrainFollowing {
+        return Err(VerticalTransformError::InvalidNativeVerticalMotion {
+            reason: "no vertical motion is admitted on height-based terrain-following coordinates",
+        });
+    }
     let mut result = reconstruct_vertical_geometry_on(source, workers)?;
     result.vertical_velocity = Some(normalize_vertical_motion(
         snapshot,

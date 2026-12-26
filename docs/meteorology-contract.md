@@ -125,10 +125,11 @@ An independent `pressure` entry in the snapshot's ordinary field list
 conflicts with the nested source volume and is rejected. The P0 field matrix
 continues to describe existing physics-ready fields and requirements.
 
-This kind supplies source geometry only. Runtime AGL and full-level height
-derivation belongs to #243. Interface pressure remains unsupported by this
+This kind supplies source geometry only. The
+[#30 transformation](vertical-transform.md#height-based-terrain-following-coordinates-243)
+derives the runtime heights (#243). Interface pressure remains unsupported by this
 contract (#242), and native vertical velocity remains owned by #234.
-The existing hybrid runtime rejects terrain-following coordinates. The
+The hybrid pressure reconstruction rejects terrain-following coordinates. The
 runtime run-manifest writer remains bound to the schema-v1 fixture used by its
 existing consumers. Snapshot provenance reports the actual supplied version.
 

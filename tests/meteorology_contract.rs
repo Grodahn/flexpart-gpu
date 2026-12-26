@@ -9,6 +9,8 @@ use std::{
     process::Command,
 };
 
+#[path = "support/icon_eu_columns.rs"]
+mod icon_eu_columns;
 #[path = "meteorology_contract/terrain_following.rs"]
 mod terrain_following;
 

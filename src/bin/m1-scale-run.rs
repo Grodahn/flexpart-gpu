@@ -13,6 +13,9 @@
 //! * `cohorts` runs the point or the spread release through the cohort scheduler (#577), with an
 //!   artificial cohort size. `m1-scale-run/cohorts.rs` describes it.
 //!
+//! `plan` and `simulate` run a declared population on any verified `dataset.json` (#612), without the
+//! files of a historical stage. `m1-scale-run/dataset_run.rs` and `docs/dataset-simulations.md` describe them.
+//!
 //! `--native-grib` before the mode reads the `complete.grib` files with the Rust decoder (#579)
 //! instead of the `member.f32` bundles. Both go through the same weather stream.
 //!
@@ -544,29 +547,48 @@ struct RunInputs {
     grid: GridDomain,
 }
 
-impl Session<'_> {
-    fn inputs(&self, id: &str, geometry: &str, count: usize, sync: bool) -> Result<RunInputs> {
-        let w = self.workload;
-        let grid = &self.preparation.grid;
+/// One release of a deterministic run, as a workload declares it. Times are `YYYYMMDDHHMMSS`.
+struct RunDeclaration<'a> {
+    workload_id: &'a str,
+    start: &'a str,
+    end: &'a str,
+    dt_seconds: i64,
+    release_id: &'a str,
+    release_time: &'a str,
+    /// Release box in the syntax of the release file.
+    geometry: &'a str,
+    count: usize,
+    /// Mass of the complete release [kg].
+    mass_kg: f64,
+    /// Whether the host reads all particles after every step.
+    sync: bool,
+}
+
+impl RunDeclaration<'_> {
+    /// The one configuration of the production driver that every mode uses.
+    fn inputs(&self, species: &SpeciesConfig, grid: GridDomain) -> Result<RunInputs> {
         let source = format!(
-            "NAME={id},START={start},END={start},{geometry},VERTICAL_REF=agl,MASS_KG={},PARTICLES={count},SPECIES={}",
-            w.mass_kg_per_particle * f64::from(u32::try_from(count)?),
-            self.species.name,
-            start = w.start,
+            "NAME={},START={time},END={time},{},VERTICAL_REF=agl,MASS_KG={},PARTICLES={},SPECIES={}",
+            self.release_id,
+            self.geometry,
+            self.mass_kg,
+            self.count,
+            species.name,
+            time = self.release_time,
         );
-        let species = [self.species.clone()];
-        let declared = ReleaseConfig::parse_many(&source, Path::new(&w.id))?;
+        let species = [species.clone()];
+        let declared = ReleaseConfig::parse_many(&source, Path::new(self.workload_id))?;
         let releases = ReleaseConfig::normalize_forward_mass(&declared, &species)?;
         #[allow(clippy::cast_possible_truncation)] // declared 0.25 degree spacing
-        let dy_deg = grid.dy_deg as f32;
+        let dy_deg = grid.dy as f32;
         let config = ForwardTimeLoopConfig {
             transport_settling: Some(TransportSettlingConfig {
                 species: species.to_vec(),
                 ..TransportSettlingConfig::default()
             }),
-            start_timestamp: w.start.clone(),
-            end_timestamp: w.end.clone(),
-            timestep_seconds: w.dt_seconds,
+            start_timestamp: self.start.to_string(),
+            end_timestamp: self.end.to_string(),
+            timestep_seconds: self.dt_seconds,
             time_bounds_behavior: TimeBoundsBehavior::Strict,
             x_displacement_scaling: ForwardXDisplacementScaling::StageLocalLatitude,
             velocity_to_grid_scale: VelocityToGridScale {
@@ -574,10 +596,23 @@ impl Session<'_> {
                 y_grid_per_meter: 180.0 / (dy_deg * EARTH_RADIUS_M * std::f32::consts::PI),
                 ..VelocityToGridScale::IDENTITY
             },
-            sync_particle_store_each_step: sync,
+            sync_particle_store_each_step: self.sync,
             collect_deposition_probabilities_each_step: false,
             ..ForwardTimeLoopConfig::default()
         };
+        Ok(RunInputs {
+            config,
+            releases,
+            species: species.to_vec(),
+            grid,
+        })
+    }
+}
+
+impl Session<'_> {
+    fn inputs(&self, id: &str, geometry: &str, count: usize, sync: bool) -> Result<RunInputs> {
+        let w = self.workload;
+        let grid = &self.preparation.grid;
         let grid = GridDomain {
             xlon0: grid.xlon0_deg,
             ylat0: grid.ylat0_deg,
@@ -586,12 +621,19 @@ impl Session<'_> {
             nx: grid.nx,
             ny: grid.ny,
         };
-        Ok(RunInputs {
-            config,
-            releases,
-            species: species.to_vec(),
-            grid,
-        })
+        RunDeclaration {
+            workload_id: &w.id,
+            start: &w.start,
+            end: &w.end,
+            dt_seconds: w.dt_seconds,
+            release_id: id,
+            release_time: &w.start,
+            geometry,
+            count,
+            mass_kg: w.mass_kg_per_particle * f64::from(u32::try_from(count)?),
+            sync,
+        }
+        .inputs(&self.species, grid)
     }
 
     async fn run(&self, id: &str, geometry: &str, count: usize, sync: bool) -> Result<Run> {
@@ -1199,7 +1241,9 @@ usage: m1-scale-run science WORKLOAD.json PREPARED_DIR NEW_OUTPUT_DIR
        m1-scale-run --geometry-workers N MODE ...
          threads of the vertical geometry; the results do not depend on it
        m1-scale-run --weather-cache HOST_BYTES GPU_BYTES cohorts ...
-         budgets for prepared analyses that the next batch reuses; the results do not depend on it";
+         budgets for prepared analyses that the next batch reuses; the results do not depend on it
+       m1-scale-run [--geometry-workers N] plan|simulate WORKLOAD.json DATASET.json NEW_OUTPUT_DIR
+         a declared population on a verified dataset.json; needs the feature eccodes";
 
 /// Selects the native files. Without it every mode reads the files of its registered records.
 const NATIVE_WEATHER: &str = "--native-grib";
@@ -1245,9 +1289,16 @@ impl Options {
 fn main() -> Result<()> {
     let mut arguments: Vec<_> = std::env::args().skip(1).collect();
     let options = Options::take(&mut arguments)?;
+    let on_dataset = matches!(
+        arguments.first().map(String::as_str),
+        Some("plan" | "simulate")
+    );
     let cohorts = arguments.first().is_some_and(|mode| mode == "cohorts");
     ensure!(
-        matches!((cohorts, arguments.len()), (true, 8) | (false, 4..=6)),
+        matches!(
+            (on_dataset, cohorts, arguments.len()),
+            (true, _, 4) | (false, true, 8) | (false, false, 4..=6)
+        ),
         "{USAGE}"
     );
     ensure!(
@@ -1267,11 +1318,46 @@ fn main() -> Result<()> {
             "{key} must be explicitly {value}"
         );
     }
+    if on_dataset {
+        return run_on_dataset(&arguments, &options);
+    }
     pollster::block_on(execute(&arguments, options))
+}
+
+/// The modes `plan` and `simulate` (#612). The workload declares what the other options set.
+#[cfg(feature = "eccodes")]
+fn run_on_dataset(arguments: &[String], options: &Options) -> Result<()> {
+    ensure!(
+        !options.native && options.weather_cache == WeatherMemory::NONE,
+        "{} always reads complete.grib, and its workload declares the weather cache",
+        arguments[0]
+    );
+    let request = dataset_run::Request {
+        plan_only: arguments[0] == "plan",
+        workload: PathBuf::from(&arguments[1]),
+        dataset: PathBuf::from(&arguments[2]),
+        folder: PathBuf::from(&arguments[3]),
+        geometry_workers: options.geometry_workers,
+        hardware_only: true,
+    };
+    pollster::block_on(dataset_run::execute(&request))
+}
+
+#[cfg(not(feature = "eccodes"))]
+fn run_on_dataset(arguments: &[String], _: &Options) -> Result<()> {
+    bail!("{} needs a build with the feature eccodes", arguments[0])
 }
 
 #[path = "m1-scale-run/cohorts.rs"]
 mod cohorts;
+
+#[cfg(feature = "eccodes")]
+#[path = "m1-scale-run/dataset_run.rs"]
+mod dataset_run;
+
+#[cfg(feature = "eccodes")]
+#[path = "m1-scale-run/host_memory.rs"]
+mod host_memory;
 
 #[cfg(feature = "eccodes")]
 #[path = "m1-scale-run/native_weather.rs"]
@@ -1295,6 +1381,10 @@ mod geometry_workers;
 #[cfg(all(test, feature = "eccodes"))]
 #[path = "m1-scale-run/native_weather_tests.rs"]
 mod native_weather_tests;
+
+#[cfg(all(test, feature = "eccodes"))]
+#[path = "m1-scale-run/dataset_run_tests.rs"]
+mod dataset_run_tests;
 
 #[cfg(all(test, feature = "eccodes"))]
 #[path = "m1-scale-run/prepared_decoder.rs"]

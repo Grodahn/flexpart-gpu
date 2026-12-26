@@ -47,9 +47,9 @@ Given a monotonically increasing sequence of observations
 - Contiguous declared reset at `R_i == t_{i-1}`: interval `[t_{i-1}, t_i]`
   carries amount `a_i` as a fresh run.
 - Non-finite or negative amounts, and negative same-run deltas, fail closed.
-  #216 decided one bounded exception for GRIB-packed LSP/CP; it is not active
-  until [#219](https://github.com/Grodahn/flexpart-gpu/issues/219) (see
-  [below](#same-run-decreases-from-grib-packing-216)).
+  Two decided classes of quantized LSP/CP are the bounded exceptions:
+  [GRIB1 packing (#216)](#same-run-decreases-from-grib-packing-216) and
+  [ICON-EU component sums (#232)](#icon-eu-component-sums-232).
 - For a single-run sequence the sum of derived interval amounts telescopes to
   the final accumulated source value, so interval-integrated precipitation is
   preserved to `1e-6` relative in canonical tests.
@@ -65,8 +65,11 @@ The resolver rejects, with no partial interval emitted:
 - mid-window reset (`R_i < t_{i-1}`): ambiguous overlap;
 - forward reset leaving an uncovered gap (`t_{i-1} < R_i < t_i`);
 - same-run negative delta (decreasing accumulation without a declared reset),
-  except a #216 `ADMIT_BOUNDED` pair with source records (see
-  [below](#same-run-decreases-from-grib-packing-216));
+  except an `ADMIT_BOUNDED` pair with source records of the
+  [#216](#same-run-decreases-from-grib-packing-216) or
+  [#232](#icon-eu-component-sums-232) class;
+- an observation with an ICON-EU record that the #232 rule does not admit, with or
+  without a decrease;
 - negative or non-finite accumulated amounts.
 - observations following a failed observation record a dependency failure
   instead of deriving values from rejected input.
@@ -173,8 +176,50 @@ policy, on hardware and software WGSL adapters. See
 #119 samples the members in time. GRIB2 (#211), `D != 0`, other packings and ERA5
 `EA` remain unsupported.
 
+## ICON-EU component sums (#232)
+
+**1. Decision.** The [research note](research/icon-eu-precipitation-232.md) and its
+[decision artifact](../fixtures/meteorology/icon-eu-precipitation-232/decision-v1.json) are
+normative. LSP is `RAIN_GSP + SNOW_GSP` and CP is `RAIN_CON + SNOW_CON`, in kg/m2, with
+`c = f32(Y_rain + Y_snow)`. #240 implements the rule without widening it.
+
+**2. Implementation (#240).**
+
+- **Carrier:** `source_quantization` has a second shape, `IconEuComponentSum`: `components` (the
+  octet keys of both messages under their artifact names) and `closure_verified` (`null` if
+  TOT_PREC was absent). Every key is mandatory. The GRIB1 shape and its bytes are unchanged.
+- **Classifier:** `classify_icon_eu_observation` and `classify_icon_eu_pair`
+  ([owner](../src/meteorology/accumulation/packing_decrease/icon_eu.rs)) keep the check order and
+  the binary64 bound of the reference predicates `classify_field` and `classify_pair`.
+- **#75:** the same `*_with_sources` entry points apply. A record is judged for every observation,
+  not only for a decrease. A same-run pair with an ICON-EU record on either side follows the #232
+  pair rule. The declared-reset rules are unchanged.
+- **#90 and later:** the #216 projection above is reused: mode 2, `+0.0` amount and rates, and a
+  `PackingDecreaseAdmission` that names the #232 decision and all four component messages.
+
+**3. Rejected inputs.** A malformed record (component count, digest, non-finite R, unknown or
+missing key) is a `ContractError::InvalidSourceQuantization` or a deserialization error. Every other
+rejection is `AccumulationError::IconEuPrecipitationRejected` with the frozen verdict and code.
+A decrease without any record stays `NegativeDelta`.
+
+**4. Limits.**
+
+- No provider fills the record yet. #32 must decode the messages, evaluate the closure on all cells
+  and form the sum. The classifier cannot check that a record belongs to the values or to the
+  canonical grid of its field.
+- Run step 0 has no accumulation window, so #75 still rejects it.
+- Steps that fail the closure (78, 81 and 84 h of the sample) stay rejected as a whole.
+- Other ICON products, packings and grids stay `UNRESOLVED`.
+- The forcing time of ICON-EU precipitation is open
+  ([#235](research/icon-eu-precipitation-time-235.md)). An admitted interval does not qualify
+  #207 members or #119 sampling for ICON-EU.
+- FLEXPART 11.2 has no ICON reader. There is no oracle and no parity claim.
+
 ## Evidence
 
+- ICON-EU (#240): `tests/accumulation_contract.rs` (`component_sum_232`) replays all 47 controls and
+  8 genuine rows with verdict, code and bound. `tests/accumulation_gpu.rs` (`component_sum_232_gpu`)
+  uploads the genuine rows through `CanonicalGpuField::upload` and samples them on the device.
 - `fixtures/accumulation/contract-v2.json` — canonical fixture: per-cell
   accumulated inputs, expected interval amounts and mm/h rates, the declared
   reset scenario, and the fail-closed scenarios. Digest pinned in

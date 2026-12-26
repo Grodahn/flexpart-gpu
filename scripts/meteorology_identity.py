@@ -21,7 +21,8 @@ PREFIX = b"flexpart-gpu.canonical-binary-identity\0" + struct.pack("<I", 1)
 
 BOOL, SIGNED, UNSIGNED, BINARY32, BINARY64, TEXT, VARIANT, NONE, SOME, SEQUENCE, STRUCT = range(1, 12)
 
-# Layouts: a scalar name, ("seq", item), ("option", item), ("struct", ((name, layout, may_be_absent), ...)).
+# Layouts: a scalar name, ("seq", item), ("option", item), ("struct", ((name, layout, may_be_absent), ...)),
+# ("one_of", (struct, ...)) for a record that has one of several shapes and no tag of its own.
 SCALARS = {"bool": BOOL, "signed": SIGNED, "unsigned": UNSIGNED, "f32": BINARY32, "f64": BINARY64,
            "text": TEXT, "variant": VARIANT}
 
@@ -38,6 +39,10 @@ def layout(absent=(), **fields):
     return "struct", tuple((name, item, name in absent) for name, item in fields.items())
 
 
+def one_of(*structs):
+    return "one_of", structs
+
+
 TIME = layout(calendar="variant", kind="variant", valid_time_epoch_seconds="signed",
               interval_start_epoch_seconds=option("signed"), interval_end_epoch_seconds=option("signed"),
               accumulation=option(layout(reset_epoch_seconds="signed")))
@@ -48,6 +53,20 @@ PACKING = layout(absent=("mars_class",), encoding="text", message_sha256="text",
                  paramId="unsigned", bitsPerValue="unsigned", binaryScaleFactor="signed", decimalScaleFactor="signed",
                  referenceValue="f64", bitmap_present="bool", forecast_reference_s="signed", step_s="signed",
                  source_unit="text", canonical_per_source_unit="unsigned", canonical_conversion="text")
+GRIB_MESSAGE = layout(source_id="text", source_message_sha256="text", packing=PACKING)
+# The two GRIB2 components of an ICON-EU precipitation field (#232, #240).
+ICON_EU_COMPONENT = layout(
+    encoding="text", message_sha256="text", centre="unsigned", typeOfGeneratingProcess="unsigned",
+    generatingProcessIdentifier="unsigned", gridDefinitionTemplateNumber="unsigned", shapeOfTheEarth="unsigned",
+    Ni="unsigned", Nj="unsigned", latitudeOfFirstGridPoint="signed", longitudeOfFirstGridPoint="signed",
+    latitudeOfLastGridPoint="signed", longitudeOfLastGridPoint="signed", iDirectionIncrement="unsigned",
+    jDirectionIncrement="unsigned", scanningMode="unsigned", discipline="unsigned", parameterCategory="unsigned",
+    parameterNumber="unsigned", productDefinitionTemplateNumber="unsigned", typeOfStatisticalProcessing="unsigned",
+    numberOfTimeRanges="unsigned", typeOfTimeIncrement="unsigned", indicatorOfUnitOfTimeRange="unsigned",
+    indicatorOfUnitForTimeRange="unsigned", forecastTime="signed", lengthOfTimeRange="unsigned",
+    end_of_interval_s="signed", forecast_reference_s="signed", referenceValue="f64", binaryScaleFactor="signed",
+    decimalScaleFactor="signed", bitsPerValue="unsigned", bitmap_present="bool", source_unit="text")
+ICON_EU_COMPONENT_SUM = layout(components=seq(ICON_EU_COMPONENT), closure_verified=option("bool"))
 SNAPSHOT = layout(
     schema=layout(id="text", version="unsigned"),
     horizontal_grid=layout(nx="unsigned", ny="unsigned", xlon0_deg="f64", ylat0_deg="f64", dx_deg="f64", dy_deg="f64",
@@ -61,7 +80,7 @@ SNAPSHOT = layout(
         absent=("source_quantization",), id="variant", shape=seq("unsigned"), axis_order=seq("variant"), storage_order="variant",
         unit="variant", sign="variant", horizontal_staggering="variant", vertical_staggering="variant", time=TIME,
         values=seq("f32"),
-        source_quantization=option(layout(source_id="text", source_message_sha256="text", packing=PACKING)))))
+        source_quantization=option(one_of(GRIB_MESSAGE, ICON_EU_COMPONENT_SUM)))))
 MOTION = layout(kind="variant", unit="variant", sign="variant", vertical_staggering="variant", values=seq("f32"),
                 provenance=layout(source_id="text"))
 LAYOUTS = {"snapshot": SNAPSHOT, "motion": MOTION}
@@ -107,6 +126,11 @@ def encode(item, value):
     if isinstance(item, str):
         return bytes([SCALARS[item]]), scalar(item, value)
     kind, inner = item
+    if kind == "one_of":
+        require(type(value) is dict, "no struct")
+        shapes = [shape for shape in inner if list(value) == [name for name, _, _ in shape[1]]]
+        require(len(shapes) == 1, f"fields fit no single shape: {list(value)}")
+        return encode(shapes[0], value)
     if kind == "option":
         return (bytes([NONE]), b"") if value is None else (bytes([SOME]), b"".join(encode(inner, value)))
     if kind == "seq":

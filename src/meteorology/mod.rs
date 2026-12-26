@@ -39,10 +39,10 @@ pub(crate) use identity::snapshot_sha256;
 pub(crate) use identity::tests::hashes_during;
 pub use identity::{IdentifiedSnapshot, SnapshotRef, SnapshotSource};
 pub use quantization::{
-    GribPackingProvenance, SourceQuantization, CANONICAL_KG_PER_SQUARE_METER_PER_METRE,
-    CONVECTIVE_PRECIPITATION_PARAM_ID, F64_DECODE_UNIT_SCALE_THEN_F32_NEAREST,
-    GRIB1_GRID_SIMPLE_ENCODING, LARGE_SCALE_PRECIPITATION_PARAM_ID, MARS_CLASS_OPERATIONAL,
-    SOURCE_UNIT_METRE,
+    Grib2ComponentProvenance, GribMessageQuantization, GribPackingProvenance, IconEuComponentSum,
+    SourceQuantization, CANONICAL_KG_PER_SQUARE_METER_PER_METRE, CONVECTIVE_PRECIPITATION_PARAM_ID,
+    F64_DECODE_UNIT_SCALE_THEN_F32_NEAREST, GRIB1_GRID_SIMPLE_ENCODING,
+    LARGE_SCALE_PRECIPITATION_PARAM_ID, MARS_CLASS_OPERATIONAL, SOURCE_UNIT_METRE,
 };
 pub use schema::{ContractError, SchemaIdentity, SCHEMA_ID, SCHEMA_V1, SCHEMA_VERSION};
 #[cfg(test)]

@@ -53,7 +53,7 @@ fn test_golden_vectors_give_their_recorded_identities() {
         }
     }
     let vectors = vectors();
-    assert_eq!(vectors.len(), 5);
+    assert_eq!(vectors.len(), 6);
     for vector in &vectors {
         match vector.kind.as_str() {
             "snapshot" => check::<Snapshot>(vector),

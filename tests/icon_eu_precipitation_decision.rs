@@ -8,7 +8,8 @@
 //! and checks every frozen control and genuine row, the evidence invariants the
 //! verdicts rest on, and the committed raw GRIB2 octets. It decodes no CCSDS
 //! data (the two-decoder proof is the Python self-test) and changes no
-//! production behaviour; #75/#90/#219 still reject every ICON-EU input.
+//! production behaviour. The production classifier (#240) is checked in
+//! `tests/accumulation_contract.rs`.
 //! Reproduction and evidence: docs/research/icon-eu-precipitation-232.md.
 
 use serde_json::Value;

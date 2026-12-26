@@ -11,9 +11,10 @@
 #![allow(dead_code)]
 
 use flexpart_gpu::meteorology::{
-    Accumulation, Calendar, Field, FieldId, FieldTime, GribPackingProvenance, Snapshot,
-    SourceQuantization, TemporalKind, Unit, CANONICAL_KG_PER_SQUARE_METER_PER_METRE,
-    F64_DECODE_UNIT_SCALE_THEN_F32_NEAREST, GRIB1_GRID_SIMPLE_ENCODING,
+    Accumulation, Calendar, Field, FieldId, FieldTime, GribMessageQuantization,
+    GribPackingProvenance, Snapshot, SourceQuantization, TemporalKind, Unit,
+    CANONICAL_KG_PER_SQUARE_METER_PER_METRE, F64_DECODE_UNIT_SCALE_THEN_F32_NEAREST,
+    GRIB1_GRID_SIMPLE_ENCODING,
 };
 use serde_json::Value;
 use sha2::{Digest, Sha256};
@@ -115,11 +116,19 @@ pub fn oracle() -> Value {
     exact_json(ORACLE)
 }
 
+/// The mutable single-message record behind a genuine #202 field.
+pub fn message_mut(record: &mut SourceQuantization) -> &mut GribMessageQuantization {
+    match record {
+        SourceQuantization::GribMessage(message) => message,
+        SourceQuantization::IconEuComponentSum(_) => panic!("#202 has GRIB1 records only"),
+    }
+}
+
 /// One message decoded from the committed bytes.
 #[derive(Debug, Clone)]
 pub struct Message {
     pub file: String,
-    pub record: SourceQuantization,
+    pub record: GribMessageQuantization,
     pub decoded_m: Vec<f64>,
 }
 
@@ -226,7 +235,7 @@ fn parse_message(file: &str, message: &[u8], mars_class: &str) -> Message {
     let sha = sha256_hex(message);
     Message {
         file: file.to_owned(),
-        record: SourceQuantization {
+        record: GribMessageQuantization {
             source_id: format!("ecmf-table{ECMWF_TABLE}-param{}", pds[8]),
             source_message_sha256: sha.clone(),
             packing: GribPackingProvenance {
@@ -400,7 +409,7 @@ pub fn observations() -> Vec<Observation> {
                         canonical_kg_per_m2(decoded)
                     })
                     .collect();
-                (values, message.record.clone())
+                (values, message.record.clone().into())
             };
             Observation {
                 reset_s,

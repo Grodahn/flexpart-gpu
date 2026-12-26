@@ -3,6 +3,20 @@
 Track physics-affecting changes to flexpart-gpu. Every PR that modifies
 shaders, physics kernels, or advection logic must add an entry here.
 
+## Admission of ICON-EU component-sum precipitation (#240)
+
+**Impact**: accepted inputs widen exactly to the frozen #232 class. Existing inputs, ERA5/GRIB1 rules, kernels and
+tolerances are unchanged.
+**Files**: `src/meteorology/quantization.rs`, `src/meteorology/accumulation.rs`,
+`src/meteorology/accumulation/packing_decrease/icon_eu.rs`
+
+LSP and CP with ICON-EU component records are accepted only if the #232 rule admits them. A same-run decrease inside
+its bound becomes a `+0.0` interval through the #219 projection. [Rule and limits](accumulation-contract.md#icon-eu-component-sums-232).
+FLEXPART 11.2 has no ICON reader, so this is a provider mapping and no deviation from an original routine.
+
+**Validation**: all 47 controls and 8 genuine rows with the frozen verdict, code and bound; the 6 admitted genuine rows
+sampled as `+0.0` on hardware and software WGSL. No parity claim.
+
 ## Runtime geometry from provider half-level heights (#243)
 
 **Impact**: none on existing runs. Schema-v2 terrain-following snapshots, rejected before, now give #30 geometry.

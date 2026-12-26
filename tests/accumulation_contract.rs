@@ -211,6 +211,7 @@ fn error_variant_name(error: &AccumulationError) -> &'static str {
         AccumulationError::NonFiniteAmount { .. } => "non_finite_amount",
         AccumulationError::IntervalDurationOutOfRange { .. } => "interval_duration_out_of_range",
         AccumulationError::PackingDecreaseRejected { .. } => "packing_decrease_rejected",
+        AccumulationError::IconEuPrecipitationRejected { .. } => "icon_eu_precipitation_rejected",
         AccumulationError::SourceCountMismatch { .. } => "source_count_mismatch",
     }
 }
@@ -504,7 +505,7 @@ fn fail_closed_cases_report_matching_errors() {
 mod grib202;
 
 mod packing_216 {
-    use super::grib202;
+    use super::grib202::{self, message_mut};
     use flexpart_gpu::meteorology::accumulation::{
         build_accumulation_report_with_sources, classify_packing_decrease,
         resolve_interval_sequence, resolve_interval_sequence_with_sources, AccumulatedObservation,
@@ -757,8 +758,8 @@ mod packing_216 {
             assert_eq!(
                 admission.message_sha256(),
                 (
-                    row["previous"]["message_sha256"].as_str().expect("prev"),
-                    row["current"]["message_sha256"].as_str().expect("cur")
+                    vec![row["previous"]["message_sha256"].as_str().expect("prev")],
+                    vec![row["current"]["message_sha256"].as_str().expect("cur")]
                 )
             );
             assert_eq!(
@@ -814,79 +815,82 @@ mod packing_216 {
         let cases: Vec<(&str, Mutation, V, Code)> = vec![
             (
                 "wrong message hash",
-                |s, _, i| s[i].packing.message_sha256 = "0".repeat(64),
+                |s, _, i| message_mut(&mut s[i]).packing.message_sha256 = "0".repeat(64),
                 V::Reject,
                 Code::PackingProvenanceMismatch,
             ),
             (
                 "wrong param",
-                |s, _, i| s[i].packing.param_id = 143,
+                |s, _, i| message_mut(&mut s[i]).packing.param_id = 143,
                 V::Reject,
                 Code::PackingProvenanceMismatch,
             ),
             (
                 "era5 class",
-                |s, _, i| s[i].packing.mars_class = Some("EA".into()),
+                |s, _, i| message_mut(&mut s[i]).packing.mars_class = Some("EA".into()),
                 V::Unresolved,
                 Code::UnsupportedSourceClass,
             ),
             (
                 "absent class",
-                |s, _, i| s[i - 1].packing.mars_class = None,
+                |s, _, i| message_mut(&mut s[i - 1]).packing.mars_class = None,
                 V::Unresolved,
                 Code::UnsupportedSourceClass,
             ),
             (
                 "grib2",
-                |s, _, i| s[i].packing.encoding = "grib2_grid_simple".into(),
+                |s, _, i| message_mut(&mut s[i]).packing.encoding = "grib2_grid_simple".into(),
                 V::Unresolved,
                 Code::UnsupportedPacking,
             ),
             (
                 "bitmap",
-                |s, _, i| s[i].packing.bitmap_present = true,
+                |s, _, i| message_mut(&mut s[i]).packing.bitmap_present = true,
                 V::Unresolved,
                 Code::UnsupportedPacking,
             ),
             (
                 "D != 0",
-                |s, _, i| s[i].packing.decimal_scale_factor = 1,
+                |s, _, i| message_mut(&mut s[i]).packing.decimal_scale_factor = 1,
                 V::Unresolved,
                 Code::UnsupportedPacking,
             ),
             (
                 "bits 0",
-                |s, _, i| s[i].packing.bits_per_value = 0,
+                |s, _, i| message_mut(&mut s[i]).packing.bits_per_value = 0,
                 V::Unresolved,
                 Code::UnsupportedPacking,
             ),
             (
                 "conversion",
-                |s, _, i| s[i].packing.canonical_conversion = "f32_decode".into(),
+                |s, _, i| message_mut(&mut s[i]).packing.canonical_conversion = "f32_decode".into(),
                 V::Unresolved,
                 Code::UnsupportedConversion,
             ),
             (
                 "source unit",
-                |s, _, i| s[i].packing.source_unit = "mm".into(),
+                |s, _, i| message_mut(&mut s[i]).packing.source_unit = "mm".into(),
                 V::Reject,
                 Code::UnitMismatch,
             ),
             (
                 "scale",
-                |s, _, i| s[i].packing.canonical_per_source_unit = 1,
+                |s, _, i| message_mut(&mut s[i]).packing.canonical_per_source_unit = 1,
                 V::Reject,
                 Code::UnitMismatch,
             ),
             (
                 "time reassociation",
-                |s, _, i| s[i].packing.step_seconds += 10_800,
+                |s, _, i| message_mut(&mut s[i]).packing.step_seconds += 10_800,
                 V::Reject,
                 Code::RunIdentityMismatch,
             ),
             (
                 "identical packing",
-                |s, _, i| s[i - 1].packing.binary_scale_factor = s[i].packing.binary_scale_factor,
+                |s, _, i| {
+                    let exponent = message_mut(&mut s[i]).packing.binary_scale_factor;
+                    message_mut(&mut s[i - 1]).packing.binary_scale_factor = exponent;
+                },
                 V::Reject,
                 Code::IdenticalPackingParameters,
             ),
@@ -900,7 +904,7 @@ mod packing_216 {
             ),
             (
                 "source identity",
-                |s, _, i| s[i].source_id = "ecmf-table128-param143".into(),
+                |s, _, i| message_mut(&mut s[i]).source_id = "ecmf-table128-param143".into(),
                 V::Reject,
                 Code::IdentityMismatch,
             ),
@@ -967,5 +971,415 @@ mod packing_216 {
             matches!(error, AccumulationError::NegativeDelta { index: i, .. } if i == index),
             "{error:?}"
         );
+    }
+}
+
+// --- #232 admission of ICON-EU component sums (#240) -------------------------
+
+#[path = "support/icon_eu_232.rs"]
+mod icon_eu_232;
+
+mod component_sum_232 {
+    use super::icon_eu_232::{decision, rows, snapshots, Side};
+    use flexpart_gpu::meteorology::accumulation::{
+        classify_icon_eu_pair, resolve_interval_sequence, resolve_interval_sequence_with_sources,
+        validate_interval_sequence_with_sources, AccumulatedObservation, AccumulatedSeries,
+        AccumulationError, IntervalSequence, PackingDecreaseCode as Code,
+        PackingDecreaseVerdict as V,
+    };
+    use flexpart_gpu::meteorology::{
+        ContractError, FieldId, Grib2ComponentProvenance, IconEuComponentSum, Requirements,
+        SourceQuantization, Unit,
+    };
+    use serde_json::{json, Value};
+
+    fn token<T: serde::de::DeserializeOwned>(value: &Value) -> T {
+        serde_json::from_value(value.clone()).expect("frozen token")
+    }
+
+    fn bits(value: Option<f64>) -> Option<u64> {
+        value.map(f64::to_bits)
+    }
+
+    fn assert_frozen_outcome(case: &Value, verdict: &str, code: &str) -> V {
+        let name = case["name"].as_str().expect("name");
+        let [previous, current] = Side::pair(case);
+        let actual = classify_icon_eu_pair(
+            token(&case["field"]),
+            &previous.observation(),
+            &current.observation(),
+        );
+        assert_eq!(actual.verdict, token::<V>(&case[verdict]), "{name}");
+        assert_eq!(actual.code, token::<Code>(&case[code]), "{name}");
+        assert_eq!(
+            bits(actual.evaluated.map(|e| e.bound_kg_per_square_meter)),
+            bits(case["bound_kg_m2"].as_f64()),
+            "{name}: bound"
+        );
+        actual.verdict
+    }
+
+    #[test]
+    fn test_accumulation_232_all_controls_and_genuine_rows_match_the_decision() {
+        let decision = decision();
+        let controls = rows(&decision, "controls");
+        assert_eq!(controls.len(), 47, "the complete #232 control set");
+        for control in &controls {
+            assert_frozen_outcome(control, "expected_verdict", "expected_code");
+        }
+        let genuine = rows(&decision, "genuine_rows");
+        let verdicts: Vec<_> = genuine
+            .iter()
+            .map(|row| assert_frozen_outcome(row, "verdict", "code"))
+            .collect();
+        let count = |verdict| verdicts.iter().filter(|v| **v == verdict).count();
+        assert_eq!((count(V::AdmitBounded), count(V::Reject)), (6, 2));
+    }
+
+    fn resolve(
+        field_id: FieldId,
+        sides: &[Side],
+        records: &[Option<SourceQuantization>],
+    ) -> Result<IntervalSequence, AccumulationError> {
+        let observations = accumulated(sides);
+        let sources: Vec<_> = records.iter().map(Option::as_ref).collect();
+        let series = AccumulatedSeries {
+            field_id,
+            canonical_unit: Unit::KilogramPerSquareMeter,
+            grid_id: "icon-eu",
+            cell_index: 0,
+            observations: &observations,
+            sources: &sources,
+        };
+        let resolved = resolve_interval_sequence_with_sources(&series);
+        // The #90 host boundary takes the same decision as the #75 reference.
+        assert_eq!(
+            validate_interval_sequence_with_sources(&series).map(|v| v.quantization_admissions),
+            resolved.clone().map(|r| r.quantization_admissions)
+        );
+        resolved
+    }
+
+    fn accumulated(sides: &[Side]) -> Vec<AccumulatedObservation> {
+        sides
+            .iter()
+            .map(|side| side.accumulated().expect("value and times"))
+            .collect()
+    }
+
+    fn records(sides: &[Side]) -> Vec<Option<SourceQuantization>> {
+        sides.iter().map(Side::record).collect()
+    }
+
+    fn rejection(result: Result<IntervalSequence, AccumulationError>) -> (usize, V, Code) {
+        match result {
+            Err(AccumulationError::IconEuPrecipitationRejected {
+                index,
+                verdict,
+                code,
+            }) => (index, verdict, code),
+            other => panic!("expected a #232 rejection: {other:?}"),
+        }
+    }
+
+    /// #75 accepts a frozen case exactly when the decision does.
+    #[test]
+    fn test_accumulation_232_sequences_follow_every_frozen_case() {
+        let decision = decision();
+        let mut representable = 0;
+        for (key, verdict) in [
+            ("controls", "expected_verdict"),
+            ("genuine_rows", "verdict"),
+        ] {
+            for case in rows(&decision, key) {
+                let sides = Side::pair(&case);
+                if sides.iter().any(|side| side.accumulated().is_none()) {
+                    continue; // #75 has no observation without a value or a valid time.
+                }
+                representable += 1;
+                let result = resolve(token(&case["field"]), &sides, &records(&sides));
+                let name = case["name"].as_str().expect("name");
+                match token::<V>(&case[verdict]) {
+                    V::AdmitBounded => {
+                        let resolved = result.expect(name);
+                        assert_eq!(resolved.quantization_admissions.len(), 1, "{name}");
+                    }
+                    V::OutsideRule => {
+                        let resolved = result.expect(name);
+                        assert!(resolved.quantization_admissions.is_empty(), "{name}");
+                    }
+                    V::Reject | V::Unresolved => assert!(result.is_err(), "{name}"),
+                }
+            }
+        }
+        assert_eq!(
+            representable,
+            47 - 2 + 8,
+            "only two controls lack a value or time"
+        );
+    }
+
+    #[test]
+    fn test_accumulation_232_genuine_rows_project_to_positive_zero_or_fail() {
+        for row in rows(&decision(), "genuine_rows") {
+            let name = row["name"].as_str().expect("name");
+            let field_id = token(&row["field"]);
+            let sides = Side::pair(&row);
+            assert!(
+                matches!(
+                    resolve(field_id, &sides, &[None, None]),
+                    Err(AccumulationError::NegativeDelta { index: 1, .. })
+                ),
+                "{name}: without records the decrease stays NegativeDelta"
+            );
+            let result = resolve(field_id, &sides, &records(&sides));
+            if token::<V>(&row["verdict"]) == V::Reject {
+                assert_eq!(
+                    rejection(result),
+                    (1, V::Reject, Code::ComponentClosureViolation),
+                    "{name}"
+                );
+                continue;
+            }
+            let resolved = result.expect(name);
+            let product = resolved.intervals[1];
+            for value in [
+                product.amount_kg_per_square_meter.0,
+                product.rate_kg_per_square_meter_per_second.0,
+                product.rate_millimeter_per_hour.0,
+            ] {
+                assert_eq!(value.to_bits(), 0, "{name}: +0.0 projection");
+            }
+            let [admission] = &resolved.quantization_admissions[..] else {
+                panic!("{name}: one admission");
+            };
+            assert_eq!(
+                admission.decision,
+                "flexpart-gpu.icon-eu-precipitation-decision/v1"
+            );
+            let hashes = |side: &str| -> Vec<&str> {
+                let components = row[side]["components"].as_array().expect("components");
+                components
+                    .iter()
+                    .map(|c| c["message_sha256"].as_str().expect("sha"))
+                    .collect()
+            };
+            assert_eq!(
+                admission.message_sha256(),
+                (hashes("previous"), hashes("current")),
+                "{name}: both component messages of both steps"
+            );
+            assert_eq!(
+                bits(Some(admission.bound_kg_per_square_meter)),
+                bits(row["bound_kg_m2"].as_f64())
+            );
+            let difference =
+                sides[1].canonical_value.expect("cur") - sides[0].canonical_value.expect("prev");
+            assert_eq!(
+                bits(Some(admission.signed_difference_kg_per_square_meter)),
+                bits(Some(difference))
+            );
+        }
+    }
+
+    fn first_genuine_pair() -> (FieldId, [Side; 2]) {
+        let row = &rows(&decision(), "genuine_rows")[0];
+        (token(&row["field"]), Side::pair(row))
+    }
+
+    fn components(side: &mut Side) -> &mut Vec<Grib2ComponentProvenance> {
+        &mut side.source.as_mut().expect("record").components
+    }
+
+    #[test]
+    #[allow(clippy::float_cmp)] // exact dyadic differences
+    fn test_accumulation_232_next_interval_starts_from_the_unmodified_lower_value() {
+        let (field_id, [first, second]) = first_genuine_pair();
+        let mut third = Side::pair(&rows(&decision(), "genuine_rows")[1])[1].clone();
+        third.canonical_value = Some(1.0);
+        let sides = [first, second, third];
+        let resolved = resolve(field_id, &sides, &records(&sides)).expect("three steps");
+        let lower = sides[1].canonical_value.expect("value");
+        assert_eq!(
+            resolved.intervals[2].amount_kg_per_square_meter.0,
+            1.0 - lower
+        );
+        assert_eq!(
+            resolved.total_amount_kg_per_square_meter(),
+            1.0 + resolved.projected_decrease_kg_per_square_meter()
+        );
+    }
+
+    /// The record is judged without a decrease too, also for the leading interval.
+    #[test]
+    fn test_accumulation_232_inadmissible_observations_fail_without_a_decrease() {
+        let (field_id, [first, mut second]) = first_genuine_pair();
+        second.canonical_value = Some(1.0);
+        let growing = [first, second];
+        let resolved = resolve(field_id, &growing, &records(&growing)).expect("growing pair");
+        assert_eq!(
+            Ok(resolved),
+            resolve_interval_sequence(&accumulated(&growing)),
+            "an admitted growing pair is an ordinary #75 interval"
+        );
+        let closure = |side: &mut Side, value| {
+            side.source.as_mut().expect("record").closure_verified = value;
+        };
+        for index in [0, 1] {
+            for (value, verdict, code) in [
+                (Some(false), V::Reject, Code::ComponentClosureViolation),
+                (None, V::Unresolved, Code::MissingClosureReference),
+            ] {
+                let mut sides = growing.clone();
+                closure(&mut sides[index], value);
+                let result = resolve(field_id, &sides, &records(&sides));
+                assert_eq!(rejection(result), (index, verdict, code));
+            }
+            let mut one_sided = records(&growing);
+            one_sided[index] = None;
+            assert_eq!(
+                rejection(resolve(field_id, &growing, &one_sided)),
+                (1, V::Unresolved, Code::MissingPackingProvenance)
+            );
+        }
+        // The large-scale records do not describe a convective field.
+        assert_eq!(
+            rejection(resolve(
+                FieldId::ConvectivePrecipitation,
+                &growing,
+                &records(&growing)
+            )),
+            (0, V::Reject, Code::ComponentSetMismatch)
+        );
+    }
+
+    /// A GRIB1 record cannot complete an ICON-EU pair, and the reverse.
+    #[test]
+    fn test_accumulation_232_mixed_source_classes_fail_closed() {
+        let (field_id, sides) = first_genuine_pair();
+        let grib1 = super::grib202::observations()[0].parameters[0].1.clone();
+        for index in [0, 1] {
+            let mut mixed = records(&sides);
+            mixed[index] = Some(grib1.clone());
+            assert_eq!(
+                rejection(resolve(field_id, &sides, &mixed)),
+                (1, V::Unresolved, Code::MissingPackingProvenance)
+            );
+        }
+    }
+
+    /// The next forecast run starts at the previous valid time under the #75 reset rule.
+    #[test]
+    fn test_accumulation_232_declared_reset_starts_the_next_run() {
+        let (field_id, [first, second]) = first_genuine_pair();
+        let mut next_run = first.clone();
+        let shift = second.valid_time_s.expect("valid") - first.reset_s.expect("reset");
+        next_run.reset_s = second.valid_time_s;
+        next_run.valid_time_s = first.valid_time_s.map(|time| time + shift);
+        for component in components(&mut next_run) {
+            component.forecast_reference_epoch_seconds += shift;
+            component.end_of_interval_epoch_seconds += shift;
+        }
+        let sides = [first, second, next_run];
+        let resolved = resolve(field_id, &sides, &records(&sides)).expect("two runs");
+        assert!(resolved.intervals[2].reset_applied);
+        assert_eq!(resolved.detected_reset_count, 1);
+    }
+
+    #[test]
+    fn test_accumulation_232_other_canonical_units_fail_closed() {
+        let (field_id, sides) = first_genuine_pair();
+        let observations = accumulated(&sides);
+        let owned = records(&sides);
+        let sources: Vec<_> = owned.iter().map(Option::as_ref).collect();
+        let result = resolve_interval_sequence_with_sources(&AccumulatedSeries {
+            field_id,
+            canonical_unit: Unit::Meter,
+            grid_id: "icon-eu",
+            cell_index: 0,
+            observations: &observations,
+            sources: &sources,
+        });
+        assert_eq!(rejection(result), (0, V::Reject, Code::UnitMismatch));
+    }
+
+    #[test]
+    #[allow(clippy::type_complexity)]
+    fn test_accumulation_232_carrier_round_trips_and_rejects_malformed_records() {
+        let genuine = rows(&decision(), "genuine_rows");
+        let (large_scale, convective) = (Side::pair(&genuine[0]), Side::pair(&genuine[4]));
+        let requirements = Requirements {
+            required_fields: [
+                FieldId::LargeScalePrecipitation,
+                FieldId::ConvectivePrecipitation,
+            ]
+            .into_iter()
+            .collect(),
+        };
+        for snapshot in snapshots(&large_scale, &convective) {
+            snapshot.validate(&requirements).expect("genuine records");
+            let encoded = serde_json::to_string(&snapshot).expect("serialize");
+            let decoded: flexpart_gpu::meteorology::Snapshot =
+                serde_json::from_str(&encoded).expect("round trip");
+            assert_eq!(decoded, snapshot);
+        }
+        let record = large_scale[1].record().expect("record");
+        let frozen = json!({"components": genuine[0]["current"]["components"],
+            "closure_verified": genuine[0]["current"]["closure_verified"]});
+        assert_eq!(serde_json::to_value(&record).expect("json"), frozen);
+
+        let malformed: [(&str, fn(&mut IconEuComponentSum)); 6] = [
+            ("missing component", |r| drop(r.components.pop())),
+            ("third component", |r| {
+                r.components.push(r.components[0].clone());
+            }),
+            ("bad SHA", |r| r.components[1].message_sha256.truncate(63)),
+            ("non-finite R", |r| {
+                r.components[0].reference_value = f64::NAN;
+            }),
+            ("E range", |r| {
+                r.components[0].binary_scale_factor = i32::MIN;
+            }),
+            ("empty encoding", |r| r.components[0].encoding.clear()),
+        ];
+        for (what, mutate) in malformed {
+            let mut sides = large_scale.clone();
+            mutate(sides[1].source.as_mut().expect("record"));
+            assert_eq!(
+                snapshots(&sides, &convective)[1].validate(&requirements),
+                Err(ContractError::InvalidSourceQuantization(
+                    FieldId::LargeScalePrecipitation
+                )),
+                "{what}"
+            );
+        }
+        let edits: [(&str, fn(&mut Value)); 5] = [
+            ("unknown record key", |r| r["extra"] = json!(1)),
+            ("unknown component key", |r| {
+                r["components"][0]["shortName"] = json!("RAIN_GSP");
+            }),
+            ("closure not a boolean", |r| {
+                r["closure_verified"] = json!("true");
+            }),
+            ("closure key absent", |r| {
+                r.as_object_mut()
+                    .expect("record")
+                    .remove("closure_verified");
+            }),
+            ("octet key absent", |r| {
+                r["components"][1]
+                    .as_object_mut()
+                    .expect("component")
+                    .remove("centre");
+            }),
+        ];
+        for (what, edit) in edits {
+            let mut changed = frozen.clone();
+            edit(&mut changed);
+            assert!(
+                serde_json::from_value::<SourceQuantization>(changed).is_err(),
+                "{what}"
+            );
+        }
     }
 }

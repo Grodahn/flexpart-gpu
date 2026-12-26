@@ -935,3 +935,273 @@ mod packing_216_gpu {
         ));
     }
 }
+
+// --- #232 admitted ICON-EU component sums on the device (#240) ---------------
+
+#[path = "support/icon_eu_232.rs"]
+mod icon_eu_232;
+
+mod component_sum_232_gpu {
+    use super::icon_eu_232::{decision, rows, snapshots, Side, DECISION_SHA256, NEIGHBOUR_VALUES};
+    use flexpart_gpu::gpu::{
+        accumulation::accumulated_shader_sha256,
+        download_buffer_typed,
+        meteorology::{
+            CanonicalGpuField, IntervalQuantity, MeteorologyCompositionError,
+            MeteorologyCompositionKernels, MeteorologySampleRequest, MeteorologyTimeSelection,
+        },
+        transform_classified_intervals_gpu, ClassifiedTransformInputs, GpuAccumulationError,
+        GpuAdapterEvidence, GpuContext, TRANSFORM_MODE_PACKING_ADMISSION,
+    };
+    use flexpart_gpu::meteorology::accumulation::{
+        AccumulatedSeries, AccumulationError, PackingDecreaseCode as Code,
+        PackingDecreaseVerdict as V,
+    };
+    use flexpart_gpu::meteorology::{FieldId, Snapshot, Unit};
+    use serde_json::{json, Value};
+
+    const SECONDS_PER_HOUR: f64 = 3_600.0;
+    const FIELDS: [FieldId; 2] = [
+        FieldId::LargeScalePrecipitation,
+        FieldId::ConvectivePrecipitation,
+    ];
+
+    fn context() -> GpuContext {
+        crate::gpu_context::open().expect("#240 requires real GPU execution; no skip")
+    }
+
+    fn upload<'c>(
+        ctx: &'c GpuContext,
+        field_id: FieldId,
+        sources: &[Snapshot],
+    ) -> Result<CanonicalGpuField<'c>, MeteorologyCompositionError> {
+        let sources: Vec<&Snapshot> = sources.iter().collect();
+        CanonicalGpuField::upload(ctx, field_id, &sources, &vec![None; sources.len()])
+    }
+
+    fn classify(
+        field_id: FieldId,
+        sides: &[Side; 2],
+    ) -> Result<ClassifiedTransformInputs, GpuAccumulationError> {
+        let observations = sides
+            .each_ref()
+            .map(|side| side.accumulated().expect("value and times"));
+        let records = sides.each_ref().map(Side::record);
+        ClassifiedTransformInputs::from_series(&AccumulatedSeries {
+            field_id,
+            canonical_unit: Unit::KilogramPerSquareMeter,
+            grid_id: "icon-eu",
+            cell_index: 0,
+            observations: &observations,
+            sources: &records.each_ref().map(Option::as_ref),
+        })
+    }
+
+    /// Amount, SI rate and mm/h rate of the second interval at one cell of the first row.
+    fn sample(
+        ctx: &GpuContext,
+        kernels: &MeteorologyCompositionKernels,
+        field: &CanonicalGpuField<'_>,
+        sides: &[Side; 2],
+        column: f64,
+    ) -> [f32; 3] {
+        [
+            IntervalQuantity::Amount,
+            IntervalQuantity::RateSi,
+            IntervalQuantity::RateMillimeterPerHour,
+        ]
+        .map(|quantity| {
+            let request = MeteorologySampleRequest {
+                xt: column,
+                yt: 0.0,
+                time: MeteorologyTimeSelection::AccumulatedInterval {
+                    start_epoch_seconds: sides[0].valid_time_s.expect("start"),
+                    end_epoch_seconds: sides[1].valid_time_s.expect("end"),
+                    quantity,
+                },
+                height: None,
+            };
+            let mut plan = field.prepare_sample(ctx, request).expect("sample plan");
+            let mut encoder = ctx
+                .device
+                .create_command_encoder(&wgpu::CommandEncoderDescriptor {
+                    label: Some("#240 production sample"),
+                });
+            let consumer = ctx.device.create_buffer(&wgpu::BufferDescriptor {
+                label: Some("#240 consumer"),
+                size: 4,
+                usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::COPY_SRC,
+                mapped_at_creation: false,
+            });
+            // A result that was not written stays NaN.
+            ctx.queue
+                .write_buffer(&consumer, 0, bytemuck::cast_slice(&[f32::NAN]));
+            let handoff = plan.encode(ctx, kernels, &mut encoder).expect("encode");
+            encoder.copy_buffer_to_buffer(handoff.values, 0, &consumer, 0, 4);
+            ctx.queue.submit(Some(encoder.finish()));
+            let values: Vec<f32> =
+                pollster::block_on(download_buffer_typed(ctx, &consumer, 1, "consumer"))
+                    .expect("readback");
+            values[0]
+        })
+    }
+
+    /// The step pairs of the artifact: its LSP rows and its CP rows have the same times.
+    fn step_pairs(decision: &Value) -> Vec<[Value; 2]> {
+        let genuine = rows(decision, "genuine_rows");
+        assert_eq!(genuine.len(), 8);
+        (0..4)
+            .map(|step| [genuine[step].clone(), genuine[step + 4].clone()])
+            .collect()
+    }
+
+    fn is_admitted(row: &Value) -> bool {
+        row["verdict"] == "ADMIT_BOUNDED"
+    }
+
+    #[test]
+    #[allow(clippy::cast_precision_loss)]
+    fn test_accumulation_gpu_232_genuine_rows_are_positive_zero_through_the_field_upload() {
+        let ctx = context();
+        let kernels = MeteorologyCompositionKernels::new(&ctx).expect("kernels");
+        let mut evidence = Vec::new();
+        for pair in step_pairs(&decision())
+            .iter()
+            .filter(|pair| pair.iter().all(is_admitted))
+        {
+            let sides = pair.each_ref().map(Side::pair);
+            let sources = snapshots(&sides[0], &sides[1]);
+            for (parameter, field_id) in FIELDS.into_iter().enumerate() {
+                let (row, sides) = (&pair[parameter], &sides[parameter]);
+                let name = row["name"].as_str().expect("name");
+                assert_eq!(row["field"], serde_json::to_value(field_id).expect("id"));
+
+                let field = upload(&ctx, field_id, &sources).expect(name);
+                let [admission] = field.quantization_admissions() else {
+                    panic!("{name}: exactly the genuine cell is admitted");
+                };
+                assert_eq!((admission.cell_index, admission.interval_index), (0, 1));
+                let sampled = sample(&ctx, &kernels, &field, sides, 0.0);
+                assert_eq!(sampled.map(f32::to_bits), [0; 3], "{name}: +0.0");
+
+                let hours = (sides[1].valid_time_s.expect("end")
+                    - sides[0].valid_time_s.expect("start")) as f64
+                    / SECONDS_PER_HOUR;
+                let neighbour = sample(&ctx, &kernels, &field, sides, 1.0);
+                let amount = f64::from(NEIGHBOUR_VALUES[1] - NEIGHBOUR_VALUES[0]);
+                super::assert_close_f32(neighbour[0], amount, "neighbour amount");
+                super::assert_close_f32(neighbour[2], amount / hours, "neighbour mm/h");
+
+                let classified = classify(field_id, sides).expect(name);
+                let mode = classified.inputs()[1].reset_applied;
+                assert_eq!(mode, TRANSFORM_MODE_PACKING_ADMISSION, "{name}");
+                let (amounts, rates_si, rates_mmh) =
+                    pollster::block_on(transform_classified_intervals_gpu(&ctx, &classified))
+                        .expect("device transform");
+                for values in [&amounts, &rates_si, &rates_mmh] {
+                    assert_eq!(values[1].to_bits(), 0, "{name}: kernel output is +0.0");
+                }
+                super::assert_close_f32(
+                    amounts[0],
+                    sides[0].canonical_value.expect("leading amount"),
+                    "leading interval",
+                );
+                evidence.push(json!({"name": name, "transform_mode": mode,
+                    "sampled_bits": sampled.map(|v| format!("{:08x}", v.to_bits())),
+                    "neighbour": neighbour, "admission": admission}));
+            }
+        }
+        assert_eq!(evidence.len(), 6, "the six admitted genuine rows");
+        write_report(&ctx, &evidence);
+    }
+
+    fn write_report(ctx: &GpuContext, evidence: &[Value]) {
+        let adapter = GpuAdapterEvidence::from_context(ctx);
+        let class = serde_json::to_value(adapter.adapter_class).expect("class");
+        let directory = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("target/ci-gate/accumulation-gpu-240");
+        std::fs::create_dir_all(&directory).expect("report directory");
+        let report = json!({"issue": 240, "validation_level": "production-path integration",
+            "flexpart_oracle": "none: FLEXPART 11.2 has no ICON reader",
+            "adapter": adapter, "shader_sha256": accumulated_shader_sha256(),
+            "decision_sha256": DECISION_SHA256, "rows": evidence, "verdict": "passed"});
+        std::fs::write(
+            directory.join(format!(
+                "icon-eu-admission-{}.json",
+                class.as_str().expect("class")
+            )),
+            serde_json::to_string_pretty(&report).expect("serialize"),
+        )
+        .expect("report");
+    }
+
+    fn expect_rejected(
+        error: Option<MeteorologyCompositionError>,
+        verdict: V,
+        code: Code,
+        name: &str,
+    ) {
+        let expected = AccumulationError::IconEuPrecipitationRejected {
+            index: 1,
+            verdict,
+            code,
+        };
+        let error = error.unwrap_or_else(|| panic!("{name}: the upload must fail"));
+        assert!(
+            format!("{error:?}").contains(&format!("{expected:?}")),
+            "{name}: {error:?}"
+        );
+    }
+
+    #[test]
+    fn test_accumulation_gpu_232_rejected_pairs_fail_the_upload() {
+        let ctx = context();
+        let decision = decision();
+        let step_pairs = step_pairs(&decision);
+        let rejected: Vec<_> = step_pairs
+            .iter()
+            .filter(|pair| !pair.iter().any(is_admitted))
+            .collect();
+        assert_eq!(rejected.len(), 1, "the 48 to 78 h step pair");
+        let sides = rejected[0].each_ref().map(Side::pair);
+        let sources = snapshots(&sides[0], &sides[1]);
+        for field_id in FIELDS {
+            expect_rejected(
+                upload(&ctx, field_id, &sources).err(),
+                V::Reject,
+                Code::ComponentClosureViolation,
+                "48 to 78 h",
+            );
+        }
+
+        // Controls at or beyond the bound. The CP field stays the admitted genuine one.
+        let convective = Side::pair(&step_pairs[0][1]);
+        let mut beyond_bound = 0;
+        for control in rows(&decision, "controls") {
+            if control["expected_code"] != "decrease_exceeds_quantization_bound" {
+                continue;
+            }
+            beyond_bound += 1;
+            let sources = snapshots(&Side::pair(&control), &convective);
+            expect_rejected(
+                upload(&ctx, FieldId::LargeScalePrecipitation, &sources).err(),
+                V::Reject,
+                Code::DecreaseExceedsQuantizationBound,
+                control["name"].as_str().expect("name"),
+            );
+            assert!(upload(&ctx, FieldId::ConvectivePrecipitation, &sources).is_ok());
+        }
+        assert_eq!(beyond_bound, 4, "all controls with -d >= B");
+
+        // The same decrease without records keeps the unchanged #75 error.
+        let admitted = step_pairs[0].each_ref().map(Side::pair);
+        let mut without_records = snapshots(&admitted[0], &admitted[1]);
+        for field in without_records.iter_mut().flat_map(|s| &mut s.fields) {
+            field.source_quantization = None;
+        }
+        let error = upload(&ctx, FieldId::LargeScalePrecipitation, &without_records)
+            .err()
+            .expect("strict rejection");
+        assert!(format!("{error:?}").contains("NegativeDelta"), "{error:?}");
+    }
+}

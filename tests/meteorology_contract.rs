@@ -705,9 +705,7 @@ fn test_meteorology_source_quantization_is_optional_validated_and_byte_stable() 
         .iter_mut()
         .find(|f| f.id == FieldId::LargeScalePrecipitation)
         .expect("LSP");
-    lsp.source_quantization
-        .as_mut()
-        .expect("record")
+    grib202::message_mut(lsp.source_quantization.as_mut().expect("record"))
         .packing
         .reference_value = f64::NAN;
     assert_eq!(

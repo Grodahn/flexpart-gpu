@@ -99,6 +99,10 @@ pub enum VerticalTransformError {
     InvalidEtaDotTransform { x: usize, y: usize, k: usize },
     #[error("failed to serialize {input} for provenance hashing")]
     ProvenanceSerialization { input: &'static str },
+    #[error("{count} geometry workers, but only 1 to {max} are possible", max = super::GeometryWorkers::MAX)]
+    InvalidWorkerCount { count: usize },
+    #[error("a geometry worker could not be started: {kind}")]
+    WorkerNotStarted { kind: std::io::ErrorKind },
     #[error("vertical-motion conversion requires at least two model levels")]
     InsufficientVerticalLevels,
     #[error("invalid dz/dp conversion at (x={x}, y={y}, z={z})")]

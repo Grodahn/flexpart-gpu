@@ -61,6 +61,10 @@ memory slots select the same genuine final member and execute division by the
 rounded `f32` value `1/3`. This is not replaced by multiplication by three.
 Every other duplicate-time configuration is rejected.
 
+Adapters may round the division and fuse a product with the sum within the limits of
+WGSL. The MX150 does both; the result stays within the #71 rule
+([measurement, #306](research/precipitation-rounding-306.md)).
+
 ## API, ownership and failures
 
 Owner: [precipitation_temporal.rs](../src/gpu/precipitation_temporal.rs).

@@ -179,9 +179,11 @@ impl<'ctx> Probe<'ctx> {
                         },
                     ],
                 });
-                let mut encoder = device.create_command_encoder(&Default::default());
+                let mut encoder =
+                    device.create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
                 {
-                    let mut pass = encoder.begin_compute_pass(&Default::default());
+                    let mut pass =
+                        encoder.begin_compute_pass(&wgpu::ComputePassDescriptor::default());
                     pass.set_pipeline(&pipeline);
                     pass.set_bind_group(0, &bindings, &[]);
                     let groups = u32::try_from(items.len().div_ceil(64)).expect("groups");
@@ -243,7 +245,9 @@ fn production_lanes(ctx: &GpuContext) -> Vec<([f32; 4], [f32; 2])> {
     CONTROLS
         .iter()
         .map(|(elapsed, _)| {
-            let mut encoder = ctx.device.create_command_encoder(&Default::default());
+            let mut encoder = ctx
+                .device
+                .create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
             let queries = |values: &[f32]| {
                 create_horizontal_query_buffers(
                     ctx,
@@ -333,16 +337,11 @@ fn step_report(probe: &Probe, items: &[Item]) -> Value {
         ("complete", map(|i| i.numerator / i.dtt)),
     ];
     for (step, reference) in references {
-        let (values, repeated) = if step.ends_with("_product") && step != "reciprocal_product" {
-            // A zero elapsed time gives a zero product; it is exact and has no ULP distance.
-            let (values, repeated) = probe.run(step, items);
-            for (value, expected) in values.iter().zip(&reference) {
-                assert!(*expected > 0.0 || *value == 0.0, "{step}: zero product");
-            }
-            (values, repeated)
-        } else {
-            probe.run(step, items)
-        };
+        let (values, repeated) = probe.run(step, items);
+        // A zero elapsed time gives an exact zero product, which has no ULP distance.
+        for (value, expected) in values.iter().zip(&reference) {
+            assert!(*expected > 0.0 || *value == 0.0, "{step}: zero product");
+        }
         let nonzero: (Vec<f32>, Vec<f32>) = values
             .iter()
             .zip(&reference)

@@ -16,6 +16,18 @@ the complete allocation. The exact ledger digits of the cohorts are added before
 **Validation**: bit-identical final particles and equal ledgers against the ordinary driver for five partitions of
 four releases, on software WGSL. No parity claim.
 
+## Wind lanes packed in storage order (#571)
+
+**Impact**: none on results. Lanes, digests, prepared winds, particles and ledgers keep every bit.
+**Files**: `src/gpu/shared_height.rs`, `src/gpu/shared_height_w.rs`, `src/meteorology/vertical/runtime.rs`,
+`src/bin/m1-scale-run.rs`
+
+The host writes the upload lanes of U, V and W plane by plane instead of column by column, and the bundle reader
+decodes each field directly from the verified bytes. No equation and no check changes.
+
+**Validation**: lanes and first rejections against the column loop, 24 cases of #466, five cases of #446 and
+1,000,000 particles over 24 h, all bit-identical ([report](benchmarks/meteorology-packing-571-v1.md)). No parity claim.
+
 ## Weather stream for native prepared analyses (#579)
 
 **Impact**: none on results. The preparation of `m1-scale-run` moved into the library, and its calls and their order are unchanged.

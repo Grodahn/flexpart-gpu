@@ -167,7 +167,7 @@ Windows linking and exact decode equivalence remain unverified. [ECMWF Windows b
   stream. Drop the slot and the resources before `next_bracket`. For the next batch, create new drivers and call
   `restart`. An error ends all cohorts.
 - **#571 (copies):** `read` moves the decoded fields into the stream, and `IdentifiedSnapshot` takes them without a copy.
-  The remaining copies are inside the decoder, the geometry and the uploads.
+  The uploads pack their lanes [in storage order](benchmarks/meteorology-packing-571-v1.md) for both readers.
 - **#572 (cache):** a cache can implement `WeatherSource` around another source. The key is in
   [the decoder handoff](prepared-flex-extract-decoder.md#handoff). Prepared winds also depend on the first analysis.
 - **#573 (lookahead):** `read` is synchronous and independent of the device, so it can move to a thread. A third

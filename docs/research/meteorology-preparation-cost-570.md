@@ -148,6 +148,9 @@ All parts grow linearly with cells times levels, so a larger grid keeps these sh
 
 ## Reproduction on the laptop
 
+The numbers above belong to the revisions named there. Since [#571](../benchmarks/meteorology-packing-571-v1.md) the
+probe rebuilds the new packing and decoder, and their two experiments are gone.
+
 i7-9850H with the MX150, mains power and no other GPU program. Git Bash, with `REPO` as a checkout, `DATA` as `FLEXPART_DATA_ROOT` and `WORK` as a new folder on the data drive:
 
 ```bash

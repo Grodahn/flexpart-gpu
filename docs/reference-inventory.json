@@ -1365,6 +1365,17 @@
    "comparison": "Equal digests with the production preparation, not an original FLEXPART run. Timing never implies correctness, and the software adapter times of cloud.json are no hardware evidence."
   },
   {
+   "id": "GEOMETRY-WORKERS-588",
+   "title": "Receipt of the vertical geometry on 1, 2, 4 and 6 workers: complete stage B runs, exact results and break-even (#588)",
+   "kind": "benchmark",
+   "basis": "project",
+   "paths": [
+    "fixtures/scale/geometry-workers-588-v1/"
+   ],
+   "sha256": "00d4e8172ec26853fae340d4c24d1a5414f14bbb49b31987bf1250645519ff35",
+   "comparison": "Equal bits with the revision before the change, not an original FLEXPART run. Timing never implies correctness."
+  },
+  {
    "id": "BRACKET-RESOURCES-541",
    "title": "Receipt of the bracket adoption without copies and empty planes: time, memory, requested buffers and bitwise repetition of #466 and #446 (#541)",
    "kind": "benchmark",

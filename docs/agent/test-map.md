@@ -140,6 +140,7 @@ Start at the [stable facade](../../src/meteorology/vertical.rs) and select its
 | Logarithm words of the pinned `logf` (#424) | `cargo test --lib meteorology::vertical::pinned_logf::tests`; `python scripts/vertical/test_pinned_logf.py` | [pinned logf](../../src/meteorology/vertical/tests/pinned_logf.rs) |
 | W/interface construction and derived ASL validity | `cargo test --lib meteorology::vertical::interfaces::tests` | [interfaces](../../src/meteorology/vertical/tests/interfaces.rs) |
 | Motion kind/unit/sign/staggering and rejection | `cargo test --lib meteorology::vertical::motion::tests` | [motion](../../src/meteorology/vertical/tests/motion.rs) |
+| Bits, errors and bounds for each number of workers (#588) | `cargo test --lib meteorology::vertical::workers::tests`; `cargo test --test weather_stream` (needs an adapter); `python scripts/scale/test_geometry_workers.py` (needs numpy) | [workers](../../src/meteorology/vertical/tests/workers.rs) |
 | Validation-only calc_etadot | `cargo test --lib meteorology::vertical::eta_dot::tests` | [eta-dot](../../src/meteorology/vertical/tests/eta_dot.rs) |
 | Terrain, release heights and AGL/ASL validity | `cargo test --lib meteorology::vertical::terrain::tests` | [terrain](../../src/meteorology/vertical/tests/terrain.rs) |
 | Derived-state shape rejection | `cargo test --lib meteorology::vertical::runtime::tests` | [runtime](../../src/meteorology/vertical/tests/runtime.rs) |

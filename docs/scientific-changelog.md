@@ -3,6 +3,26 @@
 Track physics-affecting changes to flexpart-gpu. Every PR that modifies
 shaders, physics kernels, or advection logic must add an entry here.
 
+## Vertical turbulence substep follows FLEXPART 11.2 (#500)
+
+**Impact**: every run with turbulence inside the boundary layer changes. Runs without turbulence do not.
+**Files**: `src/shaders/{hanna_profiles,langevin_update,langevin_fused,langevin}.wgsl`, `src/physics/langevin.rs`
+
+Four points now follow `turbulence_mod.f90` (`turbulence_pbl` 24-185, `hanna_short` 525-610) for CTL >= 0.1:
+
+1. Neutral `hanna_short` takes `dsigwdz` without the factor `ust`. `hanna` keeps the factor, as the original does.
+2. `hanna_short` uses the height before the displacement of the substep.
+3. `dt/TLw` is fixed before the substeps.
+4. The kernels integrate w/sigw. `Particle::turb_w` therefore has no unit; it was a velocity in m/s before.
+
+The candidate had only about half of the drift that keeps a well-mixed tracer well mixed. At the 300 s
+step of the PBL corpus cases the displacement differed from the original by 9 % RMS.
+[Measurements per point](research/turbulence-substep-500.md).
+
+**Validation**: the production and the separated kernels equal the unmodified 11.2 routines in 4752 steps of
+six regimes, at most 3.05e-5 m/s apart, on a GeForce MX150 and on software WGSL. This is isolated-kernel
+evidence. Concentrations are not compared yet (#64). No parity claim.
+
 ## Runtime geometry from provider half-level heights (#243)
 
 **Impact**: none on existing runs. Schema-v2 terrain-following snapshots, rejected before, now give #30 geometry.

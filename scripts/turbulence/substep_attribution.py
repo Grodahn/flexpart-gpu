@@ -2,7 +2,7 @@
 """Inputs, comparison and offline check of the vertical substep attribution (#500).
 
 ``inputs`` writes the driver input from the registration. ``compare`` applies the registered rules
-to the original output and to the raw values of ``tests/turbulence_substep_500.rs``. ``check``
+to the original output and to the raw values that the device test of revision b7bba46e wrote. ``check``
 repeats both for the committed files, without Docker and without a GPU.
 
 This classifies differences. It accepts none and gives no parity verdict.

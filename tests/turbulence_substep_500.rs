@@ -13,8 +13,9 @@ use std::collections::HashMap;
 use std::path::Path;
 
 use flexpart_gpu::gpu::{
-    encode_langevin_fused_gpu, render_shader_with_workgroup_size, runtime_workgroup_size,
-    GpuContext, LangevinFusedDispatchKernel, ParticleBuffers, PblBuffers, WorkgroupKernel,
+    compute_hanna_params_gpu, encode_langevin_fused_gpu, render_shader_with_workgroup_size,
+    runtime_workgroup_size, update_particles_turbulence_langevin_gpu, GpuContext,
+    LangevinFusedDispatchKernel, ParticleBuffers, PblBuffers, WorkgroupKernel,
 };
 use flexpart_gpu::particles::{Particle, FLAG_ACTIVE};
 use flexpart_gpu::pbl::PblState;
@@ -272,4 +273,185 @@ fn test_turbulence_hanna_short_profile_matches_original() {
     // Two unstable slopes near their zero crossing exceed the registered tolerance (1.8e-4
     // relative), because the exponents are 1/3 and 2/3 instead of 0.33333 and 0.66666.
     assert_eq!(outside, [("dsigwdz", 4, 5), ("dsigwdz", 5, 4)]);
+}
+
+/// The production source with prescribed random numbers and a reflection counter in `vel_u`.
+fn prescribed_source() -> String {
+    let source = PRODUCTION.replace("\r\n", "\n");
+    let source = replace(
+        &source,
+        1,
+        "let eta = select_eta_w(sub,\n                eta_w01.x, eta_w01.y, eta_w23.x, eta_w23.y);",
+        "let eta = select_eta_w(sub,\n                particle.mass[0], particle.mass[1], particle.mass[2], particle.mass[3]);",
+    );
+    let source = replace(
+        &source,
+        2,
+        "cbt = -cbt;",
+        "cbt = -cbt; particle.vel_u = particle.vel_u + 1.0;",
+    );
+    replace(
+        &source,
+        1,
+        "particles[particle_id].cbt = particle.cbt;",
+        "particles[particle_id].cbt = particle.cbt; particles[particle_id].vel_u = particle.vel_u;",
+    )
+}
+
+fn run_separated(
+    ctx: &GpuContext,
+    pbl: &PblBuffers,
+    particles: &[Particle],
+    step: LangevinStep,
+    counter: [u32; 4],
+) -> Vec<Particle> {
+    let buffers = ParticleBuffers::from_particles(ctx, particles);
+    let hanna = pollster::block_on(compute_hanna_params_gpu(ctx, &buffers, pbl)).expect("hanna");
+    update_particles_turbulence_langevin_gpu(ctx, &buffers, &hanna, step, PHILOX_KEY, counter)
+        .expect("dispatch");
+    pollster::block_on(buffers.download_particles(ctx)).expect("readback")
+}
+
+enum RunPath<'a> {
+    Fused(&'a LangevinFusedDispatchKernel),
+    Separated,
+    /// Prescribed random numbers and a reflection counter instead of the generator.
+    Prescribed(&'a LangevinFusedDispatchKernel),
+}
+
+/// `[step][lane]`
+type Trajectory = Vec<Vec<Particle>>;
+
+fn run_group(
+    ctx: &GpuContext,
+    pbl: &PblBuffers,
+    cases: &Cases,
+    index: usize,
+    path: &RunPath,
+) -> Trajectory {
+    let group = &cases.groups[index];
+    let mut particles: Vec<Particle> = group
+        .lanes
+        .iter()
+        .map(|lane| particle(lane.regime, lane.start_m, lane.w_over_sigw))
+        .collect();
+    let settings = LangevinStep {
+        dt_seconds: group.dt_seconds,
+        rho_grad_over_rho: group.rho_gradient,
+        n_substeps: u32::try_from(group.substeps).unwrap(),
+        min_height_m: 0.01,
+    };
+    (0..group.noise.len())
+        .map(|step| {
+            let counter = [
+                0,
+                u32::try_from(step).unwrap(),
+                u32::try_from(index).unwrap(),
+                0,
+            ];
+            particles = match path {
+                RunPath::Fused(kernel) => {
+                    run_fused(ctx, pbl, kernel, &particles, settings, counter)
+                }
+                RunPath::Separated => run_separated(ctx, pbl, &particles, settings, counter),
+                RunPath::Prescribed(kernel) => {
+                    for (particle, noise) in particles.iter_mut().zip(&group.noise[step]) {
+                        particle.mass[..noise.len()].copy_from_slice(noise);
+                    }
+                    run_fused(ctx, pbl, kernel, &particles, settings, counter)
+                }
+            };
+            particles.clone()
+        })
+        .collect()
+}
+
+/// Compares each lane until the original reflects, because reflection belongs to #62.
+///
+/// Returns the number of compared steps and the largest velocity difference [m/s].
+fn compare_with_original(
+    cases: &Cases,
+    group: &Group,
+    original: &HashMap<String, Vec<f64>>,
+    result: &Trajectory,
+) -> (usize, f64) {
+    let (mut compared, mut largest) = (0, 0.0_f64);
+    for (lane, start) in group.lanes.iter().enumerate() {
+        let h = f64::from(cases.regimes[start.regime][3]);
+        let dt_sub = f64::from(group.dt_seconds) / group.substeps as f64;
+        for (step, particles) in result.iter().enumerate() {
+            let row =
+                |sub: usize| &original[&format!("T {} {} {} {sub}", group.id, step + 1, lane + 1)];
+            if (1..=group.substeps)
+                .map(row)
+                .any(|r| r[2] != 1.0 || (r[1] * r[3] * dt_sub).abs() > h)
+            {
+                break;
+            }
+            let particle = &particles[lane];
+            let expected = row(group.substeps);
+            let sigw = original[&format!("E {} {} {}", group.id, step + 1, lane + 1)][0];
+            let elapsed = f64::from(group.dt_seconds) * (step + 1) as f64;
+            let context = format!("{} step {} lane {}", group.id, step + 1, lane + 1);
+            assert_eq!(
+                (particle.cbt, particle.vel_u),
+                (1, 0.0),
+                "reflection only in the candidate: {context}"
+            );
+            let start = f64::from(start.start_m);
+            for (name, value, expected) in [
+                (
+                    "displacement velocity",
+                    (f64::from(particle.pos_z) - start) / elapsed,
+                    (expected[0] - start) / elapsed,
+                ),
+                (
+                    "velocity memory",
+                    f64::from(particle.turb_w) * sigw,
+                    expected[1] * sigw,
+                ),
+            ] {
+                assert!(
+                    within(value, expected, TOLERANCE),
+                    "{name} of {context}: {value} instead of {expected} m/s"
+                );
+                largest = largest.max((value - expected).abs());
+            }
+            compared += 1;
+        }
+    }
+    (compared, largest)
+}
+
+#[test]
+fn test_turbulence_substep_production_matches_original() {
+    let ctx = gpu_context::open().expect("device execution required");
+    let cases = read_cases();
+    let original = read_original();
+    let pbl = boundary_layer(&ctx, &cases);
+    let production = LangevinFusedDispatchKernel::new(&ctx);
+    let prescribed = diagnostic_kernel(&ctx, &prescribed_source());
+
+    let (mut compared, mut largest) = (0, 0.0_f64);
+    for (index, group) in cases.groups.iter().enumerate() {
+        let mut paths = vec![RunPath::Prescribed(&prescribed)];
+        // The drift group uses two-level numbers that the generator of the kernels cannot draw.
+        if group.id != "drift" {
+            paths.extend([RunPath::Fused(&production), RunPath::Separated]);
+        }
+        for path in &paths {
+            let result = run_group(&ctx, &pbl, &cases, index, path);
+            let (steps, difference) = compare_with_original(&cases, group, &original, &result);
+            compared += steps;
+            largest = largest.max(difference);
+        }
+    }
+    // 1776 steps with prescribed numbers, and 1488 on each of the two unchanged paths.
+    assert_eq!(compared, 1776 + 2 * 1488);
+    println!(
+        "TURBULENCE-SUBSTEP-500: adapter={:?} backend={:?} software_adapter={} compared_steps={compared} max_difference_m_s={largest:.2e}",
+        ctx.adapter_info().name,
+        ctx.adapter_info().backend,
+        ctx.is_software_adapter()
+    );
 }

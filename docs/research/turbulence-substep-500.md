@@ -1,17 +1,36 @@
 # Vertical turbulence substep: attribution against FLEXPART 11.2 (#500)
 
-Preparation for the decision in [#500](https://github.com/Grodahn/flexpart-gpu/issues/500).
-It measures the four differences P1-P4 one by one. It changes no production code, accepts no
-deviation and gives no parity verdict.
+Basis of the decision in [#500](https://github.com/Grodahn/flexpart-gpu/issues/500).
+It measures the four differences P1-P4 one by one and gives no parity verdict.
+
+**Decision (2026-12-26).** The maintainer adopted all four points. The production kernels now follow
+the original; see [Adoption](#adoption). In the rest of this report, "candidate" and "today" mean
+revision `c972f074`, before the adoption.
 
 **Result.** The four points explain the whole difference in the measured configuration: with all
 four adopted, the device equals the original within the registered tolerance. All four are
 numerically relevant. P1 and P4 also change a known physical property and bring the candidate
-closer to it. P2 and P3 can only be judged by ensembles (#64). The recommendation is to adopt
-all four; the maintainer decides.
+closer to it. P2 and P3 can only be judged by ensembles (#64).
 
 Evidence level: isolated kernel, with prescribed random numbers. It says nothing about
 concentrations and does not replace #64.
+
+## Adoption
+
+P1 was adopted first, then P2, P3 and P4 in one change. `turb_w` now holds w/sigw and has no unit.
+Particle layout, bindings, dispatches and random-number addresses did not change. No other kernel
+reads `turb_w`: `cbl.wgsl` only declares it, and no code stores particles for a restart.
+
+[`turbulence_substep_500.rs`](../../tests/turbulence_substep_500.rs) now compares the unchanged
+production and separated kernels directly with the original values:
+
+| Adapter | Compared steps | Outside the tolerance | Largest difference |
+| --- | --- | --- | --- |
+| NVIDIA GeForce MX150, Vulkan | 4752 | 0 | 3.05e-5 m/s |
+| Microsoft Basic Render Driver, D3D12 | 4752 | 0 | 3.05e-5 m/s |
+
+The steps are 1776 with prescribed random numbers and 1488 on each of the two unchanged paths. The
+effect on concentrations is still open (#64).
 
 ## Source crosswalk
 
@@ -51,9 +70,8 @@ The rules were committed before the first candidate run (`bda4fa67`):
   `hanna`, `hanna_short` and `turbulence_pbl`. The random numbers are written into the array that
   the original reads. Two independent builds gave identical bytes.
   [`oracle.json`](../../fixtures/turbulence/substep-500-v1/oracle.json) holds the build identity.
-- **Candidate.** [`turbulence_substep_500.rs`](../../tests/turbulence_substep_500.rs) runs on the
-  device: the unchanged production kernel, the separated kernels, and 16 diagnostic variants, one
-  for each subset of P1-P4. The variants are made in the test by checked text replacement of the
+- **Candidate.** The device test of revision `b7bba46e` runs the unchanged production kernel, the separated kernels, and 16 diagnostic variants, one
+  for each subset of P1-P4. The variants are made in that test by checked text replacement of the
   production source.
 - **Cases.** Six regimes: two neutral, two stable, two unstable. Groups differ in step length:
 
@@ -134,17 +152,13 @@ gives a scheme that is neither the original nor validated on its own.
 
 ## Recommended production packages
 
-The changes need a maintainer decision in #500. Each package needs an entry in the
-[scientific changelog](../scientific-changelog.md); this test is its first check.
+Packages 1 and 2 are done, with entries in the [scientific changelog](../scientific-changelog.md).
 
 1. **P1.** One line in `hanna_short_w`. Keep `compute_hanna` as it is, because the original
    `hanna` does contain the factor `ust`. Neutral regime only.
 2. **P4 with P2 and P3.** Changes `update_vertical_component` and both substep loops. `turb_w` then
    holds w/sigw instead of m/s. Particle layout, bindings and random-number addresses stay the same.
-   Check every reader of `turb_w` first, in particular restart data and the standalone `cbl.wgsl`.
 3. **Ensembles after both** (#64), before any statement about concentrations.
-
-If a point is not adopted, #500 requires the maintainer to accept it with the effect measured here.
 
 ## Limits and open questions
 
@@ -167,8 +181,13 @@ If a point is not adopted, #500 requires the maintainer to accept it with the ef
 python scripts/turbulence/substep_attribution.py check     # stored evidence, no GPU
 python scripts/turbulence/test_substep_attribution.py
 python scripts/gate_oracle.py --help                       # group turbulence-substep: fresh original
-FLEXPART_GPU_TURBULENCE_SUBSTEP_REPORT=device.json \
-  cargo test --test turbulence_substep_500 -- --nocapture  # hold gpu-measurement.lock
+cargo test --test turbulence_substep_500 -- --nocapture    # production kernels; hold gpu-measurement.lock
+```
+
+The 16 variants need the former production source. In a checkout of `b7bba46e`:
+
+```sh
+FLEXPART_GPU_TURBULENCE_SUBSTEP_REPORT=device.json cargo test --test turbulence_substep_500
 python scripts/turbulence/substep_attribution.py compare --device device.json --output report.json
 ```
 

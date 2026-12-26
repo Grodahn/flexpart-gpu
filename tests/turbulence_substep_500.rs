@@ -8,6 +8,9 @@
 //! The test requires that all four points together reproduce the original. It does not require that
 //! the production kernel does: `scripts/turbulence/substep_attribution.py` classifies that difference.
 
+#[path = "support/gpu_context.rs"]
+mod gpu_context;
+
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 
@@ -453,7 +456,7 @@ fn sha256(text: &str) -> String {
 
 #[test]
 fn test_turbulence_substep_four_points_reproduce_original() {
-    let ctx = pollster::block_on(GpuContext::new()).expect("device execution required");
+    let ctx = gpu_context::open().expect("device execution required");
     let cases = read_cases();
     let original = read_original();
     let mut state = PblState::new(cases.regimes.len(), 1);

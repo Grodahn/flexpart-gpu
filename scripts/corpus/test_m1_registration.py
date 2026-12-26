@@ -136,15 +136,17 @@ CHANGED_AFTER_EXECUTION = {
         "#546: Dry and wet deposition take their resources from the enabled operator. Deterministic runs own none. "
         "#548: The first transport step allocates the reused buffers."),
     "src/gpu/shared_height.rs": (
-        "acca19887c873a355b7d4ddb41fe254538688a28a3cb0d3872245060089474f0",
+        "209a7e8c1aa62cbf34ef96f64c152ce8ef9da0d8ab1ff842ca11ae009df3baaf",
         "#476: The prepared buffers record whether a raw handle was lent. Kernel, inputs and values are the same. "
         "#486: The upload takes the snapshot identity from its source instead of hashing again. "
-        "#542: The native upload can be released after a proven completion. A preparation from it then fails."),
+        "#542: The native upload can be released after a proven completion. A preparation from it then fails. "
+        "#571: The lanes are written plane by plane. Their order, bits and digest are the same."),
     "src/gpu/shared_height_w.rs": (
-        "970cdfd8a853c2d67fdc0b95deb51eba00b5b06e2a16bdc664165c18c24587f5",
+        "5faaa1147830c2bf80a0384339491835e15bc41bb70ea12c0f21c0d22a93024c",
         "#476: The same record for W. Kernels, inputs and values are the same. "
         "#486: The same source of the snapshot identity as for U and V. "
-        "#542: The release checks the U/V and W status of every column first. Passes and bindings are the same."),
+        "#542: The release checks the U/V and W status of every column first. Passes and bindings are the same. "
+        "#571: The lanes are written plane by plane, as for U and V."),
     "src/gpu/meteorology/transport_boundary.rs": (
         "84b902bba59a76ad723a7a0abbf400e195ba246a393cf10083d0f8de7dbae14d",
         "#476: The size check reads the target heights through the read-only access."),

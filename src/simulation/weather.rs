@@ -304,7 +304,7 @@ impl<S: WeatherSource> WeatherStream<S> {
             source,
             uv,
             w,
-            geometry_workers: GeometryWorkers::SERIAL,
+            geometry_workers: GeometryWorkers::recommended(),
             target: None,
             space: None,
             first,
@@ -319,7 +319,7 @@ impl<S: WeatherSource> WeatherStream<S> {
 
     /// Set how many threads the vertical geometry of one analysis may use (#588).
     ///
-    /// Results and errors do not depend on it. A caller with other busy threads passes its rest.
+    /// The default is [`GeometryWorkers::recommended`]. Results and errors do not depend on it. A caller with other busy threads passes its rest.
     #[must_use]
     pub fn with_geometry_workers(mut self, workers: GeometryWorkers) -> Self {
         self.geometry_workers = workers;

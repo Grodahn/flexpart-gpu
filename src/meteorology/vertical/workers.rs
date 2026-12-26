@@ -20,8 +20,9 @@ use std::{
     thread::{self, available_parallelism},
 };
 
-/// Fewest grid points (columns times model levels) that are worth one more worker.
-const POINTS_PER_WORKER: usize = 16_384;
+/// Grid points (columns times model levels) for each worker. With fewer points, starting the threads
+/// costs more than they save (`docs/benchmarks/geometry-workers-588-v1.md`).
+const POINTS_PER_WORKER: usize = 20_000;
 
 /// How many threads one geometry reconstruction may use, the calling one included.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

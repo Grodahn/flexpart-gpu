@@ -33,6 +33,7 @@ No parity with FLEXPART is claimed and no provider is admitted.
 | `WeatherStream::new(context, source, start, end)` | Checks the coverage and selects the analyses. Reads nothing. |
 | `next_bracket()` | The next `WeatherBracket`, or `None` after the one that contains the end |
 | `WeatherBracket::canonical()` | The bracket that a driver adopts |
+| `with_geometry_workers(workers)` | Threads of the vertical geometry of one analysis. No result depends on it ([#588](benchmarks/geometry-workers-588-v1.md)) |
 | `restart()` | Back to the first bracket, for the next batch of cohorts |
 | `require_complete()` | Fails unless every bracket was delivered and nothing failed. Call it before a result is published. |
 | `records()`, `PreparedDatasetSource::provenance()` | Identities, times and bytes of each loaded analysis; lineage of each file |
@@ -135,4 +136,5 @@ adapter, and nine loaded analyses in both runs.
 - **#572 (cache):** a cache can implement `WeatherSource` around another source. The key is in
   [the decoder handoff](prepared-flex-extract-decoder.md#handoff). Prepared winds also depend on the first analysis.
 - **#573 (lookahead):** `read` is synchronous and independent of the device, so it can move to a thread. A third
-  resident analysis would change the rule of `StillInUse` and the memory table.
+  resident analysis would change the rule of `StillInUse` and the memory table. The geometry takes its threads from
+  `GeometryWorkers`, so a lookahead can pass the part of the processor budget that it does not use itself.

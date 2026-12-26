@@ -71,7 +71,7 @@ fn values(snapshot: &mut Snapshot, id: FieldId) -> &mut Vec<f32> {
 fn bits(geometry: &VerticalTransformResult) -> Vec<Vec<u32>> {
     let motion = geometry.vertical_velocity.as_ref().expect("motion");
     [
-        &geometry.interface_pressure_pa,
+        geometry.interface_pressure_pa.values(),
         &geometry.level_pressure_pa,
         &geometry.interface_height_agl_m,
         &geometry.interface_height_asl_m,

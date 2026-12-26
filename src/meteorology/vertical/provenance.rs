@@ -52,6 +52,25 @@ impl VerticalTransformProvenance {
         }
     }
 
+    /// Identify geometry that comes from provider half-level heights (#243).
+    ///
+    /// Its own algorithm identities keep it apart from the hybrid reconstruction, so consumers
+    /// that accept only the hybrid identities reject it. `source_vertical_ordering` is the order
+    /// of heights here.
+    pub(super) fn from_terrain_following(source: &SnapshotRef<'_>, level_count: usize) -> Self {
+        Self {
+            source_level_count: level_count,
+            pressure_algorithm_id: "provider_full_level_pressure_surface_interface_only_v1"
+                .to_string(),
+            height_algorithm_id: "provider_half_level_height_adjacent_mean_v1".to_string(),
+            w_height_algorithm_id: "provider_half_level_height_identity_v1".to_string(),
+            pressure_reconstruction: "p_level=provider full-level pressure; p_interface(surface)=surface_pressure; interior and top interface pressure unsupported".to_string(),
+            height_reconstruction: "z_interface=provider half-level height; z_level=0.5*(z_half(k)+z_half(k+1)) (binary64, one rounding to binary32)".to_string(),
+            height_reference: "asl_from_provider; agl=asl-orography_asl".to_string(),
+            ..Self::from_snapshot(source)
+        }
+    }
+
     /// Whether this geometry was derived from the snapshot with this current identity.
     ///
     /// A digest of another scheme never matches, even if its text is equal.

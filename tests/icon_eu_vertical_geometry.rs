@@ -9,10 +9,29 @@
 //! retained complete columns. The FLEXPART height replay used for the
 //! reconstruction comparison is tied to the pinned compiled routine output
 //! frozen by #118. Reproduction: docs/research/icon-eu-vertical-231.md.
+//!
+//! The last section compares the runtime geometry of #243 with the same retained columns. This is
+//! analytical and real-data evidence at column level, not FLEXPART parity.
 
-use flexpart_gpu::reference::routine_report::load_report;
+use flexpart_gpu::{
+    meteorology::{
+        vertical::{
+            reconstruct_hybrid_pressure, reconstruct_vertical_geometry,
+            reconstruct_vertical_geometry_with_motion, NativeVerticalMotion,
+            NativeVerticalMotionKind, NativeVerticalMotionProvenance, NativeVerticalMotionSign,
+            NativeVerticalMotionUnit, VerticalInterfaceHeight, VerticalTransformError,
+        },
+        vertical_sampling::{sample_vertical, VerticalSamplingError},
+        ContractError, FieldId, Snapshot, VerticalOrdering, VerticalReference, VerticalStaggering,
+    },
+    reference::routine_report::load_report,
+};
+use icon_eu_columns::{snapshot, SourceColumn, HALF_LEVELS, VERTICAL_GRID_ID};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
+
+#[path = "support/icon_eu_columns.rs"]
+mod icon_eu_columns;
 
 const DECISION_PATH: &str = "fixtures/meteorology/icon-eu-vertical-231-v1/decision.json";
 const EVIDENCE_PATH: &str = "fixtures/meteorology/icon-eu-vertical-231-v1/decoded-evidence.json";
@@ -24,7 +43,6 @@ const DECISION_FLEXPART_COMMIT: &str = "c70586c2b7f5258850705325881c61f557ea9bd8
 const SHARED_HEIGHT_FIXTURE: &str = "fixtures/interpolation/shared-height-v2";
 /// Pinned SHA-256 of the canonical LF decision artifact; update deliberately.
 const DECISION_SHA256: &str = "cd987e2ccbdd953f0f826c6973ba2f4bd28abb8cf247f05f461c11e1f6f383b3";
-const HALF_LEVELS: usize = 75;
 const FULL_LEVELS: usize = 74;
 const SAMPLE_FILE_COUNT: usize = 301;
 const VERDICTS: [&str; 3] = [
@@ -592,4 +610,251 @@ fn test_icon_eu_vertical_flexpart_replay_matches_pinned_routine_output() {
         }
     }
     assert_eq!(compared, 32);
+}
+
+/// The seven retained columns as canonical input, each with its frozen evidence record.
+fn canonical_columns() -> Vec<(Value, SourceColumn, Snapshot)> {
+    let evidence = evidence();
+    let columns: Vec<_> = columns(&evidence)
+        .iter()
+        .map(|value| {
+            let column: SourceColumn = serde_json::from_value(value.clone()).expect("column");
+            let snapshot = snapshot(&column, VERTICAL_GRID_ID, VERTICAL_GRID_ID);
+            (value.clone(), column, snapshot)
+        })
+        .collect();
+    assert_eq!(columns.len(), 7);
+    columns
+}
+
+/// The only admitted difference to the binary64 reference: one rounding to binary32 storage.
+#[allow(clippy::cast_possible_truncation)]
+fn stored_bits(reference: f64) -> u32 {
+    (reference as f32).to_bits()
+}
+
+#[test]
+fn test_icon_eu_runtime_geometry_matches_all_retained_columns() {
+    for (value, column, snapshot) in canonical_columns() {
+        let rule = text(&value, "rule");
+        let geometry = reconstruct_vertical_geometry(&snapshot).expect(rule);
+        let runtime = geometry.runtime_view().expect(rule);
+        assert_eq!(runtime.dimensions(), (1, 1, FULL_LEVELS), "{rule}");
+        let terrain = number(&value, "hsurf_m");
+        assert_eq!(
+            runtime.terrain_asl_m(0, 0).expect(rule).to_bits(),
+            stored_bits(terrain),
+            "{rule}: terrain"
+        );
+
+        let frozen_agl = numbers(&value["derived"], "full_level_agl_m");
+        assert_eq!(frozen_agl.len(), FULL_LEVELS, "{rule}");
+        for (k, frozen_agl) in frozen_agl.into_iter().enumerate() {
+            let level = runtime.level(0, 0, k).expect(rule);
+            let asl = column.hhl_m[k].midpoint(column.hhl_m[k + 1]);
+            assert_eq!(level.height_asl_m.to_bits(), stored_bits(asl), "{rule} {k}");
+            for reference in [asl - terrain, frozen_agl] {
+                assert_eq!(
+                    level.height_agl_m.to_bits(),
+                    stored_bits(reference),
+                    "{rule}: level {k} AGL"
+                );
+            }
+            assert_eq!(
+                level.pressure_pa.to_bits(),
+                stored_bits(column.p_pa[k]),
+                "{rule}: level {k} pressure"
+            );
+        }
+
+        assert_eq!(column.hhl_m.len(), HALF_LEVELS, "{rule}");
+        for (h, &half_level) in column.hhl_m.iter().enumerate() {
+            let interface = runtime.interface_height(0, 0, h).expect(rule);
+            assert_eq!(
+                [interface.height_asl_m, interface.height_agl_m].map(f32::to_bits),
+                [half_level, half_level - terrain].map(stored_bits),
+                "{rule}: interface {h}"
+            );
+            assert_eq!(
+                runtime.interface_heights_agl_m(h).expect(rule),
+                [interface.height_agl_m],
+                "{rule}: interface plane {h}"
+            );
+        }
+        // Exactly zero, with a positive sign.
+        let surface = runtime.interface_height(0, 0, FULL_LEVELS).expect(rule);
+        assert_eq!(surface.height_agl_m.to_bits(), 0, "{rule}: surface anchor");
+        assert_eq!(
+            surface.height_asl_m.to_bits(),
+            stored_bits(terrain),
+            "{rule}"
+        );
+    }
+}
+
+#[test]
+fn test_icon_eu_runtime_interface_pressure_exists_only_at_the_surface() {
+    for (value, column, snapshot) in canonical_columns() {
+        let rule = text(&value, "rule");
+        let geometry = reconstruct_vertical_geometry(&snapshot).expect(rule);
+        let runtime = geometry.runtime_view().expect(rule);
+        let surface = runtime.interface(0, 0, FULL_LEVELS).expect(rule);
+        assert_eq!(surface.pressure_pa.to_bits(), column.ps_pa.to_bits());
+        assert_eq!(
+            runtime.interface_pressure_pa(0, 0, FULL_LEVELS),
+            Ok(column.ps_pa)
+        );
+        for interface in 0..FULL_LEVELS {
+            let unsupported = || VerticalTransformError::UnsupportedInterfacePressure {
+                x: 0,
+                y: 0,
+                interface,
+                surface_interface: FULL_LEVELS,
+            };
+            assert_eq!(
+                runtime.interface_pressure_pa(0, 0, interface),
+                Err(unsupported()),
+                "{rule}"
+            );
+            assert_eq!(
+                runtime.interface(0, 0, interface),
+                Err(unsupported()),
+                "{rule}"
+            );
+        }
+        // An index outside of the geometry stays an index error.
+        assert!(matches!(
+            runtime.interface_pressure_pa(0, 0, HALF_LEVELS),
+            Err(VerticalTransformError::RuntimeIndexOutOfBounds { .. })
+        ));
+        // Serialized evidence shows the restriction instead of a shorter array.
+        let serialized = serde_json::to_value(&geometry).expect(rule);
+        assert_eq!(
+            serialized["interface_pressure_pa"]["surface_interface"],
+            FULL_LEVELS
+        );
+    }
+}
+
+#[test]
+fn test_icon_eu_runtime_rejects_mismatched_orography() {
+    let (_, _, valid) = canonical_columns().pop().expect("column");
+    let orography = |snapshot: &mut Snapshot, change: fn(f32) -> f32| {
+        let mut fields = snapshot.fields.iter_mut();
+        let field = fields
+            .find(|field| field.id == FieldId::Orography)
+            .expect("orography");
+        field.values[0] = change(field.values[0]);
+    };
+    // One unit in the last place is already another terrain. There is no tolerance.
+    for change in [f32::next_up, f32::next_down, |terrain| terrain + 100.0] {
+        let mut snapshot = valid.clone();
+        orography(&mut snapshot, change);
+        assert_eq!(
+            reconstruct_vertical_geometry(&snapshot),
+            Err(ContractError::HalfLevelOrographyMismatch { column: 0 }.into())
+        );
+    }
+}
+
+/// The snapshots have no temperature or humidity, so a hybrid route could not return a result.
+#[test]
+fn test_icon_eu_runtime_never_uses_the_hybrid_path() {
+    for (value, _, snapshot) in canonical_columns() {
+        let rule = text(&value, "rule");
+        assert_eq!(
+            reconstruct_hybrid_pressure(&snapshot),
+            Err(VerticalTransformError::UnsupportedVerticalCoordinate),
+            "{rule}"
+        );
+        let geometry = reconstruct_vertical_geometry(&snapshot).expect(rule);
+        let runtime = geometry.runtime_view().expect(rule);
+        let provenance = runtime.provenance();
+        assert_eq!(provenance.source_schema_version, 2);
+        assert_eq!(provenance.source_level_count, FULL_LEVELS);
+        assert_eq!(
+            provenance.source_vertical_ordering,
+            VerticalOrdering::Decreasing
+        );
+        assert_eq!(
+            [
+                provenance.pressure_algorithm_id.as_str(),
+                &provenance.height_algorithm_id,
+                &provenance.w_height_algorithm_id,
+            ],
+            [
+                "provider_full_level_pressure_surface_interface_only_v1",
+                "provider_half_level_height_adjacent_mean_v1",
+                "provider_half_level_height_identity_v1",
+            ]
+        );
+        // The rejected `wzlev` construction would move the top interface.
+        let mut bottom_up = vec![0.0];
+        bottom_up.extend(numbers(&value["derived"], "full_level_agl_m").iter().rev());
+        let VerticalInterfaceHeight { height_agl_m, .. } =
+            runtime.interface_height(0, 0, 0).expect(rule);
+        let wzlev_top = flexpart_wzlev(&bottom_up)[FULL_LEVELS];
+        assert_ne!(height_agl_m.to_bits(), stored_bits(wzlev_top), "{rule}");
+    }
+}
+
+/// #234 admits no vertical motion for this source, whatever its declared semantics are.
+#[test]
+fn test_icon_eu_runtime_rejects_vertical_motion() {
+    let (_, _, snapshot) = canonical_columns().pop().expect("column");
+    for (kind, unit, sign) in [
+        (
+            NativeVerticalMotionKind::GeometricVelocity,
+            NativeVerticalMotionUnit::MeterPerSecond,
+            NativeVerticalMotionSign::PositiveUpward,
+        ),
+        (
+            NativeVerticalMotionKind::PressureVelocityOmega,
+            NativeVerticalMotionUnit::PascalPerSecond,
+            NativeVerticalMotionSign::PositivePressureIncreasing,
+        ),
+    ] {
+        let motion = NativeVerticalMotion {
+            kind,
+            unit,
+            sign,
+            vertical_staggering: VerticalStaggering::LevelInterface,
+            values: vec![0.0; HALF_LEVELS],
+            provenance: NativeVerticalMotionProvenance {
+                source_id: "icon-eu-w".to_string(),
+            },
+        };
+        assert_eq!(
+            reconstruct_vertical_geometry_with_motion(&snapshot, &motion),
+            Err(VerticalTransformError::InvalidNativeVerticalMotion {
+                reason:
+                    "no vertical motion is admitted on height-based terrain-following coordinates",
+            })
+        );
+    }
+}
+
+/// Existing consumers read `source_vertical_ordering` as the order of pressures. Until one adopts
+/// this coordinate, it must refuse the column instead of sampling it upside down.
+#[test]
+fn test_icon_eu_runtime_is_refused_by_the_unadapted_sampler() {
+    let (_, column, snapshot) = canonical_columns().pop().expect("column");
+    let geometry = reconstruct_vertical_geometry(&snapshot).expect("geometry");
+    let sampled = sample_vertical(
+        geometry.runtime_view().expect("runtime"),
+        FieldId::Temperature,
+        VerticalStaggering::LevelCenter,
+        &vec![280.0; column.p_pa.len()],
+        0,
+        0,
+        100.0,
+        VerticalReference::AboveGroundLevel,
+    );
+    assert!(
+        matches!(
+            sampled,
+            Err(VerticalSamplingError::MalformedGeometry { .. })
+        ),
+        "{sampled:?}"
+    );
 }

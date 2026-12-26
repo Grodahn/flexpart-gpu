@@ -1,10 +1,14 @@
 //! Pinned FLEXPART thermodynamics and model-level height reconstruction.
 
-use super::super::{FieldId, Requirements, SnapshotSource, VerticalOrdering};
+use super::super::{
+    FieldId, Requirements, SnapshotSource, VerticalCoordinateKind, VerticalOrdering,
+};
 use super::interfaces::reconstruct_flexpart_w_heights;
 use super::layout::{field_values, model_level_index_from_surface, surface_offset, volume_offset};
 use super::pinned_logf::pinned_logf;
 use super::pressure::hybrid_pressure_of_valid;
+use super::runtime::InterfacePressure;
+use super::terrain_following::derive_terrain_following_geometry;
 use super::workers::for_each_column;
 use super::{
     GeometryWorkers, VerticalTransformError, VerticalTransformProvenance, VerticalTransformResult,
@@ -40,6 +44,9 @@ fn vertical_transform_requirements() -> Requirements {
 /// produces AGL directly; ASL is obtained by adding local orography.
 /// Ported from `verttransform_mod.f90:2018-2043` at the pinned 11.2 revision.
 ///
+/// A height-based terrain-following snapshot brings its own heights. It takes a separate branch
+/// (#243) that uses none of the above and has no interior or top interface pressure.
+///
 /// The lineage records the snapshot identity. A plain `&Snapshot` is hashed for it, and an
 /// [`IdentifiedSnapshot`](crate::meteorology::IdentifiedSnapshot) lends the one it carries.
 pub fn reconstruct_vertical_geometry<'a>(
@@ -58,6 +65,9 @@ pub(super) fn reconstruct_vertical_geometry_on<'a>(
     workers: GeometryWorkers,
 ) -> Result<VerticalTransformResult, VerticalTransformError> {
     let snapshot = source.snapshot();
+    if snapshot.vertical_coordinate.kind == VerticalCoordinateKind::HeightBasedTerrainFollowing {
+        return derive_terrain_following_geometry(source, workers);
+    }
     source.require_valid(&vertical_transform_requirements())?;
     let pressure = hybrid_pressure_of_valid(snapshot, workers)?;
 
@@ -200,7 +210,7 @@ pub(super) fn reconstruct_vertical_geometry_on<'a>(
         nx,
         ny,
         nz,
-        interface_pressure_pa: pressure.interface_pressure_pa,
+        interface_pressure_pa: InterfacePressure::AllInterfaces(pressure.interface_pressure_pa),
         interface_height_asl_m,
         interface_height_agl_m,
         level_pressure_pa: pressure.level_pressure_pa,

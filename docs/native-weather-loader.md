@@ -15,7 +15,7 @@ U/V/W preparation come from their [existing owners](canonical-timeloop-meteorolo
 | Native files equal `member.f32` in identities, prepared winds, particles and ledgers | Checked on the production path with the genuine analysis of #540 at three times. Two of the times are relabelled, so this compares the paths and is no weather evidence. |
 | All 11 stage B analyses equal their bundles | [Receipt of #540](../fixtures/meteorology/prepared-flex-extract-v1/stage-b.json) |
 | Stage B, 24 h, 1,000,000 particles, `member.f32` through the stream | On an MX150 with Vulkan the final particles (`77cd286b…`), all 97 ledger boundaries, the final balance and the heights equal the runs of [benchmark V3](benchmarks/integrated-transport-v3.md). 9 analyses, 8 brackets. |
-| The same run with the native files on hardware | **Open**, see [local acceptance](#local-acceptance) |
+| The same run with the native files on hardware | **Open.** Docker Desktop exposed only the llvmpipe Vulkan CPU device in the [local preflight](#local-hardware-preflight). |
 | Dataset manifest of [#578](era5-datasets.md#manifest) | Identity equals the one that Python wrote for stage B; changed content, other schema, gaps and files outside the folder are rejected (`prepared_weather_dataset`) |
 
 No parity with FLEXPART is claimed and no provider is admitted.
@@ -90,7 +90,10 @@ frozen `preparation.json` of #466. The runner requires that both declare the sam
 This run is open. It needs Linux with ecCodes and a hardware Vulkan adapter, because the `eccodes` crate uses Unix
 functions and does not build on Windows. It also needs the prepared stage B folder with
 the hashes of the [receipt](../fixtures/scale/m1-scale-b-466-v1/preparation.json). No download of weather data.
-Take `gpu-measurement.lock` in `$FLEXPART_DATA_ROOT/Target` first, so that no timing campaign is disturbed.
+Acquire the shared `gpu-measurement.lock` directory in `$FLEXPART_DATA_ROOT/Target` before probing or running on the
+GPU. If another agent owns it, coordinate before proceeding. Check the ecCodes version with
+`pkg-config --modversion eccodes` and enumerate physical devices with `vulkaninfo --summary` in the same environment
+as the runner. Require the runner's selected device to be a hardware Vulkan adapter.
 
 If the folder has no `dataset.json` yet, write it:
 
@@ -120,6 +123,39 @@ python scripts/scale/compare_weather_sources.py bundle native
 
 The comparison requires equal final particles, heights and complete ledgers, the same workload, receipt, executable and
 adapter, and nine loaded analyses in both runs.
+
+### Local hardware preflight
+
+On 2026-12-26, the Windows host with an NVIDIA GeForce MX150 had one WSL2 distribution, `docker-desktop` (Docker
+Desktop engine 29.9.3). The Linux probe used Debian 13 and ecCodes 2.41.0. With Docker `--gpus all`, the container could see
+`/dev/dxg` and had no `/dev/dri`. Mesa 25.0.7 exposed one Vulkan device,
+`llvmpipe (LLVM 19.1.7, 256 bits)`, with type `PHYSICAL_DEVICE_TYPE_CPU`. The available ICDs included lavapipe
+and had no Dozen or NVIDIA Vulkan ICD.
+
+The locked release build with feature `eccodes` passed on source revision
+`6803aced5558b0123902abfa1b2684cd60f1770c` with Rust 1.100.1. The Linux runner SHA-256 was
+`0554809fdd5396ae6f51479215fae78ed0fe02a8e753e1131a60d1ec1e1e6dd2`.
+With the acceptance settings, its adapter check selected Vulkan `llvmpipe` and classified it as
+`SoftwareWgsl` (`software_fallback_requested: false`). The runner exited with code 1 and
+`hardware Vulkan required` before any Stage B simulation. The shared GPU lock was held for enumeration
+and runner admission and released after each check. The 24-hour comparison remains open pending hardware Vulkan.
+
+The local logs are under `$FLEXPART_DATA_ROOT/Target/issue-579/acceptance-6803aced`.
+The probe used the retained `rust:latest` image
+`sha256:d8efef4176c256ac3b3a94cb964ce570e37906df5a818b4e8a0993a886b5932f`
+and installed `libeccodes-dev libclang-dev pkg-config vulkan-tools mesa-vulkan-drivers` from Debian.
+The relevant commands inside that environment are `pkg-config --modversion eccodes` and
+`XDG_RUNTIME_DIR=/tmp vulkaninfo --summary`. Build with the command under local acceptance, then run
+the bundle invocation for adapter admission with the retained Stage B directory mounted read-only and
+a fresh output path. Use `--gpus all` on the container and hold the shared GPU lock during both checks.
+The receipt logs are `build.log`, `vulkaninfo-gpus-all.log`, `runner-admission.log` and `lock.log`.
+
+ECMWF has published native Windows builds of the ecCodes C library. The pinned Rust wrapper, `eccodes 0.14.0`,
+uses Unix `AsRawFd` and `fdopen`, plus `fmemopen` on the in-memory path used by the decoder.
+A bounded portability investigation could test a Windows import library and headers with `eccodes-sys` and
+adapt the wrapper to pass validated GRIB message slices to the ecCodes message API. That would retain the
+current hash-before-decode behavior and require rerunning the genuine-file and Stage B decoder checks.
+Windows linking and exact decode equivalence remain unverified. [ECMWF Windows builds](https://confluence.ecmwf.int/spaces/SUP/blog/2019/02/15/131394516/ECMWF%2Bsoftware%2Bunder%2BWindows)
 
 ## Handoff
 

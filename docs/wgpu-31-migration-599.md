@@ -39,7 +39,7 @@ Otherwise the Windows build fails, and a Linux build does not show it.
 ## Evidence
 
 Software WGSL on Lavapipe (Mesa 25.2.8, LLVM 20.1.2), Linux x86_64. Baseline: `main` at `8bac6bc`.
-The base of this branch, `86d4691`, differs from it only in `.gitattributes`.
+The branch also contains `main` up to `d61864a`. That adds decoder work (#602) and no change to GPU code.
 
 | Check | wgpu 24 | wgpu 31 |
 | --- | --- | --- |
@@ -57,11 +57,11 @@ No hardware GPU and no DX12 device ran. This is no evidence for them.
 
 ## Risks for the hardware acceptance
 
-- **Time.** On Lavapipe the first step of `bench-timeloop` took 230 ms instead of 130 ms. Later steps took 5 to
-  22 % longer in one series (1,000 to 400,000 particles) and about 50 % longer in two other pairs of runs (50,000
-  particles). This is a debug build with much scatter, so only the direction is clear. The translator now
-  limits every loop and guards integer division, which can explain it but was not isolated. Switching these
-  checks off would need unchecked shader modules, so they stay on.
+- **Time.** Software WGSL is slower. The CI step for the production advection took 1055 s instead of 379 s, and
+  the library tests 429 s instead of 249 s (one run each, Ubuntu 22.04). Locally one driver test took 86 s
+  instead of 67 s. With the loop limits of the new shader translator switched off for diagnosis, it took 70 s.
+  So these limits are the main cause there. `wgpu` 24 has none. The effect on a hardware GPU is not known. Switching
+  them off needs `create_shader_module_trusted`, an unsafe function without that protection, so they stay on.
 - **Memory.** Device memory now comes in blocks of 128 and 256 MiB. On a card with 2 GB the unused rest of a
   block matters ([reserve](cohort-planning.md#what-the-reserve-must-cover)).
 - **Buffer limit.** On Windows with NVIDIA, `wgpu` 31 derives the largest buffer in a new way. Record it.
@@ -75,7 +75,7 @@ its recorded runs stay evidence for `wgpu` 24 only.
 
 ## Local run for #600
 
-Use the head commit of the pull request and, as the baseline, `86d4691`. Build both in separate folders with
+Use the head commit of the pull request and, as the baseline, `d61864a`. Build both in separate folders with
 `cargo build --release --locked --all-targets`.
 
 1. `cargo run --release --locked --bin gpu-preflight -- --json-output target/w2-preflight.json`. Compare the device

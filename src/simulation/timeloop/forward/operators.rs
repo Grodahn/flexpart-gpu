@@ -25,6 +25,8 @@ use std::time::{Duration, Instant};
 
 /// What the host keeps of a submitted step.
 pub(super) struct SubmittedStep {
+    /// Identifies this step in the later device wait.
+    pub(super) submission: wgpu::SubmissionIndex,
     pub(super) next_philox_counter: PhiloxCounter,
     pub(super) gpu_encode_dur: Duration,
     pub(super) advection: Option<ResidentAdvectionStep>,
@@ -333,7 +335,7 @@ impl ForwardTimeLoopDriver {
 
             (next_philox_counter, advection, booked)
         };
-        self.gpu_context.queue.submit(Some(encoder.finish()));
+        let submission = self.gpu_context.submit(encoder.finish())?;
         // A step that ends before transport carries no scan and must not count as one.
         if let (Some(canonical), Some(_)) = (canonical, &advection) {
             canonical.transport_submitted();
@@ -343,6 +345,7 @@ impl ForwardTimeLoopDriver {
         let gpu_encode_dur = t.map_or(Duration::ZERO, |t| t.elapsed());
 
         Ok(SubmittedStep {
+            submission,
             next_philox_counter,
             gpu_encode_dur,
             advection,

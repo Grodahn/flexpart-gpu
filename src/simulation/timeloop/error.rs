@@ -149,47 +149,62 @@ pub enum TimeLoopError {
 }
 
 impl TimeLoopError {
-    /// Length of the device wait that ended without confirmed completion, if this
-    /// error reports one.
-    pub(super) fn timed_out_wait(&self) -> Option<Duration> {
+    /// The device failure behind this error, if no later device work can be trusted.
+    pub(super) fn device_failure(&self) -> Option<DeviceFailure> {
         let (Self::GpuBuffer(error)
         | Self::CanonicalMeteorology(MeteorologyCompositionError::Buffer(error))
+        | Self::GpuCompaction(GpuCompactionError::Buffer(error))
         | Self::GpuDryDeposition(GpuDryDepositionError::Buffer(error))
         | Self::GpuWetDeposition(GpuWetDepositionError::Buffer(error))) = self
         else {
             return None;
         };
         match error {
+            GpuBufferError::SubmissionFailed => Some(DeviceFailure::SubmissionRefused),
             GpuBufferError::DeviceWaitTimedOut { waited }
-            | GpuBufferError::ReadbackTimedOut { waited } => Some(*waited),
+            | GpuBufferError::ReadbackTimedOut { waited } => {
+                Some(DeviceFailure::WaitTimedOut(*waited))
+            }
             _ => None,
         }
     }
 }
 
-/// Keeps a driver stopped after a device wait that timed out.
-///
-/// `wgpu` counts the unfinished work as complete and has released its resources.
-/// The next wait would succeed at once, so the driver itself must remember it.
-#[derive(Debug, Default)]
-pub(super) struct TimedOutWaitLatch(Option<Duration>);
+/// Device failure that ends every later use of a driver.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum DeviceFailure {
+    /// The device did not accept a submission.
+    SubmissionRefused,
+    /// Submitted work was not complete within the wait limit.
+    WaitTimedOut(Duration),
+}
 
-impl TimedOutWaitLatch {
-    /// Fail if an earlier wait of this driver timed out.
+/// Keeps a driver stopped after a refused submission or a device wait that timed out.
+///
+/// The device does not remember either of them for the driver. A later wait succeeds when the
+/// stalled work ends after all, and a wait for older work succeeds after a refused submission.
+#[derive(Debug, Default)]
+pub(super) struct DeviceFailureLatch(Option<DeviceFailure>);
+
+impl DeviceFailureLatch {
+    /// Fail if the device failed in an earlier call of this driver.
     pub(super) fn check(&self) -> Result<(), TimeLoopError> {
         match self.0 {
-            Some(waited) => Err(GpuBufferError::DeviceWaitTimedOut { waited }.into()),
+            Some(DeviceFailure::SubmissionRefused) => Err(GpuBufferError::SubmissionFailed.into()),
+            Some(DeviceFailure::WaitTimedOut(waited)) => {
+                Err(GpuBufferError::DeviceWaitTimedOut { waited }.into())
+            }
             None => Ok(()),
         }
     }
 
-    /// Remember a timeout reported by `result` and pass the result on.
+    /// Remember the first device failure reported by `result` and pass the result on.
     pub(super) fn record<T>(
         &mut self,
         result: Result<T, TimeLoopError>,
     ) -> Result<T, TimeLoopError> {
         if let Err(error) = &result {
-            self.0 = self.0.or(error.timed_out_wait());
+            self.0 = self.0.or(error.device_failure());
         }
         result
     }
@@ -200,9 +215,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_timed_out_wait_latch_refuses_every_later_call() {
+    fn test_device_failure_latch_timeout_refuses_every_later_call() {
         let waited = Duration::from_secs(60);
-        let timeouts: [TimeLoopError; 5] = [
+        let timeouts: [TimeLoopError; 6] = [
+            GpuCompactionError::from(GpuBufferError::ReadbackTimedOut { waited }).into(),
             MeteorologyCompositionError::from(GpuBufferError::ReadbackTimedOut { waited }).into(),
             GpuBufferError::DeviceWaitTimedOut { waited }.into(),
             GpuBufferError::ReadbackTimedOut { waited }.into(),
@@ -210,7 +226,7 @@ mod tests {
             GpuWetDepositionError::from(GpuBufferError::ReadbackTimedOut { waited }).into(),
         ];
         for timeout in timeouts {
-            let mut latch = TimedOutWaitLatch::default();
+            let mut latch = DeviceFailureLatch::default();
             assert!(latch.record::<()>(Err(timeout)).is_err());
             assert!(latch.record(Ok(())).is_ok());
             for _ in 0..2 {
@@ -225,8 +241,25 @@ mod tests {
     }
 
     #[test]
-    fn test_timed_out_wait_latch_ignores_other_errors() {
-        let mut latch = TimedOutWaitLatch::default();
+    fn test_device_failure_latch_refused_submission_refuses_every_later_call() {
+        let mut latch = DeviceFailureLatch::default();
+        let refused = GpuBufferError::SubmissionFailed;
+        assert!(latch.record::<()>(Err(refused.into())).is_err());
+        // A later timeout must not replace the first failure.
+        let waited = Duration::from_secs(60);
+        let later = GpuBufferError::DeviceWaitTimedOut { waited };
+        assert!(latch.record::<()>(Err(later.into())).is_err());
+        for _ in 0..2 {
+            assert!(matches!(
+                latch.check(),
+                Err(TimeLoopError::GpuBuffer(GpuBufferError::SubmissionFailed))
+            ));
+        }
+    }
+
+    #[test]
+    fn test_device_failure_latch_ignores_other_errors() {
+        let mut latch = DeviceFailureLatch::default();
         for error in [
             TimeLoopError::SimulationComplete,
             GpuBufferError::MapChannelClosed.into(),

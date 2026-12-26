@@ -6,6 +6,7 @@
 use super::mass_ledger_scale_tests::*;
 use super::*;
 use crate::gpu::advection_resident::{CountedPass, MissingWork, TEST_MISSING_WORK};
+use crate::gpu::buffers::{GpuBufferError, TEST_REFUSE_NEXT_SUBMISSION};
 use crate::particles::Particle;
 use crate::simulation::timeloop::{
     LedgerFault, ProvisionalOutput, TimeLoopError, MASS_WORD, TEST_LEDGER_FAULT,
@@ -302,6 +303,31 @@ fn test_lost_device_never_completes_a_run() {
     });
 }
 
+/// The device accepts every later submission, but the refused step is missing from the run.
+#[test]
+fn test_refused_submission_ends_the_run_in_every_step() {
+    for refused in [0, EXIT_STEP, TERMINAL_STEP] {
+        with_driver(&EQUAL, &small(1, false), |driver, met, _| {
+            for _ in 0..refused {
+                step(driver, met).unwrap();
+            }
+            TEST_REFUSE_NEXT_SUBMISSION.set(true);
+            for _ in 0..2 {
+                let error = step(driver, met).expect_err("refused submission");
+                assert!(
+                    matches!(
+                        error,
+                        TimeLoopError::GpuBuffer(GpuBufferError::SubmissionFailed)
+                    ),
+                    "step {refused}: {error}"
+                );
+            }
+            assert!(!TEST_REFUSE_NEXT_SUBMISSION.get(), "the step has submitted");
+            assert_run_has_no_result(driver, met, "refused submission");
+        });
+    }
+}
+
 /// Bytes per particle of every buffer with one entry per particle after a step.
 ///
 /// A second population would add 96 bytes. Without one, no step can copy or publish a population.
@@ -331,9 +357,15 @@ fn test_forward_run_keeps_one_particle_population_on_the_device() {
         };
         with_driver(&EQUAL, &case, |driver, met, _| {
             let allocated = |driver: &ForwardTimeLoopDriver| {
-                let device = &driver.meteorology_context().device;
-                device.poll(wgpu::Maintain::Wait);
-                device.get_internal_counters().hal.buffer_memory.read()
+                let context = driver.meteorology_context();
+                crate::gpu::buffers::wait_for_submitted_work(context)
+                    .expect("completed device work");
+                context
+                    .device
+                    .get_internal_counters()
+                    .hal
+                    .buffer_memory
+                    .read()
             };
             let [release_step, later_step] = [0, 1].map(|_| {
                 step(driver, met).unwrap();

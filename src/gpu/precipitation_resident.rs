@@ -8,6 +8,7 @@
 //! The caller owns encoding, submission, device error scopes and completion.
 //! Any nonzero shared status invalidates the entire step; no lane is published.
 
+use crate::gpu::error_scopes::DeviceErrorScopes;
 use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
@@ -64,9 +65,7 @@ impl ResidentPrecipitationKernels {
     /// Surfaces #87 initialization and scoped shader/pipeline errors.
     pub fn new(ctx: &GpuContext) -> Result<Self, PrecipitationTemporalError> {
         let horizontal = HorizontalInterpolationKernel::new(ctx)?;
-        ctx.device.push_error_scope(wgpu::ErrorFilter::Internal);
-        ctx.device.push_error_scope(wgpu::ErrorFilter::OutOfMemory);
-        ctx.device.push_error_scope(wgpu::ErrorFilter::Validation);
+        let scopes = DeviceErrorScopes::open(&ctx.device);
         let rates = QueryPass::new(
             ctx,
             "precipitation resident rates",
@@ -79,9 +78,7 @@ impl ResidentPrecipitationKernels {
             PUBLISH_SHADER,
             &[true, true, false, false],
         );
-        let errors: Vec<_> = (0..3)
-            .filter_map(|_| pollster::block_on(ctx.device.pop_error_scope()))
-            .collect();
+        let errors = scopes.close();
         if !errors.is_empty() {
             return Err(MeteorologyCompositionError::ResidentDevice(format!("{errors:?}")).into());
         }
@@ -265,7 +262,7 @@ pub fn prepare_resident_precipitation_rates<'a, 'source, 'ctx, 'query>(
     let capacity = batch.capacity();
     let lanes = capacity as usize;
     let output_bytes = u64::from(capacity) * u64::from(COMPONENTS) * 4;
-    if output_bytes > u64::from(ctx.device.limits().max_storage_buffer_binding_size) {
+    if output_bytes > ctx.device.limits().max_storage_buffer_binding_size {
         return Err(PrecipitationTemporalError::Invalid(
             "output buffer exceeds device limits",
         ));

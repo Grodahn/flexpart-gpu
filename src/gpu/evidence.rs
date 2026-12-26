@@ -950,7 +950,7 @@ fn require_sha256(field: &'static str, value: &str) -> Result<(), GpuEvidenceErr
 
 fn backend_name(backend: wgpu::Backend) -> &'static str {
     match backend {
-        wgpu::Backend::Empty => "empty",
+        wgpu::Backend::Noop => "noop",
         wgpu::Backend::Vulkan => "vulkan",
         wgpu::Backend::Metal => "metal",
         wgpu::Backend::Dx12 => "dx12",

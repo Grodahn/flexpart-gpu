@@ -104,6 +104,11 @@ Reusable `dispatch_*` helpers may create an encoder, submit it, and wait when
 standalone completion is part of their documented API. A `dispatch_*` helper is
 not a composition surface merely because it executes a shader.
 
+Production code submits with `GpuContext::submit`. A missing submission index is a failed
+submission. It never becomes a wait for all work, because that wait succeeds without the rejected
+work. After its own submission a caller waits for that index with a limited wait, and only a reached
+index is completion.
+
 Synchronization must correspond to a real data dependency, host-visible
 result, validation/output boundary, or resource-lifetime requirement. It must
 not be added for implementation convenience between device-capable stages.
@@ -215,7 +220,7 @@ These mechanisms secure the execution of a production step:
 
 | Mechanism | What it shows | What it does not show |
 | --- | --- | --- |
-| One encoder and one submission per step. `wgpu` validates the command buffer as a whole. A rejected submission or a lost device panics in `wgpu`, because the repository installs no handler for uncaptured device errors. | No part of a recorded step is left out silently. | That every pass was recorded |
+| One encoder and one submission per step. `wgpu` validates the command buffer as a whole. `wgpu` returns no index for a submission that it rejects or that a lost device cannot take, and `GpuContext::submit` turns this into `GpuBufferError::SubmissionFailed`. An uncaptured validation error panics, because the repository installs no handler for it. | No part of a recorded step is left out silently. | That every pass was recorded |
 | Each transport pass and each pass of the mass sums counts its finished workgroups ([`pass_completion.wgsl`](../src/shaders/pass_completion.wgsl), #530). The ledger compares the eight counters with the dispatches of the whole run and refuses a difference with code 5. | Every counted pass ran in this step, with all its workgroups. | That a workgroup computed the right values |
 | The ledger audit writes the step number and its decision. The host accepts a result only for the expected step with a commit, after a confirmed device wait. | The audit of this step ran on the device. | |
 | The audit accepts a step only directly after the accepted step before it, and step 0 only on a new ledger. Otherwise it refuses with code 5 and lane 8, in the first step after the gap (#530). | The audit of every earlier step ran, also if the host read nothing in between. | The step without an audit, if it is the last one. The row above covers it. |

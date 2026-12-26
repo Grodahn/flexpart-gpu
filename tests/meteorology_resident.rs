@@ -107,15 +107,12 @@ impl Harness<'_> {
             .map(|i| f32::from_bits(0x80000000 + i))
             .collect();
         let state = ResidentFixtureState::upload(self.ctx, &sentinel).unwrap();
-        self.ctx
-            .device
-            .push_error_scope(wgpu::ErrorFilter::Internal);
-        self.ctx
-            .device
-            .push_error_scope(wgpu::ErrorFilter::OutOfMemory);
-        self.ctx
-            .device
-            .push_error_scope(wgpu::ErrorFilter::Validation);
+        let scopes = [
+            wgpu::ErrorFilter::Internal,
+            wgpu::ErrorFilter::OutOfMemory,
+            wgpu::ErrorFilter::Validation,
+        ]
+        .map(|filter| self.ctx.device.push_error_scope(filter));
         let mut encoder = self
             .ctx
             .device
@@ -148,10 +145,13 @@ impl Harness<'_> {
             .unwrap();
         let stages = sample.stages.to_vec();
         let metadata = sample.metadata.clone();
-        self.ctx.queue.submit(Some(encoder.finish()));
-        self.ctx.device.poll(wgpu::Maintain::Wait);
-        let errors: Vec<_> = (0..3)
-            .filter_map(|_| pollster::block_on(self.ctx.device.pop_error_scope()))
+        self.ctx
+            .submit_and_wait(encoder.finish())
+            .expect("completed device work");
+        let errors: Vec<_> = scopes
+            .into_iter()
+            .rev()
+            .filter_map(|scope| pollster::block_on(scope.pop()))
             .collect();
         assert!(errors.is_empty(), "{id}: {errors:?}");
         drop(plan);

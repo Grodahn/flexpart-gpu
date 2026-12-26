@@ -22,7 +22,6 @@ use wgpu::util::DeviceExt;
 
 use crate::particles::{Particle, MAX_SPECIES};
 
-use super::buffers::wait_for_submitted_work;
 use super::{
     download_buffer_typed, render_shader_with_workgroup_size, runtime_workgroup_size,
     GpuBufferError, GpuContext, ParticleBuffers, WorkgroupKernel,
@@ -401,8 +400,7 @@ pub fn dispatch_concentration_gridding_gpu(
         cpass.set_bind_group(0, &bind_group, &[]);
         super::dispatch_1d(&mut cpass, raw.particle_count, workgroup_size_x);
     }
-    ctx.queue.submit(Some(encoder.finish()));
-    wait_for_submitted_work(ctx)?;
+    ctx.submit_and_wait(encoder.finish())?;
     Ok(())
 }
 

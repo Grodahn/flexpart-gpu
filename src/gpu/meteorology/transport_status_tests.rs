@@ -10,6 +10,7 @@ use crate::gpu::advection_resident::{
     PredictorStateFault, ResidentAdvectionKernels, ResidentAdvectionStep, ResidentTransportScratch,
     ResidentTransportStatus, TEST_PREDICTOR_STATE_FAULT, TEST_QUERY_FAULT,
 };
+use crate::gpu::buffers::TEST_REFUSE_NEXT_SUBMISSION;
 use crate::gpu::retirement_records::RetirementRecords;
 use crate::gpu::ParticleBuffers;
 use crate::particles::{Particle, ParticleInit};
@@ -267,13 +268,13 @@ fn test_transport_status_cannot_be_cleared_or_exchanged() {
 
         let step = encode(&ResidentTransportStatus::new(ctx, CAPACITY).unwrap())
             .expect("status of this run");
-        ctx.device.push_error_scope(wgpu::ErrorFilter::Validation);
+        let scope = ctx.device.push_error_scope(wgpu::ErrorFilter::Validation);
         let mut encoder = ctx
             .device
             .create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
         encoder.clear_buffer(&step.status, 0, None);
         drop(encoder.finish());
-        assert!(pollster::block_on(ctx.device.pop_error_scope()).is_some());
+        assert!(pollster::block_on(scope.pop()).is_some());
     });
 }
 
@@ -367,7 +368,12 @@ fn test_backward_driver_refuses_a_retry_after_a_failed_step() {
     surface.temperature_2m_k.fill(290.0);
     surface.dewpoint_2m_k.fill(285.0);
     surface.mixing_height_m.fill(1000.0);
-    for fault in [false, true] {
+    let faults = [
+        None,
+        Some("resident query batch failed"),
+        Some("GPU submission failed"),
+    ];
+    for fault in faults {
         let mut driver =
             pollster::block_on(BackwardTimeLoopDriver::new(config.clone(), grid.clone(), 3))
                 .expect("required backward WGSL adapter");
@@ -392,17 +398,15 @@ fn test_backward_driver_refuses_a_retry_after_a_failed_step() {
             time_t0_seconds: START_SECONDS,
             time_t1_seconds: START_SECONDS + 3,
         };
-        TEST_QUERY_FAULT.set(fault.then_some((0, 1)));
+        TEST_QUERY_FAULT.set((fault == faults[1]).then_some((0, 1)));
+        TEST_REFUSE_NEXT_SUBMISSION.set(fault == faults[2]);
         let mut published = Vec::new();
         for attempt in 0..3 {
             let result =
                 pollster::block_on(driver.run_timestep(&met, &ForwardStepForcing::default()));
-            if fault {
+            if let Some(expected) = fault {
                 let error = result.expect_err("the run has failed").to_string();
-                assert!(
-                    error.contains("resident query batch failed"),
-                    "{attempt}: {error}"
-                );
+                assert!(error.contains(expected), "{attempt}: {error}");
             } else {
                 result.unwrap();
             }
@@ -411,6 +415,6 @@ fn test_backward_driver_refuses_a_retry_after_a_failed_step() {
         }
         assert!(published
             .windows(2)
-            .all(|pair| (pair[0] == pair[1]) == fault));
+            .all(|pair| (pair[0] == pair[1]) == fault.is_some()));
     }
 }

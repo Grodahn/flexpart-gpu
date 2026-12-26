@@ -69,7 +69,7 @@ fn plan(session: &Session<'_>, arguments: &CohortArguments, intervals: u64) -> R
     let limits = session.ctx.device.limits();
     let largest = limits
         .max_buffer_size
-        .min(u64::from(limits.max_storage_buffer_binding_size))
+        .min(limits.max_storage_buffer_binding_size)
         .min(BUFFER_CEILING_BYTES);
     let capped = arguments
         .cohort

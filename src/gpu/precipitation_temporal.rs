@@ -216,8 +216,8 @@ impl PrecipitationTemporalKernels {
             .device
             .create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
                 label: Some("precipitation_time_pipeline_layout"),
-                bind_group_layouts: &[&layout],
-                push_constant_ranges: &[],
+                bind_group_layouts: &[Some(&layout)],
+                immediate_size: 0,
             });
         let shader = ctx
             .device
@@ -368,7 +368,7 @@ pub fn prepare_precipitation_time_samples<'a, 'source, 'ctx>(
         .len()
         .checked_mul(8)
         .and_then(|n| u64::try_from(n).ok())
-        .filter(|n| *n <= u64::from(ctx.device.limits().max_storage_buffer_binding_size))
+        .filter(|n| *n <= ctx.device.limits().max_storage_buffer_binding_size)
         .ok_or(PrecipitationTemporalError::Invalid(
             "output buffer exceeds device limits",
         ))?;

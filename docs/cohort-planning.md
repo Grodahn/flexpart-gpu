@@ -95,9 +95,9 @@ shared: every driver owns its scratch, ledger, records and PBL fields.
 
 ### What the reserve must cover
 
-- Allocator blocks. `wgpu` 24 on Vulkan rounds a device buffer below 32 MiB up to a power of two and
-  takes memory from the driver in larger chunks. A small buffer can therefore need almost twice its
-  requested size.
+- Allocator blocks. `wgpu` 31 gives a buffer the size that the driver asks for, but takes device memory
+  in blocks of 128 MiB and later 256 MiB. A buffer larger than the next block gets one of its own.
+  Buffers of more than half a block cannot share one, so the rest of each block stays unused.
 - Pipelines, descriptors, command buffers and the driver itself.
 - Memory of other processes on the same device.
 
@@ -145,8 +145,12 @@ These rows are calculations. No such run has been executed.
 [`tests/cohort_plan_gpu.rs`](../tests/cohort_plan_gpu.rs) runs two production drivers on one context
 with one shared bracket and compares the plan with the buffer memory that the device counts: during
 the preparation, with and without native uploads, in the release step and when resident. The counted
-bytes must not exceed the plan plus the known power-of-two rounding, and must not stay more than 3 %
-below the plan. A new or larger driver buffer fails there until the inventory contains it.
+bytes must fit the plan after accounting for the device's reported allocation granularity for storage
+and staging buffers. On DX12 the test accounts for the individual control allocations listed as a
+group in the inventory. It checks the adopted bracket's one-word qualification buffer separately
+from both cohorts. The test still checks the 3 % lower bound against the raw plan estimate. This
+accounting applies to the test's HAL counters. The planner uses the request sizes, caps and budgets
+defined above.
 
 It does not cover the particle readback, the host estimate or the driver memory of a hardware device.
 

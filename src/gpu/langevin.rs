@@ -21,7 +21,6 @@ use crate::pbl::HannaParams;
 use crate::physics::philox_counter_add;
 use crate::physics::{LangevinStep, PhiloxCounter, PhiloxKey};
 
-use super::buffers::wait_for_submitted_work;
 use super::{
     render_shader_with_workgroup_size, runtime_workgroup_size, GpuBufferError, GpuContext,
     HannaParamsOutputBuffer, ParticleBuffers, WorkgroupKernel,
@@ -254,8 +253,7 @@ pub fn update_particles_turbulence_langevin_gpu_with_hanna_buffer_and_kernel(
             kernel,
             &mut encoder,
         )?;
-    ctx.queue.submit(Some(encoder.finish()));
-    wait_for_submitted_work(ctx)?;
+    ctx.submit_and_wait(encoder.finish())?;
     Ok(next_counter)
 }
 

@@ -50,12 +50,9 @@ fn preflight(backend: Option<&str>, software: bool) -> (bool, GpuPreflightRecord
 }
 
 fn adapters(backends: wgpu::Backends) -> Vec<wgpu::AdapterInfo> {
-    let instance = wgpu::Instance::new(&wgpu::InstanceDescriptor {
-        backends,
-        ..wgpu::InstanceDescriptor::default()
-    });
-    instance
-        .enumerate_adapters(backends)
+    let mut descriptor = wgpu::InstanceDescriptor::new_without_display_handle();
+    descriptor.backends = backends;
+    pollster::block_on(wgpu::Instance::new(descriptor).enumerate_adapters(backends))
         .iter()
         .map(wgpu::Adapter::get_info)
         .collect()

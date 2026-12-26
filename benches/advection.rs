@@ -499,8 +499,8 @@ fn maybe_run_workgroup_autotune(runtime: BenchRuntimeConfig, ctx: &GpuContext) {
                     &mut encoder,
                 )
                 .map_err(|err| err.to_string())?;
-                ctx.queue.submit(Some(encoder.finish()));
-                let _ = ctx.device.poll(wgpu::MaintainBase::Wait);
+                ctx.submit_and_wait(encoder.finish())
+                    .map_err(|err| err.to_string())?;
                 std::hint::black_box(next_counter);
                 Ok(started.elapsed())
             }

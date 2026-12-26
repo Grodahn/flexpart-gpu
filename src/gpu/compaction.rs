@@ -546,7 +546,7 @@ fn encode_and_submit_compaction(
 
     encode_compaction(ctx, particles, buffers, pipelines, &mut encoder)?;
 
-    ctx.queue.submit(Some(encoder.finish()));
+    ctx.submit(encoder.finish())?;
     Ok(())
 }
 

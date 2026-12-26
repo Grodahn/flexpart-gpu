@@ -1,11 +1,11 @@
 //! A readback whose copy has not finished must fail, never return data.
 //!
-//! `wgpu-core` 24 ends a device wait after 60 s and reports the work as complete.
+//! The library ends a device wait after 59 s and must report the missing completion.
 //! This test produces that case without any load: the native queue first waits for
 //! a signal that never comes, so the readback copy cannot start.
 //!
-//! The stalled part runs in a child process that ends without cleanup. Releasing
-//! the queue would run a copy whose resources `wgpu` has already freed.
+//! The stalled part runs in a child process that ends without cleanup, because the
+//! native queue never becomes idle.
 //!
 //! It takes about 60 s, so it is ignored by default:
 //! `cargo test --test readback_timeout -- --ignored --nocapture --test-threads=1`
@@ -62,7 +62,7 @@ fn run_stalled_readback() -> ! {
 }
 
 #[test]
-#[ignore = "waits for the 60 s limit of wgpu; needs a Vulkan or DX12 adapter"]
+#[ignore = "waits for the 59 s limit of a device wait; needs a Vulkan or DX12 adapter"]
 fn test_readback_stalled_queue_returns_timeout_error() {
     if std::env::var_os(CHILD_ENV).is_some() {
         run_stalled_readback();

@@ -32,6 +32,7 @@
 //!   boundaries.
 //! - No CPU fallback exists. A failed GPU path is an explicit error.
 
+use crate::gpu::error_scopes::DeviceErrorScopes;
 use std::mem::size_of;
 use std::sync::Arc;
 
@@ -483,7 +484,7 @@ impl DarainMemberKernel {
     /// # Errors
     /// [`PrecipitationMemberError::Device`] for shader or pipeline errors.
     pub fn new(ctx: &GpuContext) -> Result<Self, PrecipitationMemberError> {
-        push_device_error_scopes(ctx);
+        let scopes = DeviceErrorScopes::open(&ctx.device);
         let shader = ctx.load_shader("darain_precipitation_member_shader", SHADER_SOURCE);
         let storage = |binding, read_only| wgpu::BindGroupLayoutEntry {
             binding,
@@ -521,7 +522,7 @@ impl DarainMemberKernel {
             "main",
             &[&bind_group_layout],
         );
-        finish_device_error_scopes(ctx, "kernel creation")?;
+        finish_device_error_scopes(scopes, wait_for_submitted_work(ctx), "kernel creation")?;
         Ok(Self {
             bind_group_layout,
             pipeline,
@@ -654,9 +655,13 @@ pub fn prepare_precipitation_members<'a, 'ctx>(
         members: sequence.members,
         gpu_adapter: GpuAdapterEvidence::from_context(ctx),
     };
-    push_device_error_scopes(ctx);
+    let scopes = DeviceErrorScopes::open(&ctx.device);
     let resources = MemberResources::new(ctx, member_count, cell_count);
-    finish_device_error_scopes(ctx, "member buffer creation")?;
+    finish_device_error_scopes(
+        scopes,
+        wait_for_submitted_work(ctx),
+        "member buffer creation",
+    )?;
     Ok(PreparedPrecipitationMembers {
         owner_context: Arc::clone(&ctx.identity),
         large_scale,
@@ -1129,7 +1134,7 @@ pub async fn reconstruct_members_from_rates_gpu(
     let member_count = interval_count + 1 - SUPPORT_INTERVALS;
     checked_u32(member_count * cell_count, "member values")?;
     let kernel = DarainMemberKernel::new(ctx)?;
-    push_device_error_scopes(ctx);
+    let scopes = DeviceErrorScopes::open(&ctx.device);
     let rates = ctx
         .device
         .create_buffer_init(&wgpu::util::BufferInitDescriptor {
@@ -1148,7 +1153,7 @@ pub async fn reconstruct_members_from_rates_gpu(
             label: Some("darain_validation_encoder"),
         });
     encoder.clear_buffer(&resources.status, 0, None);
-    let recorded = encode_darain(
+    encode_darain(
         ctx,
         &kernel,
         &DarainBindings {
@@ -1159,13 +1164,9 @@ pub async fn reconstruct_members_from_rates_gpu(
         },
         member_count * cell_count,
         &mut encoder,
-    );
-    if let Err(error) = recorded {
-        let _ = finish_device_error_scopes(ctx, "dispatch preparation");
-        return Err(error);
-    }
-    ctx.queue.submit(Some(encoder.finish()));
-    finish_device_error_scopes(ctx, "dispatch")?;
+    )?;
+    let completed = ctx.submit_and_wait(encoder.finish());
+    finish_device_error_scopes(scopes, completed, "dispatch")?;
     Ok(DarainRateReadback {
         members_mm_per_h: download_buffer_typed(
             ctx,
@@ -1263,22 +1264,15 @@ fn checked_u32(value: usize, field: &'static str) -> Result<u32, PrecipitationMe
     u32::try_from(value).map_err(|_| PrecipitationMemberError::ValueTooLarge { field })
 }
 
-fn push_device_error_scopes(ctx: &GpuContext) {
-    ctx.device.push_error_scope(wgpu::ErrorFilter::Internal);
-    ctx.device.push_error_scope(wgpu::ErrorFilter::OutOfMemory);
-    ctx.device.push_error_scope(wgpu::ErrorFilter::Validation);
-}
-
+/// Close `scopes` and report their first error, else the outcome of the device wait.
+///
+/// A device error explains a refused submission, so it takes precedence.
 fn finish_device_error_scopes(
-    ctx: &GpuContext,
+    scopes: DeviceErrorScopes,
+    completed: Result<(), GpuBufferError>,
     stage: &'static str,
 ) -> Result<(), PrecipitationMemberError> {
-    let completed = wait_for_submitted_work(ctx);
-    // Close the error scopes before a timeout is returned.
-    let validation = pollster::block_on(ctx.device.pop_error_scope());
-    let out_of_memory = pollster::block_on(ctx.device.pop_error_scope());
-    let internal = pollster::block_on(ctx.device.pop_error_scope());
-    if let Some(error) = validation.or(out_of_memory).or(internal) {
+    if let Some(error) = scopes.close().into_iter().next() {
         return Err(PrecipitationMemberError::Device {
             stage,
             message: error.to_string(),

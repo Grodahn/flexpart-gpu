@@ -17,8 +17,8 @@ impl ForwardTimeLoopDriver {
     pub async fn sync_particle_store(&mut self) -> Result<(), TimeLoopError> {
         self.finalize().await?;
         let result = self.sync_store_from_gpu().await;
-        let result = self.timed_out_wait.record(result);
-        if self.timed_out_wait.check().is_err() {
+        let result = self.device_failure.record(result);
+        if self.device_failure.check().is_err() {
             self.fail_run();
         }
         result

@@ -61,14 +61,14 @@ impl ForwardTimeLoopDriver {
         forcing: &ForwardStepForcing,
         legacy_diagnostic: bool,
     ) -> Result<ForwardStepReport, TimeLoopError> {
-        self.timed_out_wait.check()?;
+        self.device_failure.check()?;
         let submitted = self.latest_submitted_ledger_step;
         let result = self.run_step_phases(met, forcing, legacy_diagnostic).await;
-        let result = self.timed_out_wait.record(result);
+        let result = self.device_failure.record(result);
         // An error before the submission of this step leaves the accepted state unchanged. A
         // failed confirmation of the step before, or an error after the submission, does not.
         let changed = self.latest_submitted_ledger_step != submitted;
-        if result.is_err() && (changed || self.timed_out_wait.check().is_err()) {
+        if result.is_err() && (changed || self.device_failure.check().is_err()) {
             self.fail_run();
         }
         result
@@ -351,7 +351,7 @@ impl ForwardTimeLoopDriver {
 
         // ── Phase 2: Wait for previous GPU submission ──────────────────
 
-        let t = (profiling && self.gpu_submission_pending).then(Instant::now);
+        let t = (profiling && self.pending_submission.is_some()).then(Instant::now);
         self.wait_for_pending_submission()?;
         let wait_prev_dur = t.map_or(Duration::ZERO, |t| t.elapsed());
 
@@ -367,6 +367,7 @@ impl ForwardTimeLoopDriver {
         // ── Phase 3: Encode + submit (non-blocking) ───────────────────
 
         let SubmittedStep {
+            submission,
             next_philox_counter,
             gpu_encode_dur,
             advection,
@@ -397,7 +398,7 @@ impl ForwardTimeLoopDriver {
                 self.release_manager = schedule;
             }
         }
-        self.gpu_submission_pending = true;
+        self.pending_submission = Some(submission);
         if !deterministic {
             self.pbl_write_index = 1 - self.pbl_write_index;
         }
@@ -430,7 +431,7 @@ impl ForwardTimeLoopDriver {
             .filter(|_| collect && !skip_dry_deposition);
         let dry_probability = if let Some(dry) = collected_dry {
             let result = dry.io.download_probabilities(&self.gpu_context).await?;
-            self.gpu_submission_pending = false;
+            self.pending_submission = None;
             result
         } else {
             Vec::new()
@@ -441,7 +442,7 @@ impl ForwardTimeLoopDriver {
             .filter(|_| collect && !skip_wet_deposition);
         let wet_probability = if let Some(wet) = collected_wet {
             let result = wet.io.download_probabilities(&self.gpu_context).await?;
-            self.gpu_submission_pending = false;
+            self.pending_submission = None;
             result
         } else {
             Vec::new()

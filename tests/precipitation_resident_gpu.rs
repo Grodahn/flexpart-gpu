@@ -306,7 +306,7 @@ fn test_precipitation_resident_genuine_pair_shared_matches_batch_and_original() 
         .create_command_encoder(&wgpu::CommandEncoderDescriptor {
             label: Some("genuine_227_single_encoder"),
         });
-    ctx.device.push_error_scope(wgpu::ErrorFilter::Validation);
+    let scope = ctx.device.push_error_scope(wgpu::ErrorFilter::Validation);
     // #207 is reconstructed once; every step shares it read-only.
     producer
         .encode(&ctx, &member_kernels, &mut encoder)
@@ -346,9 +346,9 @@ fn test_precipitation_resident_genuine_pair_shared_matches_batch_and_original() 
         .expect("large encode")
         .stages
         .to_vec();
-    ctx.queue.submit(Some(encoder.finish()));
-    let _ = ctx.device.poll(wgpu::Maintain::Wait);
-    assert!(pollster::block_on(ctx.device.pop_error_scope()).is_none());
+    ctx.submit_and_wait(encoder.finish())
+        .expect("completed device work");
+    assert!(pollster::block_on(scope.pop()).is_none());
     let readbacks: Vec<_> = plans
         .iter()
         .map(|plan| pollster::block_on(plan.download(&ctx)).expect("fatal-checked step"))

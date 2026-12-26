@@ -13,7 +13,7 @@ eccodes = ["dep:eccodes", "dep:eccodes-sys"]
 netcdf = ["dep:netcdf"]
 
 [dependencies]
-wgpu = "24"
+wgpu = "31.0.1"
 bytemuck = { version = "1", features = ["derive"] }
 ndarray = "0.16"
 thiserror = "2"
@@ -36,7 +36,7 @@ criterion = { version = "0.5", features = ["html_reports"] }
 approx = "0.5"
 tempfile = "3"
 # Test builds count the device bytes of all buffers (terminal_failure_tests.rs).
-wgpu = { version = "24", features = ["counters"] }
+wgpu = { version = "31.0.1", features = ["counters"] }
 
 # Used by tests/support/stalled_queue.rs to stall the native queue of wgpu. Both must
 # match the versions of wgpu-hal.
@@ -44,7 +44,7 @@ wgpu = { version = "24", features = ["counters"] }
 ash = { version = "0.38", default-features = false }
 
 [target.'cfg(windows)'.dev-dependencies]
-windows = { version = "0.58", features = ["Win32_Graphics_Direct3D12"] }
+windows = { version = "0.62", features = ["Win32_Graphics_Direct3D12"] }
 
 # The published crate builds on Unix only. vendor/README.md states source, licence and changes (#602).
 [patch.crates-io]

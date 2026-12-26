@@ -133,8 +133,8 @@ fn adoption_cost(ctx: &GpuContext, size: [usize; 3]) -> AdoptionCost {
             SharedHeightWSource::upload(ctx, &snapshots[i], views[i], Arc::clone(&uv[i])).unwrap();
         Arc::new(w_preparer.prepare(ctx, &source, &mut encoder).unwrap())
     });
-    ctx.queue.submit(Some(encoder.finish()));
-    ctx.device.poll(wgpu::Maintain::Wait);
+    ctx.submit_and_wait(encoder.finish())
+        .expect("completed device work");
 
     let buffers = || ctx.device.get_internal_counters().hal.buffers.read();
     let buffers_before = buffers();

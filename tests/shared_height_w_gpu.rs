@@ -2,6 +2,7 @@
 #[path = "support/gpu_context.rs"]
 mod gpu_context;
 
+use flexpart_gpu::gpu::buffers::wait_for_submitted_work;
 use flexpart_gpu::gpu::evidence::GpuEvidenceSchema;
 use flexpart_gpu::gpu::meteorology::MeteorologyCompositionError;
 use flexpart_gpu::gpu::{shared_height::*, shared_height_w::*, vertical::sha256_hex, *};
@@ -249,13 +250,12 @@ fn test_shared_w_every_fortran_control_row_and_retained_reuse() {
     let ctx = gpu_context::open().expect("required W device execution cannot skip");
     let uv_preparer = pollster::block_on(SharedHeightPreparer::new(&ctx)).unwrap();
     let preparer = pollster::block_on(SharedHeightWPreparer::new(&ctx)).unwrap();
-    for filter in [
+    let scopes = [
         wgpu::ErrorFilter::OutOfMemory,
         wgpu::ErrorFilter::Internal,
         wgpu::ErrorFilter::Validation,
-    ] {
-        ctx.device.push_error_scope(filter);
-    }
+    ]
+    .map(|filter| ctx.device.push_error_scope(filter));
     let snapshots = [snapshot(1), snapshot(2)];
     let motions = [native(1), native(2)];
     let geometry: Vec<_> = snapshots
@@ -461,8 +461,8 @@ fn test_shared_w_every_fortran_control_row_and_retained_reuse() {
             .unwrap(),
         );
     }
-    for _ in 0..3 {
-        assert!(pollster::block_on(ctx.device.pop_error_scope()).is_none());
+    for scope in scopes.into_iter().rev() {
+        assert!(pollster::block_on(scope.pop()).is_none());
     }
     let provenance = &report["provenance"];
     let evidence = GpuCalculationEvidence {
@@ -848,7 +848,7 @@ fn test_native_uploads_are_released_only_after_a_proven_completion() {
     // only with a submission and the poll after it.
     let alive = || {
         ctx.queue.submit(None);
-        ctx.device.poll(wgpu::Maintain::Wait);
+        wait_for_submitted_work(&ctx).expect("completed device work");
         let hal = ctx.device.get_internal_counters().hal;
         (hal.buffers.read(), hal.buffer_memory.read())
     };

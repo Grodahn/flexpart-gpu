@@ -150,7 +150,7 @@ fn test_precipitation_temporal_genuine_same_encoder_original_comparison() {
         .create_command_encoder(&wgpu::CommandEncoderDescriptor {
             label: Some("genuine_119_single_encoder"),
         });
-    ctx.device.push_error_scope(wgpu::ErrorFilter::Validation);
+    let scope = ctx.device.push_error_scope(wgpu::ErrorFilter::Validation);
     let handoff = plan
         .encode(&ctx, &kernels, &mut encoder)
         .expect("resident composition");
@@ -160,9 +160,9 @@ fn test_precipitation_temporal_genuine_same_encoder_original_comparison() {
         1
     );
     assert_eq!(metadata.members.convective.quantization_admissions.len(), 2);
-    ctx.queue.submit(Some(encoder.finish()));
-    let _ = ctx.device.poll(wgpu::Maintain::Wait);
-    assert!(pollster::block_on(ctx.device.pop_error_scope()).is_none());
+    ctx.submit_and_wait(encoder.finish())
+        .expect("completed device work");
+    assert!(pollster::block_on(scope.pop()).is_none());
     let values = pollster::block_on(plan.download(&ctx)).expect("fatal-checked final rates");
     drop(plan);
     // All producer evidence and member bytes are collected after the final output.

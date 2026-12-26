@@ -19,6 +19,7 @@ use super::{
     identity_cost::{allocations, timed},
     milliseconds, read_bundle, sha256_hex, Preparation, PreparedMember,
 };
+use flexpart_gpu::gpu::buffers::wait_for_submitted_work;
 use flexpart_gpu::{
     gpu::{
         meteorology::CanonicalGpuField,
@@ -345,9 +346,9 @@ impl DeviceTimer {
     fn read(&self, ctx: &GpuContext) -> [f64; 2] {
         let slice = self.read.slice(..);
         slice.map_async(wgpu::MapMode::Read, |result| result.expect("timestamps"));
-        ctx.device.poll(wgpu::Maintain::Wait).panic_on_timeout();
+        wait_for_submitted_work(ctx).expect("completed device work");
         let ticks: Vec<u64> = {
-            let bytes = slice.get_mapped_range();
+            let bytes = slice.get_mapped_range().expect("mapped timestamps");
             let words = bytes.as_chunks::<8>().0.iter();
             words.map(|word| u64::from_le_bytes(*word)).collect()
         };
@@ -384,7 +385,7 @@ impl Device {
     }
 
     fn wait(&self) {
-        let _ = self.ctx.device.poll(wgpu::Maintain::Wait);
+        wait_for_submitted_work(&self.ctx).expect("completed device work");
     }
 
     /// `WeatherStream::load` with its four timers and nothing else in between.
@@ -420,7 +421,7 @@ impl Device {
             .w
             .prepare(&self.ctx, &w_source.expect("W upload"), &mut encoder);
         let w = Arc::new(w.expect("W"));
-        self.ctx.queue.submit(Some(encoder.finish()));
+        self.ctx.submit(encoder.finish()).expect("submission");
         let upload_ms = milliseconds(upload);
         let wait = Instant::now();
         pollster::block_on(w.release_native_uploads(&self.ctx)).expect("complete preparation");
@@ -450,6 +451,7 @@ impl Device {
             buffer
                 .slice(..)
                 .get_mapped_range_mut()
+                .expect("mapped upload")
                 .copy_from_slice(bytes);
         });
         times.time(&format!("{name}_unmap"), || buffer.unmap());
@@ -478,7 +480,7 @@ impl Device {
         );
         drop(self.staged_upload("w", bytemuck::cast_slice(&lanes), times));
         // Submits and frees the two buffers above, so they are no part of what follows.
-        ctx.queue.submit(None);
+        ctx.queue.submit(None).expect("submission");
         self.wait();
 
         let source = times.time("uv_upload_total", || {
@@ -509,9 +511,11 @@ impl Device {
         }
         let commands = times.time("encoder_finish", || encoder.finish());
         // An empty submission sends only the recorded staging copies.
-        times.time("copy_submit", || ctx.queue.submit(None));
+        times.time("copy_submit", || {
+            ctx.queue.submit(None).expect("submission")
+        });
         times.time("copy_wait", || self.wait());
-        times.time("pass_submit", || ctx.queue.submit(Some(commands)));
+        times.time("pass_submit", || ctx.submit(commands).expect("submission"));
         times.time("pass_wait", || self.wait());
         times.time("status_readback", || {
             pollster::block_on(w.release_native_uploads(ctx)).expect("complete preparation");
@@ -535,7 +539,7 @@ impl Device {
             })
         });
         drop(outputs);
-        ctx.queue.submit(None);
+        ctx.queue.submit(None).expect("submission");
         self.wait();
     }
 }
@@ -682,7 +686,7 @@ fn allocation_parts(
             uv,
         ));
     });
-    device.ctx.queue.submit(None);
+    device.ctx.queue.submit(None).expect("submission");
     device.wait();
     json!({"read_bundle": read, "identity": identity, "geometry": geometry, "uv_upload": uv,
         "w_upload": w})

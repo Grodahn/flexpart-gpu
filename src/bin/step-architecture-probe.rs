@@ -459,8 +459,8 @@ impl Kernel {
         });
         let pipeline_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some(label),
-            bind_group_layouts: &[&layout],
-            push_constant_ranges: &[],
+            bind_group_layouts: &[Some(&layout)],
+            immediate_size: 0,
         });
         let pipeline = device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
             label: Some(label),
@@ -581,14 +581,15 @@ struct Probe {
 }
 
 const MARK_CAPACITY: u32 = 32;
+/// Longest wait for one submission of the probe.
+const WAIT_LIMIT: std::time::Duration = std::time::Duration::from_secs(60);
 
 impl Probe {
     fn new() -> Result<Self> {
-        let instance = wgpu::Instance::new(&wgpu::InstanceDescriptor::default());
+        let instance = wgpu::Instance::default();
         let adapter = pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
             power_preference: wgpu::PowerPreference::HighPerformance,
-            force_fallback_adapter: false,
-            compatible_surface: None,
+            ..wgpu::RequestAdapterOptions::default()
         }))
         .context("no wgpu adapter")?;
         let info = adapter.get_info();
@@ -598,15 +599,14 @@ impl Probe {
             adapter.features().contains(required),
             "the adapter has no timestamp queries inside encoders; this probe needs device time"
         );
-        let (device, queue) = pollster::block_on(adapter.request_device(
-            &wgpu::DeviceDescriptor {
+        let (device, queue) =
+            pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
                 label: Some("step architecture probe"),
                 required_features: required,
                 required_limits: adapter.limits(),
                 memory_hints: wgpu::MemoryHints::Performance,
-            },
-            None,
-        ))?;
+                ..wgpu::DeviceDescriptor::default()
+            }))?;
         let queries = device.create_query_set(&wgpu::QuerySetDescriptor {
             label: Some("segment marks"),
             ty: wgpu::QueryType::Timestamp,
@@ -711,18 +711,27 @@ impl Probe {
             .write_buffer(buffer, 0, bytemuck::cast_slice(words));
     }
 
+    /// Wait until exactly this submission is complete.
+    fn wait_for(&self, submission: wgpu::SubmissionIndex) -> Result<()> {
+        self.device.poll(wgpu::PollType::Wait {
+            submission_index: Some(submission),
+            timeout: Some(WAIT_LIMIT),
+        })?;
+        Ok(())
+    }
+
     /// Submit one command buffer and return the device time of every named segment [ms].
     fn run(&self, commands: wgpu::CommandBuffer, labels: &[String]) -> Result<Vec<(String, f64)>> {
-        self.queue.submit(Some(commands));
+        let submission = self.queue.submit(Some(commands));
         let slice = self.staging.slice(..u64::from(MARK_CAPACITY) * 8);
         let (sender, receiver) = std::sync::mpsc::channel();
         slice.map_async(wgpu::MapMode::Read, move |result| {
             let _ = sender.send(result);
         });
-        let _ = self.device.poll(wgpu::Maintain::Wait);
+        self.wait_for(submission.context("refused submission")?)?;
         receiver.recv()??;
         let ticks: Vec<u64> = slice
-            .get_mapped_range()
+            .get_mapped_range()?
             .as_chunks::<8>()
             .0
             .iter()
@@ -762,16 +771,16 @@ impl Probe {
             .device
             .create_command_encoder(&wgpu::CommandEncoderDescriptor { label: None });
         encoder.copy_buffer_to_buffer(buffer, 0, &staging, 0, bytes);
-        self.queue.submit(Some(encoder.finish()));
+        let submission = self.queue.submit(Some(encoder.finish()));
         let slice = staging.slice(..);
         let (sender, receiver) = std::sync::mpsc::channel();
         slice.map_async(wgpu::MapMode::Read, move |result| {
             let _ = sender.send(result);
         });
-        let _ = self.device.poll(wgpu::Maintain::Wait);
+        self.wait_for(submission.context("refused submission")?)?;
         receiver.recv()??;
         let values: Vec<u32> = slice
-            .get_mapped_range()
+            .get_mapped_range()?
             .as_chunks::<4>()
             .0
             .iter()
@@ -907,7 +916,7 @@ impl Step {
         encoder.clear_buffer(&self.partials, 0, None);
         encoder.clear_buffer(&self.tile_faults, 0, None);
         encoder.clear_buffer(&self.fused_credits, 0, None);
-        probe.queue.submit(Some(encoder.finish()));
+        let submission = probe.queue.submit(Some(encoder.finish()));
         // The production ledger needs the accepted inventory of the previous boundary.
         // The injected reservoir is seeded from the same device-independent stock,
         // because the probe starts at a boundary, not at a release.
@@ -923,7 +932,9 @@ impl Step {
             state[8 + lane] = stock.to_bits(); // airborne
         }
         probe.upload(&self.ledger, &state);
-        let _ = probe.device.poll(wgpu::Maintain::Wait);
+        probe
+            .wait_for(submission.expect("refused submission"))
+            .expect("completed device work");
     }
 
     /// Stride of the timed step. The timed step retires no particle: at 1,000,000
@@ -1634,11 +1645,13 @@ fn faults(probe: &Probe, step: &Step) -> Result<Value> {
             if variant == Variant::Constructive {
                 seed_constructive_state(probe, step)?;
             }
-            probe.device.push_error_scope(wgpu::ErrorFilter::Validation);
-            probe.device.push_error_scope(wgpu::ErrorFilter::Internal);
+            let scopes = [wgpu::ErrorFilter::Validation, wgpu::ErrorFilter::Internal]
+                .map(|filter| probe.device.push_error_scope(filter));
             encode_step(probe, step, variant, step.exit_stride.get(), fault)?;
-            let device_errors: Vec<String> = (0..2)
-                .filter_map(|_| pollster::block_on(probe.device.pop_error_scope()))
+            let device_errors: Vec<String> = scopes
+                .into_iter()
+                .rev()
+                .filter_map(|scope| pollster::block_on(scope.pop()))
                 .map(|error| error.to_string())
                 .collect();
             let accepted = accepted_verdict(probe, step, variant)?;

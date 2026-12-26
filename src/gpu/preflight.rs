@@ -3,6 +3,7 @@
 //! This module validates that wgpu can discover an adapter, request a device,
 //! and execute a tiny compute workload.
 
+use crate::gpu::error_scopes::DeviceErrorScopes;
 use std::sync::mpsc;
 
 use bytemuck::{Pod, Zeroable};
@@ -313,7 +314,7 @@ pub async fn run_preflight(
     };
 
     let smoke_test = if options.run_smoke_test {
-        let actual_value = run_compute_smoke_test(&context).await?;
+        let actual_value = run_compute_smoke_test(&context)?;
         GpuSmokeTestEvidence {
             status: GpuExecutionStatus::Passed,
             input_values: [SMOKE_MULTIPLICAND, SMOKE_MULTIPLIER, SMOKE_ADDEND],
@@ -376,20 +377,10 @@ pub async fn run_preflight_record(options: GpuPreflightOptions) -> GpuPreflightR
     }
 }
 
-async fn run_compute_smoke_test(context: &GpuContext) -> Result<u32, GpuPreflightError> {
-    context.device.push_error_scope(wgpu::ErrorFilter::Internal);
-    context
-        .device
-        .push_error_scope(wgpu::ErrorFilter::OutOfMemory);
-    context
-        .device
-        .push_error_scope(wgpu::ErrorFilter::Validation);
-
+fn run_compute_smoke_test(context: &GpuContext) -> Result<u32, GpuPreflightError> {
+    let scopes = DeviceErrorScopes::open(&context.device);
     let result = run_compute_smoke_test_scoped(context);
-    let validation_error = context.device.pop_error_scope().await;
-    let out_of_memory_error = context.device.pop_error_scope().await;
-    let internal_error = context.device.pop_error_scope().await;
-    if let Some(error) = validation_error.or(out_of_memory_error).or(internal_error) {
+    if let Some(error) = scopes.close().into_iter().next() {
         return Err(GpuPreflightError::GpuOperation(error.to_string()));
     }
     result
@@ -512,8 +503,8 @@ fn create_smoke_pipeline(
         .device
         .create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("gpu_preflight_pipeline_layout"),
-            bind_group_layouts: &[&bind_group_layout],
-            push_constant_ranges: &[],
+            bind_group_layouts: &[Some(&bind_group_layout)],
+            immediate_size: 0,
         });
     let pipeline = context
         .device
@@ -553,8 +544,7 @@ fn submit_smoke_dispatch(
     }
 
     encoder.copy_buffer_to_buffer(output_buffer, 0, staging_buffer, 0, 4);
-    context.queue.submit(Some(encoder.finish()));
-    Ok(wait_for_submitted_work(context)?)
+    Ok(context.submit_and_wait(encoder.finish())?)
 }
 
 fn read_smoke_result(
@@ -571,7 +561,7 @@ fn read_smoke_result(
     let map_result = rx.recv().map_err(|_| GpuPreflightError::MapChannelClosed)?;
     map_result?;
 
-    let mapped = slice.get_mapped_range();
+    let mapped = slice.get_mapped_range().map_err(GpuBufferError::from)?;
     let mut raw = [0_u8; 4];
     raw.copy_from_slice(&mapped[..4]);
     drop(mapped);
@@ -694,10 +684,9 @@ mod tests {
         let has_adapter =
             pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
                 power_preference: wgpu::PowerPreference::HighPerformance,
-                compatible_surface: None,
-                force_fallback_adapter: false,
+                ..wgpu::RequestAdapterOptions::default()
             }))
-            .is_some();
+            .is_ok();
 
         if !has_adapter {
             return;
@@ -797,10 +786,9 @@ mod tests {
         let has_adapter =
             pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
                 power_preference: wgpu::PowerPreference::HighPerformance,
-                compatible_surface: None,
-                force_fallback_adapter: false,
+                ..wgpu::RequestAdapterOptions::default()
             }))
-            .is_some();
+            .is_ok();
         if !has_adapter {
             return;
         }

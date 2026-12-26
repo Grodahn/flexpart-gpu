@@ -206,9 +206,12 @@ fn run_cases(
         .iter()
         .map(|c| c.source.prepare_sample(ctx, c.request).unwrap())
         .collect();
-    ctx.device.push_error_scope(wgpu::ErrorFilter::Internal);
-    ctx.device.push_error_scope(wgpu::ErrorFilter::OutOfMemory);
-    ctx.device.push_error_scope(wgpu::ErrorFilter::Validation);
+    let scopes = [
+        wgpu::ErrorFilter::Internal,
+        wgpu::ErrorFilter::OutOfMemory,
+        wgpu::ErrorFilter::Validation,
+    ]
+    .map(|filter| ctx.device.push_error_scope(filter));
     let mut encoder = ctx
         .device
         .create_command_encoder(&wgpu::CommandEncoderDescriptor {
@@ -267,10 +270,12 @@ fn run_cases(
     }
     // One submit for every dependent producer and fixture consumer, with no
     // intermediate host observation. Only this test owns submit/wait/readback.
-    ctx.queue.submit(Some(encoder.finish()));
-    ctx.device.poll(wgpu::Maintain::Wait);
-    let errors: Vec<_> = (0..3)
-        .filter_map(|_| pollster::block_on(ctx.device.pop_error_scope()))
+    ctx.submit_and_wait(encoder.finish())
+        .expect("completed device work");
+    let errors: Vec<_> = scopes
+        .into_iter()
+        .rev()
+        .filter_map(|scope| pollster::block_on(scope.pop()))
         .collect();
     assert!(
         errors.is_empty(),
@@ -1370,13 +1375,43 @@ fn test_meteorology_composition_rejects_incompatible_inputs() {
     assert!(plan.encode(&ctx, &kernels, &mut encoder).is_err());
 }
 
+/// `Queue::submit` reports a refused submission only by a missing index, which is easy to lose.
+#[test]
+fn test_production_code_submits_only_through_the_checked_method() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let mut folders = vec![root.join("src/gpu"), root.join("src/simulation")];
+    let mut callers = Vec::new();
+    while let Some(folder) = folders.pop() {
+        for entry in std::fs::read_dir(folder).unwrap() {
+            let path = entry.unwrap().path();
+            let name = path.file_name().unwrap().to_string_lossy().into_owned();
+            if path.is_dir() {
+                folders.push(path);
+            } else if name.ends_with(".rs") && !name.contains("tests") && !name.starts_with("m1_") {
+                let source = std::fs::read_to_string(&path).unwrap();
+                let production = source.split("\nmod tests {").next().unwrap();
+                let compact: String = production
+                    .lines()
+                    .filter(|line| !line.trim_start().starts_with("//"))
+                    .flat_map(str::split_whitespace)
+                    .collect();
+                if compact.contains("queue.submit(") {
+                    callers.push(name);
+                }
+            }
+        }
+    }
+    assert_eq!(callers, ["buffers.rs"]);
+}
+
 #[test]
 fn test_meteorology_encode_surface_has_no_host_completion() {
     let composition = include_str!("../src/gpu/meteorology.rs");
     let body = composition;
     for forbidden in [
-        ".submit(",
+        ".submit",
         ".poll(",
+        "wait_for_",
         "block_on(",
         "download_",
         "map_async(",
@@ -1417,8 +1452,9 @@ fn test_meteorology_encode_surface_has_no_host_completion() {
             .next()
             .unwrap();
         for forbidden in [
-            ".submit(",
+            ".submit",
             ".poll(",
+            "wait_for_",
             "block_on(",
             "download_buffer",
             "map_async(",

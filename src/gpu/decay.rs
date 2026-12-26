@@ -23,7 +23,6 @@ use wgpu::util::DeviceExt;
 
 use crate::particles::{Particle, MAX_SPECIES};
 
-use super::buffers::wait_for_submitted_work;
 use super::{GpuBufferError, GpuContext, ParticleBuffers};
 
 const SHADER_TEMPLATE: &str = include_str!("../shaders/decay.wgsl");
@@ -161,8 +160,7 @@ pub fn dispatch_decay_gpu_with_kernel(
             label: Some("decay_encoder"),
         });
     encode_decay_gpu_with_kernel(ctx, particles, params, kernel, &mut encoder)?;
-    ctx.queue.submit(Some(encoder.finish()));
-    wait_for_submitted_work(ctx)?;
+    ctx.submit_and_wait(encoder.finish())?;
     Ok(())
 }
 

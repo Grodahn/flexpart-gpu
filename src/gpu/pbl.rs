@@ -88,6 +88,9 @@ const _: () = assert!(
 pub enum GpuPblDiagnosticsError {
     #[error("grid dimensions must be non-zero, got {shape:?}")]
     ZeroGridShape { shape: (usize, usize) },
+    /// The device did not accept the dispatch.
+    #[error("buffer operation failed: {0}")]
+    Buffer(#[from] super::GpuBufferError),
     #[error("shape mismatch: surface buffer {surface:?} vs PBL output {pbl:?}")]
     ShapeMismatch {
         surface: (usize, usize),
@@ -352,7 +355,7 @@ pub fn dispatch_pbl_diagnostics_gpu_with_kernel(
             label: Some("pbl_diagnostics_encoder"),
         });
     encode_pbl_diagnostics_gpu_with_kernel(ctx, surface, output, options, kernel, &mut encoder)?;
-    ctx.queue.submit(Some(encoder.finish()));
+    ctx.submit(encoder.finish())?;
     Ok(())
 }
 

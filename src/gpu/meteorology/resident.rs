@@ -14,6 +14,7 @@ use super::{
     MeteorologyTimeSelection, SignConvention, TemporalBracket, TemporalBracketMetadata,
     TemporalResources, VerticalStaggering, VerticalTransformProvenance,
 };
+use crate::gpu::error_scopes::DeviceErrorScopes;
 use crate::gpu::{
     buffers::ParticleBuffers,
     vertical::{encode_vertical_batch, VerticalBatchBuffers},
@@ -112,7 +113,7 @@ pub(super) fn storage(
         || bytes
             > limits
                 .max_buffer_size
-                .min(u64::from(limits.max_storage_buffer_binding_size))
+                .min(limits.max_storage_buffer_binding_size)
     {
         return Err(incompatible("resident storage size exceeds device limits"));
     }
@@ -141,7 +142,7 @@ pub(super) fn upload_source_columns(
     let limits = ctx.device.limits();
     let limit = limits
         .max_buffer_size
-        .min(u64::from(limits.max_storage_buffer_binding_size));
+        .min(limits.max_storage_buffer_binding_size);
     if words == 0 || words > u32::MAX as usize || bytes.is_none_or(|bytes| bytes > limit) {
         return Ok(None);
     }
@@ -491,9 +492,7 @@ impl<'ctx> ResidentQueryKernels<'ctx> {
     /// # Errors
     /// Surfaces scoped shader/pipeline errors.
     pub fn new(ctx: &'ctx GpuContext) -> Result<Self, MeteorologyCompositionError> {
-        ctx.device.push_error_scope(wgpu::ErrorFilter::Internal);
-        ctx.device.push_error_scope(wgpu::ErrorFilter::OutOfMemory);
-        ctx.device.push_error_scope(wgpu::ErrorFilter::Validation);
+        let scopes = DeviceErrorScopes::open(&ctx.device);
         let result = Self {
             context: ctx,
             reset: QueryPass::new(
@@ -527,9 +526,7 @@ impl<'ctx> ResidentQueryKernels<'ctx> {
                 &[true, true, false],
             ),
         };
-        let errors: Vec<_> = (0..3)
-            .filter_map(|_| pollster::block_on(ctx.device.pop_error_scope()))
-            .collect();
+        let errors = scopes.close();
         if !errors.is_empty() {
             return Err(MeteorologyCompositionError::ResidentDevice(format!(
                 "{errors:?}"
@@ -1087,15 +1084,13 @@ mod tests {
             max_storage_buffer_binding_size: 64,
             ..wgpu::Limits::default()
         };
-        let (device, queue) = pollster::block_on(adapter.request_device(
-            &wgpu::DeviceDescriptor {
-                label: Some("resident aggregate-limit fixture"),
-                required_features: wgpu::Features::empty(),
-                required_limits: limits,
-                memory_hints: wgpu::MemoryHints::Performance,
-            },
-            None,
-        ))
+        let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
+            label: Some("resident aggregate-limit fixture"),
+            required_features: wgpu::Features::empty(),
+            required_limits: limits,
+            memory_hints: wgpu::MemoryHints::Performance,
+            ..wgpu::DeviceDescriptor::default()
+        }))
         .unwrap();
         let ctx = GpuContext {
             identity: std::sync::Arc::new(()),
@@ -1241,8 +1236,8 @@ mod tests {
         sample
             .encode_fixture_consumer(&ctx, &resident, &state, &mut encoder)
             .unwrap();
-        ctx.queue.submit(Some(encoder.finish()));
-        ctx.device.poll(wgpu::Maintain::Wait);
+        ctx.submit_and_wait(encoder.finish())
+            .expect("completed device work");
         drop(plan);
         let status = pollster::block_on(batch.observe_status(&ctx)).unwrap();
         assert!(status.fatal);

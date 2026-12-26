@@ -1,6 +1,7 @@
 //! Reusable vertical pipelines with the #88 shader layouts and creation-time wait.
-use super::error::{pop_device_error_scopes, push_device_error_scopes, GpuVerticalError};
+use super::error::{close_device_error_scopes, GpuVerticalError};
 use crate::gpu::buffers::wait_for_submitted_work;
+use crate::gpu::error_scopes::DeviceErrorScopes;
 use crate::gpu::GpuContext;
 
 /// WGSL source for the ordinary METRE-mode particle-height sample.
@@ -29,7 +30,7 @@ impl VerticalSampleKernel {
     /// Returns [`GpuVerticalError::Device`] when shader or pipeline creation
     /// raises a scoped `wgpu` error.
     pub fn new(ctx: &GpuContext) -> Result<Self, GpuVerticalError> {
-        push_device_error_scopes(&ctx.device);
+        let scopes = DeviceErrorScopes::open(&ctx.device);
         let shader = ctx.load_shader("vertical_sample_shader", SAMPLE_SHADER_SOURCE);
         let bind_group_layout =
             ctx.device
@@ -101,7 +102,7 @@ impl VerticalSampleKernel {
         };
         let completed = wait_for_submitted_work(ctx);
         // Close the error scopes before a timeout is returned.
-        pop_device_error_scopes(&ctx.device, "pipeline creation")?;
+        close_device_error_scopes(scopes, "pipeline creation")?;
         completed?;
         Ok(kernel)
     }
@@ -127,7 +128,7 @@ impl VerticalWRemapKernel {
     /// Returns [`GpuVerticalError::Device`] when shader or pipeline creation
     /// raises a scoped `wgpu` error.
     pub fn new(ctx: &GpuContext) -> Result<Self, GpuVerticalError> {
-        push_device_error_scopes(&ctx.device);
+        let scopes = DeviceErrorScopes::open(&ctx.device);
         let shader = ctx.load_shader("vertical_remap_w_shader", REMAP_SHADER_SOURCE);
         let bind_group_layout =
             ctx.device
@@ -199,7 +200,7 @@ impl VerticalWRemapKernel {
         };
         let completed = wait_for_submitted_work(ctx);
         // Close the error scopes before a timeout is returned.
-        pop_device_error_scopes(&ctx.device, "pipeline creation")?;
+        close_device_error_scopes(scopes, "pipeline creation")?;
         completed?;
         Ok(kernel)
     }

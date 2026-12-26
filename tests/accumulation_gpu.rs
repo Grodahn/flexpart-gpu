@@ -568,8 +568,8 @@ fn gpu_encode_path_composes_two_stages_without_intermediate_submit() {
         &mut encoder,
     )
     .expect("second encode succeeds");
-    ctx.queue.submit(Some(encoder.finish()));
-    let _ = ctx.device.poll(wgpu::Maintain::Wait);
+    ctx.submit_and_wait(encoder.finish())
+        .expect("completed device work");
 
     let (first_amounts, _, first_rates) = (
         pollster::block_on(first_outputs.download_amounts(&ctx)).expect("first readback"),

@@ -165,12 +165,15 @@ impl BackendSelector {
     }
 
     /// Create a `wgpu` instance that opens only the selected backends.
+    ///
+    /// DX12 always compiles with FXC. Since `wgpu` 29 the default is DXC wherever the host has a
+    /// `dxcompiler.dll`, so results would depend on what else is installed.
     #[must_use]
     pub fn create_instance(&self) -> wgpu::Instance {
-        wgpu::Instance::new(&wgpu::InstanceDescriptor {
-            backends: self.backends,
-            ..wgpu::InstanceDescriptor::default()
-        })
+        let mut descriptor = wgpu::InstanceDescriptor::new_without_display_handle();
+        descriptor.backends = self.backends;
+        descriptor.backend_options.dx12.shader_compiler = wgpu::Dx12Compiler::Fxc;
+        wgpu::Instance::new(descriptor)
     }
 }
 
@@ -215,6 +218,7 @@ impl GpuAdapterOptions {
             power_preference: wgpu::PowerPreference::HighPerformance,
             compatible_surface: None,
             force_fallback_adapter: self.force_software_fallback,
+            apply_limit_buckets: false,
         }
     }
 }
@@ -305,7 +309,7 @@ mod tests {
             assert!(automatic.is_automatic());
             assert_eq!(
                 automatic.backends,
-                wgpu::InstanceDescriptor::default().backends
+                wgpu::InstanceDescriptor::new_without_display_handle().backends
             );
         }
     }

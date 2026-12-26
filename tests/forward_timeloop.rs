@@ -1,6 +1,7 @@
 #[path = "support/gpu_context.rs"]
 mod gpu_context;
 
+use flexpart_gpu::gpu::buffers::wait_for_submitted_work;
 use std::collections::BTreeMap;
 
 use flexpart_gpu::coords::GridDomain;
@@ -310,7 +311,7 @@ fn test_forward_timeloop_operator_call_order_is_preserved() {
         "encode_wet_deposition_probability_gpu_with_kernel(",
         "encode_decay_gpu_with_kernel(",
         "encode_compaction_with_reorder(",
-        "self.gpu_context.queue.submit(",
+        "self.gpu_context.submit(",
     ] {
         assert_eq!(
             source.matches(operation).count(),
@@ -360,7 +361,7 @@ fn test_forward_timeloop_operator_call_order_is_preserved() {
         "self.prepare_forcing(",
         "self.wait_for_pending_submission()",
         "self.submit_operators(",
-        "self.gpu_submission_pending = true",
+        "self.pending_submission = Some(submission)",
         "self.pbl_write_index = 1 - self.pbl_write_index",
         "self.philox_counter = next_philox_counter",
         "let dry_probability =",
@@ -1506,7 +1507,7 @@ fn deposition_forcing(dry: bool, wet: bool) -> ForwardStepForcing {
 fn device_resources(driver: &ForwardTimeLoopDriver) -> [isize; 2] {
     let ctx = driver.meteorology_context();
     ctx.queue.submit([]);
-    ctx.device.poll(wgpu::Maintain::Wait);
+    wait_for_submitted_work(ctx).expect("completed device work");
     let counters = ctx.device.get_internal_counters().hal;
     [counters.buffers.read(), counters.compute_pipelines.read()]
 }

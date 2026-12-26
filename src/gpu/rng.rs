@@ -169,7 +169,7 @@ pub async fn sample_philox_uniform4_gpu(
         cpass.set_bind_group(0, &bind_group, &[]);
         super::dispatch_1d(&mut cpass, sample_count_u32, WORKGROUP_SIZE_X);
     }
-    ctx.queue.submit(Some(encoder.finish()));
+    ctx.submit(encoder.finish())?;
 
     let raw = download_buffer_typed::<PhiloxUniformBlockRaw>(
         ctx,

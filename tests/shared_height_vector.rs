@@ -255,13 +255,12 @@ fn run_vector(
 #[test]
 fn test_shared_vector_all_public_query_rows_identity_and_fatal_atomicity() {
     let ctx = gpu_context::open().expect("#190 requires actual WGSL execution");
-    for filter in [
+    let scopes = [
         wgpu::ErrorFilter::OutOfMemory,
         wgpu::ErrorFilter::Internal,
         wgpu::ErrorFilter::Validation,
-    ] {
-        ctx.device.push_error_scope(filter);
-    }
+    ]
+    .map(|filter| ctx.device.push_error_scope(filter));
     let kernels = MeteorologyCompositionKernels::new(&ctx).unwrap();
     let resident = ResidentQueryKernels::new(&ctx).unwrap();
     let preparer = pollster::block_on(SharedHeightPreparer::new(&ctx)).unwrap();
@@ -942,8 +941,8 @@ fn test_shared_vector_all_public_query_rows_identity_and_fatal_atomicity() {
         })
         .collect();
     negatives.push(json!({"case":"adjacent-bracket-reuse","passed":true,"values":reused_values}));
-    for _ in 0..3 {
-        assert!(pollster::block_on(ctx.device.pop_error_scope()).is_none());
+    for scope in scopes.into_iter().rev() {
+        assert!(pollster::block_on(scope.pop()).is_none());
     }
     let actual_target = read::<f32>(&ctx, target.heights(), 4);
     assert_eq!(

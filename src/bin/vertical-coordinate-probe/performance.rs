@@ -164,8 +164,9 @@ fn submit(context: &GpuContext, run: &Run, updates: u32) -> f64 {
     }
     let commands = encoder.finish();
     let begin = Instant::now();
-    context.queue.submit(Some(commands));
-    let _ = context.device.poll(wgpu::Maintain::Wait);
+    context
+        .submit_and_wait(commands)
+        .expect("completed device work");
     begin.elapsed().as_secs_f64() * 1e3
 }
 

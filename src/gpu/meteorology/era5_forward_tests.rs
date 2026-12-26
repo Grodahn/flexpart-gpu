@@ -362,13 +362,12 @@ async fn run(stages: &mut Value) -> Value {
     let sources = std::array::from_fn::<_, 4, _>(|i| {
         SharedHeightSource::upload(ctx, snapshots[i], views[i]).unwrap()
     });
-    for filter in [
+    let scopes = [
         wgpu::ErrorFilter::Internal,
         wgpu::ErrorFilter::OutOfMemory,
         wgpu::ErrorFilter::Validation,
-    ] {
-        ctx.device.push_error_scope(filter);
-    }
+    ]
+    .map(|filter| ctx.device.push_error_scope(filter));
     let mut encoder = ctx.device.create_command_encoder(&Default::default());
     let target = preparer
         .initialize(
@@ -400,8 +399,8 @@ async fn run(stages: &mut Value) -> Value {
     )
     .is_err());
     ctx.queue.submit(Some(encoder.finish()));
-    for _ in 0..3 {
-        assert!(ctx.device.pop_error_scope().await.is_none());
+    for scope in scopes.into_iter().rev() {
+        assert!(scope.pop().await.is_none());
     }
     let target_status = readback::<u32>(ctx, target.status(), 2).await;
     assert_eq!(target_status, [2, 44]);

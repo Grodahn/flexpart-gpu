@@ -34,6 +34,7 @@
 //! - No dry-deposition resistance, ground interaction, mass removal, or
 //!   gridding is implemented here (owned by #36/#37 and later issues).
 
+use crate::gpu::error_scopes::DeviceErrorScopes;
 use std::mem::size_of;
 
 use bytemuck::{Pod, Zeroable};
@@ -423,24 +424,11 @@ struct SettlingParamsRaw {
     _pad2: f32,
 }
 
-fn push_device_error_scopes(device: &wgpu::Device) {
-    device.push_error_scope(wgpu::ErrorFilter::Internal);
-    device.push_error_scope(wgpu::ErrorFilter::OutOfMemory);
-    device.push_error_scope(wgpu::ErrorFilter::Validation);
-}
-
-fn pop_device_error_scopes(
-    device: &wgpu::Device,
+fn close_device_error_scopes(
+    scopes: DeviceErrorScopes,
     scope: &'static str,
 ) -> Result<(), GpuSettlingError> {
-    let validation = pollster::block_on(device.pop_error_scope());
-    let out_of_memory = pollster::block_on(device.pop_error_scope());
-    let internal = pollster::block_on(device.pop_error_scope());
-    if let Some(error) = [validation, out_of_memory, internal]
-        .into_iter()
-        .flatten()
-        .next()
-    {
+    if let Some(error) = scopes.close().into_iter().next() {
         return Err(GpuSettlingError::Device {
             scope,
             message: error.to_string(),
@@ -463,7 +451,7 @@ impl SettlingVelocityKernel {
     /// Returns [`GpuSettlingError::Device`] when shader or pipeline creation
     /// raises a scoped `wgpu` error.
     pub fn new(ctx: &GpuContext) -> Result<Self, GpuSettlingError> {
-        push_device_error_scopes(&ctx.device);
+        let scopes = DeviceErrorScopes::open(&ctx.device);
         let shader_source = render_shader_with_workgroup_size(SHADER_SOURCE, WORKGROUP_SIZE_X);
         let shader = ctx.load_shader("settling_velocity_shader", &shader_source);
         let bind_group_layout =
@@ -516,7 +504,7 @@ impl SettlingVelocityKernel {
         };
         let completed = wait_for_submitted_work(ctx);
         // Close the error scopes before a timeout is returned.
-        pop_device_error_scopes(&ctx.device, "pipeline creation")?;
+        close_device_error_scopes(scopes, "pipeline creation")?;
         completed?;
         Ok(kernel)
     }
@@ -582,7 +570,7 @@ fn validate_storage_size(
     let limits = ctx.device.limits();
     let limit = limits
         .max_buffer_size
-        .min(u64::from(limits.max_storage_buffer_binding_size));
+        .min(limits.max_storage_buffer_binding_size);
     if bytes > limit {
         return Err(GpuSettlingError::BufferLimit {
             field,
@@ -639,7 +627,7 @@ pub fn create_settling_query_buffers(
         field: "settling_queries",
     })?;
     validate_storage_size(ctx, byte_len_u64, "settling_queries")?;
-    push_device_error_scopes(&ctx.device);
+    let scopes = DeviceErrorScopes::open(&ctx.device);
     let buffer = ctx
         .device
         .create_buffer_init(&wgpu::util::BufferInitDescriptor {
@@ -647,7 +635,7 @@ pub fn create_settling_query_buffers(
             contents: bytemuck::cast_slice(queries),
             usage: wgpu::BufferUsages::STORAGE,
         });
-    pop_device_error_scopes(&ctx.device, "query upload")?;
+    close_device_error_scopes(scopes, "query upload")?;
     Ok(SettlingQueryBuffers {
         buffer,
         query_count: queries.len(),
@@ -679,14 +667,14 @@ pub fn create_settling_output_buffer(
         field: "settling_output",
     })?;
     validate_storage_size(ctx, size, "settling_output")?;
-    push_device_error_scopes(&ctx.device);
+    let scopes = DeviceErrorScopes::open(&ctx.device);
     let buffer = ctx.device.create_buffer(&wgpu::BufferDescriptor {
         label: Some("settling_output"),
         size,
         usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_SRC,
         mapped_at_creation: false,
     });
-    pop_device_error_scopes(&ctx.device, "output allocation")?;
+    close_device_error_scopes(scopes, "output allocation")?;
     Ok(SettlingVelocityOutput {
         buffer,
         query_count,
@@ -720,7 +708,7 @@ pub fn create_settling_uniform_buffer(
         _pad1: 0.0,
         _pad2: 0.0,
     };
-    push_device_error_scopes(&ctx.device);
+    let scopes = DeviceErrorScopes::open(&ctx.device);
     let buffer = ctx
         .device
         .create_buffer_init(&wgpu::util::BufferInitDescriptor {
@@ -728,7 +716,7 @@ pub fn create_settling_uniform_buffer(
             contents: bytemuck::bytes_of(&params),
             usage: wgpu::BufferUsages::UNIFORM,
         });
-    pop_device_error_scopes(&ctx.device, "uniform upload")?;
+    close_device_error_scopes(scopes, "uniform upload")?;
     Ok(SettlingUniforms { buffer, params })
 }
 
@@ -820,22 +808,16 @@ pub fn dispatch_settling_velocities_and_wait(
     uniforms: &SettlingUniforms,
     kernel: &SettlingVelocityKernel,
 ) -> Result<(), GpuSettlingError> {
-    push_device_error_scopes(&ctx.device);
+    let scopes = DeviceErrorScopes::open(&ctx.device);
     let mut encoder = ctx
         .device
         .create_command_encoder(&wgpu::CommandEncoderDescriptor {
             label: Some("settling_velocity_encoder"),
         });
-    if let Err(error) =
-        encode_settling_velocities(ctx, queries, output, uniforms, kernel, &mut encoder)
-    {
-        let _ = pop_device_error_scopes(&ctx.device, "dispatch preparation");
-        return Err(error);
-    }
-    ctx.queue.submit(Some(encoder.finish()));
-    let completed = wait_for_submitted_work(ctx);
+    encode_settling_velocities(ctx, queries, output, uniforms, kernel, &mut encoder)?;
+    let completed = ctx.submit_and_wait(encoder.finish());
     // Close the error scopes before a timeout is returned.
-    pop_device_error_scopes(&ctx.device, "dispatch")?;
+    close_device_error_scopes(scopes, "dispatch")?;
     Ok(completed?)
 }
 

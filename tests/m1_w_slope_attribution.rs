@@ -360,7 +360,7 @@ fn test_w_slope_factor_matrix_on_device() {
         let adapter = GpuAdapterEvidence::from_context(&ctx);
         assert!(!ctx.is_software_adapter(), "hardware adapter required");
         let instrumented = instrumented_shader();
-        ctx.device.push_error_scope(wgpu::ErrorFilter::Validation);
+        let scope = ctx.device.push_error_scope(wgpu::ErrorFilter::Validation);
         let probe = Probe::new(&ctx, W_SLOPE_SHADER);
         let traced = Probe::new(&ctx, &instrumented);
         let mut outputs = serde_json::Map::new();
@@ -375,7 +375,7 @@ fn test_w_slope_factor_matrix_on_device() {
                 outputs.insert(name, json!(sha256_hex(&raw)));
             }
         }
-        assert!(ctx.device.pop_error_scope().await.is_none());
+        assert!(scope.pop().await.is_none());
         let report = json!({
             "adapter": adapter,
             "calculation_path": "wgsl_device",

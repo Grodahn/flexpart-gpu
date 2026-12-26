@@ -374,13 +374,12 @@ async fn prepare_shared_height(
     [Arc<PreparedSharedHeightUv>; 3],
     [Arc<PreparedSharedHeightW>; 3],
 ) {
-    for filter in [
+    let scopes = [
         wgpu::ErrorFilter::Internal,
         wgpu::ErrorFilter::OutOfMemory,
         wgpu::ErrorFilter::Validation,
-    ] {
-        ctx.device.push_error_scope(filter);
-    }
+    ]
+    .map(|filter| ctx.device.push_error_scope(filter));
     let preparer = SharedHeightPreparer::new(ctx).await.unwrap();
     let w_preparer = SharedHeightWPreparer::new(ctx).await.unwrap();
     let sources = std::array::from_fn::<_, 3, _>(|i| {
@@ -418,8 +417,8 @@ async fn prepare_shared_height(
     )
     .is_err());
     ctx.queue.submit(Some(encoder.finish()));
-    for _ in 0..3 {
-        assert!(ctx.device.pop_error_scope().await.is_none());
+    for scope in scopes.into_iter().rev() {
+        assert!(scope.pop().await.is_none());
     }
     let target_status = readback::<u32>(ctx, target.status(), 2).await;
     assert_eq!(target_status, [2, 44]);
@@ -465,13 +464,12 @@ async fn replay(report: &mut Value) {
     let (target, uv, w) =
         prepare_shared_height(ctx, &snapshots, &views, &reference_heights, report).await;
 
-    for filter in [
+    let scopes = [
         wgpu::ErrorFilter::Internal,
         wgpu::ErrorFilter::OutOfMemory,
         wgpu::ErrorFilter::Validation,
-    ] {
-        ctx.device.push_error_scope(filter);
-    }
+    ]
+    .map(|filter| ctx.device.push_error_scope(filter));
     let kernels = MeteorologyCompositionKernels::new(ctx).unwrap();
     let resident = ResidentQueryKernels::new(ctx).unwrap();
     let mut maximum = [0_f64; 3];
@@ -668,8 +666,8 @@ async fn replay(report: &mut Value) {
             .unwrap()
             .push(json!(identity));
     }
-    for _ in 0..3 {
-        let error = ctx.device.pop_error_scope().await;
+    for scope in scopes.into_iter().rev() {
+        let error = scope.pop().await;
         assert!(error.is_none(), "GPU validation error: {error:?}");
     }
     report["negative_controls"] = json!([

@@ -1,6 +1,6 @@
 //! Takes the measured production code out of the simulator, so that the benchmark holds no copy.
 //!
-//! * The canonical encoder is compiled once for each implementation. Only its `sha2` import changes.
+//! * The canonical encoder is compiled once for each implementation. Only its import changes.
 //! * The reader of the prepared analyses and the lane packing come from the stage B runner.
 
 use std::{env, fs, path::PathBuf};
@@ -34,7 +34,7 @@ fn main() {
     };
 
     let encoder = read("src/meteorology/content_identity/binary.rs");
-    let import = "use sha2::{Digest, Sha256};";
+    let import = "use crate::content_digest::ContentDigest;";
     assert_eq!(encoder.matches(import).count(), 1, "one hash import");
     let encoder: String = encoder
         .lines()
@@ -42,7 +42,7 @@ fn main() {
         .map(|line| format!("{line}\n"))
         .collect();
     for name in IMPLEMENTATIONS {
-        let import_of = format!("use crate::implementations::{name}::{{Digest, Sha256}};");
+        let import_of = format!("use crate::implementations::{name}::{{Digest, Sha256 as ContentDigest}};");
         let text = encoder.replace(import, &import_of);
         fs::write(output.join(format!("encoder_{name}.rs")), text).expect("encoder");
     }

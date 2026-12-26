@@ -17,6 +17,9 @@ pub trait Digest: Sized {
     fn new() -> Self;
     fn update(&mut self, bytes: impl AsRef<[u8]>);
     fn finalize(self) -> Output;
+    fn finish_hex(self) -> String {
+        format!("{:x}", self.finalize())
+    }
 }
 
 /// Lets `serde_json` write the historical JSON identity into any implementation.

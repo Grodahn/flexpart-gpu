@@ -29,6 +29,7 @@ use anyhow::{bail, ensure, Context, Result};
 use flexpart_gpu::simulation::weather::PreparedDatasetSource;
 use flexpart_gpu::{
     config::{ReleaseConfig, SpeciesConfig},
+    content_digest::sha256_hex,
     coords::GridDomain,
     gpu::{GpuAdapterClass, GpuAdapterEvidence, GpuContext},
     io::TimeBoundsBehavior,
@@ -60,7 +61,6 @@ use flexpart_gpu::{
 };
 use serde::Deserialize;
 use serde_json::{json, Value};
-use sha2::{Digest, Sha256};
 use std::{
     collections::BTreeMap,
     fs,
@@ -174,10 +174,6 @@ struct BundleLayout {
 struct PreparedMember {
     epoch_s: i64,
     sha256: BTreeMap<String, String>,
-}
-
-fn sha256_hex(bytes: &[u8]) -> String {
-    format!("{:x}", Sha256::digest(bytes))
 }
 
 fn milliseconds(since: Instant) -> f64 {

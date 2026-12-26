@@ -16,6 +16,7 @@ mod pressure;
 mod provenance;
 mod runtime;
 mod terrain;
+mod workers;
 
 #[cfg(test)]
 mod test_support;
@@ -27,9 +28,10 @@ pub use eta_dot::{
 };
 pub use model_levels::reconstruct_vertical_geometry;
 pub use motion::{
-    reconstruct_vertical_geometry_with_motion, NativeVerticalMotion, NativeVerticalMotionKind,
-    NativeVerticalMotionProvenance, NativeVerticalMotionSign, NativeVerticalMotionUnit,
-    NormalizedVerticalMotion, NormalizedVerticalMotionProvenance,
+    reconstruct_vertical_geometry_with_motion, reconstruct_vertical_geometry_with_workers,
+    NativeVerticalMotion, NativeVerticalMotionKind, NativeVerticalMotionProvenance,
+    NativeVerticalMotionSign, NativeVerticalMotionUnit, NormalizedVerticalMotion,
+    NormalizedVerticalMotionProvenance,
 };
 pub use pressure::{reconstruct_hybrid_pressure, HybridPressureGrid};
 pub use provenance::VerticalTransformProvenance;
@@ -42,3 +44,4 @@ pub use terrain::{
     resolve_release_height_range, resolve_release_height_range_at_column, ResolvedReleaseHeight,
     ResolvedReleaseHeightRange,
 };
+pub use workers::GeometryWorkers;

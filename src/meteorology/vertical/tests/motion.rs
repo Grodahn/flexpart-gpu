@@ -1,6 +1,6 @@
 //! Existing motion regressions, preserved from the pre-decomposition module.
 
-use super::super::test_support::geometry_snapshot;
+use super::super::{reconstruct_vertical_geometry, test_support::geometry_snapshot};
 use super::*;
 use crate::meteorology::VerticalOrdering;
 
@@ -68,7 +68,8 @@ fn geometric_vertical_motion_is_identity_with_explicit_upward_semantics() {
     };
 
     let normalized =
-        normalize_vertical_motion(&snapshot, &geometry, &native).expect("identity normalize");
+        normalize_vertical_motion(&snapshot, &geometry, &native, GeometryWorkers::SERIAL)
+            .expect("identity normalize");
     assert_eq!(normalized.values_ms, native.values);
 }
 
@@ -87,7 +88,7 @@ fn ambiguous_native_vertical_motion_semantics_fail_closed() {
         },
     };
 
-    let error = normalize_vertical_motion(&snapshot, &geometry, &native)
+    let error = normalize_vertical_motion(&snapshot, &geometry, &native, GeometryWorkers::SERIAL)
         .expect_err("omega declared as m/s must fail");
     assert!(matches!(
         error,
@@ -110,7 +111,7 @@ fn native_vertical_motion_wrong_shape_fails_closed() {
         },
     };
 
-    let error = normalize_vertical_motion(&snapshot, &geometry, &native)
+    let error = normalize_vertical_motion(&snapshot, &geometry, &native, GeometryWorkers::SERIAL)
         .expect_err("wrong interface shape must fail");
     assert!(matches!(
         error,
@@ -137,7 +138,7 @@ fn eta_dot_interface_staggering_fails_closed() {
         },
     };
 
-    let error = normalize_vertical_motion(&snapshot, &geometry, &native)
+    let error = normalize_vertical_motion(&snapshot, &geometry, &native, GeometryWorkers::SERIAL)
         .expect_err("raw eta-dot on interfaces is ambiguous and must fail");
     assert!(matches!(
         error,
@@ -160,7 +161,7 @@ fn non_finite_native_vertical_motion_fails_closed() {
         },
     };
 
-    let error = normalize_vertical_motion(&snapshot, &geometry, &native)
+    let error = normalize_vertical_motion(&snapshot, &geometry, &native, GeometryWorkers::SERIAL)
         .expect_err("non-finite vertical motion must fail");
     assert!(matches!(
         error,

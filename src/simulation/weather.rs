@@ -36,8 +36,8 @@ use crate::gpu::{
 };
 use crate::meteorology::{
     vertical::{
-        reconstruct_vertical_geometry_with_motion, NativeVerticalMotion, VerticalTransformError,
-        VerticalTransformResult,
+        reconstruct_vertical_geometry_with_workers, GeometryWorkers, NativeVerticalMotion,
+        VerticalTransformError, VerticalTransformResult,
     },
     HorizontalGrid, IdentifiedSnapshot, Snapshot, VerticalCoordinate,
 };
@@ -265,6 +265,7 @@ pub struct WeatherStream<S> {
     source: S,
     uv: SharedHeightPreparer,
     w: SharedHeightWPreparer,
+    geometry_workers: GeometryWorkers,
     target: Option<SharedHeightTarget>,
     /// Grid and coordinate of the first analysis, which all others must have.
     space: Option<(HorizontalGrid, VerticalCoordinate)>,
@@ -303,6 +304,7 @@ impl<S: WeatherSource> WeatherStream<S> {
             source,
             uv,
             w,
+            geometry_workers: GeometryWorkers::SERIAL,
             target: None,
             space: None,
             first,
@@ -313,6 +315,21 @@ impl<S: WeatherSource> WeatherStream<S> {
             records: Vec::new(),
             failed: false,
         })
+    }
+
+    /// Set how many threads the vertical geometry of one analysis may use (#588).
+    ///
+    /// Results and errors do not depend on it. A caller with other busy threads passes its rest.
+    #[must_use]
+    pub fn with_geometry_workers(mut self, workers: GeometryWorkers) -> Self {
+        self.geometry_workers = workers;
+        self
+    }
+
+    /// The allowed threads of the vertical geometry.
+    #[must_use]
+    pub fn geometry_workers(&self) -> GeometryWorkers {
+        self.geometry_workers
     }
 
     /// Prepare the next bracket, or return `None` after the one that contains the end of the run.
@@ -427,9 +444,12 @@ impl<S: WeatherSource> WeatherStream<S> {
         let snapshot = IdentifiedSnapshot::new(input.snapshot).map_err(geometry_error)?;
         let identity_ms = milliseconds(timer);
         let timer = Instant::now();
-        let geometry =
-            reconstruct_vertical_geometry_with_motion(&snapshot, &input.interface_motion)
-                .map_err(geometry_error)?;
+        let geometry = reconstruct_vertical_geometry_with_workers(
+            &snapshot,
+            &input.interface_motion,
+            self.geometry_workers,
+        )
+        .map_err(geometry_error)?;
         let geometry_ms = milliseconds(timer);
 
         let preparation_error = |source| WeatherError::Preparation { epoch, source };

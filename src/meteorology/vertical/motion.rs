@@ -2,7 +2,8 @@
 
 use super::super::{ContentIdentityScheme, Snapshot, SnapshotSource, VerticalStaggering};
 use super::interfaces::pressure_velocity_interfaces_to_geometric;
-use super::{reconstruct_vertical_geometry, VerticalTransformError, VerticalTransformResult};
+use super::model_levels::reconstruct_vertical_geometry_on;
+use super::{GeometryWorkers, VerticalTransformError, VerticalTransformResult};
 use serde::{Deserialize, Serialize};
 
 /// Provider-independent representation of native vertical air motion before
@@ -134,9 +135,29 @@ pub fn reconstruct_vertical_geometry_with_motion<'a>(
     source: impl SnapshotSource<'a>,
     native_motion: &NativeVerticalMotion,
 ) -> Result<VerticalTransformResult, VerticalTransformError> {
+    reconstruct_vertical_geometry_with_workers(source, native_motion, GeometryWorkers::SERIAL)
+}
+
+/// [`reconstruct_vertical_geometry_with_motion`] on a declared number of workers (#588).
+///
+/// Every worker count returns the same bits, the same lineage and, for bad data, the same error.
+///
+/// # Errors
+/// As with one worker. In addition, a thread that cannot be started is an error: no result is
+/// returned, and nothing is calculated in another way instead.
+pub fn reconstruct_vertical_geometry_with_workers<'a>(
+    source: impl SnapshotSource<'a>,
+    native_motion: &NativeVerticalMotion,
+    workers: GeometryWorkers,
+) -> Result<VerticalTransformResult, VerticalTransformError> {
     let snapshot = source.snapshot();
-    let mut result = reconstruct_vertical_geometry(source)?;
-    result.vertical_velocity = Some(normalize_vertical_motion(snapshot, &result, native_motion)?);
+    let mut result = reconstruct_vertical_geometry_on(source, workers)?;
+    result.vertical_velocity = Some(normalize_vertical_motion(
+        snapshot,
+        &result,
+        native_motion,
+        workers,
+    )?);
     Ok(result)
 }
 
@@ -150,6 +171,7 @@ pub(super) fn normalize_vertical_motion(
     snapshot: &Snapshot,
     geometry: &VerticalTransformResult,
     native_motion: &NativeVerticalMotion,
+    workers: GeometryWorkers,
 ) -> Result<NormalizedVerticalMotion, VerticalTransformError> {
     validate_geometry_identity(snapshot, geometry)?;
     validate_native_motion_semantics(native_motion)?;
@@ -202,6 +224,7 @@ pub(super) fn normalize_vertical_motion(
                     snapshot,
                     geometry,
                     &native_motion.values,
+                    workers,
                 )?,
                 "omega_interface_flexpart11_pinmconv_v1".to_string(),
                 "omega[Pa/s] * FLEXPART-style pinmconv dz/dp on W/interfaces -> geometric m/s positive upward"

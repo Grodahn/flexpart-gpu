@@ -1,0 +1,510 @@
+{
+  "adapter": {
+    "adapter_class": "software_wgsl",
+    "backend": "dx12",
+    "device_id": 140,
+    "device_type": "cpu",
+    "driver": "10.0.26100.10248",
+    "driver_info": "",
+    "name": "Microsoft Basic Render Driver",
+    "software_fallback_requested": true,
+    "vendor_id": 5140
+  },
+  "control_lanes": [
+    {
+      "component": "large_scale",
+      "dtt": {
+        "device": "0x44960000",
+        "ieee": "0x44960000"
+      },
+      "expected": {
+        "bits": "0x411c0000",
+        "value": 9.75
+      },
+      "expression_in_one_pass": "0x411c0000",
+      "index": 0,
+      "numerator": {
+        "device": "0x4636d000",
+        "ieee": "0x4636d000"
+      },
+      "production": {
+        "bits": "0x411c0000",
+        "value": 9.75
+      },
+      "quotient_alone": "0x411c0000",
+      "reciprocal": {
+        "device": "0x3a5a740e",
+        "ieee": "0x3a5a740e"
+      },
+      "repeats_bit_identical": true,
+      "samples_87": [
+        "0x40500000",
+        "0x42ce8000"
+      ],
+      "seconds": {
+        "dt": 3600.0,
+        "dt1": 0.0,
+        "dt2": 3600.0
+      },
+      "signed_difference": 0.0,
+      "ulp_steps": 0
+    },
+    {
+      "component": "convective",
+      "dtt": {
+        "device": "0x44960000",
+        "ieee": "0x44960000"
+      },
+      "expected": {
+        "bits": "0x3fc00000",
+        "value": 1.5
+      },
+      "expression_in_one_pass": "0x3fc00000",
+      "index": 1,
+      "numerator": {
+        "device": "0x44e10000",
+        "ieee": "0x44e10000"
+      },
+      "production": {
+        "bits": "0x3fc00000",
+        "value": 1.5
+      },
+      "quotient_alone": "0x3fc00000",
+      "reciprocal": {
+        "device": "0x3a5a740e",
+        "ieee": "0x3a5a740e"
+      },
+      "repeats_bit_identical": true,
+      "samples_87": [
+        "0x3f000000",
+        "0x3fc00000"
+      ],
+      "seconds": {
+        "dt": 3600.0,
+        "dt1": 0.0,
+        "dt2": 3600.0
+      },
+      "signed_difference": 0.0,
+      "ulp_steps": 0
+    },
+    {
+      "component": "large_scale",
+      "dtt": {
+        "device": "0x44960000",
+        "ieee": "0x44960000"
+      },
+      "expected": {
+        "bits": "0x42a98000",
+        "value": 84.75
+      },
+      "expression_in_one_pass": "0x42a98000",
+      "index": 2,
+      "numerator": {
+        "device": "0x47c6a200",
+        "ieee": "0x47c6a200"
+      },
+      "production": {
+        "bits": "0x42a98000",
+        "value": 84.75
+      },
+      "quotient_alone": "0x42a98000",
+      "reciprocal": {
+        "device": "0x3a5a740e",
+        "ieee": "0x3a5a740e"
+      },
+      "repeats_bit_identical": true,
+      "samples_87": [
+        "0x40500000",
+        "0x42ce8000"
+      ],
+      "seconds": {
+        "dt": 3600.0,
+        "dt1": 900.0,
+        "dt2": 2700.0
+      },
+      "signed_difference": 0.0,
+      "ulp_steps": 0
+    },
+    {
+      "component": "convective",
+      "dtt": {
+        "device": "0x44960000",
+        "ieee": "0x44960000"
+      },
+      "expected": {
+        "bits": "0x40100000",
+        "value": 2.25
+      },
+      "expression_in_one_pass": "0x40100000",
+      "index": 3,
+      "numerator": {
+        "device": "0x4528c000",
+        "ieee": "0x4528c000"
+      },
+      "production": {
+        "bits": "0x40100000",
+        "value": 2.25
+      },
+      "quotient_alone": "0x40100000",
+      "reciprocal": {
+        "device": "0x3a5a740e",
+        "ieee": "0x3a5a740e"
+      },
+      "repeats_bit_identical": true,
+      "samples_87": [
+        "0x3f000000",
+        "0x3fc00000"
+      ],
+      "seconds": {
+        "dt": 3600.0,
+        "dt1": 900.0,
+        "dt2": 2700.0
+      },
+      "signed_difference": 0.0,
+      "ulp_steps": 0
+    },
+    {
+      "component": "large_scale",
+      "dtt": {
+        "device": "0x44960000",
+        "ieee": "0x44960000"
+      },
+      "expected": {
+        "bits": "0x431fc000",
+        "value": 159.75
+      },
+      "expression_in_one_pass": "0x431fc000",
+      "index": 4,
+      "numerator": {
+        "device": "0x483b3500",
+        "ieee": "0x483b3500"
+      },
+      "production": {
+        "bits": "0x431fc000",
+        "value": 159.75
+      },
+      "quotient_alone": "0x431fc000",
+      "reciprocal": {
+        "device": "0x3a5a740e",
+        "ieee": "0x3a5a740e"
+      },
+      "repeats_bit_identical": true,
+      "samples_87": [
+        "0x40500000",
+        "0x42ce8000"
+      ],
+      "seconds": {
+        "dt": 3600.0,
+        "dt1": 1800.0,
+        "dt2": 1800.0
+      },
+      "signed_difference": 0.0,
+      "ulp_steps": 0
+    },
+    {
+      "component": "convective",
+      "dtt": {
+        "device": "0x44960000",
+        "ieee": "0x44960000"
+      },
+      "expected": {
+        "bits": "0x40400000",
+        "value": 3.0
+      },
+      "expression_in_one_pass": "0x40400000",
+      "index": 5,
+      "numerator": {
+        "device": "0x45610000",
+        "ieee": "0x45610000"
+      },
+      "production": {
+        "bits": "0x40400000",
+        "value": 3.0
+      },
+      "quotient_alone": "0x40400000",
+      "reciprocal": {
+        "device": "0x3a5a740e",
+        "ieee": "0x3a5a740e"
+      },
+      "repeats_bit_identical": true,
+      "samples_87": [
+        "0x3f000000",
+        "0x3fc00000"
+      ],
+      "seconds": {
+        "dt": 3600.0,
+        "dt1": 1800.0,
+        "dt2": 1800.0
+      },
+      "signed_difference": 0.0,
+      "ulp_steps": 0
+    },
+    {
+      "component": "large_scale",
+      "dtt": {
+        "device": "0x44960000",
+        "ieee": "0x44960000"
+      },
+      "expected": {
+        "bits": "0x436ac000",
+        "value": 234.75
+      },
+      "expression_in_one_pass": "0x436ac000",
+      "index": 6,
+      "numerator": {
+        "device": "0x48898c80",
+        "ieee": "0x48898c80"
+      },
+      "production": {
+        "bits": "0x436ac000",
+        "value": 234.75
+      },
+      "quotient_alone": "0x436ac000",
+      "reciprocal": {
+        "device": "0x3a5a740e",
+        "ieee": "0x3a5a740e"
+      },
+      "repeats_bit_identical": true,
+      "samples_87": [
+        "0x40500000",
+        "0x42ce8000"
+      ],
+      "seconds": {
+        "dt": 3600.0,
+        "dt1": 2700.0,
+        "dt2": 900.0
+      },
+      "signed_difference": 0.0,
+      "ulp_steps": 0
+    },
+    {
+      "component": "convective",
+      "dtt": {
+        "device": "0x44960000",
+        "ieee": "0x44960000"
+      },
+      "expected": {
+        "bits": "0x40700000",
+        "value": 3.75
+      },
+      "expression_in_one_pass": "0x40700000",
+      "index": 7,
+      "numerator": {
+        "device": "0x458ca000",
+        "ieee": "0x458ca000"
+      },
+      "production": {
+        "bits": "0x40700000",
+        "value": 3.75
+      },
+      "quotient_alone": "0x40700000",
+      "reciprocal": {
+        "device": "0x3a5a740e",
+        "ieee": "0x3a5a740e"
+      },
+      "repeats_bit_identical": true,
+      "samples_87": [
+        "0x3f000000",
+        "0x3fc00000"
+      ],
+      "seconds": {
+        "dt": 3600.0,
+        "dt1": 2700.0,
+        "dt2": 900.0
+      },
+      "signed_difference": 0.0,
+      "ulp_steps": 0
+    },
+    {
+      "component": "large_scale",
+      "dtt": {
+        "device": "0x44960000",
+        "ieee": "0x44960000"
+      },
+      "expected": {
+        "bits": "0x439ae000",
+        "value": 309.75
+      },
+      "expression_in_one_pass": "0x439ae000",
+      "index": 8,
+      "numerator": {
+        "device": "0x48b57e80",
+        "ieee": "0x48b57e80"
+      },
+      "production": {
+        "bits": "0x439ae000",
+        "value": 309.75
+      },
+      "quotient_alone": "0x439ae000",
+      "reciprocal": {
+        "device": "0x3a5a740e",
+        "ieee": "0x3a5a740e"
+      },
+      "repeats_bit_identical": true,
+      "samples_87": [
+        "0x40500000",
+        "0x42ce8000"
+      ],
+      "seconds": {
+        "dt": 3600.0,
+        "dt1": 3600.0,
+        "dt2": 0.0
+      },
+      "signed_difference": 0.0,
+      "ulp_steps": 0
+    },
+    {
+      "component": "convective",
+      "dtt": {
+        "device": "0x44960000",
+        "ieee": "0x44960000"
+      },
+      "expected": {
+        "bits": "0x40900000",
+        "value": 4.5
+      },
+      "expression_in_one_pass": "0x40900000",
+      "index": 9,
+      "numerator": {
+        "device": "0x45a8c000",
+        "ieee": "0x45a8c000"
+      },
+      "production": {
+        "bits": "0x40900000",
+        "value": 4.5
+      },
+      "quotient_alone": "0x40900000",
+      "reciprocal": {
+        "device": "0x3a5a740e",
+        "ieee": "0x3a5a740e"
+      },
+      "repeats_bit_identical": true,
+      "samples_87": [
+        "0x3f000000",
+        "0x3fc00000"
+      ],
+      "seconds": {
+        "dt": 3600.0,
+        "dt1": 3600.0,
+        "dt2": 0.0
+      },
+      "signed_difference": 0.0,
+      "ulp_steps": 0
+    }
+  ],
+  "control_position": [
+    1.25,
+    0.5
+  ],
+  "generated": {
+    "bit_equal_counts": {
+      "distinct_divisors": 12,
+      "items": 16384,
+      "numerator_is_fused_left": 13654,
+      "numerator_is_fused_right": 13702,
+      "numerator_is_separate_operations": 16384,
+      "quotient_is_device_reciprocal_product": 12756,
+      "quotient_is_ieee_quotient": 16384,
+      "quotient_is_numerator_times_device_reciprocal": 12756,
+      "quotient_is_numerator_times_ieee_reciprocal": 12756,
+      "reciprocal_is_ieee_nearest": 16384,
+      "reciprocal_is_rounded_toward_zero": 5444
+    },
+    "steps": {
+      "complete": {
+        "repeats_bit_identical": true,
+        "ulp_steps_and_counts": [
+          [
+            0,
+            16384
+          ]
+        ]
+      },
+      "left_product": {
+        "repeats_bit_identical": true,
+        "ulp_steps_and_counts": [
+          [
+            0,
+            16384
+          ]
+        ]
+      },
+      "numerator": {
+        "repeats_bit_identical": true,
+        "ulp_steps_and_counts": [
+          [
+            0,
+            16384
+          ]
+        ]
+      },
+      "quotient": {
+        "repeats_bit_identical": true,
+        "ulp_steps_and_counts": [
+          [
+            0,
+            16384
+          ]
+        ]
+      },
+      "reciprocal": {
+        "repeats_bit_identical": true,
+        "ulp_steps_and_counts": [
+          [
+            0,
+            16384
+          ]
+        ]
+      },
+      "reciprocal_product": {
+        "repeats_bit_identical": true,
+        "ulp_steps_and_counts": [
+          [
+            -1,
+            630
+          ],
+          [
+            0,
+            12756
+          ],
+          [
+            1,
+            2998
+          ]
+        ]
+      },
+      "right_product": {
+        "repeats_bit_identical": true,
+        "ulp_steps_and_counts": [
+          [
+            0,
+            16379
+          ]
+        ]
+      },
+      "sum": {
+        "repeats_bit_identical": true,
+        "ulp_steps_and_counts": [
+          [
+            0,
+            16384
+          ]
+        ]
+      },
+      "third": {
+        "repeats_bit_identical": true,
+        "ulp_steps_and_counts": [
+          [
+            0,
+            16384
+          ]
+        ]
+      }
+    }
+  },
+  "probe_shader_sha256": "b5d820f19098a1c678784665db40e7ace5842e8b730e1b9238afcf3db3d4aca4",
+  "production_shader_sha256": "b25bb0a572099a462b55cf5cb155afbe3f95e201368777744df8415d4431da68",
+  "repeats": 3,
+  "schema": "flexpart-gpu.precipitation-rounding-306.v1",
+  "wgpu_version": "31.0.1"
+}

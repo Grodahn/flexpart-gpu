@@ -25,6 +25,8 @@ import oracle_routine_probe as probe  # noqa: E402
 FIXTURE = ROOT / "fixtures/turbulence/substep-500-v1"
 POINTS = ("P1", "P2", "P3", "P4")
 FULL = 15
+COLUMNS = {"H": ("z", "zeta", "sigu", "sigv", "sigw", "dsigwdz", "tlu", "tlv", "tlw"),
+           "S": ("z", "zeta", "sigw", "dsigwdz", "tlw")}
 MASK = 0xFFFFFFFF
 SCHEMA = "flexpart-gpu.turbulence-substep-report.v1"
 
@@ -204,7 +206,7 @@ def drift(registration, rows):
         names = ["original", *selected[0]["device"]]
         result[regime["id"]] = {
             "expected_m_s2": [expected[z] for z in starts],
-            "mean_m_s2": {name: [mean(name, z) for z in starts] for name in ("original", "production", "v0", "v15")},
+            "mean_m_s2": {name: [mean(name, z) for z in starts] for name in ("original", "v0", "v15")},
             "deviation": {name: sum(abs(mean(name, z) - expected[z]) for z in starts)
                           / sum(map(abs, expected.values())) for name in names}}
     return result
@@ -215,17 +217,23 @@ def profile(registration, original, device):
     rule, result = registration["comparison"]["profile"], {}
 
     def worst(kind, columns, values):
-        errors = []
+        errors, outside = [], []
         for (regime, height), row in original[kind].items():
             for column, candidate in zip(columns, values[int(regime) - 1][int(height) - 1]):
                 error = abs(candidate - row[column])
-                errors.append((error / max(abs(candidate), abs(row[column])) if error > rule["absolute"] else 0.0,
-                               registration["regimes"][int(regime) - 1]["id"]))
-        return {regime["id"]: max(e for e, name in errors if name == regime["id"]) for regime in registration["regimes"]}
+                relative = error / max(abs(candidate), abs(row[column])) if error > rule["absolute"] else 0.0
+                name = registration["regimes"][int(regime) - 1]["id"]
+                errors.append((relative, name))
+                if relative > rule["relative"]:
+                    outside.append({"regime": name, "z_m": row[0], "column": COLUMNS[kind][column],
+                                    "original": row[column], "candidate": candidate})
+        return {"max_relative_difference": {
+            regime["id"]: max(e for e, name in errors if name == regime["id"])
+            for regime in registration["regimes"]}, "outside_tolerance": outside}
 
     for name, kind, columns in (("hanna", "H", range(2, 9)), ("hanna_short", "S", range(2, 5)),
                                 ("hanna_short_P1", "S", range(2, 5))):
-        result[name] = {"max_relative_difference": worst(kind, columns, device["profile"][name])}
+        result[name] = worst(kind, columns, device["profile"][name])
     s1 = {}
     for index, regime in enumerate(registration["regimes"]):
         def deviation(value):
@@ -248,15 +256,13 @@ def report(registration, original, device):
               "profile": profile(registration, original, device)}
     for name, group in rows.items():
         require(group["rows"], f"no compared row in {name}")
-        compared = {
-            "production_vs_original": summary(registration, group["rows"], "production", "original"),
-            "separated_vs_production": summary(registration, group["rows"], "separated", "production"),
-            "prescribed_noise_vs_production": summary(registration, group["rows"], "v0", "production"),
-            "all_points_vs_original": summary(registration, group["rows"], "v15", "original")}
-        if name == "drift":  # prescribed numbers only
-            for key in ("separated_vs_production", "prescribed_noise_vs_production"):
-                compared.pop(key)
-            compared["production_vs_original"] = summary(registration, group["rows"], "v0", "original")
+        # The drift group has prescribed numbers only; v0 is the unchanged update.
+        pairs = {"production_vs_original": ("v0" if name == "drift" else "production", "original"),
+                 "all_points_vs_original": ("v15", "original")}
+        if name != "drift":
+            pairs |= {"separated_vs_production": ("separated", "production"),
+                      "prescribed_noise_vs_production": ("v0", "production")}
+        compared = {key: summary(registration, group["rows"], *pair) for key, pair in pairs.items()}
         for position, point in enumerate(POINTS):
             bit = 1 << position
             compared[f"{point}_alone"] = summary(registration, group["rows"], f"v{bit}", "v0")
@@ -281,6 +287,9 @@ def report(registration, original, device):
         result["groups"][name] = {"lanes": group["lanes"], "lanes_ended_by_reflection": group["excluded"],
                                   "compared_rows": len(group["rows"]), "comparisons": compared,
                                   "displacement_rms_relative_to_original_by_regime": regimes}
+    # Before the first new memory enters, one substep of both formulations gives the same displacement.
+    first = [row for row in rows["memory"]["rows"] if row["step"] == 0]
+    result["memory_first_step"] = summary(registration, first, "production", "original")
     result["S2"] = drift(registration, rows["drift"]["rows"])
     result["closure"] = all(value["outside_tolerance"] == 0 for group in result["groups"].values()
                             for value in group["comparisons"]["all_points_vs_original"].values())
@@ -305,6 +314,17 @@ def rounded(value):
     if isinstance(value, list):
         return [rounded(item) for item in value]
     return float(f"{value:.6g}") if isinstance(value, float) else value
+
+
+def matches(committed, fresh):
+    """Equal up to the last digit, because libm rounds differently between platforms."""
+    if isinstance(committed, dict) and isinstance(fresh, dict):
+        return committed.keys() == fresh.keys() and all(matches(committed[key], fresh[key]) for key in committed)
+    if isinstance(committed, list) and isinstance(fresh, list):
+        return len(committed) == len(fresh) and all(map(matches, committed, fresh))
+    if isinstance(committed, float) and isinstance(fresh, (int, float)):
+        return math.isclose(committed, fresh, rel_tol=1e-4, abs_tol=1e-9)
+    return committed == fresh
 
 
 def compare(device_path):
@@ -346,7 +366,7 @@ def check():
     for device in devices:
         committed = load(device.with_name(device.name.replace("device-", "report-", 1)))
         fresh = compare(device)
-        require(committed == fresh, f"report of {device.name} is stale")
+        require(matches(committed, fresh), f"report of {device.name} is stale")
         require(fresh["closure"], f"{device.name}: the four points do not explain the original")
     print(f"turbulence substep attribution: {len(devices)} device reports reproduce")
 

@@ -1,0 +1,92 @@
+{
+  "schema": "flexpart-gpu.density-gradient-registration.v1",
+  "issue": 625,
+  "status": "Registered before the first original run and before any candidate comparison.",
+  "reference": {
+    "version": "11.2",
+    "commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "routines": [
+      "verttransform_mod::verttransform_ecmwf",
+      "verttransform_mod::verttransform_ecmwf_heights",
+      "interpol_mod::init_interpol",
+      "interpol_mod::interpol_pbl",
+      "interpol_mod::interpol_pbl_misslev",
+      "interpol_mod::interpol_pbl_short",
+      "turbulence_mod::turbulence_pbl"
+    ]
+  },
+  "criteria": {
+    "regeneration": "Two independent links and runs give the same bytes. The technical gate repeats this.",
+    "replay": "The documented formulas, evaluated in binary32 from the case input and the original heights, give the same words as the original for the density of every model level, the density on the common heights, the gradient and every sample. Exception: the surface density uses the generic rule, because it contains powers of the platform libm.",
+    "full_grid": "The reduced real cases give the same bytes as the original reader and transform on the complete prepared grid.",
+    "quotient_order": "turbulence_pbl(rho, drhodz) returns the same word as turbulence_pbl(1, drhodz/rho) for every sample. In the case 'order' the quotient that is formed before the interpolation differs by more than the generic rule in at least one sample.",
+    "device": {
+      "status": "For the later producer package. No device value is compared here.",
+      "heights": "The existing #30 rule: max(0.02 m, 1e-5 relative).",
+      "density": {"absolute_kg_m3": 1e-6, "relative": 1e-5, "source": "docs/temporal-interpolation.md, generic finite rule of docs/GPU_CONTRACT.md"},
+      "gradient": "Error propagation of the density rule through the difference quotient: (T(rho_upper) + T(rho_lower)) / (h_upper - h_lower) with T(rho) = max(absolute, relative * rho). It has no number of its own.",
+      "negative_controls": {
+        "dry_density": "rho without the humidity terms",
+        "native_gradient": "difference quotient of the model levels at the heights of their own column",
+        "quotient_first": "quotient on the weather grid, then interpolation"
+      },
+      "sensitivity": "The report states for each control whether the density or gradient rule rejects it in the case that is made for it: dry_density in 'moist', native_gradient in 'relief', quotient_first in 'order'."
+    }
+  },
+  "turbulence_state": {"ustar_m_s": 0.4, "wstar_m_s": 0.0, "inverse_obukhov_per_m": 1e-5, "h_m": 1000.0, "z_m": 300.0, "dt_s": 10.0},
+  "interval_s": 3600,
+  "half_level_a_pa": [0, 0, 0, 0, 0, 100, 600, 1500, 2500, 4000, 6000, 6500, 0],
+  "half_level_b": [1, 0.998, 0.99, 0.97, 0.93, 0.87, 0.78, 0.67, 0.53, 0.38, 0.22, 0.08, 0],
+  "synthetic_queries": {
+    "points": [[0, 0.0, 0.0], [1800, 0.5, 0.25], [900, 0.25, 0.75], [3600, 1.0, 1.0]],
+    "levels": [[1, 0.0], [1, 0.5], [2, 0.0], [2, 0.25], [3, 0.5], [5, 0.5], [7, 0.25], [4, 0.5], [9, 0.75], [12, 0.5], [13, 0.0]]
+  },
+  "real_queries": {
+    "points": [[0, 0.25, 0.75], [5400, 0.5, 0.5], [8100, 0.75, 0.25], [10800, 0.5, 0.0]],
+    "levels": [[1, 0.0], [1, 0.5], [2, 0.5], [4, 0.0], [6, 0.5], [10, 0.5], [16, 0.25], [24, 0.5], [32, 0.5], [8, 0.75]]
+  },
+  "profiles": {
+    "standard": {"t": [287.9, 287.5, 286.6, 284.6, 281.0, 275.6, 268.2, 257.8, 242.6, 224.0, 216.7, 216.7]},
+    "superadiabatic": {"t": [312.0, 309.0, 306.0, 303.0, 299.0, 293.0, 285.0, 274.0, 259.0, 239.0, 219.0, 214.0]},
+    "inversion": {"t": [264.0, 268.0, 273.0, 275.0, 273.5, 269.0, 262.0, 252.0, 238.0, 222.0, 217.0, 217.0]}
+  },
+  "humidity": {
+    "none": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    "wet": [0.0100, 0.0098, 0.0094, 0.0085, 0.0070, 0.0048, 0.0026, 0.0011, 0.0003, 0.00005, 0.000004, 0.000003],
+    "tropical": [0.0210, 0.0205, 0.0198, 0.0180, 0.0150, 0.0110, 0.0065, 0.0030, 0.0009, 0.0001, 0.000005, 0.000003]
+  },
+  "column_fields": "surface pressure Pa, 2 m temperature K, 2 m dewpoint K, offset of the model temperature K, factor of the humidity; order (0,0) (1,0) (0,1) (1,1)",
+  "synthetic": {
+    "dry": {"profile": "standard", "humidity": "none", "times": [
+      [[101325, 288.15, 150, 0, 0], [101000, 289.0, 150, 1, 0], [100800, 287.0, 150, -1, 0], [100500, 288.0, 150, 0.5, 0]],
+      [[101200, 286.0, 150, -1, 0], [100900, 287.0, 150, 0, 0], [100700, 285.0, 150, -2, 0], [100400, 286.0, 150, -0.5, 0]]]},
+    "moist": {"profile": "standard", "humidity": "wet", "times": [
+      [[101325, 288.15, 287.0, 0, 1], [101000, 289.0, 287.5, 1, 1.1], [100800, 287.0, 286.0, -1, 0.9], [100500, 288.0, 283.0, 0.5, 0.6]],
+      [[101200, 286.0, 285.5, -1, 0.9], [100900, 287.0, 286.0, 0, 1], [100700, 285.0, 284.0, -2, 0.8], [100400, 286.0, 280.0, -0.5, 0.5]]]},
+    "superadiabatic": {"profile": "superadiabatic", "humidity": "tropical", "times": [
+      [[100600, 325.0, 299.0, 0, 1], [100400, 322.0, 298.0, -1, 0.9], [100500, 327.0, 296.0, 1, 0.7], [100300, 320.0, 297.0, -2, 0.8]],
+      [[100500, 318.0, 298.0, -3, 1], [100300, 316.0, 298.0, -4, 0.9], [100400, 319.0, 296.0, -2, 0.7], [100200, 314.0, 297.0, -5, 0.8]]]},
+    "inversion": {"profile": "inversion", "humidity": "wet", "times": [
+      [[103500, 258.0, 256.0, 0, 0.2], [103300, 260.0, 257.0, 1, 0.2], [103400, 255.0, 253.0, -1, 0.15], [103100, 262.0, 259.0, 2, 0.25]],
+      [[103300, 256.0, 254.0, -1, 0.2], [103100, 258.0, 255.0, 0, 0.2], [103200, 253.0, 251.0, -2, 0.15], [102900, 260.0, 257.0, 1, 0.25]]]},
+    "relief": {"profile": "standard", "humidity": "wet", "times": [
+      [[72000, 272.0, 268.0, -12, 0.4], [101500, 291.0, 288.0, 2, 1], [84000, 280.0, 276.0, -6, 0.6], [95000, 286.0, 283.0, -1, 0.9]],
+      [[71800, 270.0, 266.0, -13, 0.4], [101200, 289.0, 287.0, 1, 1], [83800, 278.0, 274.0, -7, 0.6], [94700, 284.0, 281.0, -2, 0.9]]]},
+    "order": {"profile": "superadiabatic", "humidity": "tropical", "times": [
+      [[101500, 325.0, 299.0, 0, 1], [70000, 262.0, 255.0, -35, 0.05], [100500, 326.0, 298.0, 1, 1], [75000, 265.0, 258.0, -32, 0.05]],
+      [[100200, 282.0, 279.0, -22, 0.3], [69500, 247.0, 241.0, -50, 0.02], [99800, 284.0, 280.0, -20, 0.3], [74000, 251.0, 246.0, -46, 0.02]]]}
+  },
+  "real": {
+    "analyses": {
+      "1994102321": "e77663b63b6e0a6a421ae0d47f05db1c6d0dd82d4f4e02a81a921506dedb4bfd",
+      "1994102400": "2e180207488b380fcc3e49efcd00d4e56e93b685d3b2a4b4e041d01b20ebb2e2"
+    },
+    "interval_s": 10800,
+    "grid": [65, 41],
+    "layout": "3 x 2 columns: x=0 repeats the column that defines the common heights in the complete grid, x=1..2 are the cell",
+    "cells": {
+      "real-lowland": "the cell with the smallest range of surface pressure of its four corners in the first analysis, first in scan order",
+      "real-relief": "the cell with the largest range of surface pressure of its four corners in the first analysis, first in scan order"
+    }
+  }
+}

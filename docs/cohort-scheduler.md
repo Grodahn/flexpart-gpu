@@ -4,7 +4,7 @@
 [plan of #575](cohort-planning.md) decides the parts. The result does not depend on them. This is a
 precursor of #163 and does not complete it.
 
-**Status:** implemented and tested on software WGSL. The [hardware run](#open-hardware-run) is still open.
+**Status:** implemented and tested on software WGSL (PR #591). Focused cohort admission tests now also pass on the MX150/Vulkan and the Windows software DX12 adapter (PR #598). The full Stage B [hardware campaign](#open-hardware-run) has no retained acceptance receipt in the repository yet.
 
 The split into particle subsets that run independently follows Li et al. (2026),
 <https://doi.org/10.3390/atmos17060573>. No code, data or performance number is taken from it. FLEXPART 11.2
@@ -116,13 +116,25 @@ execution of cohorts. Each cohort also waits for the submission of the one befor
 | Three analyses and two adoptions per batch | same runs | production path, software WGSL |
 | No result after a fault in a middle or last cohort, in the first or a later batch, or without all cohorts | same file | production path, software WGSL |
 | A persisted allocation needs its receipt and exact bytes | same file | production path, software WGSL |
-| 1,000,000 particles over 24 h | [below](#open-hardware-run) | **open** |
+| Hardware cohort admission/refusal tests | [PR #598](https://github.com/Grodahn/flexpart-gpu/pull/598): five tests on MX150/Vulkan, five on Microsoft Basic Render Driver/DX12 | hardware functional / software WGSL, respectively |
+| 1,000,000 particles over 24 h | [below](#open-hardware-run) | **receipt pending** |
 
 ## Open hardware run
 
-No machine with the prepared stage B and a hardware adapter was available. #577 stays open until this run
-exists. It uses the retained data of #466 and downloads nothing. The population is the spread release of
-[V3](benchmarks/integrated-transport-v3.md), so its final particles are known.
+PR #591 left the hardware campaign open. PR #598 subsequently corrected a negative test that assigned
+`u64::MAX` to `max_buffer_size`, which the MX150 already reported. Admission intentionally accepts
+conservative (smaller) limits; the corrected test raises the reported dispatch limit instead, and still
+checks an excessive buffer size when representable. All five focused tests passed on the MX150/Vulkan
+(driver 582.42) and five on the Microsoft Basic Render Driver/DX12 (software), as recorded in #598.
+This is functional evidence, not the Stage B performance or memory receipt.
+
+The maintainer reported completion of #577 on 2026-12-26; the complete campaign receipt is not yet
+available in the repository for verification. #577 remains open until the receipt establishes the
+requested partitions, final particle hash, complete ledger equality, preparation counts, measured times
+and sampled versus planned memory. Retain the exact pre-migration wgpu 24 executable and revision for
+W2 (#600); do not infer acceptance from the focused tests alone. The following reproduction uses the
+retained #466 data and downloads nothing. The population is the spread release of
+[V3](benchmarks/integrated-transport-v3.md), so its expected final particle hash is known.
 
 Requirements: Windows with Vulkan, `FLEXPART_DATA_ROOT`, external power, no other GPU program, and the
 shared directory `Target/gpu-measurement.lock` held for the whole campaign. Coordinate the time with #570.

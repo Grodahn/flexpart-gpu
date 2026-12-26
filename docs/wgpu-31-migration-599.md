@@ -57,9 +57,11 @@ No hardware GPU and no DX12 device ran. This is no evidence for them.
 
 ## Risks for the hardware acceptance
 
-- **Time.** On Lavapipe the first step of `bench-timeloop` took 230 ms instead of 130 ms, and later steps
-  took 5 to 22 % longer (1,000 to 400,000 particles, debug build, one run each). The translator now limits every loop and guards integer division.
-  Switching these checks off would need unchecked shader modules, so they stay on.
+- **Time.** On Lavapipe the first step of `bench-timeloop` took 230 ms instead of 130 ms. Later steps took 5 to
+  22 % longer in one series (1,000 to 400,000 particles) and about 50 % longer in two other pairs of runs (50,000
+  particles). This is a debug build with much scatter, so only the direction is clear. The translator now
+  limits every loop and guards integer division, which can explain it but was not isolated. Switching these
+  checks off would need unchecked shader modules, so they stay on.
 - **Memory.** Device memory now comes in blocks of 128 and 256 MiB. On a card with 2 GB the unused rest of a
   block matters ([reserve](cohort-planning.md#what-the-reserve-must-cover)).
 - **Buffer limit.** On Windows with NVIDIA, `wgpu` 31 derives the largest buffer in a new way. Record it.

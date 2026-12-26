@@ -7,6 +7,25 @@ successful for that head. The revisions have byte-identical WGSL files and Stage
 workloads. The migration changes host-side GPU submission, waiting, error scopes and
 backend setup. See the [migration report](../wgpu-31-migration-599.md) for the source audit.
 
+## DX12 coverage recheck
+
+The cohort-plan test now accounts for the device's staging allocation granularity,
+the separately allocated DX12 control buffers and the bracket's one-word qualification
+buffer. The production planner continues to use the same buffer requests, limits and
+safety margins. The repaired test passed on the MX150 under DX12 and Vulkan. On DX12
+the first release had an exact 30,998,528-byte cohort total after separating the
+65,536-byte allocation for the bracket's qualification word. After both drivers were
+dropped, the qualification allocation was the only buffer that remained.
+
+Focused receipts are stored under
+`FLEXPART_DATA_ROOT/Target/issue-600/w2-dx12-repair-20261226-124516`. The SHA-256 of
+`dx12-cohort-plan.log` is `bfaf1b907337269a3b11153de0dd10c9f50688684cbd4776a30fa39b70705e6a`.
+The SHA-256 of `vulkan-cohort-plan.log` is
+`d04530682c46a52c87515bccdebc67f7737570b419f3e34daa465e8d371c706e`.
+Release verification also requires the full serial DX12 suite and software checks
+for the final PR head. [PR #605](https://github.com/Grodahn/flexpart-gpu/pull/605)
+records their status. The rest of this report records the initial campaign.
+
 ## Machine and build provenance
 
 Windows x64, Intel Core i7-9850H, NVIDIA GeForce MX150 with 2,048 MiB, PCI
@@ -288,7 +307,7 @@ each affected queue and its retained allocations can live until process exit.
 This qualification covers application-process exit. A service recovery policy
 and lifetime boundary require separate work.
 
-## Release decision
+## Initial release decision
 
 **Hold PR #605 open.** The matched Vulkan scientific, throughput and
 cohort runs and the targeted 59 s failure paths completed. The

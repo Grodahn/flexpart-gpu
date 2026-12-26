@@ -228,7 +228,7 @@ Each package is one pull request with one claim.
 | A | Producer | #30, #184 (done) |
 | B | Canonical adoption and provenance | A |
 | C | Resident sampling | B, #76/#171 (done) |
-| D | Handoff to the Langevin kernels | C, #113 P6 and P7, #500 |
+| D | Handoff to the Langevin kernels | C, #113 P6 and P7 (vertical substep: #500, done) |
 | E | Remove the scalar | D on forward and backward path |
 
 **A. Producer**
@@ -295,4 +295,4 @@ No measurement was made for these fields.
 | D3 | Second lane or fail closed when CBL is active | #625 D with #63 | D for CBL |
 | D4 | First column when no ps > 100000 Pa | #184 | high-altitude domains only |
 | B1 | PBL values on particle lanes (P6) and standard mode on native weather (P7) | #113 | D, E |
-| B2 | Structure of the vertical substep | #500 | D |
+| B2 | Fixed or adaptive number of substeps. It decides how often D samples the height again | #630 | sampling rule of D |

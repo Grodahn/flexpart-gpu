@@ -1566,6 +1566,18 @@
    "comparison": "Bit identity with the final particles and balances of READBACK-POLICIES-549 and CELL-FRACTION-538, not an original FLEXPART run. Timing never implies correctness."
   },
   {
+   "id": "WIND-SAMPLING-LOCALITY-589",
+   "title": "Stage B wind sampling order, exact slot comparisons and resident index sort costs",
+   "kind": "benchmark",
+   "basis": "project",
+   "paths": [
+    "fixtures/benchmarks/wind-sampling-589-v1/",
+    "docs/benchmarks/wind-sampling-589/runner.patch"
+   ],
+   "sha256": "49850bb09972b5255b7d8e42ca3cb9640cec8804a2cd4480656f9a9c94389743",
+   "comparison": "Exact per-slot queries, wind samples, status and final checkpoint comparisons of deterministic candidate paths. The spread checkpoint reproduces INTEGRATED-TRANSPORT-574. Timing uses separate device and wall-clock processes."
+  },
+  {
    "id": "MASS-LEDGER-505",
    "title": "Accuracy and cost of the forward mass ledger before and after its exact sums, with the bit-identical particles of #199 and #466",
    "kind": "benchmark",

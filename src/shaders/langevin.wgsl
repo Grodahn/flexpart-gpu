@@ -10,7 +10,7 @@
 //
 // When n_substeps >= 1, vertical turbulence is sub-stepped (original `ifine`):
 //   for each sub-step: update turb_w with dt_sub, apply vertical displacement
-//   (pos_z += turb_w * dt_sub), and PBL reflection at min_height_m and h.
+//   (pos_z += turb_w * sigw * dt_sub), and PBL reflection at min_height_m and h.
 // When n_substeps == 0, turb_w is updated without displacement (legacy mode).
 //
 // The mapping uses ceil((2 + max(n_substeps,1)) / 4) Philox blocks per slot.
@@ -215,9 +215,10 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(num_workgroups) 
         // Legacy mode: update turb_w without displacement or PBL reflection.
         particle.turb_w = update_vertical_component(
             particle.turb_w, hanna, params.dt_seconds,
-            params.rho_grad_over_rho, eta_w01.x);
+            params.dt_seconds / hanna.tlw, params.rho_grad_over_rho, eta_w01.x);
     } else {
         let dt_sub = params.dt_seconds / f32(params.n_substeps);
+        let dt_over_tlw = dt_sub / hanna.tlw;
         let h = hanna.h;
         let z_min = params.min_height_m;
 
@@ -228,10 +229,11 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(num_workgroups) 
             // Langevin vertical update with dt_sub
             particle.turb_w = update_vertical_component(
                 particle.turb_w, hanna, dt_sub,
-                params.rho_grad_over_rho, eta);
+                dt_over_tlw, params.rho_grad_over_rho, eta);
 
             // Apply vertical displacement
-            particle.pos_z = particle.pos_z + particle.turb_w * dt_sub;
+            let z_before = particle.pos_z;
+            particle.pos_z = z_before + particle.turb_w * hanna.sigw * dt_sub;
 
             // PBL reflection
             if (h > z_min) {
@@ -255,18 +257,18 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(num_workgroups) 
                 particle.cbt = cbt;
             }
 
-            // Skipped after the last sub-step, as in the original.
+            // At the height before the displacement. Skipped after the last sub-step, as in the original.
             if (sub < params.n_substeps - 1u) {
                 var new_sigw: f32;
                 var new_dsigwdz: f32;
                 var new_tlw: f32;
-                hanna_short_w(hanna.ust, hanna.wst, hanna.ol, hanna.h, particle.pos_z,
+                hanna_short_w(hanna.ust, hanna.wst, hanna.ol, hanna.h, z_before,
                               &new_sigw, &new_dsigwdz, &new_tlw);
                 hanna.sigw = new_sigw;
                 hanna.dsigwdz = new_dsigwdz;
                 hanna.dsigw2dz = 2.0 * new_sigw * new_dsigwdz;
                 hanna.tlw = new_tlw;
-                hanna.zeta = clamp(particle.pos_z / hanna.h, 0.0, 1.0);
+                hanna.zeta = clamp(z_before / hanna.h, 0.0, 1.0);
             }
         }
     }

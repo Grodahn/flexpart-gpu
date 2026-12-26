@@ -1372,8 +1372,19 @@
    "paths": [
     "fixtures/scale/snapshot-validation-586-v1/"
    ],
-   "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+   "sha256": "ee2933d1ec690df067a9064729867a30f34b1a7de3022ccb133d77900583830c",
    "comparison": "Equal bits with the revision before the change, not an original FLEXPART run. Timing never implies correctness."
+  },
+  {
+   "id": "SHA256-587",
+   "title": "Receipts of the SHA-256 implementations on processors with and without SHA instructions, and of stage B before and after ring (#587)",
+   "kind": "benchmark",
+   "basis": "project",
+   "paths": [
+    "fixtures/scale/sha256-587-v1/"
+   ],
+   "sha256": "46166a9240cf3d371129f13b397271b04c3be284d70604239e408a02782ea711",
+   "comparison": "Equal digests, particles and ledgers with the revision before the change, not an original FLEXPART run. Timing never implies correctness, and cloud.json used synthetic analyses."
   },
   {
    "id": "GEOMETRY-WORKERS-588",

@@ -23,6 +23,7 @@
 //! (`META=1`, `MDPDETA=1`) wrote Pa/s. The header cannot show this. Therefore the caller
 //! declares the preprocessor and the file hash, and the decoder accepts only the qualified one.
 
+use crate::content_digest::sha256_hex;
 use crate::meteorology::vertical::{
     NativeVerticalMotion, NativeVerticalMotionKind, NativeVerticalMotionProvenance,
     NativeVerticalMotionSign, NativeVerticalMotionUnit,
@@ -35,7 +36,6 @@ use crate::meteorology::{
 use crate::release::ReleaseTime;
 use eccodes::{CodesFile, FallibleIterator, KeyRead, ProductKind, RefMessage};
 use serde::{Deserialize, Serialize};
-use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
 use std::ffi::c_long;
 use std::path::Path;
@@ -287,10 +287,6 @@ pub fn decode_prepared_analysis(
     };
     let volumes = expected.decode(bytes, frames.len())?;
     expected.assemble(analysis, volumes, provenance)
-}
-
-fn sha256_hex(bytes: &[u8]) -> String {
-    format!("{:x}", Sha256::digest(bytes))
 }
 
 /// One complete GRIB message in the file.

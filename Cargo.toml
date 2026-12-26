@@ -23,6 +23,8 @@ env_logger = "0.11"
 pollster = "0.4"
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["float_roundtrip"] }
+# SHA-256 of large data, fast also without SHA instructions (src/content_digest.rs).
+ring = { version = "0.17", default-features = false }
 sha2 = { version = "0.10", default-features = false, features = ["std"] }
 eccodes = { version = "0.14", optional = true }
 eccodes-sys = { version = "0.7", optional = true }

@@ -28,6 +28,16 @@ the complete allocation. The exact ledger digits of the cohorts are added before
 **Validation**: bit-identical final particles and equal ledgers against the ordinary driver for five partitions of
 four releases, on software WGSL. No parity claim.
 
+## Large meteorology digests computed with ring (#587)
+
+**Impact**: none on results. Same SHA-256, another implementation.
+**Files**: `src/content_digest.rs`, `src/meteorology/content_identity/binary.rs`, `src/gpu/vertical/provenance.rs`, `src/io/prepared_flex_extract.rs`, `src/bin/m1-scale-run.rs`
+
+Encodings, framing and recorded digests do not change. [Measurement and rejected alternatives](benchmarks/sha256-587-v1.md).
+
+**Validation**: published vectors, the vectors and nine analyses of #553, and equal particles and ledgers of stage B
+with 1,000,000 particles. No parity claim.
+
 ## Weather stream for native prepared analyses (#579)
 
 **Impact**: none on results. The preparation of `m1-scale-run` moved into the library, and its calls and their order are unchanged.

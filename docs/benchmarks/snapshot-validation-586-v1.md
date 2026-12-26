@@ -91,7 +91,22 @@ Median with minimum and maximum, in seconds.
 
 ## The results are the same
 
-@@RESULTS@@
+| Check | State of the code | Result |
+| --- | --- | --- |
+| Particles at every checkpoint, 1,000,000 records, ledgers, heights | before and now | bit-identical, final SHA-256 `77cd286b…35fb` |
+| The same final particles | with #571 and #588 | the same SHA-256 |
+| 24 science cases of #466 and one repetition, with prepared winds and ledgers | with #571 and #588 | bit-identical |
+| M1 device observation, five cases of #446 | with #571 and #588 | 81,796 compared values, 0 differ. This is no registered result |
+| Validations counted in the [weather stream](../../src/gpu/meteorology/preparation_identity_tests.rs), four analyses, each bracket adopted twice | tests | 4 |
+
+**Rejections.** The tests require the same error for plain, identified and already validated data:
+
+| Case | Test |
+| --- | --- |
+| Schema, grid, level, unit, not a number, value count, duplicate field, two validity times | [`identity`](../../src/meteorology/identity.rs) |
+| Data changed after the proof, data loaded from a file that claims a proof | [`identity`](../../src/meteorology/identity.rs) |
+| Missing field, although another consumer has validated the data | `identity`, U/V upload, adoption |
+| Another content, time, grid, geometry, height target or device; exchanged analyses | [`bracket_identity_tests`](../../src/gpu/meteorology/bracket_identity_tests.rs) |
 
 ## Limits
 

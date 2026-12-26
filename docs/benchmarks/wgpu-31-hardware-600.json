@@ -1,0 +1,1388 @@
+{
+  "schema": "flexpart-gpu.w2-hardware-qualification.v1",
+  "issue": 600,
+  "pull_request": 605,
+  "result": "blocked_dx12_coverage",
+  "sources": {
+    "wgpu24": {
+      "revision": "d61864ae858ade500d5ee924168601b3d9381ed9",
+      "m1_scale_run_sha256": "4a5871004108ac14399b200a88d2b7049a4b74d938efae85e9ce4ee6c8732776",
+      "executables": [
+        {
+          "sha256": "63e0ed0afef49c4c67ace5f3ca2b194d6de38ae7060e2e28f5a5bc83b6288c69",
+          "file": "gpu-preflight.exe"
+        },
+        {
+          "sha256": "4a5871004108ac14399b200a88d2b7049a4b74d938efae85e9ce4ee6c8732776",
+          "file": "m1-scale-run.exe"
+        }
+      ],
+      "workload_preparation_sha256": "15b28b721481b7c8f445587d80005af94a4eb1c395af22827f850b8073e8d694"
+    },
+    "wgpu31": {
+      "revision": "06bcbe1b33895be120c70ed33d0150c01db0b9bc",
+      "m1_scale_run_sha256": "3d9b75f6b5891ffeceebbba8d24f7c88b77a1f7803be82579a68cb4a8a2f300d",
+      "executables": [
+        {
+          "sha256": "f5d4d9dd5c12b267f4383798e943ec44bbbe73ed1ac9c52b02649dece591aa52",
+          "file": "gpu-preflight.exe"
+        },
+        {
+          "sha256": "3d9b75f6b5891ffeceebbba8d24f7c88b77a1f7803be82579a68cb4a8a2f300d",
+          "file": "m1-scale-run.exe"
+        }
+      ],
+      "workload_preparation_sha256": "15b28b721481b7c8f445587d80005af94a4eb1c395af22827f850b8073e8d694"
+    }
+  },
+  "raw_directory_under_data_root": "Target/issue-600/w2-paired-20261226-112520",
+  "preflight": {
+    "wgpu24": {
+      "vulkan": {
+        "status": "passed",
+        "receipt": {
+          "path": "Target/issue-600/w2-paired-20261226-112520/wgpu24-vulkan-preflight.json",
+          "sha256": "766ba6f7e619b05485e6f6d5b95cd2804cf482201d5264030cf548c771c9f8e2"
+        },
+        "schema": {
+          "id": "flexpart-gpu.gpu-preflight",
+          "version": 1
+        },
+        "requested_backend": "vulkan",
+        "adapter": {
+          "name": "NVIDIA GeForce MX150",
+          "backend": "vulkan",
+          "device_type": "discrete_gpu",
+          "vendor_id": 4318,
+          "device_id": 7312,
+          "driver": "NVIDIA",
+          "driver_info": "582.42",
+          "adapter_class": "hardware_gpu",
+          "software_fallback_requested": false
+        },
+        "limits": {
+          "max_bind_groups": 4,
+          "max_storage_buffers_per_shader_stage": 1048576,
+          "max_compute_invocations_per_workgroup": 256,
+          "max_compute_workgroup_size_x": 256,
+          "max_compute_workgroup_size_y": 256,
+          "max_compute_workgroup_size_z": 64,
+          "max_compute_workgroups_per_dimension": 65535,
+          "max_buffer_size": 18446744073709551615
+        },
+        "supports_wind_texture_sampling": true,
+        "smoke_test": {
+          "status": "passed",
+          "input_values": [
+            7,
+            6,
+            5
+          ],
+          "expected_value": 47,
+          "actual_value": 47
+        },
+        "device_limits_log": {
+          "path": "Target/issue-600/w2-paired-20261226-112520/wgpu24-vulkan-device-limits.log",
+          "sha256": "b5da469cb90e3f6f4b9ba69b91e33db2fe3fffdf75d75a66715b38687b834b65"
+        }
+      },
+      "dx12": {
+        "status": "passed",
+        "receipt": {
+          "path": "Target/issue-600/w2-paired-20261226-112520/wgpu24-dx12-preflight.json",
+          "sha256": "bce653073031ce32de0bb9dbb646ca5906ab5b9eacde3bb3ab839ab429fc9480"
+        },
+        "schema": {
+          "id": "flexpart-gpu.gpu-preflight",
+          "version": 1
+        },
+        "requested_backend": "dx12",
+        "adapter": {
+          "name": "NVIDIA GeForce MX150",
+          "backend": "dx12",
+          "device_type": "discrete_gpu",
+          "vendor_id": 4318,
+          "device_id": 7312,
+          "driver": "32.0.15.8242",
+          "driver_info": "",
+          "adapter_class": "hardware_gpu",
+          "software_fallback_requested": false
+        },
+        "limits": {
+          "max_bind_groups": 4,
+          "max_storage_buffers_per_shader_stage": 262144,
+          "max_compute_invocations_per_workgroup": 256,
+          "max_compute_workgroup_size_x": 256,
+          "max_compute_workgroup_size_y": 256,
+          "max_compute_workgroup_size_z": 64,
+          "max_compute_workgroups_per_dimension": 65535,
+          "max_buffer_size": 2147483647
+        },
+        "supports_wind_texture_sampling": true,
+        "smoke_test": {
+          "status": "passed",
+          "input_values": [
+            7,
+            6,
+            5
+          ],
+          "expected_value": 47,
+          "actual_value": 47
+        },
+        "device_limits_log": {
+          "path": "Target/issue-600/w2-paired-20261226-112520/wgpu24-dx12-device-limits.log",
+          "sha256": "e0c7ff22c46cdf801114695248409f4562f1372656d6dd3794776d707d451cc3"
+        }
+      }
+    },
+    "wgpu31": {
+      "vulkan": {
+        "status": "passed",
+        "receipt": {
+          "path": "Target/issue-600/w2-paired-20261226-112520/wgpu31-vulkan-preflight.json",
+          "sha256": "b02d38ccf9d771d1e0b1aa0b8c334101ff4c250b881999cad59419044c9ae0bf"
+        },
+        "schema": {
+          "id": "flexpart-gpu.gpu-preflight",
+          "version": 1
+        },
+        "requested_backend": "vulkan",
+        "adapter": {
+          "name": "NVIDIA GeForce MX150",
+          "backend": "vulkan",
+          "device_type": "discrete_gpu",
+          "vendor_id": 4318,
+          "device_id": 7312,
+          "driver": "NVIDIA",
+          "driver_info": "582.42",
+          "adapter_class": "hardware_gpu",
+          "software_fallback_requested": false
+        },
+        "limits": {
+          "max_bind_groups": 4,
+          "max_storage_buffers_per_shader_stage": 524288,
+          "max_compute_invocations_per_workgroup": 256,
+          "max_compute_workgroup_size_x": 256,
+          "max_compute_workgroup_size_y": 256,
+          "max_compute_workgroup_size_z": 64,
+          "max_compute_workgroups_per_dimension": 65535,
+          "max_buffer_size": 4292870144
+        },
+        "supports_wind_texture_sampling": true,
+        "smoke_test": {
+          "status": "passed",
+          "input_values": [
+            7,
+            6,
+            5
+          ],
+          "expected_value": 47,
+          "actual_value": 47
+        },
+        "device_limits_log": {
+          "path": "Target/issue-600/w2-paired-20261226-112520/wgpu31-vulkan-device-limits.log",
+          "sha256": "bd2dfbefac647fcecbbf6d0f3f3ffc7353237df758b2e8bf717b14b365171c68"
+        }
+      },
+      "dx12": {
+        "status": "passed",
+        "receipt": {
+          "path": "Target/issue-600/w2-paired-20261226-112520/wgpu31-dx12-preflight.json",
+          "sha256": "bce653073031ce32de0bb9dbb646ca5906ab5b9eacde3bb3ab839ab429fc9480"
+        },
+        "schema": {
+          "id": "flexpart-gpu.gpu-preflight",
+          "version": 1
+        },
+        "requested_backend": "dx12",
+        "adapter": {
+          "name": "NVIDIA GeForce MX150",
+          "backend": "dx12",
+          "device_type": "discrete_gpu",
+          "vendor_id": 4318,
+          "device_id": 7312,
+          "driver": "32.0.15.8242",
+          "driver_info": "",
+          "adapter_class": "hardware_gpu",
+          "software_fallback_requested": false
+        },
+        "limits": {
+          "max_bind_groups": 4,
+          "max_storage_buffers_per_shader_stage": 262144,
+          "max_compute_invocations_per_workgroup": 256,
+          "max_compute_workgroup_size_x": 256,
+          "max_compute_workgroup_size_y": 256,
+          "max_compute_workgroup_size_z": 64,
+          "max_compute_workgroups_per_dimension": 65535,
+          "max_buffer_size": 2147483647
+        },
+        "supports_wind_texture_sampling": true,
+        "smoke_test": {
+          "status": "passed",
+          "input_values": [
+            7,
+            6,
+            5
+          ],
+          "expected_value": 47,
+          "actual_value": 47
+        },
+        "device_limits_log": {
+          "path": "Target/issue-600/w2-paired-20261226-112520/wgpu31-dx12-device-limits.log",
+          "sha256": "a4d9740d856811c64cc666391314529e381ac68d90609531888576439ad92b8d"
+        }
+      }
+    }
+  },
+  "v3": {
+    "receipt": {
+      "path": "Target/issue-600/w2-paired-20261226-112520/paired-v3-summary.json",
+      "sha256": "c608569d5348c7a2ba385cdeb972a2efeb8bf0f8ffd1a32d3c89697ea5c42920"
+    },
+    "workloads": {
+      "point": {
+        "exact_complete_ledger_sha256": "e2f7f33e2b5c700c4f823c37454ccd74f5c64cf8380c1a61bcee2a0e9fadf20a",
+        "transport_change_percent": 4.348640353350364,
+        "measurements": {
+          "wgpu24": {
+            "wall_s": {
+              "median": 5.7837507000003825,
+              "min": 5.765170799997577,
+              "max": 5.795928700004879
+            },
+            "model_wall_s": {
+              "median": 5.2553152,
+              "min": 5.2494235,
+              "max": 5.2669612
+            },
+            "meteorology_s": {
+              "median": 2.8016896,
+              "min": 2.7851035000000004,
+              "max": 2.8179184
+            },
+            "transport_s": {
+              "median": 2.4065407,
+              "min": 2.4035086999999997,
+              "max": 2.4165769
+            },
+            "active_particle_steps_per_s": {
+              "median": 39891284.61446757,
+              "min": 39725613.53209989,
+              "max": 39941607.03474883
+            },
+            "dispatched_particle_steps_per_s": {
+              "median": 39891284.61446757,
+              "min": 39725613.53209989,
+              "max": 39941607.03474883
+            },
+            "peak_working_set_bytes": {
+              "median": 863711232,
+              "min": 863666176,
+              "max": 863870976
+            },
+            "peak_commit_bytes": {
+              "median": 1414217728,
+              "min": 1412657152,
+              "max": 1414291456
+            },
+            "adoption_s": {
+              "median": 0.062167499999999994,
+              "min": 0.0606569,
+              "max": 0.0624122
+            },
+            "gpu_graphics_clock_mhz": [
+              1721.0,
+              1708.0,
+              1708.0
+            ],
+            "gpu_max_temp_c": [
+              58.0,
+              63.0,
+              64.0
+            ]
+          },
+          "wgpu31": {
+            "wall_s": {
+              "median": 5.850009900001169,
+              "min": 5.841566899995087,
+              "max": 5.905018700002984
+            },
+            "model_wall_s": {
+              "median": 5.3177697,
+              "min": 5.301613,
+              "max": 5.3700248
+            },
+            "meteorology_s": {
+              "median": 2.7835590999999997,
+              "min": 2.7444934,
+              "max": 2.8147618000000003
+            },
+            "transport_s": {
+              "median": 2.5111925,
+              "min": 2.4902331,
+              "max": 2.5116261000000004
+            },
+            "active_particle_steps_per_s": {
+              "median": 38228849.44105241,
+              "min": 38222249.72100743,
+              "max": 38550607.973205395
+            },
+            "dispatched_particle_steps_per_s": {
+              "median": 38228849.44105241,
+              "min": 38222249.72100743,
+              "max": 38550607.973205395
+            },
+            "peak_working_set_bytes": {
+              "median": 615952384,
+              "min": 615821312,
+              "max": 616026112
+            },
+            "peak_commit_bytes": {
+              "median": 1428062208,
+              "min": 1427525632,
+              "max": 1428205568
+            },
+            "adoption_s": {
+              "median": 0.065427,
+              "min": 0.061143100000000006,
+              "max": 0.0689615
+            },
+            "gpu_graphics_clock_mhz": [
+              1721.0,
+              1708.0,
+              1708.0
+            ],
+            "gpu_max_temp_c": [
+              60.0,
+              63.0,
+              65.0
+            ]
+          }
+        }
+      },
+      "spread": {
+        "exact_complete_ledger_sha256": "33b8f2d584e25e093c662eba0a34fb95223167c0d9d71e839368ce0c0a739aed",
+        "transport_change_percent": -3.6049336562639755,
+        "measurements": {
+          "wgpu24": {
+            "wall_s": {
+              "median": 13.299844999994093,
+              "min": 13.293584999999439,
+              "max": 13.364316599996528
+            },
+            "model_wall_s": {
+              "median": 12.7751202,
+              "min": 12.761428,
+              "max": 12.8075526
+            },
+            "meteorology_s": {
+              "median": 2.7909958999999995,
+              "min": 2.7567928,
+              "max": 2.8275321
+            },
+            "transport_s": {
+              "median": 9.9410817,
+              "min": 9.9361375,
+              "max": 9.956552599999998
+            },
+            "active_particle_steps_per_s": {
+              "median": 6617702.377398226,
+              "min": 6607419.519884826,
+              "max": 6620995.33143538
+            },
+            "dispatched_particle_steps_per_s": {
+              "median": 9656896.794239203,
+              "min": 9641891.51172666,
+              "max": 9661702.044682857
+            },
+            "peak_working_set_bytes": {
+              "median": 863698944,
+              "min": 863657984,
+              "max": 863698944
+            },
+            "peak_commit_bytes": {
+              "median": 1413263360,
+              "min": 1412349952,
+              "max": 1414074368
+            },
+            "adoption_s": {
+              "median": 0.062478099999999995,
+              "min": 0.0608991,
+              "max": 0.0640963
+            },
+            "gpu_graphics_clock_mhz": [
+              1721.0,
+              1721.0,
+              1708.0
+            ],
+            "gpu_max_temp_c": [
+              60.0,
+              61.0,
+              64.0
+            ]
+          },
+          "wgpu31": {
+            "wall_s": {
+              "median": 12.921169100001862,
+              "min": 12.916390500002308,
+              "max": 12.960717900001328
+            },
+            "model_wall_s": {
+              "median": 12.3851405,
+              "min": 12.3797142,
+              "max": 12.4300171
+            },
+            "meteorology_s": {
+              "median": 2.7618528,
+              "min": 2.7494772999999997,
+              "max": 2.8011850000000003
+            },
+            "transport_s": {
+              "median": 9.5827123,
+              "min": 9.5801922,
+              "max": 9.583449500000002
+            },
+            "active_particle_steps_per_s": {
+              "median": 6865187.844572981,
+              "min": 6864659.74490709,
+              "max": 6866993.754050153
+            },
+            "dispatched_particle_steps_per_s": {
+              "median": 10018040.508218117,
+              "min": 10017269.877615567,
+              "max": 10020675.785606889
+            },
+            "peak_working_set_bytes": {
+              "median": 616218624,
+              "min": 615993344,
+              "max": 616222720
+            },
+            "peak_commit_bytes": {
+              "median": 1428135936,
+              "min": 1427804160,
+              "max": 1428889600
+            },
+            "adoption_s": {
+              "median": 0.060350799999999996,
+              "min": 0.059735500000000004,
+              "max": 0.0609426
+            },
+            "gpu_graphics_clock_mhz": [
+              1721.0,
+              1721.0,
+              1708.0
+            ],
+            "gpu_max_temp_c": [
+              60.0,
+              61.0,
+              65.0
+            ]
+          }
+        }
+      }
+    },
+    "probes": {
+      "wgpu24-point": {
+        "path": "Target/issue-600/w2-paired-20261226-112520/probe-v2-wgpu24-point/summary.json",
+        "sha256": "4a7f4c93807e821b54ee83c757b6fa80b067dac8b4b352de92eef23ac5bd16f3"
+      },
+      "wgpu24-spread": {
+        "path": "Target/issue-600/w2-paired-20261226-112520/probe-v2-wgpu24-spread/summary.json",
+        "sha256": "efe659f999d6bc5b3daeafbf5f4a319da5be44ffbd21cee671f39e9d469e25cd"
+      },
+      "wgpu31-point": {
+        "path": "Target/issue-600/w2-paired-20261226-112520/probe-v2-wgpu31-point/summary.json",
+        "sha256": "c3d78b30ee7c7ff66273483c0360e042e5841cee58fe0612ab43808311ce3a1c"
+      },
+      "wgpu31-spread": {
+        "path": "Target/issue-600/w2-paired-20261226-112520/probe-v2-wgpu31-spread/summary.json",
+        "sha256": "bef8a62ab6f1baf599fdb0a5c35d86082bfc41d109b4639f351834f4a446c877"
+      }
+    }
+  },
+  "cohorts": {
+    "previous": {
+      "path": "Target/issue-600/w2-06bcbe1b/cohort-comparison.json",
+      "sha256": "ef463dd5b826bb81e28e2ef9b041c4455dfe5673e845b6e6e1950dd5ab42b34e"
+    },
+    "previous_baseline_audit": {
+      "path": "Target/issue-577/wgpu24-86d4691b/audit.json",
+      "sha256": "114c93af8fa897a3636568833bc5de78b02e10c883c1785cf0d0a5b0ebb4032e"
+    },
+    "final_particles_sha256": "d29ff2eac946c15b8f95125a40749049faa21b61ae06384b6a546774132292c3",
+    "complete_ledger_sha256": "8a01c69f13ca2c109743ac11204debec7d52cb120e69fed5a981107716dba299",
+    "matched": {
+      "path": "Target/issue-600/w2-paired-20261226-112520/paired-cohorts.json",
+      "sha256": "6c4177e0fd983790db9807ec2ca1c96db828ab139e62eb895409bf1f5c4a82a9"
+    },
+    "matched_timings": {
+      "one": {
+        "wgpu24": {
+          "process_s": {
+            "median": 13.998696499998914,
+            "min": 13.903911000001244,
+            "max": 14.629998200005502
+          },
+          "model_s": {
+            "median": 13.3602432,
+            "min": 13.3368555,
+            "max": 13.3701185
+          },
+          "transport_s": {
+            "median": 9.958564299999999,
+            "min": 9.954333500000004,
+            "max": 9.959324199999998
+          }
+        },
+        "wgpu31": {
+          "process_s": {
+            "median": 13.545285699998203,
+            "min": 13.498971100001654,
+            "max": 13.56248449999839
+          },
+          "model_s": {
+            "median": 12.9704252,
+            "min": 12.9276731,
+            "max": 12.9848932
+          },
+          "transport_s": {
+            "median": 9.599936100000003,
+            "min": 9.5991451,
+            "max": 9.604721900000003
+          }
+        }
+      },
+      "resident": {
+        "wgpu24": {
+          "process_s": {
+            "median": 14.457949799994822,
+            "min": 14.372330999998667,
+            "max": 14.469595900001877
+          },
+          "model_s": {
+            "median": 13.8605749,
+            "min": 13.7852453,
+            "max": 13.8850079
+          },
+          "transport_s": {
+            "median": 10.4145199,
+            "min": 10.377212500000006,
+            "max": 10.4225194
+          }
+        },
+        "wgpu31": {
+          "process_s": {
+            "median": 13.875044500004151,
+            "min": 13.832024899995304,
+            "max": 13.900059699997655
+          },
+          "model_s": {
+            "median": 13.3111255,
+            "min": 13.2679413,
+            "max": 13.3412125
+          },
+          "transport_s": {
+            "median": 9.850909299999998,
+            "min": 9.845486200000003,
+            "max": 9.851435500000001
+          }
+        }
+      },
+      "sequential": {
+        "wgpu24": {
+          "process_s": {
+            "median": 20.512904199997138,
+            "min": 20.353049600002123,
+            "max": 20.513028399996983
+          },
+          "model_s": {
+            "median": 19.9552569,
+            "min": 19.8048997,
+            "max": 19.961924
+          },
+          "transport_s": {
+            "median": 10.3057487,
+            "min": 10.2825976,
+            "max": 10.308034999999999
+          }
+        },
+        "wgpu31": {
+          "process_s": {
+            "median": 20.249876299996686,
+            "min": 20.210538599996653,
+            "max": 20.636278799996944
+          },
+          "model_s": {
+            "median": 19.6863564,
+            "min": 19.6444389,
+            "max": 20.083841
+          },
+          "transport_s": {
+            "median": 10.060163399999999,
+            "min": 10.044207700000003,
+            "max": 10.065952699999999
+          }
+        }
+      }
+    },
+    "allocator_observations": {
+      "wgpu24-one": {
+        "receipt": {
+          "path": "Target/issue-600/w2-paired-20261226-112520/allocator-counters-wgpu24-one/summary.json",
+          "sha256": "3137a8e1168142e7015b0b1285077871491d87efee2c402d071fb8d23a9294cc"
+        },
+        "executable_sha256": "c65b6ac0dbf5ebd9b2c1b240193cbcc39519affb50c4ae00f4d6d895d1eee475",
+        "events_sha256": "2e8951f51786baa369813d3396c527911a26f94b65484da565c27401c78a12bf",
+        "report_sha256": "adbb0ba7b0cc3ee045fb7e22ab754955235838d53f44bfa843528067127f7bba",
+        "samples": 217,
+        "requested_buffer_count": 741,
+        "requested_buffer_bytes_cumulative": 911316432,
+        "largest_requested_buffer_bytes": 96000000,
+        "planned_batch_peak_bytes": 729975388,
+        "maxima": {
+          "buffers": 46,
+          "buffer_memory": 401617600,
+          "allocations": 9,
+          "allocated_bytes": 0,
+          "reserved_bytes": 0
+        }
+      },
+      "wgpu24-resident": {
+        "receipt": {
+          "path": "Target/issue-600/w2-paired-20261226-112520/allocator-counters-wgpu24-resident/summary.json",
+          "sha256": "b7250b18e0653f6a7a566f5c02178a1786cc0eeb904b18081c1f773f11850a2f"
+        },
+        "executable_sha256": "c65b6ac0dbf5ebd9b2c1b240193cbcc39519affb50c4ae00f4d6d895d1eee475",
+        "events_sha256": "41d2f3caf6a6b528896294eed4311a7c7670836e4ba0f64289064434021769ab",
+        "report_sha256": "c9f624e432550bb170449383c62d243a67c434db8298f21d58bcf50ba8b5e584",
+        "samples": 611,
+        "requested_buffer_count": 1963,
+        "requested_buffer_bytes_cumulative": 913752572,
+        "largest_requested_buffer_bytes": 38400000,
+        "planned_batch_peak_bytes": 733137816,
+        "maxima": {
+          "buffers": 98,
+          "buffer_memory": 493743040,
+          "allocations": 14,
+          "allocated_bytes": 0,
+          "reserved_bytes": 0
+        }
+      },
+      "wgpu31-one": {
+        "receipt": {
+          "path": "Target/issue-600/w2-paired-20261226-112520/allocator-counters-wgpu31-one/summary.json",
+          "sha256": "71a506fb2dbe818ce91b7870321074c4baac94c4b1d0a7113a695d7303a7b22d"
+        },
+        "executable_sha256": "179d2243dceb0aa8fe2c248db2573ad268299b795f1543fb7fc2c697332b6c87",
+        "events_sha256": "755dedec1b22d8fbdf57dcea7ad346e24af4dda2e9647299524b5ef1019592c0",
+        "report_sha256": "dcc67226ea7a6acb97503ac521e2545eac949af8b7cdb657c9c6eef2b092ef4c",
+        "samples": 217,
+        "requested_buffer_count": 741,
+        "requested_buffer_bytes_cumulative": 911316432,
+        "largest_requested_buffer_bytes": 96000000,
+        "planned_batch_peak_bytes": 729975388,
+        "maxima": {
+          "buffers": 47,
+          "buffer_memory": 360630544,
+          "allocations": 0,
+          "allocated_bytes": 360630768,
+          "reserved_bytes": 637534208
+        }
+      },
+      "wgpu31-resident": {
+        "receipt": {
+          "path": "Target/issue-600/w2-paired-20261226-112520/allocator-counters-wgpu31-resident/summary.json",
+          "sha256": "7ef64a5309811ac2dfd23b2a9bc7ae0e89a34f10b87f8f24b2208e6e10c32ce5"
+        },
+        "executable_sha256": "179d2243dceb0aa8fe2c248db2573ad268299b795f1543fb7fc2c697332b6c87",
+        "events_sha256": "b9853671327530a7a2f7b226e9e699f2cea38d1742f97bfb10026c2e0497d0e8",
+        "report_sha256": "19ae3c1dec4e787b0568ba672eb49b69f17442f903b98b6f8e6257566ad1f80b",
+        "samples": 611,
+        "requested_buffer_count": 1963,
+        "requested_buffer_bytes_cumulative": 913752572,
+        "largest_requested_buffer_bytes": 38400000,
+        "planned_batch_peak_bytes": 733137816,
+        "maxima": {
+          "buffers": 121,
+          "buffer_memory": 362677120,
+          "allocations": 0,
+          "allocated_bytes": 362677376,
+          "reserved_bytes": 805306368
+        }
+      }
+    }
+  },
+  "m1": {
+    "wgpu24": {
+      "accepted_observation_sha256": "30df48e91f5fa3b43ebf25d115fab110074da15304c8295ac47843465aa00f3f",
+      "accepted_shaders_changed": [
+        "advection_corrector",
+        "advection_predictor_query",
+        "advection_step_guard",
+        "exact_mass_sum",
+        "forward_mass_combine",
+        "forward_mass_commit",
+        "forward_mass_ledger",
+        "forward_mass_partial",
+        "forward_release",
+        "pass_completion",
+        "shared_height_wind_qualification",
+        "shared_height_wind_sample",
+        "transport_particle_query"
+      ],
+      "adapter": {
+        "adapter_class": "hardware_gpu",
+        "backend": "vulkan",
+        "device_id": 7312,
+        "device_type": "discrete_gpu",
+        "driver": "NVIDIA",
+        "driver_info": "582.42",
+        "name": "NVIDIA GeForce MX150",
+        "software_fallback_requested": false,
+        "vendor_id": 4318
+      },
+      "bit_identical": true,
+      "candidate_executable_sha256": "baec31187b689e9ff0d522b191f70be67b85122e53058512630b0b784717269a",
+      "candidate_source": {
+        "dirty": false,
+        "revision": "d61864ae858ade500d5ee924168601b3d9381ed9"
+      },
+      "cases": {
+        "M1-ERA5-PREC-292-A": {
+          "compared_values": 6468,
+          "differing_values": 0,
+          "steps": 4
+        },
+        "M1-ERA5-PREC-292-B": {
+          "compared_values": 25254,
+          "differing_values": 0,
+          "steps": 16
+        },
+        "M1-ERA5-PREC-292-C": {
+          "compared_values": 12730,
+          "differing_values": 0,
+          "steps": 8
+        },
+        "M1-ERA5-PREC-292-D": {
+          "compared_values": 18352,
+          "differing_values": 0,
+          "steps": 12
+        },
+        "M1-ERA5-PREC-292-E": {
+          "compared_values": 18992,
+          "differing_values": 0,
+          "steps": 12
+        }
+      },
+      "claim": "NO_REGISTERED_RESULT",
+      "differing_values": 0,
+      "first_differences": [],
+      "observation_sha256": "df6bec19825475f7d7d7fd8549da3c26680aea0d9af2c24c216331d5c69aebca",
+      "schema": "flexpart-gpu.m1-regression-comparison.v1",
+      "receipt": {
+        "path": "Target/issue-600/w2-paired-20261226-112520/wgpu24-m1/comparison.json",
+        "sha256": "2e37a78b4bee61e9f300666c9dac6c11acc5bf9582191166083bb650ad390ada"
+      }
+    },
+    "wgpu31": {
+      "accepted_observation_sha256": "30df48e91f5fa3b43ebf25d115fab110074da15304c8295ac47843465aa00f3f",
+      "accepted_shaders_changed": [
+        "advection_corrector",
+        "advection_predictor_query",
+        "advection_step_guard",
+        "exact_mass_sum",
+        "forward_mass_combine",
+        "forward_mass_commit",
+        "forward_mass_ledger",
+        "forward_mass_partial",
+        "forward_release",
+        "pass_completion",
+        "shared_height_wind_qualification",
+        "shared_height_wind_sample",
+        "transport_particle_query"
+      ],
+      "adapter": {
+        "adapter_class": "hardware_gpu",
+        "backend": "vulkan",
+        "device_id": 7312,
+        "device_type": "discrete_gpu",
+        "driver": "NVIDIA",
+        "driver_info": "582.42",
+        "name": "NVIDIA GeForce MX150",
+        "software_fallback_requested": false,
+        "vendor_id": 4318
+      },
+      "bit_identical": true,
+      "candidate_executable_sha256": "15fb58ca1a4e112927197e65fbd9b86d92f7dfb47f1c5d8158ea4917efa7c667",
+      "candidate_source": {
+        "dirty": false,
+        "revision": "06bcbe1b33895be120c70ed33d0150c01db0b9bc"
+      },
+      "cases": {
+        "M1-ERA5-PREC-292-A": {
+          "compared_values": 6468,
+          "differing_values": 0,
+          "steps": 4
+        },
+        "M1-ERA5-PREC-292-B": {
+          "compared_values": 25254,
+          "differing_values": 0,
+          "steps": 16
+        },
+        "M1-ERA5-PREC-292-C": {
+          "compared_values": 12730,
+          "differing_values": 0,
+          "steps": 8
+        },
+        "M1-ERA5-PREC-292-D": {
+          "compared_values": 18352,
+          "differing_values": 0,
+          "steps": 12
+        },
+        "M1-ERA5-PREC-292-E": {
+          "compared_values": 18992,
+          "differing_values": 0,
+          "steps": 12
+        }
+      },
+      "claim": "NO_REGISTERED_RESULT",
+      "differing_values": 0,
+      "first_differences": [],
+      "observation_sha256": "863d802618c8b561cf47dc36a16e68d18099b8bf9e21e51e2554c19ac3f5fed0",
+      "schema": "flexpart-gpu.m1-regression-comparison.v1",
+      "receipt": {
+        "path": "Target/issue-600/w2-paired-20261226-112520/wgpu31-m1/comparison.json",
+        "sha256": "e9c51e507a905707091179810f7e850f5bfaddea3396b89e1d18e32f903067a9"
+      }
+    }
+  },
+  "native_weather": {
+    "wgpu24": {
+      "path": "Target/issue-600/w2-paired-20261226-112520/wgpu24-weather-compare.json",
+      "sha256": "ce9ef80e035987b99b32021182921008d670fe7b9846f6a046731201a373420d"
+    },
+    "wgpu31": {
+      "path": "Target/issue-600/w2-paired-20261226-112520/wgpu31-weather-compare.json",
+      "sha256": "48da1def2e9a7af406c91c46ff7ea9e3bdac908bfcbe91ebb9816c4d90febee6"
+    }
+  },
+  "commands": {
+    "wgpu31-vulkan-preflight": {
+      "exit": 0,
+      "log": {
+        "path": "Target/issue-600/w2-paired-20261226-112520/wgpu31-vulkan-preflight.log",
+        "sha256": "c2ae6033bb062ee93d6def8d86409b7a2767b4f19ef33b87fa3bb4735dc64696"
+      }
+    },
+    "wgpu31-dx12-preflight": {
+      "exit": 0,
+      "log": {
+        "path": "Target/issue-600/w2-paired-20261226-112520/wgpu31-dx12-preflight.log",
+        "sha256": "f86f7a786b190467d8700cbd7b5156e8b79645ae64d604d61bdeab764faf8661"
+      }
+    },
+    "wgpu31-release-build": {
+      "exit": "interrupted-thin-lto",
+      "log": {
+        "path": "Target/issue-600/w2-paired-20261226-112520/wgpu31-release-build.log",
+        "sha256": "14785f6172ed40f50bc1df86a5597bf53342e4b7b24932e78d9de68dd066a7d6"
+      }
+    },
+    "wgpu31-release-no-lto-build": {
+      "exit": 0,
+      "log": {
+        "path": "Target/issue-600/w2-paired-20261226-112520/wgpu31-release-no-lto-build.log",
+        "sha256": "31488a6738a6970e056bb70f382d36823afbb5251a49ac0f155f03e79308191c"
+      }
+    },
+    "wgpu31-corpus": {
+      "exit": 0,
+      "log": {
+        "path": "Target/issue-600/w2-paired-20261226-112520/wgpu31-corpus.log",
+        "sha256": "ef5bf25d31611e4af874507c5c450fe9f4917b4f8000c57045767f47bcf361f6"
+      }
+    },
+    "wgpu31-stage-b-science": {
+      "exit": 0,
+      "log": {
+        "path": "Target/issue-600/w2-paired-20261226-112520/wgpu31-stage-b-science.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "wgpu31-m1": {
+      "exit": 0,
+      "log": {
+        "path": "Target/issue-600/w2-paired-20261226-112520/wgpu31-m1.log",
+        "sha256": "834af6a899262e9302989e30ee9137de1bda71a20ac994e88a442448c66a4715"
+      }
+    },
+    "wgpu31-vulkan-buffers": {
+      "exit": 101,
+      "log": {
+        "path": "Target/issue-600/w2-paired-20261226-112520/wgpu31-vulkan-buffers.log",
+        "sha256": "638abeee9ad713542d285108445ac42930078a2fd7c5b6eb741b02fb6f23ecb3"
+      }
+    },
+    "wgpu31-vulkan-readback-timeout": {
+      "exit": 0,
+      "log": {
+        "path": "Target/issue-600/w2-paired-20261226-112520/wgpu31-vulkan-readback-timeout.log",
+        "sha256": "d2013fa4d221d6db90917da4ac2708066b0f826642423b73dd0b8bdb63d21485"
+      }
+    },
+    "wgpu31-vulkan-device-timeout": {
+      "exit": 0,
+      "log": {
+        "path": "Target/issue-600/w2-paired-20261226-112520/wgpu31-vulkan-device-timeout.log",
+        "sha256": "9c2974555be9e7070d9496d86a2d562e28082de0203853230cd11f165e9361d2"
+      }
+    },
+    "wgpu31-vulkan-cohort-plan": {
+      "exit": 0,
+      "log": {
+        "path": "Target/issue-600/w2-paired-20261226-112520/wgpu31-vulkan-cohort-plan.log",
+        "sha256": "cf4e714e5c5bc8db55bb23490559ff6f71b4970500163c6161c48948a6574f96"
+      }
+    },
+    "wgpu31-vulkan-error-scopes": {
+      "exit": 0,
+      "log": {
+        "path": "Target/issue-600/w2-paired-20261226-112520/wgpu31-vulkan-error-scopes.log",
+        "sha256": "955b9f63b3e64b86bb10011e8f2c577c04c7139bf1771847fc3ebc6519b4ef5b"
+      }
+    },
+    "wgpu31-vulkan-terminal": {
+      "exit": 0,
+      "log": {
+        "path": "Target/issue-600/w2-paired-20261226-112520/wgpu31-vulkan-terminal.log",
+        "sha256": "ab3749c241ec28c2f78728555c89a803726cd1696ee7434718449e0b4fa52325"
+      }
+    },
+    "wgpu31-vulkan-cohort-owner": {
+      "exit": 0,
+      "log": {
+        "path": "Target/issue-600/w2-paired-20261226-112520/wgpu31-vulkan-cohort-owner.log",
+        "sha256": "8fdd38d5cc1942c9862433b7590dc61b230affef04a5eb4ba7dcc7eed7a79a59"
+      }
+    },
+    "wgpu31-vulkan-all-tests": {
+      "exit": 101,
+      "log": {
+        "path": "Target/issue-600/w2-paired-20261226-112520/wgpu31-vulkan-all-tests.log",
+        "sha256": "17452aa1b8a1bdbf54179f66f925155c21d0a0024e40a0b71ba8a2f023c8bb53"
+      }
+    },
+    "wgpu31-dx12-buffers": {
+      "exit": 0,
+      "log": {
+        "path": "Target/issue-600/w2-paired-20261226-112520/wgpu31-dx12-buffers.log",
+        "sha256": "2a3af1eb68f569374a32a359402f7f80919079abc09bfaf5106280a6d7d557ed"
+      }
+    },
+    "wgpu31-dx12-readback-timeout": {
+      "exit": 0,
+      "log": {
+        "path": "Target/issue-600/w2-paired-20261226-112520/wgpu31-dx12-readback-timeout.log",
+        "sha256": "028b023a6ec70388dbceda5e4bd8b63dab2241f3152d71a949c7a53ab99cecfd"
+      }
+    },
+    "wgpu31-dx12-device-timeout": {
+      "exit": 0,
+      "log": {
+        "path": "Target/issue-600/w2-paired-20261226-112520/wgpu31-dx12-device-timeout.log",
+        "sha256": "59f637e2d6779fd1c13f3b90ed585d1ac9bea4af11510b7594d058556c4bb753"
+      }
+    },
+    "wgpu31-dx12-cohort-plan": {
+      "exit": 101,
+      "log": {
+        "path": "Target/issue-600/w2-paired-20261226-112520/wgpu31-dx12-cohort-plan.log",
+        "sha256": "187a900f60260f1e89d5505abc565acafddbae8f04f3110c684c20e737101c6e"
+      }
+    },
+    "wgpu31-dx12-error-scopes": {
+      "exit": 0,
+      "log": {
+        "path": "Target/issue-600/w2-paired-20261226-112520/wgpu31-dx12-error-scopes.log",
+        "sha256": "69c14a07d2bc91ae3c75f733dc68649eb75c3036855dc28669a2b2e6510af311"
+      }
+    },
+    "wgpu31-dx12-terminal": {
+      "exit": 0,
+      "log": {
+        "path": "Target/issue-600/w2-paired-20261226-112520/wgpu31-dx12-terminal.log",
+        "sha256": "8099668b747592410afe5983a4659151f63fb1063e9b87e9ad53aaacc4d6506d"
+      }
+    },
+    "wgpu31-dx12-cohort-owner": {
+      "exit": 0,
+      "log": {
+        "path": "Target/issue-600/w2-paired-20261226-112520/wgpu31-dx12-cohort-owner.log",
+        "sha256": "751aead210b815b478343fecd069369fad51887fc1b2a23c5869e63ada4ace29"
+      }
+    },
+    "wgpu31-dx12-all-tests": {
+      "exit": -1,
+      "log": {
+        "path": "Target/issue-600/w2-paired-20261226-112520/wgpu31-dx12-all-tests.log",
+        "sha256": "1df50bd8806c6131e060965432d2f501ad105437f48560e1bd552f6aebc23e11"
+      }
+    },
+    "wgpu24-vulkan-preflight": {
+      "exit": 0,
+      "log": {
+        "path": "Target/issue-600/w2-paired-20261226-112520/wgpu24-vulkan-preflight.log",
+        "sha256": "df707898bda39a9457404944de27b355dd7cfe4f3ccb89a29b8737f59367dc35"
+      }
+    },
+    "wgpu24-dx12-preflight": {
+      "exit": 0,
+      "log": {
+        "path": "Target/issue-600/w2-paired-20261226-112520/wgpu24-dx12-preflight.log",
+        "sha256": "a423b63b42479d894942b399e34799760f7f079e9cecedac72eb9fd6990fdf10"
+      }
+    },
+    "wgpu24-release-no-lto-build": {
+      "exit": 0,
+      "log": {
+        "path": "Target/issue-600/w2-paired-20261226-112520/wgpu24-release-no-lto-build.log",
+        "sha256": "3dd645d4eaf81ae6c85c109c154ff5fab9635a172fc2b3c4b0437965f51b5673"
+      }
+    },
+    "wgpu24-corpus": {
+      "exit": 0,
+      "log": {
+        "path": "Target/issue-600/w2-paired-20261226-112520/wgpu24-corpus.log",
+        "sha256": "a0f07c1aaf62ea596e455572e8362544339b04ebaf0fc59578d3dd50200be89a"
+      }
+    },
+    "wgpu24-stage-b-science": {
+      "exit": 0,
+      "log": {
+        "path": "Target/issue-600/w2-paired-20261226-112520/wgpu24-stage-b-science.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "wgpu24-m1": {
+      "exit": 0,
+      "log": {
+        "path": "Target/issue-600/w2-paired-20261226-112520/wgpu24-m1.log",
+        "sha256": "8f87861dbce045bef34f58ab89552f2fb91b60832db515cb112c1b5bc696c064"
+      }
+    },
+    "paired-cohorts": {
+      "exit": 0
+    },
+    "paired-cohorts-resume-existing-output": {
+      "exit": 1,
+      "log": {
+        "path": "Target/issue-600/w2-paired-20261226-112520/paired-cohorts-resume-existing-output.log",
+        "sha256": "8131605ff3046d611f72119d800f612e5a35ad9eaec3369dd5568a4ece4a1873"
+      }
+    },
+    "wgpu31-probe-build": {
+      "exit": 101,
+      "log": {
+        "path": "Target/issue-600/w2-paired-20261226-112520/wgpu31-probe-build.log",
+        "sha256": "36d65901ea1981e207959533c053a9feff7622ce50abcce65dca0a2c23dc3f19"
+      }
+    },
+    "wgpu31-probe-build-retry": {
+      "exit": 101,
+      "log": {
+        "path": "Target/issue-600/w2-paired-20261226-112520/wgpu31-probe-build-retry.log",
+        "sha256": "31198c317d28de80ae8300bd021647ebde7f1b4f220abc3a74db5c0571d84057"
+      }
+    },
+    "wgpu24-probe-build": {
+      "exit": 0,
+      "log": {
+        "path": "Target/issue-600/w2-paired-20261226-112520/wgpu24-probe-build.log",
+        "sha256": "5020bde844821fc8262a866d63402265af24fc847f0b718c9295e455730f02a3"
+      }
+    },
+    "wgpu31-probe-build-retry2": {
+      "exit": 0,
+      "log": {
+        "path": "Target/issue-600/w2-paired-20261226-112520/wgpu31-probe-build-retry2.log",
+        "sha256": "5098318c2ede250b2bbe6b44f2f0edd9371f9a24c6ccd559978bfbcc6627d396"
+      }
+    },
+    "wgpu31-eccodes-build": {
+      "exit": 0,
+      "log": {
+        "path": "Target/issue-600/w2-paired-20261226-112520/wgpu31-eccodes-build.log",
+        "sha256": "89763c74af88239db03d576c3357fd387a78541d87b91694094977e433ca6f43"
+      }
+    },
+    "wgpu31-eccodes-bundle": {
+      "exit": 1,
+      "log": {
+        "path": "Target/issue-600/w2-paired-20261226-112520/wgpu31-eccodes-bundle.log",
+        "sha256": "abe2e2639e1c430437ee8f630b9a5256082cdcb9fa29637717a2e86c84983d2c"
+      }
+    },
+    "wgpu31-eccodes-native": {
+      "exit": 1,
+      "log": {
+        "path": "Target/issue-600/w2-paired-20261226-112520/wgpu31-eccodes-native.log",
+        "sha256": "abe2e2639e1c430437ee8f630b9a5256082cdcb9fa29637717a2e86c84983d2c"
+      }
+    },
+    "wgpu31-eccodes-compare": {
+      "exit": 1,
+      "log": {
+        "path": "Target/issue-600/w2-paired-20261226-112520/wgpu31-eccodes-compare.log",
+        "sha256": "f7db430d972ee384a01e52973ded616b71001f8f46b2ba7317961eada0714c30"
+      }
+    },
+    "wgpu24-eccodes-build": {
+      "exit": 0,
+      "log": {
+        "path": "Target/issue-600/w2-paired-20261226-112520/wgpu24-eccodes-build.log",
+        "sha256": "8987956755320eeea48b03b9daea44f039c2eef276cdd59e3ca017d4e558d28a"
+      }
+    },
+    "wgpu24-eccodes-bundle": {
+      "exit": 1,
+      "log": {
+        "path": "Target/issue-600/w2-paired-20261226-112520/wgpu24-eccodes-bundle.log",
+        "sha256": "abe2e2639e1c430437ee8f630b9a5256082cdcb9fa29637717a2e86c84983d2c"
+      }
+    },
+    "wgpu24-eccodes-native": {
+      "exit": 1,
+      "log": {
+        "path": "Target/issue-600/w2-paired-20261226-112520/wgpu24-eccodes-native.log",
+        "sha256": "abe2e2639e1c430437ee8f630b9a5256082cdcb9fa29637717a2e86c84983d2c"
+      }
+    },
+    "wgpu24-eccodes-compare": {
+      "exit": 1,
+      "log": {
+        "path": "Target/issue-600/w2-paired-20261226-112520/wgpu24-eccodes-compare.log",
+        "sha256": "657b23e0da76be2f561de560add32c80232dcfa2f4d90f0d135577969e33e81e"
+      }
+    },
+    "paired-science": {
+      "exit": 0,
+      "log": {
+        "path": "Target/issue-600/w2-paired-20261226-112520/paired-science.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "cohort-allocator": {
+      "exit": 1,
+      "log": {
+        "path": "Target/issue-600/w2-paired-20261226-112520/cohort-allocator.log",
+        "sha256": "240e6112b3a9aa950ef9fd02fecdecf8298ed19a24d76b5571f04e47c84e4361"
+      }
+    },
+    "wgpu31-vulkan-forward-backward": {
+      "exit": 0,
+      "log": {
+        "path": "Target/issue-600/w2-paired-20261226-112520/wgpu31-vulkan-forward-backward.log",
+        "sha256": "076201348e1e4288dc58d0a33c5e5010e748e5fc14a5239cedbc72868316205c"
+      }
+    },
+    "wgpu31-vulkan-forward-separated": {
+      "exit": 0,
+      "log": {
+        "path": "Target/issue-600/w2-paired-20261226-112520/wgpu31-vulkan-forward-separated.log",
+        "sha256": "38607e28ef6ab8dcff22e3eb3fc44e277bf61271323b951f0033581ef388de0c"
+      }
+    },
+    "wgpu31-vulkan-forward-compaction": {
+      "exit": 0,
+      "log": {
+        "path": "Target/issue-600/w2-paired-20261226-112520/wgpu31-vulkan-forward-compaction.log",
+        "sha256": "58bccbf09b888a921caeb03e16c1501b1fec31349ba33abc98fbf1bdd22059b2"
+      }
+    },
+    "wgpu31-point-particles": {
+      "exit": 1,
+      "log": {
+        "path": "Target/issue-600/w2-paired-20261226-112520/wgpu31-point-particles.log",
+        "sha256": "abe2e2639e1c430437ee8f630b9a5256082cdcb9fa29637717a2e86c84983d2c"
+      }
+    },
+    "wgpu24-dx12-cohort-plan": {
+      "exit": 101,
+      "log": {
+        "path": "Target/issue-600/w2-paired-20261226-112520/wgpu24-dx12-cohort-plan.log",
+        "sha256": "5a7c6fd28158ead82e07b0505222b39cfb26fc12a69b54e3d8c604746c0c164d"
+      }
+    },
+    "wgpu24-vulkan-forward-backward": {
+      "exit": 0,
+      "log": {
+        "path": "Target/issue-600/w2-paired-20261226-112520/wgpu24-vulkan-forward-backward.log",
+        "sha256": "b081c8bdba6035a382dd65e6e9441402f2bcf370de947b1e4583dae68760c4ef"
+      }
+    },
+    "wgpu24-point-particles": {
+      "exit": 1,
+      "log": {
+        "path": "Target/issue-600/w2-paired-20261226-112520/wgpu24-point-particles.log",
+        "sha256": "abe2e2639e1c430437ee8f630b9a5256082cdcb9fa29637717a2e86c84983d2c"
+      }
+    },
+    "paired-probes-retry": {
+      "exit": 0,
+      "log": {
+        "path": "Target/issue-600/w2-paired-20261226-112520/paired-probes-retry.log",
+        "sha256": "f41c38acd8708830d6291013d102620f86faea2628dc8dd6f1944f399adcb5a6"
+      }
+    },
+    "cohort-allocator-retry": {
+      "exit": 0,
+      "log": {
+        "path": "Target/issue-600/w2-paired-20261226-112520/cohort-allocator-retry.log",
+        "sha256": "9d27b2158cc76d063f644c3ea84835b23f93e60021671591c529bd3e9bd5806d"
+      }
+    },
+    "wgpu31-weather-bundle-retry": {
+      "exit": 0,
+      "log": {
+        "path": "Target/issue-600/w2-paired-20261226-112520/wgpu31-weather-bundle-retry.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "wgpu31-weather-native-retry": {
+      "exit": 0,
+      "log": {
+        "path": "Target/issue-600/w2-paired-20261226-112520/wgpu31-weather-native-retry.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "wgpu31-weather-compare-retry": {
+      "exit": 0,
+      "log": {
+        "path": "Target/issue-600/w2-paired-20261226-112520/wgpu31-weather-compare-retry.log",
+        "sha256": "d2f1055979e9cba11844af12016c49df6a887ee0a4d248054ca1fa2a8ca4a5d1"
+      }
+    },
+    "wgpu31-point-particles-retry": {
+      "exit": 0,
+      "log": {
+        "path": "Target/issue-600/w2-paired-20261226-112520/wgpu31-point-particles-retry.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "wgpu24-weather-bundle-retry": {
+      "exit": 0,
+      "log": {
+        "path": "Target/issue-600/w2-paired-20261226-112520/wgpu24-weather-bundle-retry.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "wgpu24-weather-native-retry": {
+      "exit": 0,
+      "log": {
+        "path": "Target/issue-600/w2-paired-20261226-112520/wgpu24-weather-native-retry.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "wgpu24-weather-compare-retry": {
+      "exit": 0,
+      "log": {
+        "path": "Target/issue-600/w2-paired-20261226-112520/wgpu24-weather-compare-retry.log",
+        "sha256": "1359e0333f91d80c1f48c298af4181d9a0b0064c9527e883b6e5068757902fc5"
+      }
+    },
+    "wgpu24-point-particles-retry": {
+      "exit": 0,
+      "log": {
+        "path": "Target/issue-600/w2-paired-20261226-112520/wgpu24-point-particles-retry.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "wgpu31-counter-build": {
+      "exit": 0,
+      "log": {
+        "path": "Target/issue-600/w2-paired-20261226-112520/wgpu31-counter-build.log",
+        "sha256": "ae6e5e6a678a957a187be01aedc762625b8eb39426b5a0301073efa5a42b2713"
+      }
+    },
+    "wgpu24-counter-build": {
+      "exit": 0,
+      "log": {
+        "path": "Target/issue-600/w2-paired-20261226-112520/wgpu24-counter-build.log",
+        "sha256": "ecd485dd10da764d1de3e1aad7abcc03ea3432583b7abdbff4dd8d45bfb332ed"
+      }
+    },
+    "cohort-hal-counter-pair": {
+      "exit": 0,
+      "log": {
+        "path": "Target/issue-600/w2-paired-20261226-112520/cohort-hal-counter-pair.log",
+        "sha256": "dcbc8374b77c0ceb4605243da98ea080520b9cc86145e74873c77a2cadd9a524"
+      }
+    }
+  },
+  "other_evidence": {
+    "paired-science.json": {
+      "path": "Target/issue-600/w2-paired-20261226-112520/paired-science.json",
+      "sha256": "c4b20c027c88003c81db101605b318a53eeba519c0d4bb4d9ba29f6146e9f0a1"
+    },
+    "paired-final-output.json": {
+      "path": "Target/issue-600/w2-paired-20261226-112520/paired-final-output.json",
+      "sha256": "8f410f18a53734cf72c8e1259f0a09ee932a673c21d797213faa7ae6b97232e6"
+    },
+    "pr-605-hardware-head.json": {
+      "path": "Target/issue-600/w2-paired-20261226-112520/pr-605-hardware-head.json",
+      "sha256": "f824cc70caf6dbfe00dc3abedb6ffcbe0a2e2eacb6bc38fedde41f3ad5558d25"
+    },
+    "wgpu31-dx12-allocation.log": {
+      "path": "Target/issue-600/w2-paired-20261226-112520/wgpu31-dx12-allocation.log",
+      "sha256": "43216ab019ec850f9fe7735f54fb318733cac646247c27444c495e13d6384af7"
+    },
+    "wgpu24-dx12-allocation.log": {
+      "path": "Target/issue-600/w2-paired-20261226-112520/wgpu24-dx12-allocation.log",
+      "sha256": "85f2051077b12a7dcc8b1de343fc4dc96b9b0fd9783982e35b95c180e15a3919"
+    },
+    "technical-interruptions.log": {
+      "path": "Target/issue-600/w2-paired-20261226-112520/technical-interruptions.log",
+      "sha256": "da640a9240efe08b3f544043a0f2bae4d09d083ebac2dbad77ab07eace751711"
+    },
+    "wgpu24-dx12-cohort-plan-ahead.log": {
+      "path": "Target/issue-600/w2-paired-20261226-112520/wgpu24-dx12-cohort-plan-ahead.log",
+      "sha256": "a7d49cd4452fe17a153b74152d2afd14c974045674eebd3d292d87a88d1213b6"
+    },
+    "paired_cohorts.py": {
+      "path": "Target/issue-600/w2-paired-20261226-112520/paired_cohorts.py",
+      "sha256": "bbfdc2c10e4de1307157548cab7926c969cedb9d4f1ef0df8b6cd52fd56db684"
+    },
+    "paired_v3.py": {
+      "path": "Target/issue-600/w2-paired-20261226-112520/paired_v3.py",
+      "sha256": "445952fa868aa779ee8833ac97481d66922cc501bfb75684563950207a249764"
+    },
+    "adapt_probe.py": {
+      "path": "Target/issue-600/w2-paired-20261226-112520/adapt_probe.py",
+      "sha256": "f67c56a1456a59280cc6bb24e8535fe27e992765ecb27c9031355b3b10ecd5ad"
+    },
+    "run_probes.py": {
+      "path": "Target/issue-600/w2-paired-20261226-112520/run_probes.py",
+      "sha256": "085c65d67f536e4852f5dc60d6accc59b03650a3cad0dead383b022df31aa4bd"
+    },
+    "compare_science.py": {
+      "path": "Target/issue-600/w2-paired-20261226-112520/compare_science.py",
+      "sha256": "0edba1f5f3a6bab77e7eb1d52f6f56409758a847f36dfc053a9bdd8f03e7859a"
+    },
+    "cohort_allocator.py": {
+      "path": "Target/issue-600/w2-paired-20261226-112520/cohort_allocator.py",
+      "sha256": "31afd612ff9fca795fbdc1b67c8d4e3b8acc77525238646bdab5bde488968060"
+    },
+    "finish-receipts.ps1": {
+      "path": "Target/issue-600/w2-paired-20261226-112520/finish-receipts.ps1",
+      "sha256": "18a0cc7f0ee7576515c729eb70c641d98739244390ba8b4809e7ccd312200bec"
+    },
+    "counter-receipts.ps1": {
+      "path": "Target/issue-600/w2-paired-20261226-112520/counter-receipts.ps1",
+      "sha256": "49150abe1b8859e14ec4942b5cec9d1c96243ea8281a5acdc32d5a9588e0880c"
+    },
+    "dx12-allocation.ps1": {
+      "path": "Target/issue-600/w2-paired-20261226-112520/dx12-allocation.ps1",
+      "sha256": "2e2d028e0e85909d1099efadf2ff138fd2493724ecd5b4eb59834a0b9c47dff6"
+    }
+  }
+}

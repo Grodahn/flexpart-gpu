@@ -1,0 +1,229 @@
+{
+  "cases": {
+    "dry": {
+      "columns": 8,
+      "gradient_kg_m4": [
+        -0.0008513,
+        -1.924e-05
+      ],
+      "levels": 13,
+      "quotient_first": {
+        "max_absolute_per_m": 5.949e-05,
+        "max_relative_difference": 0.2421,
+        "max_relative_drift_difference": 0.1348,
+        "rejected_samples": 4
+      },
+      "rejected_controls": {
+        "dry_density": 0,
+        "native_gradient": 46
+      },
+      "replayed_nodes_equal": 104,
+      "sampled_ratio_per_m": [
+        -0.0006961,
+        -1.571e-05
+      ],
+      "samples": 44,
+      "stored_levels": 13,
+      "surface_density_max_relative_difference": 9.791e-08
+    },
+    "inversion": {
+      "columns": 8,
+      "gradient_kg_m4": [
+        -0.006665,
+        -4.402e-05
+      ],
+      "levels": 13,
+      "quotient_first": {
+        "max_absolute_per_m": 6.137e-05,
+        "max_relative_difference": 0.2454,
+        "max_relative_drift_difference": 0.1377,
+        "rejected_samples": 18
+      },
+      "rejected_controls": {
+        "dry_density": 80,
+        "native_gradient": 73
+      },
+      "replayed_nodes_equal": 104,
+      "sampled_ratio_per_m": [
+        -0.003654,
+        -9.879e-05
+      ],
+      "samples": 44,
+      "stored_levels": 13,
+      "surface_density_max_relative_difference": 8.702e-08
+    },
+    "moist": {
+      "columns": 8,
+      "gradient_kg_m4": [
+        -0.0007455,
+        -4.258e-05
+      ],
+      "levels": 13,
+      "quotient_first": {
+        "max_absolute_per_m": 5.948e-05,
+        "max_relative_difference": 0.2421,
+        "max_relative_drift_difference": 0.1348,
+        "rejected_samples": 4
+      },
+      "rejected_controls": {
+        "dry_density": 88,
+        "native_gradient": 47
+      },
+      "replayed_nodes_equal": 104,
+      "sampled_ratio_per_m": [
+        -0.0006119,
+        -3.689e-05
+      ],
+      "samples": 44,
+      "stored_levels": 13,
+      "surface_density_max_relative_difference": 1.959e-07
+    },
+    "order": {
+      "columns": 8,
+      "gradient_kg_m4": [
+        -0.006196,
+        0.004581
+      ],
+      "levels": 13,
+      "quotient_first": {
+        "max_absolute_per_m": 0.000145,
+        "max_relative_difference": 0.2352,
+        "max_relative_drift_difference": 0.4807,
+        "rejected_samples": 16
+      },
+      "rejected_controls": {
+        "dry_density": 84,
+        "native_gradient": 81
+      },
+      "replayed_nodes_equal": 104,
+      "sampled_ratio_per_m": [
+        -0.006035,
+        0.004263
+      ],
+      "samples": 44,
+      "stored_levels": 13,
+      "surface_density_max_relative_difference": 1.815e-07
+    },
+    "real-lowland": {
+      "columns": 12,
+      "gradient_kg_m4": [
+        -0.0005179,
+        0.0001606
+      ],
+      "levels": 138,
+      "quotient_first": {
+        "max_absolute_per_m": 4.871e-07,
+        "max_relative_difference": 0.003089,
+        "max_relative_drift_difference": 0.001379,
+        "rejected_samples": 0
+      },
+      "rejected_controls": {
+        "dry_density": 492,
+        "native_gradient": 159
+      },
+      "replayed_nodes_equal": 470,
+      "sampled_ratio_per_m": [
+        -0.000401,
+        0.0001131
+      ],
+      "samples": 40,
+      "stored_levels": 43,
+      "surface_density_max_relative_difference": 1.952e-07
+    },
+    "real-relief": {
+      "columns": 12,
+      "gradient_kg_m4": [
+        -0.0004854,
+        0.0007708
+      ],
+      "levels": 138,
+      "quotient_first": {
+        "max_absolute_per_m": 9.403e-06,
+        "max_relative_difference": 0.02257,
+        "max_relative_drift_difference": 0.2097,
+        "rejected_samples": 12
+      },
+      "rejected_controls": {
+        "dry_density": 492,
+        "native_gradient": 308
+      },
+      "replayed_nodes_equal": 458,
+      "sampled_ratio_per_m": [
+        -0.000266,
+        0.0005455
+      ],
+      "samples": 40,
+      "stored_levels": 43,
+      "surface_density_max_relative_difference": 1.056e-07
+    },
+    "relief": {
+      "columns": 8,
+      "gradient_kg_m4": [
+        -0.002096,
+        0.0004223
+      ],
+      "levels": 13,
+      "quotient_first": {
+        "max_absolute_per_m": 0.0001101,
+        "max_relative_difference": 0.2263,
+        "max_relative_drift_difference": 0.1229,
+        "rejected_samples": 15
+      },
+      "rejected_controls": {
+        "dry_density": 88,
+        "native_gradient": 72
+      },
+      "replayed_nodes_equal": 104,
+      "sampled_ratio_per_m": [
+        -0.001801,
+        -8.939e-05
+      ],
+      "samples": 44,
+      "stored_levels": 13,
+      "surface_density_max_relative_difference": 1.144e-07
+    },
+    "superadiabatic": {
+      "columns": 8,
+      "gradient_kg_m4": [
+        -8.822e-05,
+        0.005071
+      ],
+      "levels": 13,
+      "quotient_first": {
+        "max_absolute_per_m": 5.149e-05,
+        "max_relative_difference": 0.2331,
+        "max_relative_drift_difference": 0.1236,
+        "rejected_samples": 11
+      },
+      "rejected_controls": {
+        "dry_density": 88,
+        "native_gradient": 73
+      },
+      "replayed_nodes_equal": 104,
+      "sampled_ratio_per_m": [
+        -0.0003276,
+        0.004275
+      ],
+      "samples": 44,
+      "stored_levels": 13,
+      "surface_density_max_relative_difference": 1.11e-07
+    }
+  },
+  "device_rule_sensitivity": {
+    "dry_density": true,
+    "native_gradient": true,
+    "quotient_first": true
+  },
+  "output_sha256": {
+    "dry": "d06c0dd8b7c73d73061b25f7d285ed5f659d6e2fbdae1bb8ed7cfe0d25b42e8d",
+    "inversion": "f0c892572a569e881ec6c2775b6d8e13ab34ccd356b22e69f5632839c5d0c154",
+    "moist": "4936c3216678421e471eedca5069a9e32c785fb642d76b48c2ce5a0ce4212e2b",
+    "order": "170bb40016b8f61666dba6d7275449f22e0a55a2432ef23627db866d51f1bf00",
+    "real-lowland": "39fe8581d209dd807c9fe775780d9ed31942db5acb7259a194c2ff93fa3a59fc",
+    "real-relief": "c9ddd1a115dec2f5fab8fd4a33dbc262997c08e76d547ac626334c8dca1408d2",
+    "relief": "a07ae38b6402612d8fa3048aa24877c914e4b0e7edba3d9ba07c91314ae84d5a",
+    "superadiabatic": "948f1f02f52e6fabf0807b8ed25259e95149c3678ce95259370a4f638f659a5b"
+  },
+  "quotient_order": "SAMPLE_THEN_DIVIDE",
+  "schema": "flexpart-gpu.density-gradient-report.v1"
+}

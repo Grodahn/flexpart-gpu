@@ -99,8 +99,8 @@ Fail-closed step 2b (fresh originals, [`gate_oracle.py`](../scripts/gate_oracle.
 
 - `originals` runs the direct-routine recipes of the 11.2 fixtures against that
   build: MET-A (#30, #71, #80), MET-B (#118, #120, #186), MET-C (#119, #202,
-  #211), settling (#35), transport top (#180, #213) and the vertical turbulence
-  substep (#500). Every committed output
+  #211), settling (#35), transport top (#180, #213), the vertical turbulence
+  substep (#500) and the air density gradient (#625, reduced columns). Every committed output
   must be reproduced byte for byte. The #80 report may differ only in toolchain
   provenance.
 - `vertical` compares the candidate columns (synthetic and real ERA5/ETEX) with

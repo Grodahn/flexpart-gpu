@@ -1,0 +1,298 @@
+# Air density and vertical density gradient: contract and originals of FLEXPART 11.2 (#625)
+
+Scientific preparation for [#625](https://github.com/Grodahn/flexpart-gpu/issues/625). It decides
+E-4 of the [PBL migration inventory](../pbl-turbulence-meteorology-migration.md): where
+`air_density` and `density_gradient` come from. It changes no production code, compares no
+candidate value and gives no parity verdict.
+
+**Result**
+
+- FLEXPART 11.2 derives both fields. No provider field is read for them.
+- The gradient is a difference quotient on the **common heights of the run**, not on the model
+  levels of each column.
+- Density and gradient are interpolated **separately** and divided **at the particle**. Dividing on
+  the grid first gives other values: up to 2.3 % in a real ERA5 cell and 25 % in synthetic cases.
+- Producer: a separate canonical GPU stage behind #30 and #184, once for each analysis.
+- The stored ERA5 data has every input. #622-#624 are not needed.
+
+Evidence level: direct calls of unmodified 11.2 routines with prescribed columns, and one read of
+two complete prepared analyses. It is not a model run.
+
+## Source crosswalk
+
+Original: `d511c8cf8877a7fd1e57c48308706d0930687a62`, environment `resolute-eccodes-2.34.1`,
+built with `eta=no`. For every analysis `getfields_mod.f90` (188-198, 250-261, 272-282) calls
+`readwind`, `calcpar` and `verttransform_ecmwf`, once for each memory slot.
+
+### Derivation
+
+| Step | Original | Rule | Unit |
+| --- | --- | --- | --- |
+| Level coefficients | `windfields_mod.f90:733-779` | `akz(1)=0`, `bkz(1)=1` is an artificial ground level. Others: mean of the two adjacent half-level coefficients | Pa, 1 |
+| Inputs | `windfields_mod.f90:2052-2151` | T, q (negative values set to 0), surface pressure, T2m, Td2m, all binary32 | K, kg/kg, Pa |
+| Ground level | `windfields_mod.f90:2446-2451` | T is T2m, q is copied from the lowest model level. The density does not use this q | |
+| Surface density | `verttransform_mod.f90:2019-2024` | `Tv = T2m (1 + 0.378 e(Td2m)/ps)`, `rho = ps/(r_air Tv)`; `e` is Goff-Gratch over water, `qvsat_mod.f90:144-196` | kg/m3 |
+| Model density | `verttransform_mod.f90:2028-2031` | `p = akz + bkz ps`, `Tv = T (1 + 0.608 q)`, `rho = p/(r_air Tv)` | kg/m3 |
+| Column heights | `verttransform_mod.f90:2033-2039` | hypsometric, from the same Tv; owned by #30 | m AGL |
+| Common heights | `verttransform_mod.f90:95-122, 296-353` | Heights of the first column in scan order (x fastest) with ps > 100000 Pa, from the first analysis. Fixed for the run; owned by #184 | m AGL |
+| Density on common heights | `verttransform_mod.f90:485-521, 538-539, 569-599` | Ground and top are copied. Between them linear in height. Above the top of a column: its top value | kg/m3 |
+| Gradient | `verttransform_mod.f90:661-670` | Ground: `(rho2-rho1)/(h2-h1)`. Inside: `(rho(k+1)-rho(k-1))/(h(k+1)-h(k-1))`. Top: copy of the level below | kg/m4 |
+
+- `r_air` is 287.05 J/kg/K. The hydrostatic equation enters only through the heights. The gradient is
+  **not** computed from `-rho g/p` and dT/dz.
+- The gradient is positive when density increases upward. The declaration comments
+  (`windfields_mod.f90:67,80`) say kg/m2; the formula gives kg/m4.
+- The centred quotient is not weighted for unequal spacing. At uneven levels it is only first order.
+  This is reference behaviour, not an error to repair.
+- Nests (2119-2411), GFS (1487-1581) and the ETA branch (438-449) have their own variants. They are
+  outside this contract.
+
+### Interpolation
+
+`interpol_mod.f90`, order: horizontal, then time, then height. Same weights for both fields.
+
+| Step | Lines | Rule |
+| --- | --- | --- |
+| Horizontal | 128-185, 486-497 | bilinear, four corners |
+| Time | 187-203, 536-542 | linear between the two analyses |
+| Height | 220-247, 411-435, 544-552 | linear on common heights, clamped at both ends |
+| Fields | `interpol_pbl` 782-783, 798-799; `interpol_pbl_misslev` 879-880; `interpol_pbl_short` 909-924 | `rho` and `drhodz` separately |
+
+The height weights are linear because `log_interpol` is false by default (`com_mod.f90:570`). The
+option `logvertinterp` can switch it on (`readoptions_mod.f90:603`); that mode is not covered.
+
+### Use
+
+| Consumer | Lines | Use |
+| --- | --- | --- |
+| `adv_in_pbl` | `advance_mod.f90:515-552` | The first pass of the PBL loop fixes horizontal position and time for the synchronisation step. Each pass samples the height again, then calls `turbulence_pbl` |
+| `turbulence_pbl` | `turbulence_mod.f90:82, 138, 144, 151` | `rhoaux = rhograd/rhoa` once, constant for all `ifine` substeps |
+| Gaussian branch of CBL | `turbulence_mod.f90:120-121` | the same quotient |
+| `cbl` | `cbl_mod.f90:80-81, 200-217` | needs density **and** gradient |
+| `initialise` | `initialise_mod.f90:753-761` | interpolates both and does not use them |
+
+The sign does not change in backward runs. Other users of density have other rules, for example
+settling takes the nearest column at the first memory time (`settling_mod.f90:189-200`). They need
+their own contracts.
+
+## Order of interpolation and quotient
+
+Three formulations were examined:
+
+| Formulation | Original? | Finding |
+| --- | --- | --- |
+| Interpolate `rho` and `drhodz`, then divide | **yes** | `turbulence_pbl(rho, drhodz)` equals `turbulence_pbl(1, drhodz/rho)` in every sample, bit for bit |
+| Divide on the grid, then interpolate the quotient | no | see below |
+| Gradient on the levels of each column, then interpolate | no | fails the registered gradient rule in both real cells (159 and 308 nodes) and in all synthetic cases |
+
+The quotient of two interpolated fields is not the interpolated quotient. The rules for height and
+time are the same for both fields, so no difference comes from there.
+
+| Case | Samples outside the rule | Largest difference of the quotient | Of the drift result |
+| --- | ---: | ---: | ---: |
+| `real-lowland` | 0 of 40 | 0.31 % | 0.14 % |
+| `real-relief` | 12 of 40 | 2.3 % | 21 % |
+| `order` (synthetic) | 16 of 44 | 24 % | 48 % |
+| other synthetic | 4 to 18 of 44 | 23-25 % | 12-14 % |
+
+The last column is relative to the velocity result of one `turbulence_pbl` call. That result can be
+near zero, so read it as sensitivity and not as an effect on concentrations.
+
+In the two real cells the sampled quotient is between -4.0e-4 and +5.5e-4 1/m. Size **and sign**
+change between particles. One value for all particles cannot represent this.
+
+## Data availability
+
+| Input | ERA5 raw | Prepared `complete.grib` | Prepared decoder and `Snapshot` | #30 / #184 |
+| --- | --- | --- | --- | --- |
+| Temperature, 130 | levels 1-137 | yes | yes | read by #30 |
+| Specific humidity, 133 | levels 1-137 | yes | yes, negative value is an error | read by #30 |
+| Surface pressure | 152 (log, spectral) | 134 | yes | in the #184 lanes |
+| T2m, Td2m, 167/168 | yes | yes | yes | read by #30 |
+| Hybrid coefficients | GRIB header | yes | yes | read by #30 |
+| Orography, 129 | yes | yes | yes | not needed: heights are AGL |
+| Column heights | - | - | - | #30 |
+| Common heights | - | - | - | #184, resident |
+| Pressure and Tv of a level | - | - | - | computed in #30; pressure kept, Tv dropped |
+| Artificial ground level | - | - | no | added by #184 for U/V |
+| `air_density`, `density_gradient` | **no** | **no** | ids and units only | **missing** |
+
+- Checked on the stored ETEX-1994 request files and two of its prepared analyses. The Europe 2018
+  dataset has the same kinds of files; its fields were not checked. Nothing was downloaded.
+- The separate raw decoder [`era5_etex/native.rs`](../../src/io/era5_etex/native.rs) has no T2m
+  and Td2m. The producer must use the prepared path.
+- **#622-#624 are not needed.** They supply surface fluxes for the PBL diagnosis. The original
+  reported that these analyses have no flux data and still produced both fields. A complete
+  drift needs PBL values too, but that is a dependency of the consumer, not of this producer.
+- Negative q: the original sets it to zero, the decoder rejects the analysis. The difference is
+  documented in [`prepared_flex_extract.rs`](../../src/io/prepared_flex_extract.rs) and stays there.
+
+## Producer contract
+
+| Option | Decision | Reason |
+| --- | --- | --- |
+| Decode from the provider | no | ERA5 and the prepared file have no such field; the original derives it |
+| Derived field in `Snapshot` | no | The gradient depends on the common heights of the run, a snapshot does not |
+| Part of #30 | no | #30 owns column geometry. The gradient needs the target of #184 |
+| **Separate canonical producer** | **yes** | Sibling of the U/V (#184) and W (#188) preparation, adopted like them (#190) |
+
+The stop rule of #625 is not triggered. Heights, artificial ground and common target exist already;
+no new geometry semantic is needed.
+
+**Inputs.** T, q, surface pressure, T2m, Td2m and hybrid coefficients of one validated `Snapshot`;
+the #30 geometry of the same snapshot; the retained `SharedHeightTarget` of the run.
+
+**Stages, once for each analysis, on the GPU**
+
+1. density on model levels with the artificial ground level;
+2. linear remap to the common heights;
+3. gradient on the common heights.
+
+**Outputs.** Two resident `f32` fields on the common heights, x fastest, bottom to top:
+
+| Field | Unit | Sign | Valid |
+| --- | --- | --- | --- |
+| `air_density` | kg/m3 | positive | finite and > 0 |
+| `density_gradient` | kg/m4 | positive when density increases upward | finite |
+
+Both carry the source snapshot identity, the #30 provenance, the target identity, an algorithm id
+and the device status, like the prepared U/V.
+
+**Fails closed**: missing input; T, Tv or p not positive; q outside [0, 1]; source, geometry and
+target from different snapshots, grids or contexts; no column with ps > 100000 Pa (existing rule of
+#184; the original then takes the first column); nests, global grids with wrap, ETA, GFS and
+`logvertinterp`. ICON-EU uses height levels and needs its own admission.
+
+**Sampling.** Through #76/#171, each field on its own, then divide at the particle. The candidate
+samples height before time, the original time before height. On common heights both are the same
+bilinear form; only rounding differs. The existing rules cover rounding.
+
+**Handoff.** With CBL off, one `f32` for each particle is enough: the quotient. With CBL on, density
+and gradient are both needed. The [split](../../src/gpu/cbl.rs) CBL kernel must therefore not
+receive only the quotient.
+
+## Originals
+
+[`fixtures/turbulence/density-gradient-625-v1`](../../fixtures/turbulence/density-gradient-625-v1/),
+criteria in [`registration.json`](../../fixtures/turbulence/density-gradient-625-v1/registration.json),
+committed before the first registered run (`f92c61a9`).
+
+| Case | Purpose |
+| --- | --- |
+| `dry`, `moist` | same T and ps, without and with humidity |
+| `superadiabatic` | hot ground, density increases upward |
+| `inversion` | strong negative gradient near the ground |
+| `relief` | surface pressure from 718 to 1015 hPa, column tops below the common top |
+| `order` | large horizontal and temporal contrast, separates the two orders |
+| `real-lowland`, `real-relief` | ERA5/ETEX, 1994-10-23 21 UTC and 10-24 00 UTC, 137 levels: cells with the smallest and largest range of surface pressure |
+
+Synthetic cases have 12 model levels with unequal spacing. All cases sample at the ground, below the
+second level, inside and near the top, at four places and times.
+
+**Regenerate**
+
+```sh
+python scripts/oracle_ci_images.py fortran --expect REUSED
+python scripts/oracle_routine_probe.py view --output <view>
+python scripts/oracle_routine_probe.py run --view <view> --output <new directory> -- \
+  bash /workspace/flexpart-gpu/scripts/turbulence/density_gradient_oracle.sh
+python scripts/turbulence/density_gradient.py check
+```
+
+The [driver](../../scripts/turbulence/density_gradient_oracle.f90) links the verified, unmodified
+objects. `oracle.json` holds commit, build receipt, compiler and the hashes of all inputs, outputs,
+analyses and sources. The reduced real cells need no meteorology file. To repeat the read of the
+complete grid, put the two analyses in `analyses/` of the run directory.
+
+**Results**
+
+- Two independent links and runs: all bytes equal. The technical gate repeats this (`density-gradient`).
+- The reduced real cells equal the run on the complete 65 x 41 grid, byte for byte.
+- A binary32 [replay](../../scripts/turbulence/density_gradient.py) of the formulas above gives the
+  same words for model density, density on common heights, gradient and all samples. The surface
+  density differs by at most 2.0e-7 relative, because it uses powers of the platform libm.
+- The registered device rules reject all three wrong formulations (dry density, gradient on native
+  levels, quotient first) in the case made for each.
+
+**Limits.** The real cells store the lowest 41 and two uppermost levels. The device rules
+are registered but were not used on a device. For the gradient the rule is propagated from the density
+rule. With levels 10 m apart it allows about 2.4e-6 kg/m4, some percent of a typical gradient of
+1e-4 kg/m4. That is weak near the ground.
+
+## Implementation order
+
+Each package is one pull request with one claim.
+
+| | Package | Depends on |
+| --- | --- | --- |
+| A | Producer | #30, #184 (done) |
+| B | Canonical adoption and provenance | A |
+| C | Resident sampling | B, #76/#171 (done) |
+| D | Handoff to the Langevin kernels | C, #113 P6 and P7 (vertical substep: #500, done) |
+| E | Remove the scalar | D on forward and backward path |
+
+**A. Producer**
+- Claim: the device computes both fields as the original does.
+- Surface: new `src/gpu/shared_height_density.rs` and one kernel file; reads the `SharedHeightTarget`
+  and native heights of [`shared_height.rs`](../../src/gpu/shared_height.rs).
+- Tests: all eight cases against `output/*.txt` with the registered rules; the three negative
+  controls; missing and mixed inputs; device execution proof.
+- First step: confirm or tighten the gradient rule near the ground, before the first device value.
+
+**B. Adoption**
+- Claim: both fields enter a canonical bracket only with complete, matching provenance.
+- Surface: `CanonicalGpuField` / `CanonicalMeteorologyBracket`, next to `from_shared_height_vector`;
+  the preparation in [`simulation/weather`](../../src/simulation/weather/cache.rs).
+- Tests: provenance assertions; stale, foreign and mixed members are rejected; one real prepared analysis.
+
+**C. Sampling**
+- Claim: `ResidentQueryBatch` returns both fields for each particle as the original does.
+- Surface: [`meteorology/resident.rs`](../../src/gpu/meteorology/resident.rs). The field ids are
+  already accepted; no new sampling stage.
+- Tests: `SAMPLE` rows of the fixtures, including both bracket ends and both height ends; inactive lanes.
+
+**D. Handoff**
+- Claim: the drift of each particle reads its own quotient.
+- Surface: one storage binding in [`langevin_fused.wgsl`](../../src/shaders/langevin_fused.wgsl) and
+  [`langevin.wgsl`](../../src/shaders/langevin.wgsl) with their hosts, and `forward/operators.rs`,
+  `backward.rs`. The particle layout does not change.
+- Rule: horizontal position and time stay fixed for the synchronisation step; the height is sampled
+  again in each pass of the PBL loop; the quotient stays constant for the substeps of one pass.
+- Tests: two particles with different quotients in one dispatch; `drift` of the fixtures; missing
+  or short lane fails; production path with device proof.
+
+**E. Removal**
+- Claim: no production path can use a value for the whole population.
+- Surface: `ForwardStepForcing::rho_grad_over_rho`
+  ([`forcing.rs`](../../src/simulation/timeloop/forcing.rs)), the kernel uniforms, the CLI runners
+  and `validation/`. Validation cases with a prescribed value write it into the lane.
+- Tests: contract test that the field is gone; an absent lane ends the step.
+
+A to C can start now. They do not wait for #622-#624 or #113.
+
+## Cost and cache
+
+No measurement was made for these fields.
+
+- Work: one preparation for each analysis, like U/V and W. Sampling is the only cost for each step.
+- Memory: two more fields. In the stage B setup the retained U, V and W take 16.3 MB
+  ([weather cache](../weather-cache.md)); two fields of the same size add about 11 MB for each analysis.
+- An analysis stays valid for two brackets. The existing in-process retention already covers this.
+- **A persistent cache is not justified now.** The fields depend on the common heights, so the key
+  needs the target identity, and a run with another first analysis cannot reuse them. The input
+  hashes and geometry on the host dominate the
+  [measured preparation](meteorology-preparation-cost-570.md); a cache would still need them.
+  #167 owns the question.
+- Possible saving: the PBL loop uses only levels up to about `hmixmax` (4500 m). Storing fewer gradient
+  levels is an optimisation after C.
+
+## Open decisions and blockers
+
+| | Point | Owner | Blocks |
+| --- | --- | --- | --- |
+| D1 | Compute Tv on the device from T and q (recommended, GPU by default), or let #30 export its Tv | #625 A | A, not its results |
+| D2 | Gradient rule near the ground, see limits | #625 A | first device comparison |
+| D3 | Second lane or fail closed when CBL is active | #625 D with #63 | D for CBL |
+| D4 | First column when no ps > 100000 Pa | #184 | high-altitude domains only |
+| B1 | PBL values on particle lanes (P6) and standard mode on native weather (P7) | #113 | D, E |
+| B2 | Fixed or adaptive number of substeps. It decides how often D samples the height again | #630 | sampling rule of D |

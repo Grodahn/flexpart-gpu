@@ -76,6 +76,7 @@ ROUTINE_OUTPUTS = {
     "top-boundary": [(f"fixtures/transport/top-boundary-v3/{name}", name) for name in (
         "direct-180/output.txt", "flagged-213/output.txt", "flagged-213/output-unwrapped.txt")],
     "turbulence-substep": [("fixtures/turbulence/substep-500-v1/output.txt", "output.txt")],
+    "density-gradient": [("fixtures/turbulence/density-gradient-625-v1/output", "output")],
 }
 
 RAIN_RECIPE = f"""set -euo pipefail
@@ -200,9 +201,13 @@ def run_turbulence_substep(work, _checkout):
     routine_probe(work, "turbulence-substep", ["bash", f"{SCRIPTS}/turbulence/substep_oracle.sh"])
 
 
+def run_density_gradient(work, _checkout):
+    routine_probe(work, "density-gradient", ["bash", f"{SCRIPTS}/turbulence/density_gradient_oracle.sh"])
+
+
 GROUPS = {"met-a": run_met_a, "met-b": run_met_b, "met-c": run_met_c, "darain": run_darain,
           "settling": run_settling, "top-boundary": run_top_boundary,
-          "turbulence-substep": run_turbulence_substep}
+          "turbulence-substep": run_turbulence_substep, "density-gradient": run_density_gradient}
 
 
 def run_groups(work, status_path, checkout):

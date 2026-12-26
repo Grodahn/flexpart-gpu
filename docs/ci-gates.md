@@ -18,6 +18,8 @@ See [the CI contract](#7-ci-contract-and-software-wgsl-evidence).
 |-----|----------|----------------|
 | `software-wgpu` | `.github/workflows/software-wgpu.yml` | Versioned H2D/WGSL/D2H preflight evidence plus real WGSL advection (`SW-WGPU-ADVECTION-001`, 4096 particles, +10 m/s, 3600 s, 36.0 ± 0.2 km) on Mesa Lavapipe. Fails on a missing software adapter, skipped execution, missing/invalid JSON evidence, or a missing result; uploads evidence and logs. |
 | `technical-gate` | `.github/workflows/validation-gate.yml` | Small deterministic technical gate via `scripts/ci-gate.sh`: pinned clean FLEXPART 11.2 checkout, one original build in the locked modern image, byte-identical reproduction of the committed fixtures, `ADV-ANA-001` through the default route, `gpu-preflight --software`, the analytical `SW-WGPU-ADVECTION-001` case, and a 1000-particle synthetic candidate smoke on the software adapter, with input/output/provenance checks and machine-readable reports. Fails on any missing adapter, skipped GPU test, missing oracle artifact, or failed comparison; uploads `target/ci-gate/` as an artifact. |
+| `offline-decoder` | `.github/workflows/era5-etex-decoder.yml` | Native GRIB decoders with ecCodes on Linux against independent decodes. |
+| `windows-eccodes-decoder` | `.github/workflows/era5-etex-decoder.yml` | Native Windows x64 build of `m1-scale-run` with the vendored binding and the pinned ecCodes 2.34.1 package, binding tests, the genuine and synthetic #540 fixtures and the #579 dataset tests. Fails on another DLL, a missing fixture or a test that did not run; uploads `target/windows-eccodes/`. No GPU ([contract](windows-eccodes.md)). |
 
 ### Local only (reproducible, not per-PR)
 

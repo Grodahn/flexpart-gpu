@@ -179,7 +179,7 @@ def stage(args):
             require(digest(args.prepared / "members" / stamp / name) == preparation["members"][stamp]["sha256"][name],
                     f"prepared member changed: {stamp}/{name}")
     head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
-    changed = subprocess.check_output(["git", "status", "--porcelain", "--", "src", "Cargo.toml", "Cargo.lock"],
+    changed = subprocess.check_output(["git", "status", "--porcelain", "--", "src", "vendor", "Cargo.toml", "Cargo.lock"],
                                       cwd=ROOT, text=True).splitlines()
     require(not changed, f"commit the candidate source before a campaign: {changed}")
     args.run.mkdir(parents=True)

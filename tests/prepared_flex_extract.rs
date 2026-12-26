@@ -170,6 +170,22 @@ fn test_prepared_flex_extract_genuine_analysis_matches_independent_decode() {
     assert_eq!(decoded.snapshot.vertical_coordinate.level_values.len(), 137);
 }
 
+/// Callers on several threads are safe. On Windows the decoder admits one after the other,
+/// because the supported ecCodes package has no thread backend (#602).
+#[test]
+fn test_prepared_flex_extract_concurrent_callers_get_equal_analyses() {
+    let first = assert_independent_values("synthetic");
+    std::thread::scope(|scope| {
+        let callers: Vec<_> = (0..4)
+            .map(|_| scope.spawn(|| assert_independent_values("synthetic")))
+            .collect();
+        for caller in callers {
+            let decoded = caller.join().expect("caller");
+            assert_eq!(decoded.snapshot, first.snapshot);
+        }
+    });
+}
+
 #[test]
 fn test_prepared_flex_extract_provenance_lists_every_record() {
     let (path, expected) = fixture("synthetic");

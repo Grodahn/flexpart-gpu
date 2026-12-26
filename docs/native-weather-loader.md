@@ -88,7 +88,7 @@ frozen `preparation.json` of #466. The runner requires that both declare the sam
 
 ## Local acceptance
 
-The standard build uses Linux with ecCodes and a hardware Vulkan adapter.
+The standard build uses Linux with ecCodes and a hardware Vulkan adapter. Native Windows has its own [setup](windows-eccodes.md).
 The [native Windows acceptance procedure](native-weather-579-windows/README.md) uses a local binding patch.
 Both need the prepared stage B folder with
 the hashes of the [receipt](../fixtures/scale/m1-scale-b-466-v1/preparation.json). No download of weather data.

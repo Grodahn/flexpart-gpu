@@ -1,0 +1,12 @@
+{
+  "schema": "flexpart-gpu.windows-eccodes-package.v1",
+  "eccodes_version": "2.34.1",
+  "eccodes_api_version": 23401,
+  "package": "conda-forge/win-64/eccodes-2.34.1-h97caf96_0",
+  "package_sha256": "5a08eb0ec295643d094befc14fc49d6007811a741a7d326ddd5f543619825f13",
+  "thread_backends": [],
+  "libraries_sha256": {
+    "eccodes.dll": "3ada23def4f2ca9e87cd0ca03e93752339e5c7e3bccb600d5ddec92d1b931a15",
+    "eccodes_memfs.dll": "c4eee661f821666e657dc779a2af39753943282f9489b2c54c8249c678839799"
+  }
+}

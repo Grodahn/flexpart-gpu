@@ -1,0 +1,41 @@
+# Windows x64 packages of the native ecCodes decoder (#602): the set of the #579 acceptance,
+# each bound to its SHA-256. scripts/windows/provision_eccodes.ps1 installs exactly these files.
+# platform: win-64
+@EXPLICIT
+https://conda.anaconda.org/conda-forge/win-64/blosc-1.21.7-h8d774de_2.conda#sha256:057a299a43b66b7ff73a4fd4f72ae3dacd554245a5d1cd73d7d561ac2dfaee01
+https://conda.anaconda.org/conda-forge/win-64/bzip2-1.0.8-h0ad9c76_10.conda#sha256:04767466ee9227c9c57ab2c6503e0149177d34111c7418d2f420297acb1eb229
+https://conda.anaconda.org/conda-forge/noarch/ca-certificates-2026.11.20-h4c7d964_0.conda#sha256:9e92b9ee484d3042c22db7d6b731f57e821c96f793c05531b37fd714c6041d48
+https://conda.anaconda.org/conda-forge/win-64/eccodes-2.34.1-h97caf96_0.conda#sha256:5a08eb0ec295643d094befc14fc49d6007811a741a7d326ddd5f543619825f13
+https://conda.anaconda.org/conda-forge/win-64/freeglut-3.2.2-hac47afa_4.conda#sha256:d4d255236a305e0fde4f9b360cca647331fad5348f70333c88fc50b3a6eabccc
+https://conda.anaconda.org/conda-forge/win-64/hdf4-4.2.15-ha337d34_9.conda#sha256:b79742b6787e3a5778af4c175a550ba28cc4709776610d67d87a8f0a1a58dd0a
+https://conda.anaconda.org/conda-forge/win-64/hdf5-1.14.3-nompi_hb2c4d47_109.conda#sha256:d5ada33e119cdd62371c06f60eae6f545de7cea793ab83da2fba428bb1d2f813
+https://conda.anaconda.org/conda-forge/win-64/icu-79.1-h5112557_0.conda#sha256:f5ffc5548ff51e7fb8949eca909b919ff465401f8d8a79f5fec1d11f9d27b832
+https://conda.anaconda.org/conda-forge/win-64/jasper-4.2.9-h1339676_2.conda#sha256:f22e46c48963ffeeba896cfe0da39c79af42a9d0fcc54539448e38f175e77b63
+https://conda.anaconda.org/conda-forge/win-64/krb5-1.22.5-pl5321hc8d586f_1.conda#sha256:d0b8e83e6bcab123e5246643e89d7ac6549c6679be9a266ccae3d1fd50bb1cc9
+https://conda.anaconda.org/conda-forge/win-64/libaec-1.1.8-h78347af_1.conda#sha256:c76b2d4a96206123d9656be5bc849dcdc23f684ff615e45030a4f89d8502e0c5
+https://conda.anaconda.org/conda-forge/win-64/libclang-21.1.8-default_h0b140f2_7.conda#sha256:5d180578300d871f0faaf7571899153d8bc04d1680017d2cfed3b6ee6608e358
+https://conda.anaconda.org/conda-forge/win-64/libclang13-21.1.8-default_hc74c35e_7.conda#sha256:fa219f1b32842cc94ddde5dbe60875218b7dc22f9ac01043740ad4be448c8123
+https://conda.anaconda.org/conda-forge/win-64/libcurl-8.24.0-hbbc124c_0.conda#sha256:f9c3bfd734192f0a85d3e9b44c57223df2c651729c147105790966bc51ad3451
+https://conda.anaconda.org/conda-forge/win-64/libffi-3.7.0-h3d046cb_1.conda#sha256:613e8077c5cca5df7fe84ade7d5050301bee3c6c4c450ffe61d34a349ab4f11c
+https://conda.anaconda.org/conda-forge/win-64/libglib-2.90.3-h7c262e9_0.conda#sha256:d56b35a83ff380de20073228c970ef8564540b4dcfdb67af3c561d0b557d155f
+https://conda.anaconda.org/conda-forge/win-64/libiconv-1.18-hc1393d2_3.conda#sha256:35e04e3ddac7720fc7c550a1c9f998604299d6a7bd1f3ec9b2825d825061daa2
+https://conda.anaconda.org/conda-forge/win-64/libintl-0.22.5-h5728263_4.conda#sha256:85b50be2209f3b8a873830ec9894477d260f4c7ba9540e65959f5812bf7219f8
+https://conda.anaconda.org/conda-forge/win-64/libjpeg-turbo-3.2.2-h7a3f0e1_2.conda#sha256:9cc01c78d6aa053098b77700645da3d0630036677dc842374c0b37c4b9a721a1
+https://conda.anaconda.org/conda-forge/win-64/libnetcdf-4.9.2-nompi_h008f77d_116.conda#sha256:f2976ffb686974f6df6195f34b36d1366e66ac9c57edc501f65474133eb4d357
+https://conda.anaconda.org/conda-forge/win-64/libpng-1.6.59-hdc8cecf_0.conda#sha256:36050852deae6edc98d7b71489b8d07254e2753c69bd524bf5784927cd1f0b2c
+https://conda.anaconda.org/conda-forge/win-64/libpsl-0.23.3-h6a2ebfe_0.conda#sha256:e8231d56df5c9d273e8518e9e111379eca39f39774c416d7bca18a16e9596787
+https://conda.anaconda.org/conda-forge/win-64/libssh2-1.11.1-h7d29b90_3.conda#sha256:39fecd90ac3ba723c9ee94d39de17d67ef013c1a99cd091f921beb716167331d
+https://conda.anaconda.org/conda-forge/win-64/libxml2-2.13.9-h741aa76_0.conda#sha256:28ac5bbed11644b9e06241ba1dfdac7e3a99e74b69915d45f646717ad9645ca5
+https://conda.anaconda.org/conda-forge/win-64/libzip-1.12.1-h0ac0a2c_0.conda#sha256:74f6d43be12c2e1696e8e964056dc7adcdde2ce3f5ab63bd92dd8955f48df332
+https://conda.anaconda.org/conda-forge/win-64/libzlib-1.3.2-h6590445_4.conda#sha256:49fabae8c6e54e79121eebd0e627f564c6680ae7b7c8bf8c49a604f3002a8a42
+https://conda.anaconda.org/conda-forge/win-64/lz4-c-1.11.1-h6a83c73_0.conda#sha256:2a24b345cf469865d5d84d6daf4cc7b02cf135af1f88041c3933ac58ca523139
+https://conda.anaconda.org/conda-forge/win-64/openssl-3.6.5-hf411b9b_0.conda#sha256:bc44625e0c6d83f3e02b5f6adc01e0e3ca7001d3d94e24959591a57f5a011b9a
+https://conda.anaconda.org/conda-forge/win-64/pcre2-10.49-h8466c1e_0.conda#sha256:78f6df5c499f668989dc8967c6ab24af3e2529d0bf53ce983c7a8d713c39239f
+https://conda.anaconda.org/conda-forge/win-64/pkg-config-0.29.2-hffdb5b9_1013.conda#sha256:b6c2a3c7b6b2726ced43946f2798eabfe50333144ce8195f1e7558d24c139298
+https://conda.anaconda.org/conda-forge/win-64/snappy-1.3.1-hc23be69_2.conda#sha256:1db196cb4fa3ea79c6c7d6e2435e6673ba0432dda83a18c95c59c45969d6bb58
+https://conda.anaconda.org/conda-forge/win-64/ucrt-10.0.28000.0-h57928b3_0.conda#sha256:46c94185993682f9173d51757b10e4d1856b5c32bc9e4fc77f6be5bba9a14e77
+https://conda.anaconda.org/conda-forge/win-64/vc-14.5-h17caf24_46.conda#sha256:791a1c2304b9bf130e83e9a2bf623271453d4d1ad3add64aeef573cca9664245
+https://conda.anaconda.org/conda-forge/win-64/vc14_runtime-14.52.37029-h0e191be_46.conda#sha256:8291fefd950b3cab8770327ce3db243bb9c6cbe9a4fb9e635dd260bb2bb514d7
+https://conda.anaconda.org/conda-forge/win-64/vcomp14-14.52.37029-h54d7a3b_46.conda#sha256:a4f93f374563607c7411bd1538e49bcfee42f82fb07bfd7891cb692937aafff8
+https://conda.anaconda.org/conda-forge/win-64/zlib-1.3.2-h6590445_4.conda#sha256:588e31559e6af9f50522208980ebccbea8df08ce526a6f1130f6dc3cf50f0b4c
+https://conda.anaconda.org/conda-forge/win-64/zstd-1.5.7-h534d264_7.conda#sha256:ca7daae4f218a11fab82cc2857f0ea518ec3f46acec60490485347a4c22c6b3e

@@ -4,7 +4,10 @@
 [plan of #575](cohort-planning.md) decides the parts. The result does not depend on them. This is a
 precursor of #163 and does not complete it.
 
-**Status:** implemented and tested on software WGSL (PR #591). Focused cohort admission tests now also pass on the MX150/Vulkan and the Windows software DX12 adapter (PR #598). The full Stage B [hardware campaign](#open-hardware-run) has no retained acceptance receipt in the repository yet.
+**Status:** the deterministic scheduler passed the 24-hour, one-million-particle Stage B spread
+hardware acceptance on the MX150/Vulkan with wgpu 24.0.5. All 13 processes completed and matched
+the V3 final particle hash and the same ledger across all 97 time boundaries.
+[Hardware acceptance report](benchmarks/cohort-scheduler-577.md)
 
 The split into particle subsets that run independently follows Li et al. (2026),
 <https://doi.org/10.3390/atmos17060573>. No code, data or performance number is taken from it. FLEXPART 11.2
@@ -117,30 +120,25 @@ execution of cohorts. Each cohort also waits for the submission of the one befor
 | No result after a fault in a middle or last cohort, in the first or a later batch, or without all cohorts | same file | production path, software WGSL |
 | A persisted allocation needs its receipt and exact bytes | same file | production path, software WGSL |
 | Hardware cohort admission/refusal tests | [PR #598](https://github.com/Grodahn/flexpart-gpu/pull/598): five tests on MX150/Vulkan, five on Microsoft Basic Render Driver/DX12 | hardware functional / software WGSL, respectively |
-| 1,000,000 particles over 24 h | [below](#open-hardware-run) | **receipt pending** |
+| 1,000,000 particles over 24 h | [Stage B spread campaign](benchmarks/cohort-scheduler-577.md) | production path, MX150/Vulkan |
 
-## Open hardware run
+## Hardware reproduction
 
-PR #591 left the hardware campaign open. PR #598 subsequently corrected a negative test that assigned
+PR #598 corrected a negative test that assigned
 `u64::MAX` to `max_buffer_size`, which the MX150 already reported. Admission intentionally accepts
 conservative (smaller) limits; the corrected test raises the reported dispatch limit instead, and still
 checks an excessive buffer size when representable. All five focused tests passed on the MX150/Vulkan
 (driver 582.42) and five on the Microsoft Basic Render Driver/DX12 (software), as recorded in #598.
-This is functional evidence, not the Stage B performance or memory receipt.
 
-The maintainer reported completion of #577 on 2026-12-26; the complete campaign receipt is not yet
-available in the repository for verification. #577 remains open until the receipt establishes the
-requested partitions, final particle hash, complete ledger equality, preparation counts, measured times
-and sampled versus planned memory. Retain the exact pre-migration wgpu 24 executable and revision for
-W2 (#600); do not infer acceptance from the focused tests alone. The following reproduction uses the
-retained #466 data and downloads nothing. The population is the spread release of
+The campaign report records the acceptance checks, sampled memory, planner estimates and the retained
+executable for W2 (#600). Reproduction uses the retained #466 data and the spread release of
 [V3](benchmarks/integrated-transport-v3.md), so its expected final particle hash is known.
 
 Requirements: Windows with Vulkan, `FLEXPART_DATA_ROOT`, external power, no other GPU program, and the
 shared directory `Target/gpu-measurement.lock` held for the whole campaign. Coordinate the time with #570.
 
 ```text
-cargo build --release --locked --bin m1-scale-run
+cargo build --offline --release --locked --bin m1-scale-run
 python scripts/scale/m1_scale.py stage fixtures/scale/m1-scale-b-spread-v1.json <prepared> target/release/m1-scale-run.exe <stage>
 python scripts/scale/m1_scale_cohorts.py run <stage> <campaign>
 python scripts/scale/m1_scale_cohorts.py report <campaign> <new file> --particles-sha256 d29ff2eac946c15b8f95125a40749049faa21b61ae06384b6a546774132292c3
@@ -153,10 +151,10 @@ sample for each arm. The arms are one cohort of 1,000,000, three resident cohort
 - all final particles and ledgers are equal, and the particles have the hash of V3;
 - each arm ran the requested partition with 9 weather preparations per batch.
 
-It gives times, weather and transport parts, and the sampled device memory next to the planned peak. A
-person has to judge the memory: the sampler can miss a short peak and sees allocator blocks
-([limits of the plan](cohort-planning.md#what-the-reserve-must-cover)). The transfers per step follow from
-the code, 1,568 bytes per cohort; the probe of #472 can count them.
+It gives times, weather and transport parts, and the sampled device memory next to the planned peak.
+The retained collection script also records process wall time and the sampler's host working set.
+The sampler can miss a short peak and sees allocator blocks.
+[Limits of the plan](cohort-planning.md#what-the-reserve-must-cover)
 
 ## Handoff
 

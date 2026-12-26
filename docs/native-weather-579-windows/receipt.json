@@ -1,0 +1,25 @@
+{
+  "state": "PASS",
+  "source_revision": "cde1a0486bf2716d70e8c4328a921a3907261758",
+  "local_artifacts": "Target/issue-579/windows-acceptance-cde1a048",
+  "eccodes_version": "2.34.1",
+  "eccodes_dll_sha256": "3ada23def4f2ca9e87cd0ca03e93752339e5c7e3bccb600d5ddec92d1b931a15",
+  "registry_patch_sha256": "b66855600d91e07977d0de9a147dc2dd7bc20b98411e9759b47f3caac4ace284",
+  "ledger_patch_sha256": "ef1eb29b1feac9564f369bc5047390172819dfd89b6caf28b26c4f0aea347e7f",
+  "dataset_sha256": "6a4cdf9747a76dfbc00333ccd53c26a6c2b1300ca25a4878f5dcdafa2c81a2f1",
+  "decoded_analyses_equal": 11,
+  "ledger_boundaries_equal": 97,
+  "height_count": 138,
+  "snapshot_value_bytes_per_analysis": [
+    21719016
+  ],
+  "files_sha256": {
+    "windows-decoder-stage-b.json": "05ab9acb8a34a2b2c9304da541d71adb82a49f636fb87686b39a7d006e43bedf",
+    "Cargo.patched.lock": "ff13a9f259a2fc519fd82356c6545a72357e2d977a9735b46baeedd23b61e5fb",
+    "full-ledger/gpu-preflight.json": "766ba6f7e619b05485e6f6d5b95cd2804cf482201d5264030cf548c771c9f8e2",
+    "full-ledger/bundle/report.json": "c58e32f8ae1514357157bb0b2393194271df2c4696174c1234b8360dc258bb4a",
+    "full-ledger/native/report.json": "02e5aa6cf82d237139ed97bfc78f5bb407447060d46fb6126be08ac9d2091980",
+    "full-ledger/compare-weather-sources.json": "2f83cf911eb76d255c5cacbf19ce026e755709f05e8af43bda9edddd974df04b",
+    "full-ledger/gpu-lock.log": "f330527fa57911e1622cabffdfff5aea5791bfc3418b4ac0ca2133bf3bb06218"
+  }
+}

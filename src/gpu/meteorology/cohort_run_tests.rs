@@ -403,13 +403,18 @@ fn test_cohort_run_refuses_what_it_cannot_represent() {
         |plan| plan.batch_count += 1,
         |plan| plan.resident_full_cohorts = 0,
         |plan| plan.meteorology.nx += 1,
-        // A device reports this limit as `u32`, but its `max_buffer_size` can be `u64::MAX`.
-        |plan| plan.device_limits.max_storage_buffer_binding_size = u64::MAX,
+        |plan| plan.device_limits.max_compute_workgroups_per_dimension += 1,
     ];
     for (index, change) in changes.into_iter().enumerate() {
         let mut plan = good.clone();
         change(&mut plan);
         assert!(refused(&base, &plan).is_some(), "changed plan {index}");
+    }
+    // Only a larger limit is refused, and some adapters already report the largest buffer size.
+    if let Some(larger) = good.device_limits.max_buffer_size.checked_add(1) {
+        let mut plan = good.clone();
+        plan.device_limits.max_buffer_size = larger;
+        assert!(refused(&base, &plan).is_some(), "larger buffers");
     }
 }
 

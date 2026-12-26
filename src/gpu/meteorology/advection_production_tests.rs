@@ -170,6 +170,21 @@ fn bracket_with_initial<'a>(
     r: [&'a VerticalTransformResult; 2],
     initial: usize,
 ) -> CanonicalMeteorologyBracket<'a> {
+    let (uv, w) = prepared_vector(ctx, s, r, initial);
+    let views = r.map(|r| r.runtime_view().unwrap());
+    CanonicalMeteorologyBracket::from_shared_height_vector(s, views, uv, w).unwrap()
+}
+
+/// Prepare U, V and W of two analyses for a new target from the analysis `initial`.
+pub(super) fn prepared_vector(
+    ctx: &GpuContext,
+    s: [&Snapshot; 2],
+    r: [&VerticalTransformResult; 2],
+    initial: usize,
+) -> (
+    [Arc<PreparedSharedHeightUv>; 2],
+    [Arc<PreparedSharedHeightW>; 2],
+) {
     let views = r.map(|r| r.runtime_view().unwrap());
     let prep = pollster::block_on(SharedHeightPreparer::new(ctx)).unwrap();
     let wp = pollster::block_on(SharedHeightWPreparer::new(ctx)).unwrap();
@@ -189,7 +204,7 @@ fn bracket_with_initial<'a>(
         Arc::new(wp.prepare(ctx, &source, &mut enc).unwrap())
     });
     ctx.queue.submit(Some(enc.finish()));
-    CanonicalMeteorologyBracket::from_shared_height_vector(s, views, uv, w).unwrap()
+    (uv, w)
 }
 
 pub(super) fn analytic_snapshot(seconds: i64, varying: bool) -> Snapshot {

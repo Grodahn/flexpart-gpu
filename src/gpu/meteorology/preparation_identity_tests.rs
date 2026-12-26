@@ -2,6 +2,9 @@
 //! Required adapter. Geometry, U/V upload and W upload run for plain and for identified data.
 
 use super::{analytic_snapshot, native_motion, START_SECONDS};
+use crate::simulation::weather::{
+    WeatherInput, WeatherReadError, WeatherSource, WeatherStream, WeatherTimeline,
+};
 use crate::{
     gpu::{
         shared_height::{
@@ -12,7 +15,7 @@ use crate::{
         GpuContext,
     },
     meteorology::{
-        hashes_during,
+        hashes_during, validations_during,
         vertical::{
             reconstruct_vertical_geometry_with_motion, NativeVerticalMotion,
             VerticalTransformResult,
@@ -239,4 +242,90 @@ fn test_preparation_rejects_resources_of_changed_data() {
         preparers.reject_w(name, &&changed, &geometry, &prepared.uv);
         preparers.reject_w(name, &&identified, &geometry, &prepared.uv);
     }
+}
+
+#[test]
+fn test_uv_upload_requires_its_fields_from_validated_data() {
+    let preparers = Preparers::new();
+    let mut plain = analytic_snapshot(START_SECONDS, true);
+    plain.fields.retain(|field| field.id != FieldId::WindU10m);
+    let motion = motion_of(&plain);
+    let identified = IdentifiedSnapshot::new(plain.clone()).expect("identity");
+    let (geometry, scans) =
+        validations_during(|| reconstruct_vertical_geometry_with_motion(&identified, &motion));
+    let geometry = geometry.expect("the geometry needs no 10 m wind");
+    assert_eq!(scans, 1);
+    let (carried, scans) = validations_during(|| preparers.upload_uv(&identified, &geometry));
+    assert_eq!(scans, 0, "the geometry has proven these data");
+    assert_eq!(carried, preparers.upload_uv(&plain, &geometry));
+    let error = carried.expect_err("missing 10 m wind");
+    assert!(error.contains("missing required field WindU10m"), "{error}");
+}
+
+/// Analyses from memory, one second apart.
+struct Memory {
+    timeline: WeatherTimeline,
+    analyses: Vec<WeatherInput>,
+}
+
+impl WeatherSource for Memory {
+    fn timeline(&self) -> &WeatherTimeline {
+        &self.timeline
+    }
+
+    fn read(&mut self, index: usize) -> Result<WeatherInput, WeatherReadError> {
+        Ok(self.analyses[index].clone())
+    }
+}
+
+fn memory(count: i64) -> Memory {
+    let epochs = (0..count).map(|i| START_SECONDS + i);
+    let analysis = |epoch| {
+        let mut snapshot = analytic_snapshot(epoch, true);
+        for field in &mut snapshot.fields {
+            field.time.valid_time_epoch_seconds = epoch;
+        }
+        WeatherInput {
+            interface_motion: motion_of(&snapshot),
+            snapshot,
+        }
+    };
+    Memory {
+        timeline: WeatherTimeline::new(epochs.clone().collect(), 1).expect("timeline"),
+        analyses: epochs.map(analysis).collect(),
+    }
+}
+
+/// The production path of a run: load, prepare and adopt, for two cohorts (#586).
+#[test]
+fn test_weather_stream_validates_each_analysis_once() {
+    let context = Arc::new(pollster::block_on(GpuContext::new()).expect("required WGSL adapter"));
+    let run = |source, end| {
+        let stream = WeatherStream::new(Arc::clone(&context), source, START_SECONDS, end);
+        pollster::block_on(stream).expect("stream")
+    };
+    let mut stream = run(memory(4), START_SECONDS + 3);
+    let (brackets, scans) = validations_during(|| {
+        let mut brackets = 0;
+        while let Some(bracket) = pollster::block_on(stream.next_bracket()).expect("bracket") {
+            for _cohort in 0..2 {
+                bracket.canonical().expect("canonical bracket");
+            }
+            brackets += 1;
+        }
+        brackets
+    });
+    assert_eq!(
+        (brackets, scans),
+        (3, 4),
+        "one validation for each analysis"
+    );
+
+    // A failed check in the source of the run stops it before any resource exists.
+    let mut damaged = memory(2);
+    damaged.analyses[1].snapshot.fields[0].values[0] = f32::NAN;
+    let mut stream = run(damaged, START_SECONDS + 1);
+    let error = pollster::block_on(stream.next_bracket()).err();
+    let error = error.expect("invalid analysis").to_string();
+    assert!(error.contains("vertical geometry"), "{error}");
 }

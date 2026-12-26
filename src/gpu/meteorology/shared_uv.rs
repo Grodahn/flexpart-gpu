@@ -103,7 +103,7 @@ impl CanonicalGpuField<'_> {
         let mut members = Vec::new();
         for ((source, runtime), resource) in bound.iter().zip(runtimes).zip(prepared) {
             let snapshot = source.snapshot();
-            snapshot.validate(&requirements)?;
+            source.require_valid(&requirements)?;
             let field = snapshot.fields.iter().find(|f| f.id == field_id).ok_or(
                 MeteorologyCompositionError::Missing("shared-height U/V field"),
             )?;

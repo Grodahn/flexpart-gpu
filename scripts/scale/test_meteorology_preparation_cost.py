@@ -39,8 +39,15 @@ class PreparationCost(unittest.TestCase):
         self.assertAlmostEqual(adoption["total"], 0.008)
         self.assertAlmostEqual(adoption["eight_validations"], 0.006)
 
+    def test_raw_file_states_its_own_validations(self):
+        counts = {"geometry": 1, "upload": 0, "repeated_geometry": 0, "adoption": 0}
+        before, after = cost.process(raw()), cost.process(raw() | {"complete_validations": counts})
+        self.assertAlmostEqual(after["exclusive_s"]["three_validations"], before["exclusive_s"]["three_validations"] / 3)
+        self.assertAlmostEqual(sum(after["exclusive_s"].values()), sum(after["production_s"].values()))
+        self.assertEqual(after["adoption_without_driver_s"]["eight_validations"], 0)
+
     def test_incomplete_or_foreign_raw_file_is_refused(self):
-        for change in ({"rows": raw()["rows"][1:]}, {"schema": "other"}):
+        for change in ({"complete_validations": {"geometry": 1}}, {"rows": raw()["rows"][1:]}, {"schema": "other"}):
             with self.assertRaises(ValueError):
                 cost.process(raw() | change)
 

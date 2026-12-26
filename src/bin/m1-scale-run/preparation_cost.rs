@@ -739,6 +739,8 @@ fn measure(prepared: &Path, repetitions: usize) -> Value {
         "grid": [preparation.grid.nx, preparation.grid.ny, preparation.model_levels],
         "adapter": adapter, "device_timestamps": device.timer.is_some(),
         "threads_available": thread::available_parallelism().map_or(0, usize::from),
+        // Only the first geometry of an analysis validates it completely (#586).
+        "complete_validations": {"geometry": 1, "upload": 0, "repeated_geometry": 0, "adoption": 0},
         "allocations": allocated, "rows": rows, "adoptions": adoptions})
 }
 

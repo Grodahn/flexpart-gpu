@@ -146,11 +146,12 @@ impl<'source> CanonicalMeteorologyBracket<'source> {
         let snapshots = sources.each_ref().map(SnapshotRef::snapshot);
         let mut times = Vec::new();
         let mut motions = Vec::new();
-        for (snapshot, runtime) in snapshots.iter().zip(runtimes) {
-            snapshot.validate(&Requirements {
+        for (source, runtime) in sources.iter().zip(runtimes) {
+            source.require_valid(&Requirements {
                 required_fields: [FieldId::WindU, FieldId::WindV].into_iter().collect(),
             })?;
-            let field = snapshot
+            let field = source
+                .snapshot()
                 .fields
                 .iter()
                 .find(|f| f.id == FieldId::WindU)

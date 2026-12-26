@@ -1,0 +1,238 @@
+{
+ "schema": "flexpart-gpu.snapshot-validation.v1",
+ "issue": 586,
+ "workload": "stage B of #466, 24 h, 1,000,000 particles, ledger only",
+ "revisions": {
+  "before": "6803aced",
+  "after": "00bfa121"
+ },
+ "order": [
+  "before",
+  "after",
+  "after",
+  "before",
+  "before",
+  "after"
+ ],
+ "runs": [
+  {
+   "arm": "before",
+   "model_wall_s": 7.8209233000000005,
+   "meteorology_s": 5.3363418,
+   "transport_s": 2.4338446000000005,
+   "read_and_hash_s": 2.0443047,
+   "geometry_s": 1.2358126999999999,
+   "upload_encode_submit_s": 1.5386497,
+   "device_wait_and_status_s": 0.1281894,
+   "bracket_adoption_s": 0.38938530000000005,
+   "peak_working_set_bytes": 850264064,
+   "gpu_clock_median_mhz": 1721.0
+  },
+  {
+   "arm": "after",
+   "model_wall_s": 7.9193913,
+   "meteorology_s": 5.466137600000001,
+   "transport_s": 2.4047312,
+   "read_and_hash_s": 2.3749434000000003,
+   "geometry_s": 1.3067239,
+   "upload_encode_submit_s": 1.5950199,
+   "device_wait_and_status_s": 0.12423479999999999,
+   "bracket_adoption_s": 0.0652156,
+   "peak_working_set_bytes": 867487744,
+   "gpu_clock_median_mhz": 1733.0
+  },
+  {
+   "arm": "after",
+   "model_wall_s": 7.3656925,
+   "meteorology_s": 4.897839,
+   "transport_s": 2.4146725,
+   "read_and_hash_s": 2.0553678,
+   "geometry_s": 1.1814641,
+   "upload_encode_submit_s": 1.4747342,
+   "device_wait_and_status_s": 0.1251331,
+   "bracket_adoption_s": 0.0611398,
+   "peak_working_set_bytes": 862986240,
+   "gpu_clock_median_mhz": 1733.0
+  },
+  {
+   "arm": "before",
+   "model_wall_s": 8.0764807,
+   "meteorology_s": 5.6093165,
+   "transport_s": 2.4174171,
+   "read_and_hash_s": 2.111616,
+   "geometry_s": 1.3148596,
+   "upload_encode_submit_s": 1.6481518000000002,
+   "device_wait_and_status_s": 0.1246429,
+   "bracket_adoption_s": 0.41004619999999997,
+   "peak_working_set_bytes": 863010816,
+   "gpu_clock_median_mhz": 1733.0
+  },
+  {
+   "arm": "before",
+   "model_wall_s": 7.8436561000000005,
+   "meteorology_s": 5.364501300000001,
+   "transport_s": 2.4250756,
+   "read_and_hash_s": 2.0287091,
+   "geometry_s": 1.2733049,
+   "upload_encode_submit_s": 1.5314299,
+   "device_wait_and_status_s": 0.13033250000000002,
+   "bracket_adoption_s": 0.4007249,
+   "peak_working_set_bytes": 862945280,
+   "gpu_clock_median_mhz": 1733.0
+  },
+  {
+   "arm": "after",
+   "model_wall_s": 7.4110368,
+   "meteorology_s": 4.9445565,
+   "transport_s": 2.4186481,
+   "read_and_hash_s": 2.0397337,
+   "geometry_s": 1.2062650000000001,
+   "upload_encode_submit_s": 1.5067585,
+   "device_wait_and_status_s": 0.13102100000000003,
+   "bracket_adoption_s": 0.0607783,
+   "peak_working_set_bytes": 863383552,
+   "gpu_clock_median_mhz": 1733.0
+  }
+ ],
+ "summary": {
+  "before": {
+   "model_wall_s": {
+    "median": 7.8436561000000005,
+    "min": 7.8209233000000005,
+    "max": 8.0764807
+   },
+   "meteorology_s": {
+    "median": 5.364501300000001,
+    "min": 5.3363418,
+    "max": 5.6093165
+   },
+   "transport_s": {
+    "median": 2.4250756,
+    "min": 2.4174171,
+    "max": 2.4338446000000005
+   },
+   "read_and_hash_s": {
+    "median": 2.0443047,
+    "min": 2.0287091,
+    "max": 2.111616
+   },
+   "geometry_s": {
+    "median": 1.2733049,
+    "min": 1.2358126999999999,
+    "max": 1.3148596
+   },
+   "upload_encode_submit_s": {
+    "median": 1.5386497,
+    "min": 1.5314299,
+    "max": 1.6481518000000002
+   },
+   "device_wait_and_status_s": {
+    "median": 0.1281894,
+    "min": 0.1246429,
+    "max": 0.13033250000000002
+   },
+   "bracket_adoption_s": {
+    "median": 0.4007249,
+    "min": 0.38938530000000005,
+    "max": 0.41004619999999997
+   },
+   "peak_working_set_bytes": {
+    "median": 862945280,
+    "min": 850264064,
+    "max": 863010816
+   },
+   "gpu_clock_median_mhz": {
+    "median": 1733.0,
+    "min": 1721.0,
+    "max": 1733.0
+   }
+  },
+  "after": {
+   "model_wall_s": {
+    "median": 7.4110368,
+    "min": 7.3656925,
+    "max": 7.9193913
+   },
+   "meteorology_s": {
+    "median": 4.9445565,
+    "min": 4.897839,
+    "max": 5.466137600000001
+   },
+   "transport_s": {
+    "median": 2.4146725,
+    "min": 2.4047312,
+    "max": 2.4186481
+   },
+   "read_and_hash_s": {
+    "median": 2.0553678,
+    "min": 2.0397337,
+    "max": 2.3749434000000003
+   },
+   "geometry_s": {
+    "median": 1.2062650000000001,
+    "min": 1.1814641,
+    "max": 1.3067239
+   },
+   "upload_encode_submit_s": {
+    "median": 1.5067585,
+    "min": 1.4747342,
+    "max": 1.5950199
+   },
+   "device_wait_and_status_s": {
+    "median": 0.1251331,
+    "min": 0.12423479999999999,
+    "max": 0.13102100000000003
+   },
+   "bracket_adoption_s": {
+    "median": 0.0611398,
+    "min": 0.0607783,
+    "max": 0.0652156
+   },
+   "peak_working_set_bytes": {
+    "median": 863383552,
+    "min": 862986240,
+    "max": 867487744
+   },
+   "gpu_clock_median_mhz": {
+    "median": 1733.0,
+    "min": 1733.0,
+    "max": 1733.0
+   }
+  }
+ },
+ "complete_validations": {
+  "before": {
+   "count": 91,
+   "sum_ms": 482.7086,
+   "median_ms": 5.1885,
+   "max_ms": 8.6848
+  },
+  "after": {
+   "count": 9,
+   "sum_ms": 54.8241,
+   "median_ms": 6.1092,
+   "max_ms": 6.21
+  }
+ },
+ "final_particles_sha256": {
+  "before": "77cd286b7340eecc028b37c88218163d719d0862654597a575d4b65e473335fb",
+  "after": "77cd286b7340eecc028b37c88218163d719d0862654597a575d4b65e473335fb"
+ },
+ "executable_sha256": {
+  "before": "8cc90f25368c407bd6cad00ffa3e06b3e9ca6ddb9c797370dfca157e0cb084d4",
+  "after": "81b6c5ed86ed3c0ab190cd8af2b7d6e56c9dfe30aab30701aa1a6e7d5f0e0eb0",
+  "probe-before": "0eafa1844644d1d2ff8986421c1bb0863cce2e8b2124bbbe382d87b05df7b607",
+  "probe-after": "7c3bed494de5452a5c96cceed2bc43e87da9bdec306f5808c87c09d6b11d34e7"
+ },
+ "adapter": {
+  "adapter_class": "hardware_gpu",
+  "backend": "vulkan",
+  "device_id": 7312,
+  "device_type": "discrete_gpu",
+  "driver": "NVIDIA",
+  "driver_info": "582.42",
+  "name": "NVIDIA GeForce MX150",
+  "software_fallback_requested": false,
+  "vendor_id": 4318
+ }
+}

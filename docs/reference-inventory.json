@@ -1365,6 +1365,17 @@
    "comparison": "Equal digests with the production preparation, not an original FLEXPART run. Timing never implies correctness, and the software adapter times of cloud.json are no hardware evidence."
   },
   {
+   "id": "SNAPSHOT-VALIDATION-586",
+   "title": "Receipt of one complete validation for each snapshot: counted validations and stage B of #466 before and after (#586)",
+   "kind": "benchmark",
+   "basis": "project",
+   "paths": [
+    "fixtures/scale/snapshot-validation-586-v1/"
+   ],
+   "sha256": "dbd227c3996c6ed42ec553f807d8f03398b3f53aa5e5ce66e4037843a4842b7b",
+   "comparison": "Equal bits with the revision before the change, not an original FLEXPART run. Timing never implies correctness."
+  },
+  {
    "id": "SHA256-587",
    "title": "Receipts of the SHA-256 implementations on processors with and without SHA instructions, and of stage B before and after ring (#587)",
    "kind": "benchmark",

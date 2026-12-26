@@ -50,20 +50,22 @@ CHANGED_AFTER_EXECUTION = {
         "#457: The compact retained comparison verifies its producer inputs and validator context. "
         "The existing M1 field audit and registered execution binding are preserved."),
     "src/gpu/meteorology/shared_uv.rs": (
-        "560640655df229c1d44047820418037178aa1c8f68b69f88765474e7f5f2cfe0",
+        "c50c777521f7bd8ea1bb3d43a11461550f00e0ca915ce4a9674257295e21ecbe",
         "#473: The adoption of U and V takes the snapshot identity from its caller instead of hashing again. "
         "#475: It keeps the validated times of the series. "
         "#476: Library reads of the prepared buffers use the read-only access. "
-        "#541: Adoption keeps metadata only. The scalar route creates its level planes when it samples."),
+        "#541: Adoption keeps metadata only. The scalar route creates its level planes when it samples. "
+        "#586: The adoption reuses the validation proof of an immutable snapshot and still checks its field."),
     "src/gpu/meteorology/shared_w.rs": (
         "ca18bf1e461aad857ab3723e74cd505c4f38eb010eca476f1c14ee138808c1f2",
         "#473: The three components of a vector share one identity for each snapshot. "
         "#541: The metadata carry no values."),
     "src/simulation/timeloop/meteorology.rs": (
-        "cf69163a23cce89c1850ff163a095ecefae0896b5f0968d0e12517f351d69c8e",
+        "e5cb6faa85a6b828ff5b307f6e5995070138b5739bf2110c9b05aa66186e60f3",
         "#473: The bracket keeps each snapshot reference together with its identity. "
         "#475: Steps resolve from the times that the bracket validated once. "
-        "#476: An adopted bracket owns the device verdict on its prepared vector."),
+        "#476: An adopted bracket owns the device verdict on its prepared vector. "
+        "#586: The bracket reuses the validation proof of each immutable snapshot and still checks U and V."),
     "src/gpu/meteorology/era5_forward_tests.rs": (
         "1ea7cfbf5f232f9d8754d6da857a48eac98d2077f2910895032f99ae233dd517",
         "#471: The recorded shader list names the new sampler. No input admission changed. "
@@ -136,11 +138,12 @@ CHANGED_AFTER_EXECUTION = {
         "#546: Dry and wet deposition take their resources from the enabled operator. Deterministic runs own none. "
         "#548: The first transport step allocates the reused buffers."),
     "src/gpu/shared_height.rs": (
-        "209a7e8c1aa62cbf34ef96f64c152ce8ef9da0d8ab1ff842ca11ae009df3baaf",
+        "7530c61809b2fc538339e6a382fd9301a7c5eb9d9ef1f070fabbe2d55d488771",
         "#476: The prepared buffers record whether a raw handle was lent. Kernel, inputs and values are the same. "
         "#486: The upload takes the snapshot identity from its source instead of hashing again. "
         "#542: The native upload can be released after a proven completion. A preparation from it then fails. "
-        "#571: The lanes are written plane by plane. Their order, bits and digest are the same."),
+        "#571: The lanes are written plane by plane. Their order, bits and digest are the same. "
+        "#586: The upload reuses the validation proof of an immutable snapshot and still checks its fields."),
     "src/gpu/shared_height_w.rs": (
         "5faaa1147830c2bf80a0384339491835e15bc41bb70ea12c0f21c0d22a93024c",
         "#476: The same record for W. Kernels, inputs and values are the same. "

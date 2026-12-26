@@ -4,7 +4,7 @@ use super::super::{FieldId, Requirements, SnapshotSource, VerticalOrdering};
 use super::interfaces::reconstruct_flexpart_w_heights;
 use super::layout::{field_values, model_level_index_from_surface, surface_offset, volume_offset};
 use super::pinned_logf::pinned_logf;
-use super::pressure::reconstruct_hybrid_pressure_on;
+use super::pressure::hybrid_pressure_of_valid;
 use super::workers::for_each_column;
 use super::{
     GeometryWorkers, VerticalTransformError, VerticalTransformProvenance, VerticalTransformResult,
@@ -58,8 +58,8 @@ pub(super) fn reconstruct_vertical_geometry_on<'a>(
     workers: GeometryWorkers,
 ) -> Result<VerticalTransformResult, VerticalTransformError> {
     let snapshot = source.snapshot();
-    snapshot.validate(&vertical_transform_requirements())?;
-    let pressure = reconstruct_hybrid_pressure_on(snapshot, workers)?;
+    source.require_valid(&vertical_transform_requirements())?;
+    let pressure = hybrid_pressure_of_valid(snapshot, workers)?;
 
     let surface_pressure = field_values(snapshot, FieldId::SurfacePressure)?;
     let temperature = field_values(snapshot, FieldId::Temperature)?;

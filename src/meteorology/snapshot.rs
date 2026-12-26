@@ -38,6 +38,15 @@ impl Snapshot {
     /// # Errors
     /// Returns `ContractError` for any ambiguous, missing, unsupported or inconsistent input.
     pub fn validate(&self, requirements: &Requirements) -> Result<(), ContractError> {
+        self.validate_content()?;
+        self.require_fields(requirements)
+    }
+
+    /// The part of [`Self::validate`] that depends on the data alone. It reads every value, so
+    /// [`IdentifiedSnapshot`](super::IdentifiedSnapshot) keeps its success with the data (#586).
+    pub(super) fn validate_content(&self) -> Result<(), ContractError> {
+        #[cfg(test)]
+        tests::count_validation();
         if self.schema.id != SCHEMA_ID || !matches!(self.schema.version, SCHEMA_V1 | SCHEMA_VERSION)
         {
             return Err(ContractError::UnsupportedSchema);
@@ -91,9 +100,13 @@ impl Snapshot {
                 required_surface(FieldId::SurfacePressure)?,
             )?;
         }
+        Ok(())
+    }
 
+    /// The part of [`Self::validate`] that depends on the consumer. It reads no values.
+    pub(super) fn require_fields(&self, requirements: &Requirements) -> Result<(), ContractError> {
         for id in &requirements.required_fields {
-            if !seen.contains(id) {
+            if !self.fields.iter().any(|field| field.id == *id) {
                 return Err(ContractError::MissingRequiredField(*id));
             }
         }
@@ -201,12 +214,31 @@ impl Snapshot {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::super::{
         Accumulation, FieldTime, LongitudeDomain, SignConvention, StorageOrder, Unit,
         VerticalOrdering, VerticalReference, FLEXPART_LAND_USE_CLASS_COUNT,
     };
     use super::*;
+    use std::cell::Cell;
+
+    thread_local! {
+        /// Complete snapshot validations started by this test thread.
+        static VALIDATED_SNAPSHOTS: Cell<usize> = const { Cell::new(0) };
+    }
+
+    /// [`Snapshot::validate_content`] calls this for every complete validation.
+    pub(super) fn count_validation() {
+        VALIDATED_SNAPSHOTS.with(|count| count.set(count.get() + 1));
+    }
+
+    /// Run `action` and return how many complete snapshot validations it started.
+    pub(crate) fn validations_during<T>(action: impl FnOnce() -> T) -> (T, usize) {
+        let before = VALIDATED_SNAPSHOTS.with(Cell::get);
+        let result = action();
+        (result, VALIDATED_SNAPSHOTS.with(Cell::get) - before)
+    }
+
     fn instant() -> FieldTime {
         FieldTime {
             calendar: Calendar::Gregorian,

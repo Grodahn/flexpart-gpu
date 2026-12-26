@@ -33,16 +33,16 @@ fn validation_requirements() -> Requirements {
 pub fn reconstruct_hybrid_pressure(
     snapshot: &Snapshot,
 ) -> Result<HybridPressureGrid, VerticalTransformError> {
-    reconstruct_hybrid_pressure_on(snapshot, GeometryWorkers::SERIAL)
+    snapshot.validate(&validation_requirements())?;
+    hybrid_pressure_of_valid(snapshot, GeometryWorkers::SERIAL)
 }
 
 /// [`reconstruct_hybrid_pressure`] on several workers, with the same result and the same error.
-pub(super) fn reconstruct_hybrid_pressure_on(
+/// The caller has just validated the same borrowed data.
+pub(super) fn hybrid_pressure_of_valid(
     snapshot: &Snapshot,
     workers: GeometryWorkers,
 ) -> Result<HybridPressureGrid, VerticalTransformError> {
-    snapshot.validate(&validation_requirements())?;
-
     let vertical = &snapshot.vertical_coordinate;
     if vertical.kind != VerticalCoordinateKind::HybridSigmaPressure {
         return Err(VerticalTransformError::UnsupportedVerticalCoordinate);

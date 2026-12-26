@@ -55,6 +55,11 @@ const RESIDENT_CONTROL_BUFFERS: u64 = 3;
 /// In the release step the fixture also keeps one constructor upload, three release,
 /// predictor, and ledger uniforms, six query/qualification uniforms, and nine small uploads.
 const RELEASE_CONTROL_BUFFERS: u64 = RESIDENT_CONTROL_BUFFERS + 1 + 3 + 6 + 9;
+/// The bracket keeps one control buffer, the status of the shared heights.
+const BRACKET_CONTROL_BUFFERS: u64 = 1;
+/// Until the device has completed the preparation, three placeholders of the initializer,
+/// five uniforms and five small uploads exist as well.
+const LOADING_CONTROL_BUFFERS: u64 = BRACKET_CONTROL_BUFFERS + 3 + 5 + 5;
 /// Largest share of the estimate that the device may stay below it [percent].
 const UNUSED_PERCENT: u64 = 3;
 
@@ -294,6 +299,16 @@ fn settled_bytes(ctx: &GpuContext) -> u64 {
     buffer_bytes(ctx)
 }
 
+/// Release the upload that `wgpu` keeps from opening the device until the first submission.
+///
+/// If the zero point still contained it, its later release would hide one page of the bracket.
+fn release_startup_upload(ctx: &GpuContext) {
+    let encoder = ctx
+        .device
+        .create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
+    ctx.submit(encoder.finish()).expect("first submission");
+}
+
 /// Measure the device's counted allocation size for a single storage word.
 fn allocation_granularity(ctx: &GpuContext) -> u64 {
     let before = settled_bytes(ctx);
@@ -329,16 +344,22 @@ fn rounding(
         .sum()
 }
 
-/// Translate the grouped control estimate into separately allocated DX12 buffers.
-fn control_rounding(ctx: &GpuContext, granularity: u64, plan: &CohortPlan, buffers: u64) -> u64 {
+/// Translate a grouped control estimate into separately allocated DX12 buffers.
+fn control_rounding(
+    ctx: &GpuContext,
+    granularity: u64,
+    plan: &CohortPlan,
+    name: &str,
+    buffers: u64,
+) -> u64 {
     if ctx.backend() != wgpu::Backend::Dx12 {
         return 0;
     }
     let control = plan
         .resources
         .iter()
-        .find(|resource| resource.name == "ledger_and_step_control")
-        .expect("cohort control estimate");
+        .find(|resource| resource.name == name)
+        .expect("control estimate");
     // Every control buffer of this fixture fits in one DX12 allocation page.
     (buffers * granularity).saturating_sub(control.bytes_per_buffer)
 }
@@ -372,6 +393,7 @@ fn test_cohort_plan_covers_device_memory_of_resident_drivers() {
     assert_eq!(planned.cohort_capacity, u64::from(COHORT));
     assert_eq!((planned.cohort_count, planned.batch_count), (2, 1));
 
+    release_startup_upload(&ctx);
     let granularity = allocation_granularity(&ctx);
     let empty = settled_bytes(&ctx);
     let (bracket, winds) = weather.prepare(&ctx);
@@ -383,11 +405,29 @@ fn test_cohort_plan_covers_device_memory_of_resident_drivers() {
             ..prepared_only
         },
     );
+    let bracket_rounding = |plan: &CohortPlan| {
+        rounding(granularity, plan, |r| r.owner == ResourceOwner::Shared)
+            + control_rounding(
+                &ctx,
+                granularity,
+                plan,
+                "preparation_control",
+                BRACKET_CONTROL_BUFFERS,
+            )
+    };
     let load_only = loading.gpu.shared_bytes - planned.gpu.shared_bytes;
     let preparing = buffer_bytes(&ctx) - empty;
+    // The common heights and their status are created here too. Whether the uploads still exist
+    // depends on the progress of the device, so only the upper limit is fixed.
     let load_rounding = rounding(granularity, &loading, |r| {
-        r.lifetime == ResourceLifetime::Preparation
-    });
+        r.lifetime == ResourceLifetime::Preparation || r.name == "target_heights"
+    }) + control_rounding(
+        &ctx,
+        granularity,
+        &loading,
+        "preparation_control",
+        LOADING_CONTROL_BUFFERS,
+    );
     println!(
         "two loading analyses: estimate {load_only}, rounding {load_rounding}, allocated {preparing}"
     );
@@ -395,7 +435,7 @@ fn test_cohort_plan_covers_device_memory_of_resident_drivers() {
     assert_covered(
         "bracket with native uploads",
         retained.gpu.shared_bytes,
-        rounding(granularity, &retained, |r| r.owner == ResourceOwner::Shared),
+        bracket_rounding(&retained),
         settled_bytes(&ctx) - empty,
     );
     for w in &winds {
@@ -405,7 +445,7 @@ fn test_cohort_plan_covers_device_memory_of_resident_drivers() {
     assert_covered(
         "bracket",
         planned.gpu.shared_bytes,
-        rounding(granularity, &planned, |r| r.owner == ResourceOwner::Shared),
+        bracket_rounding(&planned),
         weather_bytes - empty,
     );
 
@@ -414,18 +454,28 @@ fn test_cohort_plan_covers_device_memory_of_resident_drivers() {
     let mut resources = None;
     let mut resident = Vec::new();
     let mut before = weather_bytes;
-    let resident_rounding =
-        rounding(granularity, &planned, |r| {
-            r.owner == ResourceOwner::Cohort && r.lifetime == ResourceLifetime::Run
-        }) + control_rounding(&ctx, granularity, &planned, RESIDENT_CONTROL_BUFFERS);
-    let release_rounding =
-        rounding(granularity, &planned, |r| {
-            r.owner == ResourceOwner::Cohort
-                && matches!(
-                    r.lifetime,
-                    ResourceLifetime::Run | ResourceLifetime::Release
-                )
-        }) + control_rounding(&ctx, granularity, &planned, RELEASE_CONTROL_BUFFERS);
+    let resident_rounding = rounding(granularity, &planned, |r| {
+        r.owner == ResourceOwner::Cohort && r.lifetime == ResourceLifetime::Run
+    }) + control_rounding(
+        &ctx,
+        granularity,
+        &planned,
+        "ledger_and_step_control",
+        RESIDENT_CONTROL_BUFFERS,
+    );
+    let release_rounding = rounding(granularity, &planned, |r| {
+        r.owner == ResourceOwner::Cohort
+            && matches!(
+                r.lifetime,
+                ResourceLifetime::Run | ResourceLifetime::Release
+            )
+    }) + control_rounding(
+        &ctx,
+        granularity,
+        &planned,
+        "ledger_and_step_control",
+        RELEASE_CONTROL_BUFFERS,
+    );
     for cohort in 0..2 {
         let mut driver = driver(&ctx);
         // One adoption serves every driver, as in `m1-scale-run`.
@@ -461,7 +511,7 @@ fn test_cohort_plan_covers_device_memory_of_resident_drivers() {
         resident.push(driver);
         before = settled_bytes(&ctx);
     }
-    let weather_rounding = rounding(granularity, &planned, |r| r.owner == ResourceOwner::Shared);
+    let weather_rounding = bracket_rounding(&planned);
     assert!(
         before - empty <= planned.gpu.batch_peak_bytes + weather_rounding + 2 * release_rounding
     );

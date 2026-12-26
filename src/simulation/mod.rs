@@ -6,7 +6,7 @@
 pub mod timeloop;
 pub mod weather;
 
-pub use timeloop::cohort_plan;
+pub use timeloop::{cohort_plan, cohorts};
 pub use timeloop::{
     BackwardReceptorConfig, BackwardSourceCollection, BackwardSourceRegionConfig,
     BackwardStepReport, BackwardTimeLoopConfig, BackwardTimeLoopDriver,

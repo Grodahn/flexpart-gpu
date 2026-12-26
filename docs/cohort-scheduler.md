@@ -1,157 +1,160 @@
-# Resident cohort scheduler: interface analysis (#577)
+# Resident cohort scheduler (#577)
 
-**Status: design, not implemented.** This analysis reads `main` at `87fef2c5`. The scheduler waits for
-the planner of #575. No test below has run yet, and nothing here claims that a partitioned run matches a
-single-cohort run. #577 is a precursor of #163 and does not complete it.
+`simulation::cohorts::CohortRun` runs one logical population in parts that fit into the device memory. The
+[plan of #575](cohort-planning.md) decides the parts. The result does not depend on them. This is a
+precursor of #163 and does not complete it.
 
-## Decision
+**Status:** implemented and tested on software WGSL. The [hardware run](#open-hardware-run) is still open.
 
-One cohort is one [`ForwardTimeLoopDriver`](../src/simulation/timeloop/forward.rs) that owns a
-contiguous range of logical indices. The [GPU contract](GPU_CONTRACT.md#error-and-fallback-policy)
-already says that each cohort is a run for the transport status. A scheduler above the drivers owns the
-common admission, the order of the steps, the merged ledger and the publication. No kernel, binding,
-particle format or transport operator changes.
+The split into particle subsets that run independently follows Li et al. (2026),
+<https://doi.org/10.3390/atmos17060573>. No code, data or performance number is taken from it. FLEXPART 11.2
+has no cohorts, so there is no reference routine. The reference is the ordinary driver.
 
-`m1-scale-run science` already advances several drivers on one context through one shared bracket slot.
-Those drivers are separate runs with their own releases. The scheduler adds the common population.
+## Architecture
 
-## What already fits
+One cohort is one [`ForwardTimeLoopDriver`](../src/simulation/timeloop/forward.rs) that owns a contiguous
+range of logical indices. The [GPU contract](GPU_CONTRACT.md#failure-status-and-proof-of-execution) already
+treats each cohort as a run of its own. No kernel, binding, particle format or transport operator changed.
 
-| Property | Why it does not depend on the partition |
+| Part | Owner |
 | --- | --- |
-| Identity, ordinal, member, mass bits, nominal time | `CanonicalReleaseSchedule::prepare` takes all of them from `ReleaseAllocation::logical_particle` with the global index |
-| Stratified and seeded positions | The strata follow the complete `particle_count`, the bin follows the global member index, and the Philox offset follows the global logical index |
-| Random counters of a step | `LogicalParticlePopulation` holds the size of the complete population, not the capacity |
-| Transport of one particle | No operator of the deterministic mode reads another particle |
-| Shared weather | `CanonicalMeteorologySlot` returns the same resources to every driver on the same context. The scan of the prepared winds is part of the first submitted step. Later cohorts read its verdict in queue order. |
-| Bracket lifetime | Each caller holds an `Arc` of the resources, and `wgpu` keeps buffers of submitted work alive |
-
-## Required changes
-
-| File | Change |
-| --- | --- |
-| [`release/injection.rs`](../src/release/injection.rs) | A schedule for a range. It shares the admission and the geometries by `Arc`. In each release, `emitted` starts at the range start, and the search ends at the range end. It has no legacy scheduler. |
-| [`forward.rs`](../src/simulation/timeloop/forward.rs) | A crate-internal constructor that takes this schedule. The capacity check then uses the range length instead of the complete population. The public constructors keep their check. |
-| [`forward/ledger.rs`](../src/simulation/timeloop/forward/ledger.rs) | Access to the exact digits of one boundary, and their addition |
-| [`forward/output.rs`](../src/simulation/timeloop/forward/output.rs) | Confirmation of a `ProvisionalOutput` by the complete cohort run instead of one driver |
-| New `simulation/timeloop/cohorts.rs` | Scheduler, resident batch and result |
-
-The M1 registration binds `forward/operators.rs`, `timeloop/meteorology.rs`, `release/mod.rs` and the
-ledger kernel. None of them has to change.
-
-Admission runs once, for fresh and for persisted allocations. The existing #308 verification therefore
-stays complete, and a cohort cannot verify or allocate on its own.
-
-## Interface
+| Order of the steps, merged ledger, failure, result | [`timeloop/cohorts.rs`](../src/simulation/timeloop/cohorts.rs) |
+| Release schedule for a range of the admitted population | [`release/injection.rs`](../src/release/injection.rs) |
+| Exact sum of the ledgers of one boundary | [`forward/ledger.rs`](../src/simulation/timeloop/forward/ledger.rs) |
+| Cohorts and batches | [`timeloop/cohort_plan.rs`](../src/simulation/timeloop/cohort_plan.rs) |
 
 ```rust,ignore
-let mut run = CohortRun::admit(context, config, releases, species, grid, mode, allocation, plan)?;
-while let Some(mut batch) = run.next_batch()? {
-    while batch.has_remaining_steps() {
-        let prepared = batch.prepare_canonical_meteorology(bracket, &mut slot)?;
-        batch.run_timestep(resources, &forcing).await?; // all cohorts, then the merged ledger
+let mut run = CohortRun::admit(context, setup, ReleaseAllocationInput::Fresh, plan)?;
+while let Some(mut batch) = run.next_batch().await? {
+    while let Some(bracket) = weather.next_bracket().await? {
+        let mut slot = CanonicalMeteorologySlot::default();
+        let resources = batch.prepare_canonical_meteorology(&bracket.canonical()?, &mut slot)?;
+        // for each step of the bracket:
+        batch.run_timestep(&resources, &forcing).await?;
     }
+    weather.require_complete()?;
     run.complete(batch).await?;
+    if run.has_remaining_batches() {
+        weather.restart()?;
+    }
 }
-let result = run.finish()?; // the only source of confirmed results
+let result = run.finish()?; // the only source of a result
 ```
 
-The batch has the same two calls as the driver, so the caller keeps its weather loop. This needs no
-callback, no second loader and no cache. One cohort, several resident cohorts and sequential batches
-differ only in the plan.
+One cohort, several resident cohorts and sequential batches differ only in the plan. The caller keeps its
+weather loop. Every cohort finishes the submission of a step before any cohort starts the next step.
 
-- **Order.** Every cohort finishes the submission of step *n* before any cohort starts step *n + 1*.
-- **Replacing a bracket.** The batch accepts a new bracket only when all its cohorts are at the same time.
-- **Recycling.** `complete` confirms every cohort, drops the drivers and waits for the device. Only then
-  may the next batch allocate. Without this wait the old buffers can still count against the budget.
-- **Weather preparations.** Without a cache, each batch prepares every analysis again. The result
-  reports the count. Within a batch it does not grow with the number of cohorts.
+## Invariants
+
+- **One admission.** `CohortRun::admit` admits the complete population once, fresh or persisted. All cohorts
+  share this admission. The #308 verification stays complete, and no cohort allocates or normalizes mass.
+- **Global identity.** Index, release ordinal, member, mass bits, nominal time, stratum and random address
+  follow from the global logical index and the complete particle count. The slot number is never used.
+- **Complete cover.** The fields of a plan are public. `admit` therefore checks on the ranges that the cohorts
+  cover every particle once, and that grid and device limits fit.
+- **No reduced population.** If the device refuses a buffer of a cohort, the run fails.
+- **No particle transfer per step.** The host reads 1,568 ledger bytes per cohort and step. With
+  `CohortOutput::FinalParticles` it reads each cohort once, at the end of its horizon.
 
 ## Ledger
 
 The device ledger stores each sum as 13 exact digits of 24 bits. The scheduler adds these digits per
-boundary and converts to kilograms once, at the end. Adding the binary64 kilograms of the cohorts would
-make the last bits depend on the partition. The format has room for the complete population: 2^31
-masses below 2^128 kg, in units of 2^-149 kg, need fewer than 308 of the 312 bits.
+boundary and converts to kilograms once. A sum of the binary64 kilograms of the cohorts would make the last
+bits depend on the partition. The format has room for 2^31 masses.
 
-The host keeps one merged record per boundary and the set of cohorts in it. `MassLedger::audit` then
-checks the merged run against the requested inventory with the existing tolerance. Each cohort also keeps
-its own device audit. The host reads 1,568 bytes per cohort and step, and no particles.
+`finish` compares the injected digits with the admitted particle masses, without a tolerance. Then
+`MassLedger::audit` checks all boundaries of the complete run with its existing tolerance. The device audit
+of each cohort is unchanged.
 
 ## Failure
 
-The first error of any cohort ends the complete run. The scheduler then calls the failure path of every
-resident driver, drops the results of completed batches and refuses all later calls. `finish` requires
-every planned range exactly once, every boundary from every cohort, and an accepted merged audit.
-Results of a completed batch stay unconfirmed until then. Dropping the run publishes nothing.
+The first error of any cohort ends the complete run, also after completed batches. A call whose future is
+dropped counts as an error. The following have no result either: a missing batch or boundary, a batch of
+another run, a cohort that did not release all members, and final particles with another identity, source or
+mass. `CohortRunResult` exists only after `finish`, so a caller cannot publish an unconfirmed part.
 
-A device that refuses an allocation must give an error, not a smaller population. Some buffers of the
-driver, such as the particle buffer, are created outside an error scope today, and `wgpu` then panics.
-The scheduler must put the construction of a cohort into an out-of-memory scope.
+## Weather
 
-## Memory of one cohort
+The scheduler has no weather cache and no loader. It works with [`WeatherStream`](native-weather-loader.md).
 
-Calculated from the code for the deterministic mode without compaction:
+| Resource | Within a batch | Between batches |
+| --- | --- | --- |
+| Prepared winds and their check on the device | shared, adopted once per bracket | prepared again |
+| Common heights | shared | kept by the stream |
+| Admission, release geometry | shared | shared |
+| Particles, transport status and scratch, ledger, retirement records, pipelines, PBL fields | one set per cohort | freed before the next batch |
 
-| Resource | Bytes per slot | Lifetime |
-| --- | ---: | --- |
-| Particle record | 96 | cohort |
-| Transport status | 24 | cohort |
-| Retirement record | 4 | cohort |
-| Transport scratch: queries 32, winds 24, predictor 48 | 104 | first transport step to end |
-| Partial sums of the ledger | about 2.5 | cohort |
-| Release payload 96, sampling geometry 48 | 144 | release step; the payload until the next step |
-| **Peak for one instantaneous release** | **about 374** | |
+A run prepares *analyses x batches* analyses. The number of cohorts in a batch does not matter. Because all
+cohorts of a batch stand at the same boundary, a bracket is replaced only when none of them needs it.
 
-This agrees with the [V2 report](benchmarks/integrated-transport-v2.md): 442 bytes, of which 68 were for
-deposition fields that the deterministic mode no longer allocates. The host also keeps one 96-byte record
-per slot. Upload staging and allocator reserve are not included.
+## Memory
 
-- **Shared in a batch:** device, prepared weather, wind verdict, admission and release geometries.
-- **Replicated per cohort:** everything in the table, all pipelines, and the small PBL and surface
-  buffers, which the driver allocates also in the deterministic mode.
-- **Retained for a whole run:** each driver keeps the prepared U/V of its first analysis as run target.
-  A batch shares it, but the planner must count it in addition to the current bracket.
-- **Possible later saving:** cohorts of equal capacity could share the scratch, because no value passes
-  between steps. The owner word of the predictor names the lane and the step, not the cohort, so this
-  needs its own proof.
+The [plan](cohort-planning.md#resources) lists every buffer. `complete` drops the drivers and waits for the
+device, so that the next batch does not add to the old one. On the host, the final particles of all completed
+cohorts need 96 bytes per logical particle. The plan does not contain them; declare them in
+`HostMemory::declared_fixed_bytes`, or use `CohortOutput::LedgerOnly`.
 
-## Cost to expect
+## Unsupported
 
-`wait_for_pending_submission` waits for the complete queue. With several cohorts, each one waits for the
-submission of the cohort before it, so the host no longer prepares a step while the device works. This
-affects time, not results.
+`admit` refuses:
 
-## Needed from the planner (#575)
+- every mode except `DeterministicAdvectionOnly`, and with it turbulence, deposition and settling;
+- compaction, separated turbulence kernels, spatial sort, deposition probabilities and a host
+  synchronization in every step;
+- more than one release. The mode has this rule since #273. The maintainer decided on 2026-12-25 to keep it.
+  The release schedule itself is tested with several overlapping sources.
 
-1. Ordered, contiguous, nonempty ranges of logical indices that cover the population once.
-2. The capacity of each cohort, equal to the length of its range, and the cohorts of each batch.
-3. Its byte estimates and the limiting resource, for the comparison with the hardware run.
+Not present: concentration or deposition output, provisional particle files during a run, several devices, and parallel
+execution of cohorts. Each cohort also waits for the submission of the one before it. This costs time only.
 
-The scheduler checks the cover on the ranges again. The existing `verify_cohort_cover` needs a list of
-all indices and is not suitable for large populations.
-
-## Several sources
-
-`DeterministicAdvectionOnly` accepts exactly one release, and an existing test requires the refusal of
-two. The maintainer decided on 2026-12-25 to keep this rule for #577:
-
-- Host tests compare the release words of partitioned and complete schedules for several overlapping
-  sources. Device runs use one source.
-- The scheduler refuses several sources, as the driver does.
-- Several sources on the device would change the contract of #273 and need their own issue and evidence.
-
-## Planned checks
+## Evidence
 
 | Claim | Check | Level |
 | --- | --- | --- |
-| Partitioned templates equal the complete ones | Point, box, seeded, off-tick and several overlapping sources; many cuts | host |
-| Final particles are equal bit by bit, ordered by logical index | One cohort, several resident, sequential batches, partial last cohort, exits | production path, software WGSL |
-| Every merged boundary is equal digit by digit | Same runs | production path, software WGSL |
-| One preparation per analysis and batch | Counters of preparation and wind scans | production path, software WGSL |
-| No publication after a failure | Fault in a middle and in the last cohort; missing cohort; repeated or wrong range | production path, software WGSL |
-| Persisted allocation | Valid receipt runs partitioned; missing or changed evidence is refused | production path, software WGSL |
-| Memory and transport of 1,000,000 particles over 24 h | Stage B of #466, capped to a few cohorts, against one cohort | local hardware |
+| The parts of a schedule release exactly the words of the complete one | [`cohort_tests.rs`](../src/release/cohort_tests.rs): point, box, seeded box and an instant between two steps, overlapping, two species, every cohort size from 1 to 32 | host |
+| Final particles are equal bit by bit, and all ledger boundaries are equal | [`cohort_run_tests.rs`](../src/gpu/meteorology/cohort_run_tests.rs): four releases in five partitions against the ordinary driver, with exits and partial last cohorts | production path, software WGSL |
+| Three analyses and two adoptions per batch | same runs | production path, software WGSL |
+| No result after a fault in a middle or last cohort, in the first or a later batch, or without all cohorts | same file | production path, software WGSL |
+| A persisted allocation needs its receipt and exact bytes | same file | production path, software WGSL |
+| 1,000,000 particles over 24 h | [below](#open-hardware-run) | **open** |
 
-`m1-scale-run` gets a separate output for the cohort run, after #574 has merged its change to the
-same file. Earlier modes and receipts stay as they are.
+## Open hardware run
+
+No machine with the prepared stage B and a hardware adapter was available. #577 stays open until this run
+exists. It uses the retained data of #466 and downloads nothing. The population is the spread release of
+[V3](benchmarks/integrated-transport-v3.md), so its final particles are known.
+
+Requirements: Windows with Vulkan, `FLEXPART_DATA_ROOT`, external power, no other GPU program, and the
+shared directory `Target/gpu-measurement.lock` held for the whole campaign. Coordinate the time with #570.
+
+```text
+cargo build --release --locked --bin m1-scale-run
+python scripts/scale/m1_scale.py stage fixtures/scale/m1-scale-b-spread-v1.json <prepared> target/release/m1-scale-run.exe <stage>
+python scripts/scale/m1_scale_cohorts.py run <stage> <campaign>
+python scripts/scale/m1_scale_cohorts.py report <campaign> <new file> --particles-sha256 d29ff2eac946c15b8f95125a40749049faa21b61ae06384b6a546774132292c3
+```
+
+The campaign has 13 processes: one excluded warm-up, three timed processes for each arm and one memory
+sample for each arm. The arms are one cohort of 1,000,000, three resident cohorts (400,000, 400,000,
+200,000) and the same three one after the other. `report` fails unless
+
+- all final particles and ledgers are equal, and the particles have the hash of V3;
+- each arm ran the requested partition with 9 weather preparations per batch.
+
+It gives times, weather and transport parts, and the sampled device memory next to the planned peak. A
+person has to judge the memory: the sampler can miss a short peak and sees allocator blocks
+([limits of the plan](cohort-planning.md#what-the-reserve-must-cover)). The transfers per step follow from
+the code, 1,568 bytes per cohort; the probe of #472 can count them.
+
+## Handoff
+
+- **#572 (weather cache).** Sequential batches prepare every analysis again. A cache behind
+  `WeatherSource`, or prepared analyses that survive `WeatherStream::restart`, removes this without a change
+  of the scheduler. `CompletedBatch::adopted_brackets` and the records of the stream count the effect. A cache on the
+  device must appear in `MeteorologyResidency`.
+- **#163 (complete cohorts).** Open there: full physics, several releases, gridded output through the
+  [accumulation contract](output-accumulation.md#handoff-to-163-and-159), checkpoints, a reserve that is
+  measured on the target device, and overlapped execution. Operators that read other particles need a new
+  proof that the partition does not matter.
+- **Possible saving.** Cohorts of equal size could share the transport scratch. The owner word of the
+  predictor names lane and step but not the cohort, so this needs its own proof.

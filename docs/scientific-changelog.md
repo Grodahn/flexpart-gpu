@@ -3,6 +3,19 @@
 Track physics-affecting changes to flexpart-gpu. Every PR that modifies
 shaders, physics kernels, or advection logic must add an entry here.
 
+## Execution of one population in cohorts (#577)
+
+**Impact**: none on existing runs. A new, separate entry runs a deterministic population in parts.
+**Files**: `src/simulation/timeloop/cohorts.rs`, `src/simulation/timeloop/forward.rs`,
+`src/simulation/timeloop/forward/ledger.rs`, `src/release/injection.rs`, `src/bin/m1-scale-run/cohorts.rs`
+
+FLEXPART 11.2 has no cohorts. Identity, mass bits, release position and random address of a particle follow from
+the complete allocation. The exact ledger digits of the cohorts are added before the conversion to kilograms.
+[Contract, limits and open hardware run](cohort-scheduler.md).
+
+**Validation**: bit-identical final particles and equal ledgers against the ordinary driver for five partitions of
+four releases, on software WGSL. No parity claim.
+
 ## Weather stream for native prepared analyses (#579)
 
 **Impact**: none on results. The preparation of `m1-scale-run` moved into the library, and its calls and their order are unchanged.

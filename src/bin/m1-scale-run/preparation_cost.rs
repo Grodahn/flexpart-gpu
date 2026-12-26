@@ -27,7 +27,6 @@ use flexpart_gpu::{
             SharedHeightSource, SharedHeightTarget,
         },
         shared_height_w::{PreparedSharedHeightW, SharedHeightWPreparer, SharedHeightWSource},
-        vertical::physical_model_column_from_runtime,
         GpuAdapterEvidence, GpuContext,
     },
     meteorology::{
@@ -138,25 +137,8 @@ fn read_uncached(path: &Path, buffer: &mut [u8]) -> std::io::Result<usize> {
     }
 }
 
-/// The two copies of `read_bundle`: the complete sample vector, then one vector for each field.
-fn decode_with_intermediate(bytes: &[u8], lengths: &[usize], times: &mut Times) -> Vec<Vec<f32>> {
-    let samples: Vec<f32> = times.time("endian_decode", || {
-        let words = bytes.as_chunks::<4>().0.iter();
-        words.map(|word| f32::from_le_bytes(*word)).collect()
-    });
-    times.time("field_copies", || {
-        let mut rest = samples.as_slice();
-        let take = |length: &usize| {
-            let (head, tail) = rest.split_at(*length);
-            rest = tail;
-            head.to_vec()
-        };
-        lengths.iter().map(take).collect()
-    })
-}
-
-/// Experiment for #571: each field directly from the bytes, without the complete sample vector.
-fn decode_direct(bytes: &[u8], lengths: &[usize]) -> Vec<Vec<f32>> {
+/// The decoder of `read_bundle`: each field directly from the verified bytes (#571).
+fn decode_fields(bytes: &[u8], lengths: &[usize]) -> Vec<Vec<f32>> {
     let mut rest = bytes.as_chunks::<4>().0;
     let take = |length: &usize| {
         let (head, tail) = rest.split_at(*length);
@@ -166,83 +148,60 @@ fn decode_direct(bytes: &[u8], lengths: &[usize]) -> Vec<Vec<f32>> {
     lengths.iter().map(take).collect()
 }
 
-/// The [height, U, V, ps] lanes in the column order of `SharedHeightSource::upload`.
+/// The [height, U, V, ps] lanes in the storage order of `SharedHeightSource::upload` (#571).
+/// Levels are stored from top to bottom, lanes from bottom to top.
 fn uv_lanes(snapshot: &Snapshot, runtime: VerticalRuntimeView<'_>) -> Vec<[f32; 4]> {
     let (nx, ny, nz) = runtime.dimensions();
     let columns = nx * ny;
     let [u, v] = [FieldId::WindU, FieldId::WindV].map(|id| values(snapshot, id));
     let [u10, v10] = [FieldId::WindU10m, FieldId::WindV10m].map(|id| values(snapshot, id));
     let pressure = values(snapshot, FieldId::SurfacePressure);
+    let mut accepted = true;
     let mut lanes = vec![[0.0_f32; 4]; columns * (nz + 1)];
-    for y in 0..ny {
-        for x in 0..nx {
-            let column = x + nx * y;
-            let ps = pressure[column];
-            let read = |id, values| {
-                physical_model_column_from_runtime(runtime, id, values, x, y).expect("column")
-            };
-            let (heights, us) = read(FieldId::WindU, u);
-            let (_, vs) = read(FieldId::WindV, v);
-            lanes[column] = [0.0, u10[column], v10[column], ps];
-            for z in 0..nz {
-                lanes[(z + 1) * columns + column] = [heights[z], us[z], vs[z], ps];
-            }
+    for (column, lane) in lanes[..columns].iter_mut().enumerate() {
+        *lane = [0.0, u10[column], v10[column], pressure[column]];
+    }
+    for physical in 0..nz {
+        let stored = (nz - 1 - physical) * columns..(nz - physical) * columns;
+        let heights = runtime.level_heights_agl_m(nz - 1 - physical);
+        let heights = heights.expect("level");
+        let (us, vs) = (&u[stored.clone()], &v[stored]);
+        let (below, above) = lanes[physical * columns..].split_at_mut(columns);
+        for (column, lane) in above[..columns].iter_mut().enumerate() {
+            let [height, u, v] = [heights[column], us[column], vs[column]];
+            accepted &= height.is_finite() && height > below[column][0];
+            accepted &= u.is_finite() && v.is_finite();
+            *lane = [height, u, v, pressure[column]];
         }
     }
+    assert!(accepted, "columns");
     lanes
 }
 
-/// Experiment for #571: the same lanes in storage order, with the same checks and without a vector
-/// for each column. Levels are stored from top to bottom, lanes from bottom to top.
-fn uv_lanes_in_storage_order(
-    snapshot: &Snapshot,
-    runtime: VerticalRuntimeView<'_>,
-) -> Vec<[f32; 4]> {
-    let (nx, ny, nz) = runtime.dimensions();
-    let columns = nx * ny;
-    let [u, v] = [FieldId::WindU, FieldId::WindV].map(|id| values(snapshot, id));
-    let [u10, v10] = [FieldId::WindU10m, FieldId::WindV10m].map(|id| values(snapshot, id));
-    let pressure = values(snapshot, FieldId::SurfacePressure);
-    let mut lanes = Vec::with_capacity(columns * (nz + 1));
-    lanes.extend((0..columns).map(|c| [0.0, u10[c], v10[c], pressure[c]]));
-    for level in (0..nz).rev() {
-        for y in 0..ny {
-            for x in 0..nx {
-                let column = x + nx * y;
-                let height = runtime.level(x, y, level).expect("level").height_agl_m;
-                let below: [f32; 4] = lanes[lanes.len() - columns];
-                assert!(height.is_finite() && height > below[0], "unordered heights");
-                let index = level * columns + column;
-                lanes.push([height, u[index], v[index], pressure[column]]);
-            }
-        }
-    }
-    lanes
-}
-
-/// The [height, W] lanes in the column order of `SharedHeightWSource::upload`.
+/// The [height, W] lanes in the storage order of `SharedHeightWSource::upload` (#571).
 fn w_lanes(runtime: VerticalRuntimeView<'_>) -> Vec<[f32; 2]> {
     let (nx, ny, nz) = runtime.dimensions();
     let columns = nx * ny;
     let motion = runtime.vertical_velocity().expect("motion").values_ms();
-    let mut lanes = vec![[0.0; 2]; columns * (nz + 1)];
-    for y in 0..ny {
-        for x in 0..nx {
-            let column = y * nx + x;
-            let mut previous = -1.0;
-            for z in 0..=nz {
-                let stored = nz - z;
-                let height = runtime
-                    .interface(x, y, stored)
-                    .expect("interface")
-                    .height_agl_m;
-                let value = motion[stored * columns + column];
-                assert!(height.is_finite() && height > previous && value.is_finite());
-                lanes[z * columns + column] = [height, value];
-                previous = height;
-            }
+    let mut lanes = vec![[0.0_f32; 2]; columns * (nz + 1)];
+    let mut accepted = true;
+    for physical in 0..=nz {
+        let stored = nz - physical;
+        let heights = runtime.interface_heights_agl_m(stored).expect("interface");
+        let values = &motion[stored * columns..(stored + 1) * columns];
+        let (below, open) = lanes.split_at_mut(physical * columns);
+        for (column, lane) in open[..columns].iter_mut().enumerate() {
+            let [height, value] = [heights[column], values[column]];
+            accepted &= height.is_finite() && value.is_finite();
+            accepted &= if physical == 0 {
+                height == 0.0
+            } else {
+                height > below[(physical - 1) * columns + column][0]
+            };
+            *lane = [height, value];
         }
     }
+    assert!(accepted, "columns");
     lanes
 }
 
@@ -608,18 +567,12 @@ fn host_parts(
 
     let mut lengths: Vec<usize> = snapshot.fields.iter().map(|f| f.values.len()).collect();
     lengths.push(motion.values.len());
-    let copies = decode_with_intermediate(&bytes, &lengths, times);
-    let direct = times.time("experiment_direct_decode", || {
-        decode_direct(&bytes, &lengths)
-    });
+    let fields = times.time("endian_decode", || decode_fields(&bytes, &lengths));
     let expected = snapshot.fields.iter().map(|f| &f.values);
     for (index, expected) in expected.chain([&motion.values]).enumerate() {
-        assert!(
-            copies[index] == *expected && direct[index] == *expected,
-            "field"
-        );
+        assert!(fields[index] == *expected, "field");
     }
-    drop((copies, direct));
+    drop(fields);
 
     times.time("snapshot_validate_once", || {
         snapshot.validate(&wind_requirements()).expect("valid");
@@ -645,12 +598,7 @@ fn host_parts(
         reconstruct_vertical_geometry_with_motion(&member.snapshot, motion).expect("geometry")
     });
     let view = member.geometry.runtime_view().expect("view");
-    let reordered = times.time("experiment_uv_pack_in_storage_order", || {
-        uv_lanes_in_storage_order(snapshot, view)
-    });
-    let lane_digest = sha256_hex(bytemuck::cast_slice(&reordered));
-    assert_eq!(lane_digest, member.uv.source_identity().input_sha256);
-
+    let centers = uv_lanes(snapshot, view);
     // The five digests of one analysis at the same time, each on its own thread.
     let interfaces = w_lanes(view);
     let digests = times.time("experiment_five_digests_on_threads", || {
@@ -659,7 +607,7 @@ fn host_parts(
                 scope.spawn(|| sha256_hex(&bytes)),
                 scope.spawn(|| scheme.sha256(snapshot).expect("identity")),
                 scope.spawn(|| scheme.sha256(motion).expect("identity")),
-                scope.spawn(|| sha256_hex(bytemuck::cast_slice(&reordered))),
+                scope.spawn(|| sha256_hex(bytemuck::cast_slice(&centers))),
                 scope.spawn(|| sha256_hex(bytemuck::cast_slice(&interfaces))),
             ];
             work.map(|thread| thread.join().expect("digest"))
@@ -791,6 +739,8 @@ fn measure(prepared: &Path, repetitions: usize) -> Value {
         "grid": [preparation.grid.nx, preparation.grid.ny, preparation.model_levels],
         "adapter": adapter, "device_timestamps": device.timer.is_some(),
         "threads_available": thread::available_parallelism().map_or(0, usize::from),
+        // Only the first geometry of an analysis validates it completely (#586).
+        "complete_validations": {"geometry": 1, "upload": 0, "repeated_geometry": 0, "adoption": 0},
         "allocations": allocated, "rows": rows, "adoptions": adoptions})
 }
 

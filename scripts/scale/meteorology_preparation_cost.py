@@ -52,20 +52,21 @@ ROWS = {
     "file_read": lambda p, _: p["file_read_cached"],
     "file_digest": lambda p, _: p["file_digest"],
     "endian_decode": lambda p, _: p["endian_decode"],
-    "field_copies": lambda p, _: p["field_copies"],
+    # Since #571 the decoder writes the fields itself, and there are no copies.
+    "field_copies": lambda p, _: p.get("field_copies", 0.0),
     "read_remainder": lambda p, t: t["read_and_hash_ms"] - t["identity_part_ms"] - sum(
-        p[name] for name in ("file_read_cached", "file_digest", "endian_decode", "field_copies")),
+        p.get(name, 0.0) for name in ("file_read_cached", "file_digest", "endian_decode", "field_copies")),
     "snapshot_identity": lambda _, t: t["identity_part_ms"],
     "motion_identity": lambda p, _: p["motion_identity"],
-    # Two scans in the geometry and one in the U/V upload.
-    "three_validations": lambda p, _: 3 * p["snapshot_validate_once"],
-    "geometry_arithmetic": lambda p, t: t["geometry_ms"] - p["motion_identity"] - 2 * p["snapshot_validate_once"],
+    # Before #586 two scans in the geometry and one in the U/V upload.
+    "three_validations": lambda p, _: scans(p, "geometry") + scans(p, "upload"),
+    "geometry_arithmetic": lambda p, t: t["geometry_ms"] - p["motion_identity"] - scans(p, "geometry"),
     "lane_packing": lambda p, _: staged(p, "pack"),
     "lane_digests": lambda p, _: staged(p, "lane_digest"),
     "staging_copies": lambda p, _: staged(p, "staging_copy"),
     "buffer_allocation": lambda p, _: staged(p, "buffer_allocation") + p["output_buffer_allocation"],
     "encoding_and_submission": lambda p, _: encoding(p),
-    "upload_remainder": lambda p, t: t["upload_encode_submit_ms"] - p["snapshot_validate_once"] - sum(
+    "upload_remainder": lambda p, t: t["upload_encode_submit_ms"] - scans(p, "upload") - sum(
         staged(p, step) for step in ("pack", "lane_digest", "staging_copy", "buffer_allocation"))
         - p["output_buffer_allocation"] - encoding(p),
     "device_wait_and_status": lambda _, t: t["device_wait_and_status_ms"],
@@ -73,12 +74,20 @@ ROWS = {
 # Parts of ``geometry_arithmetic``, from the differences of the public geometry functions.
 GEOMETRY = {
     "pressure": lambda p: p["geometry_pressure_with_validate"] - p["snapshot_validate_once"],
-    "heights": lambda p: p["geometry_without_motion"] - p["geometry_pressure_with_validate"] - p["snapshot_validate_once"],
+    "heights": lambda p: (p["geometry_without_motion"] - scans(p, "repeated_geometry")
+                          - (p["geometry_pressure_with_validate"] - p["snapshot_validate_once"])),
     "motion_conversion": lambda p: p["geometry_with_motion"] - p["geometry_without_motion"] - p["motion_identity"],
 }
 PRODUCTION = ("read_and_hash_ms", "geometry_ms", "upload_encode_submit_ms", "device_wait_and_status_ms")
 DEVICE = ("copy_wait", "pass_wait", "status_readback", "device_uv_pass", "device_w_passes")
-VALIDATIONS_PER_ADOPTION = 8
+# Complete validations in the measured calls. Raw files of #586 and later state their own numbers: the first
+# geometry of an analysis validates it, and the repeated geometry and the adoption use the proof.
+VALIDATIONS_BEFORE_586 = {"geometry": 2, "upload": 1, "repeated_geometry": 2, "adoption": 8}
+
+
+def scans(parts, call):
+    """Time of the complete validations in one measured call."""
+    return parts["complete_validations"][call] * parts["snapshot_validate_once"]
 
 
 def encoding(parts):
@@ -96,23 +105,29 @@ def process(raw):
     rows = raw["rows"]
     require(len(rows) == raw["analyses"] * raw["repetitions"], "incomplete raw file")
 
+    validations = raw.get("complete_validations", VALIDATIONS_BEFORE_586)
+    require(validations.keys() == VALIDATIONS_BEFORE_586.keys(), "other validation counts")
+
+    def counted(row):
+        return row["parts_ms"] | {"complete_validations": validations}
+
     def total(value):
         sums = [sum(value(row) for row in rows if row["repetition"] == repetition)
                 for repetition in range(1, raw["repetitions"] + 1)]
         return statistics.median(sums) / 1000
 
-    exclusive = {name: total(lambda r, f=f: f(r["parts_ms"], r["production"])) for name, f in ROWS.items()}
-    # One adoption for each pair of neighbours, and eight complete scans in it.
+    exclusive = {name: total(lambda r, f=f: f(counted(r), r["production"])) for name, f in ROWS.items()}
+    # One adoption for each pair of neighbours, with eight complete scans in it before #586.
     pairs, count = raw["adoptions"], raw["analyses"] - 1
     adoption = {name: statistics.median(p[name] for p in pairs) * count / 1000 for name in pairs[0]}
     return {
         "exclusive_s": exclusive, "production_s": {name: total(lambda r, n=name: r["production"][n]) for name in PRODUCTION},
-        "geometry_s": {name: total(lambda r, f=f: f(r["parts_ms"])) for name, f in GEOMETRY.items()},
+        "geometry_s": {name: total(lambda r, f=f: f(counted(r))) for name, f in GEOMETRY.items()},
         "device_s": {name: total(lambda r, n=name: r["parts_ms"][n]) for name in DEVICE if name in rows[0]["parts_ms"]},
         "parts_s": {name: total(lambda r, n=name: r["parts_ms"][n]) for name in rows[0]["parts_ms"]},
         "adoption_without_driver_s": {
             "total": adoption["bracket"] + adoption["three_fields"],
-            "eight_validations": adoption["two_snapshot_validates"] * VALIDATIONS_PER_ADOPTION / 2}}
+            "eight_validations": adoption["two_snapshot_validates"] * validations["adoption"] / 2}}
 
 
 def runner_times(path):

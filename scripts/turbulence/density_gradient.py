@@ -263,7 +263,7 @@ def evaluate(registration, name):
         # The last stored lower level has no stored neighbour above it.
         used = nz if complete else lower - 1
         density = on_common_heights(heights, uvheights, original) if complete else partial(heights, uvheights, original)
-        slope = gradient(heights, density)
+        slope = gradient(heights[:len(density)], density)
         for k in range(used if complete else len(density) - 1):
             require(density[k] == rows[k]["rho"], f"{name} {column} level {k + 1}: density on common heights differs")
             require(slope[k] == rows[k]["drhodz"], f"{name} {column} level {k + 1}: gradient differs")

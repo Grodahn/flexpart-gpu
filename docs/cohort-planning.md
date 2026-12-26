@@ -67,6 +67,7 @@ capacity, N the number of columns, L the number of common heights including the 
 | **Weather, device** | | |
 | `prepared_winds` | 3 x 4 N L per analysis | run |
 | `wind_column_status` | 2 x 4 N per analysis | run |
+| `cached_winds`, `cached_column_status` | as above, for each analysis that a [cache](weather-cache.md#plan) keeps in addition | run |
 | `target_heights`, `preparation_control` | 4 L, constant allowance | run |
 | `native_uv_retained`, `native_w_retained` | 16 N L, 8 N L per analysis | run, only without `release_native_uploads` |
 | `loading_*`, `native_*_upload`, `native_*_staging`, `column_status_readback` | one more analysis, 24 N L uploads and equal staging | preparation |
@@ -75,6 +76,7 @@ capacity, N the number of columns, L the number of common heights including the 
 | `host_release_batch` | 152 C | release |
 | `host_particle_readback` | 192 C | explicit particle output |
 | `host_native_*_lanes` | 24 N L | preparation |
+| `host_cached_analyses` | host budget of the cache | run |
 
 The peak of a cohort is `run + max(release, particle output)`. The two transients exclude each other,
 because a readback first waits for the submitted steps. The peak of a batch adds the transients of all
@@ -164,5 +166,5 @@ Philox layout keeps the complete population ([logical identity](logical-particle
 If the run returns the final particles, the host also keeps 96 bytes per logical particle of all completed
 cohorts. The plan does not contain them. Pass them in `HostMemory::declared_fixed_bytes`.
 
-A cache with lookahead (#572) raises `resident_analyses` or `loading_analyses`. The planner contains no
-cache. It does not choose between more analyses and more cohorts.
+`MeteorologyResidency::with_weather_cache` adds the [weather cache](weather-cache.md#plan) of #572. A lookahead (#573)
+raises `resident_analyses` or `loading_analyses`. The planner does not choose between more analyses and more cohorts.

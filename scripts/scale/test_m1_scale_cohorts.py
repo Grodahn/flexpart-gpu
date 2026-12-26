@@ -19,7 +19,7 @@ def report(arm):
     return {"state": "COMPLETE", "mode": "cohorts", "adapter": "a", "executable_sha256": "e", "preparation_sha256": "p",
             "workload": "w", "particles": 1000, "source": "spread", "last_checkpoint": {"sha256": "state"},
             "mass_ledger": {"sha256": "ledger"}, "completed_batches": batches,
-            "weather_preparations": cohorts.ANALYSES * len(batches) - sum(hits), "confirmed_wall_ms": 2000.0,
+            "weather_preparations": cohorts.ANALYSES * len(batches) - sum(hits), "confirmed_wall_ms": 2000.0, "process_wall_ms": 2500.0,
             "weather_cache": {"entries": entries, "peak": memory, "budget": dict(memory)},
             "allocator": {"samples": 1, "allocated_bytes": 90, "reserved_bytes": 120},
             "plan": {"gpu": {"batch_peak_bytes": 100}, "host": {"batch_peak_bytes": 50}},

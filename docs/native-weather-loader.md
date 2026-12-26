@@ -35,6 +35,7 @@ No parity with FLEXPART is claimed and no provider is admitted.
 | `WeatherBracket::canonical()` | The bracket that a driver adopts |
 | `with_geometry_workers(workers)` | Threads of the vertical geometry of one analysis. No result depends on it ([#588](benchmarks/geometry-workers-588-v1.md)) |
 | `restart()` | Back to the first bracket, for the next batch of cohorts |
+| `set_cache_budget(budget)`, `cache_statistics()` | Keep prepared analyses for the next pass. Off by default ([contract](weather-cache.md)) |
 | `require_complete()` | Fails unless every bracket was delivered and nothing failed. Call it before a result is published. |
 | `records()`, `PreparedDatasetSource::provenance()` | Identities, times and bytes of each loaded analysis; lineage of each file |
 | `WeatherSource` | One analysis by position. The native files and the bundles of `m1-scale-run` implement it. |
@@ -49,7 +50,8 @@ No parity with FLEXPART is claimed and no provider is admitted.
 - **Time:** the declared interval between analyses must hold exactly, so a gap cannot pass as a longer bracket.
 - **Consistency:** grid, hybrid coefficients and preprocessor are equal in all declarations. The stream compares grid,
   coordinate and time of the decoded data again.
-- **Content:** each file is hashed and verified when it is read, also after `restart`. A bad file late in the period is
+- **Content:** each file is hashed and verified when it is read, also after `restart`. An analysis from the
+  [cache](weather-cache.md) is not read again. A bad file late in the period is
   therefore found late, and it invalidates the run.
 - **Failure:** every error of a read or a preparation ends the stream for good. There is no fallback and no retry. The
   caller must drop the drivers; files stay `.unconfirmed` (`ProvisionalOutput`).
@@ -61,7 +63,8 @@ No parity with FLEXPART is claimed and no provider is admitted.
 - A bracket owns its analyses through `Arc`. Its canonical form and the adopted device resources borrow from it, so the
   compiler keeps it alive until the last driver has released them.
 - The next bracket reuses the later analysis. The stream loads another one only after the last owner of the earlier one
-  is gone, and returns `StillInUse` otherwise. At most two prepared analyses exist, for any length of the period.
+  is gone, and returns `StillInUse` otherwise. At most two prepared analyses exist, for any length of the period, plus
+  those that a [cache](weather-cache.md) keeps within its budget.
 - The native uploads are released after the device has confirmed the preparation (#542). While an analysis is loaded,
   they exist for this one only.
 - Each driver keeps the U and V of the first analysis until its end, because they carry the height target. This is
@@ -177,7 +180,8 @@ the per-analysis read and preparation observations. [Build and reproduction](nat
   `restart`. An error ends all cohorts.
 - **#571 (copies):** `read` moves the decoded fields into the stream, and `IdentifiedSnapshot` takes them without a copy.
   The uploads pack their lanes [in storage order](benchmarks/meteorology-packing-571-v1.md) for both readers.
-- **#572 (cache):** a cache can implement `WeatherSource` around another source. The key is in
+- **#572 (cache):** the stream has a [cache of prepared analyses](weather-cache.md) for one process. A persistent cache of
+  decoded data (#167) can implement `WeatherSource` around another source. Its key is in
   [the decoder handoff](prepared-flex-extract-decoder.md#handoff). Prepared winds also depend on the first analysis.
 - **#573 (lookahead):** `read` is synchronous and independent of the device, so it can move to a thread. A third
   resident analysis would change the rule of `StillInUse` and the memory table. The geometry takes its threads from

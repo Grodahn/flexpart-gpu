@@ -64,7 +64,7 @@ def finish(process, folder):
 
 
 def sample(process, folder):
-    """Largest sampled dedicated and shared device memory [bytes]. A short peak can be missed."""
+    """Largest sampled device memory and host working set [bytes]. A short peak can be missed."""
     sampler = subprocess.Popen(["powershell", "-NoProfile", "-Command", SAMPLER.format(pid=process.pid)],
                                stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
     rows = []
@@ -84,7 +84,7 @@ def sample(process, folder):
         reader.join(5)
     require(rows and max(row[0] for row in rows) > 0, "the sampler saw no device memory")
     return {"samples": len(rows), "dedicated": max(r[0] for r in rows), "shared": max(r[1] for r in rows),
-            "both": max(r[0] + r[1] for r in rows)}
+            "both": max(r[0] + r[1] for r in rows), "host_working_set": max(r[2] for r in rows)}
 
 
 def run(args):
@@ -165,6 +165,7 @@ def summarize(campaign, reports, expected_particles_sha256=None):
         arms[arm] = {
             "batches": batches[arm], "weather_preparations": runs[0]["weather_preparations"],
             "confirmed_wall_s": seconds([r["confirmed_wall_ms"] / 1000 for r in runs]),
+            "process_wall_s": seconds([r["process_wall_ms"] / 1000 for r in runs]),
             "parts_s": {name.removesuffix("_ms"): seconds([sum(b[name] for b in r["batches"]) / 1000 for r in runs])
                         for name in TIMES},
             "planned_batch_peak_bytes": planned, "sampled_bytes": memory,

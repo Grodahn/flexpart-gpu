@@ -78,16 +78,17 @@ mass. `CohortRunResult` exists only after `finish`, so a caller cannot publish a
 
 ## Weather
 
-The scheduler has no weather cache and no loader. It works with [`WeatherStream`](native-weather-loader.md).
+The scheduler has no loader. It works with [`WeatherStream`](native-weather-loader.md), which can
+[keep prepared analyses](weather-cache.md) between batches.
 
 | Resource | Within a batch | Between batches |
 | --- | --- | --- |
-| Prepared winds and their check on the device | shared, adopted once per bracket | prepared again |
+| Prepared winds and their check on the device | shared, adopted once per bracket | prepared again, or kept by the cache of the stream |
 | Common heights | shared | kept by the stream |
 | Admission, release geometry | shared | shared |
 | Particles, transport status and scratch, ledger, retirement records, pipelines, PBL fields | one set per cohort | freed before the next batch |
 
-A run prepares *analyses x batches* analyses. The number of cohorts in a batch does not matter. Because all
+Without this cache a run prepares *analyses x batches* analyses. The number of cohorts in a batch does not matter. Because all
 cohorts of a batch stand at the same boundary, a bracket is replaced only when none of them needs it.
 
 ## Memory
@@ -158,10 +159,8 @@ The sampler can miss a short peak and sees allocator blocks.
 
 ## Handoff
 
-- **#572 (weather cache).** Sequential batches prepare every analysis again. A cache behind
-  `WeatherSource`, or prepared analyses that survive `WeatherStream::restart`, removes this without a change
-  of the scheduler. `CompletedBatch::adopted_brackets` and the records of the stream count the effect. A cache on the
-  device must appear in `MeteorologyResidency`.
+- **#572 (weather cache).** Done for one process: prepared analyses can survive `WeatherStream::restart`
+  ([contract](weather-cache.md)). The scheduler did not change.
 - **#163 (complete cohorts).** Open there: full physics, several releases, gridded output through the
   [accumulation contract](output-accumulation.md#handoff-to-163-and-159), checkpoints, a reserve that is
   measured on the target device, and overlapped execution. Operators that read other particles need a new

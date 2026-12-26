@@ -42,7 +42,8 @@ fn main() {
         .map(|line| format!("{line}\n"))
         .collect();
     for name in IMPLEMENTATIONS {
-        let import_of = format!("use crate::implementations::{name}::{{Digest, Sha256 as ContentDigest}};");
+        let import_of =
+            format!("use crate::implementations::{name}::{{Digest, Sha256 as ContentDigest}};");
         let text = encoder.replace(import, &import_of);
         fs::write(output.join(format!("encoder_{name}.rs")), text).expect("encoder");
     }

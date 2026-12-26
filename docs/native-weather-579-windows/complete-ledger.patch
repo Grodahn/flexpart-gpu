@@ -1,0 +1,12 @@
+--- a/src/bin/m1-scale-run.rs
++++ b/src/bin/m1-scale-run.rs
+@@ -667,7 +667,8 @@
+         let last = balance.last().context("terminal ledger")?;
+         Ok(
+             json!({"state": "PASS", "steps": ledger.steps.len(), "terminal": last,
+-            "airborne_kg_by_step": balance.iter().map(|b| b.total.airborne_kg).collect::<Vec<_>>()}),
++            "airborne_kg_by_step": balance.iter().map(|b| b.total.airborne_kg).collect::<Vec<_>>(),
++            "observations": ledger}),
+         )
+     }
+ 

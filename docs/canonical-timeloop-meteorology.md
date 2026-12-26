@@ -19,6 +19,11 @@ Geometry reconstruction and the uploads of U, V and W take the same two kinds of
 source (#486). Create the `IdentifiedSnapshot` first and use it for all of them, then
 an analysis is hashed once. Each of these steps hashes a plain `Snapshot` again.
 
+The same types carry the proof that the data are valid (#586). The first consumer runs all
+checks of `Snapshot::validate`; later ones check only what depends on them: required
+fields, time, grid, target, device and identities. Only a passed check records the proof.
+Loaded, changed and plain data have none ([checks and cost](benchmarks/snapshot-validation-586-v1.md)).
+
 Use `driver.meteorology_context()` for explicit source uploads and caller-owned
 #184/#188 preparation encoders. Initialize the existing `SharedHeightTarget`
 once at initial mother-member preparation, retain it for the run and prepare new

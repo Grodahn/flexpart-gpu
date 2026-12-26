@@ -23,7 +23,7 @@ use flexpart_gpu::{
             MeteorologyResidency, SafetyMargin,
         },
         cohorts::{CohortBatch, CohortOutput, CohortRun, CohortRunSetup},
-        weather::PreparedWeather,
+        weather::{PreparedWeather, WeatherBracket, WeatherSource, WeatherStream},
         CanonicalMeteorologySlot, ForwardStepForcing, ForwardTimeLoopMode,
     },
 };
@@ -167,28 +167,12 @@ pub(super) async fn execute(
         plan.clone(),
     )?;
     let admission_ms = milliseconds(total);
-    let mut batches = Vec::new();
     let mut allocator = AllocatorPeak::default();
-    loop {
-        let timer = Instant::now();
-        let Some(mut batch) = run.next_batch().await? else {
-            break;
-        };
-        let allocation_ms = milliseconds(timer);
-        let timer = Instant::now();
-        let mut row = integrate(&mut batch, weather, end, &mut allocator, &session.ctx).await?;
-        weather.require_complete()?;
-        row["allocation_ms"] = json!(allocation_ms);
-        row["horizon_ms"] = json!(milliseconds(timer));
-        row["weather_cache"] = json!(weather.cache_statistics().pass);
-        let timer = Instant::now();
-        run.complete(batch).await?;
-        row["confirmation_and_particle_readback_ms"] = json!(milliseconds(timer));
-        batches.push(row);
-        if run.has_remaining_batches() {
-            weather.restart()?;
-        }
-    }
+    let mut observe = |_: &WeatherBracket| {
+        allocator.sample(&session.ctx);
+        Ok(())
+    };
+    let batches = run_batches(&mut run, weather, end, &mut observe).await?;
     let timer = Instant::now();
     let result = run.finish()?;
     let audit_ms = milliseconds(timer);
@@ -226,17 +210,49 @@ pub(super) async fn execute(
     }))
 }
 
+/// Bring all batches to the end of the run and time their parts.
+///
+/// `observe` sees every bracket after it was prepared and before a cohort adopts it. Its error ends the run.
+pub(super) async fn run_batches<S: WeatherSource>(
+    run: &mut CohortRun,
+    weather: &mut WeatherStream<S>,
+    end: i64,
+    observe: &mut impl FnMut(&WeatherBracket) -> Result<()>,
+) -> Result<Vec<Value>> {
+    let mut batches = Vec::new();
+    loop {
+        let timer = Instant::now();
+        let Some(mut batch) = run.next_batch().await? else {
+            return Ok(batches);
+        };
+        let allocation_ms = milliseconds(timer);
+        let timer = Instant::now();
+        let mut row = integrate(&mut batch, weather, end, observe).await?;
+        weather.require_complete()?;
+        row["allocation_ms"] = json!(allocation_ms);
+        row["horizon_ms"] = json!(milliseconds(timer));
+        row["weather_cache"] = json!(weather.cache_statistics().pass);
+        let timer = Instant::now();
+        run.complete(batch).await?;
+        row["confirmation_and_particle_readback_ms"] = json!(milliseconds(timer));
+        batches.push(row);
+        if run.has_remaining_batches() {
+            weather.restart()?;
+        }
+    }
+}
+
 /// Largest state of the device allocator, seen once per bracket. Short peaks are missed.
 #[derive(Default, Serialize)]
-struct AllocatorPeak {
+pub(super) struct AllocatorPeak {
     /// Zero if the backend reports nothing.
-    samples: usize,
-    allocated_bytes: u64,
-    reserved_bytes: u64,
+    pub(super) samples: usize,
+    pub(super) allocated_bytes: u64,
+    pub(super) reserved_bytes: u64,
 }
 
 impl AllocatorPeak {
-    fn sample(&mut self, ctx: &GpuContext) {
+    pub(super) fn sample(&mut self, ctx: &GpuContext) {
         if let Some(report) = ctx.device.generate_allocator_report() {
             self.samples += 1;
             self.allocated_bytes = self.allocated_bytes.max(report.total_allocated_bytes);
@@ -246,12 +262,11 @@ impl AllocatorPeak {
 }
 
 /// Bring one batch to the end of the run and time its parts.
-async fn integrate(
+async fn integrate<S: WeatherSource>(
     batch: &mut CohortBatch,
-    weather: &mut Weather<'_>,
+    weather: &mut WeatherStream<S>,
     end: i64,
-    allocator: &mut AllocatorPeak,
-    ctx: &GpuContext,
+    observe: &mut impl FnMut(&WeatherBracket) -> Result<()>,
 ) -> Result<Value> {
     let forcing = ForwardStepForcing::default();
     let (mut weather_ms, mut adoption_ms, mut transport_ms) = (0.0, 0.0, 0.0);
@@ -261,7 +276,7 @@ async fn integrate(
         let bracket = weather.next_bracket().await?;
         weather_ms += milliseconds(timer);
         let Some(bracket) = bracket else { break };
-        allocator.sample(ctx);
+        observe(&bracket)?;
         let second = bracket.analyses().map(PreparedWeather::epoch)[1];
         let timer = Instant::now();
         let canonical = bracket.canonical()?;

@@ -746,6 +746,19 @@
    "comparison": "Exact raw bytes for regeneration. Tolerances and classes in registration.json; no acceptance rule and no parity verdict."
   },
   {
+   "id": "PHYS-DENSITY-GRADIENT-625",
+   "title": "Air density, vertical density gradient and their particle interpolation on FLEXPART 11.2",
+   "kind": "direct_routine_oracle",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "scripts/turbulence/density_gradient_oracle.f90",
+    "scripts/turbulence/density_gradient_oracle.sh",
+    "fixtures/turbulence/density-gradient-625-v1/"
+   ],
+   "sha256": "3d1b22b86814a4ed0a481bcce0e4b5f23df86224ac79ab20871761f464534169",
+   "comparison": "Exact raw bytes for regeneration; binary32 replay in registration.json. Device rules are registered for the later producer; no device result."
+  },
+  {
    "id": "PHYS-TOP-180",
    "title": "Direct and flagged transport upper-boundary oracle on FLEXPART 11.2 (direct #180 experiment and shared run evidence)",
    "kind": "direct_routine_oracle",

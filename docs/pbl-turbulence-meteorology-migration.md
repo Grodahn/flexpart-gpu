@@ -197,7 +197,7 @@ first; no status below is a completion claim.
 | `surface_solar_radiation` | BLOCKED | #622-#624; scientific ownership #114 |
 | `friction_velocity`, `inverse_obukhov_length`, `convective_velocity_scale` | BLOCKED | [P5](#p5-derive-the-diagnostics-at-source-times-and-interpolate-the-derived-quantities), then [P6](#p6-sample-pbl-diagnostics-on-resident-particle-lanes) |
 | `mixing_height` | BLOCKED | P5/P6 for the handoff, #63 for the derivation semantics (E-5) |
-| `air_density`, `density_gradient` | BLOCKED | #625 (E-4); no canonical producer |
+| `air_density`, `density_gradient` | BLOCKED | #625; no canonical producer yet. Source and order are decided: [#625 contract](research/air-density-gradient-625.md) |
 | `tropopause_height` | NOT APPLICABLE while #62 is open | no consumer exists (F8) |
 | `temperature`, `specific_humidity` for PBL | NOT APPLICABLE at this stage | only a Richardson mixing height would consume them (#63) |
 | A-2/A-3 particle-level PBL lookup | BLOCKED | P6 (E-3) |
@@ -254,7 +254,7 @@ They are different consumers and must not be conflated in planning:
 | canonical surface input for A-1 (P4) | yes | the kernel equations stay as they are |
 | source-time derivation order (P5) | yes, the order is already pinned by the #120 follow-up comment on #113 | the thresholds and the fallback remain with #8/#63 |
 | resident lane sampling (P6) | yes | interpolation of already-derived quantities |
-| per-particle density drift (P7-data) | no for the admission of the numbers as scientific input; yes for the plumbing | needs a derivation decision, see E-4 |
+| per-particle density drift (P7-data) | no for the admission of the numbers as scientific input; yes for the plumbing | derivation decided, see E-4 |
 | Richardson mixing height, excess temperature, orography excess | no | #63 |
 | above-PBL and mesoscale turbulence | no | #62 |
 | substep order and CTL semantics | no | #500 |
@@ -412,7 +412,7 @@ Packages are deliberately small enough to be implemented and proven one at a tim
 
 ### P9 Canonical air density and vertical density gradient for the Langevin drift
 
-- **Ownership**: #625; the derivation decision is E-4.
+- **Ownership**: #625; the derivation decision is E-4. Originals, producer contract and packages A-E: [#625 contract](research/air-density-gradient-625.md).
 - **Claim**: the Langevin drift consumes per-particle `rho` and `drho/dz` from a canonical producer
   instead of one run-wide host scalar.
 - **Surface**: a canonical producer for `air_density` and `density_gradient` (decoding or a #30-style
@@ -453,7 +453,7 @@ Packages are deliberately small enough to be implemented and proven one at a tim
 | E-1 | Temporal kind of the de-accumulated fluxes: instantaneous point values from the `dapoly` interpolation, or interval means with an explicit interval. #120 defined the eligibility rule for instantaneous surface fluxes; the de-accumulated prepared values must be classified against it. | #120 / #32 | P3 |
 | E-2 | Whether the neighbour-average fill for zero stress pairs in `windfields_mod` is part of the canonical decoding or of the diagnosis. | #8 | P3/P4 |
 | E-3 | Interpolation rule for the derived diagnostics on particle lanes: bilinear for `u*`, `w*`, `oli` with `ol = 1/interpolated(oli)`, and for `hmix` either bilinear or the stencil maximum, as 11.2 selects by `interpolhmix`. The candidate currently has neither. | #8 / #63 | P6 |
-| E-4 | Whether `air_density` and `density_gradient` become canonical derived fields (a #30-style runtime derivation) or stay a forcing input. Until then the Langevin drift uses one run-wide scalar, which cannot represent the reference. | #625 (decision part), #30 | per-particle drift |
+| E-4 | Whether `air_density` and `density_gradient` become canonical derived fields (a #30-style runtime derivation) or stay a forcing input. Until then the Langevin drift uses one run-wide scalar, which cannot represent the reference. **Decided**: canonical derived fields from a separate GPU producer on the #184 common heights, [#625 contract](research/air-density-gradient-625.md). | #625 (decision part), #30 | per-particle drift |
 | E-5 | Whether the mixing height stays the configured fallback or acquires the Richardson and excess-temperature treatment, and what happens to the subgrid orography excess. | #63 | PBL parity |
 | E-6 | Whether above-PBL and mesoscale turbulence enter the candidate at all, which decides whether `tropopause_height` ever gets a consumer. | #62 | scope of #113's "all consumers" |
 

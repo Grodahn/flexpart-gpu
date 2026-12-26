@@ -42,6 +42,8 @@ time, grid and hybrid A/B of all interfaces. The decoder infers none of them.
 ## Local acceptance
 
 Both checks passed on 2026-12-25 with ecCodes 2.34.1 on Ubuntu 24.04. These commands repeat them. CI repeats only the first.
+The [#579 Windows acceptance](native-weather-579-windows/README.md) also reproduced all eleven analyses and the
+genuine-file check with ecCodes 2.34.1 and a local binding patch.
 
 Linux or WSL with ecCodes 2.34.1, for example Ubuntu 24.04 with the packages that
 [the workflow](../.github/workflows/era5-etex-decoder.yml) installs. No GPU and no download.

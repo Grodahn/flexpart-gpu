@@ -1,0 +1,117 @@
+{
+ "schema": "flexpart-gpu.weather-source-comparison.v1",
+ "state": "PASS",
+ "claim": "equal transport with both readers; no FLEXPART parity, no performance statement",
+ "mode": "performance",
+ "workload": {
+  "id": "M1-SCALE-B-466-v1",
+  "sha256": "b455dc7366ef15c5fc43118e9511d83af20103901d9176662902dba8767d89eb"
+ },
+ "preparation_sha256": "15b28b721481b7c8f445587d80005af94a4eb1c395af22827f850b8073e8d694",
+ "executable_sha256": "84e06d96af7a01de3f10da2b0267725b5e975185997c6163af395f8e6bb94adc",
+ "adapter": {
+  "adapter_class": "hardware_gpu",
+  "backend": "vulkan",
+  "device_id": 7312,
+  "device_type": "discrete_gpu",
+  "driver": "NVIDIA",
+  "driver_info": "582.42",
+  "name": "NVIDIA GeForce MX150",
+  "software_fallback_requested": false,
+  "vendor_id": 4318
+ },
+ "particles": 1000000,
+ "output": "particle checkpoint file and particle readback at every output time; device mass ledger after every step",
+ "simulated_seconds": 86400,
+ "final_particles_sha256": "77cd286b7340eecc028b37c88218163d719d0862654597a575d4b65e473335fb",
+ "mass_ledgers_sha256": "c674e4a323a681faa5fbe06029c9dbcc74c1e937d00bc88eab03aa2dffcce141",
+ "terminal_ledger": {
+  "ETEX-COLOCATED": {
+   "species": [
+    {
+     "airborne_kg": 1000000.0,
+     "decayed_kg": 0.0,
+     "dry_kg": 0.0,
+     "horizontal_exit_kg": 0.0,
+     "injected_kg": 1000000.0,
+     "maximum_age_exit_kg": 0.0,
+     "minimum_mass_and_maximum_age_exit_kg": 0.0,
+     "minimum_mass_exit_kg": 0.0,
+     "wet_kg": 0.0
+    }
+   ],
+   "total": {
+    "airborne_kg": 1000000.0,
+    "decayed_kg": 0.0,
+    "dry_kg": 0.0,
+    "horizontal_exit_kg": 0.0,
+    "injected_kg": 1000000.0,
+    "maximum_age_exit_kg": 0.0,
+    "minimum_mass_and_maximum_age_exit_kg": 0.0,
+    "minimum_mass_exit_kg": 0.0,
+    "wet_kg": 0.0
+   }
+  }
+ },
+ "loaded_and_prepared_analyses": {
+  "bundle": 9,
+  "native": 9
+ },
+ "prepared_brackets": 8,
+ "analyses": [
+  {
+   "epoch_s": 782935200,
+   "snapshot_sha256": "5e182f369b36f4d1e5b427f22c8bb3f33bd55a78129b86a837595e4af13c2955",
+   "native_motion_sha256": "e83b1a246131ddc9a2c1f1384fdce7c6ad64113dce0ada33499f4595d551b3a3",
+   "snapshot_value_bytes": 21719016
+  },
+  {
+   "epoch_s": 782946000,
+   "snapshot_sha256": "3a1f348566d02c1398ffc52744c8253cec1bea698e1ea096bb1c348835870bd2",
+   "native_motion_sha256": "ff321e73caddc5b26908f566b6de4d9e0fbf1165682c039d162ceeced1a601d7",
+   "snapshot_value_bytes": 21719016
+  },
+  {
+   "epoch_s": 782956800,
+   "snapshot_sha256": "86719a3365cfd6ee983011fe7ded0b74ef672da5b4924a50b42ed982eaa7c1e9",
+   "native_motion_sha256": "83e132b213e3c7e06966ac59090f37c05f35d75da6cd4bd285ff1e4dd9b130c5",
+   "snapshot_value_bytes": 21719016
+  },
+  {
+   "epoch_s": 782967600,
+   "snapshot_sha256": "ed4c642b5a0016a3562558774dc6ed1a48d28a0f88eae9baa4317ace124862e8",
+   "native_motion_sha256": "f64a0087b66dda43def1cba68570b767e98f2a9adec3b07c80f96d43df02aeaa",
+   "snapshot_value_bytes": 21719016
+  },
+  {
+   "epoch_s": 782978400,
+   "snapshot_sha256": "53601de708d6b083b305a442e4afde7af49319d830b3cbab66e7d8397d66c296",
+   "native_motion_sha256": "915d204c58d6216f6bee09e4f0d193d4233af363d7721b3628554ca81a62e0fe",
+   "snapshot_value_bytes": 21719016
+  },
+  {
+   "epoch_s": 782989200,
+   "snapshot_sha256": "e069134b82ee1e4c5e1bcf315135206c0c8da8702fbb02e27d756368053f1727",
+   "native_motion_sha256": "6d3b2f1c7829fdf55db7ae0c28d5aab1810fad2ba9ac299e3daa3f3a6aeff63e",
+   "snapshot_value_bytes": 21719016
+  },
+  {
+   "epoch_s": 783000000,
+   "snapshot_sha256": "05c8d5ea2817053be01f95bbce77870b73297c8899e6bdb37b2fa9670471c043",
+   "native_motion_sha256": "c7e63cf17e544a469217fdacc3c99c87fa485ca2dd7c66daa52ec9bdcaab24af",
+   "snapshot_value_bytes": 21719016
+  },
+  {
+   "epoch_s": 783010800,
+   "snapshot_sha256": "a903ac3ffd6346f4910155ca4340f7522b8bb16ec46b8d35cb683bf83b6df653",
+   "native_motion_sha256": "fa0cc55f8b97dc8f06bee505eed84f90699853602cd192501846603bb5706edb",
+   "snapshot_value_bytes": 21719016
+  },
+  {
+   "epoch_s": 783021600,
+   "snapshot_sha256": "0cd4abadf2e10d865a6a457e8c14ea7bbd63fd9792ea56a3fc5608b095820d75",
+   "native_motion_sha256": "1105fb172ba0357d8f1d51459223872bbe4996b36abd45d70eaabf92edda664f",
+   "snapshot_value_bytes": 21719016
+  }
+ ]
+}

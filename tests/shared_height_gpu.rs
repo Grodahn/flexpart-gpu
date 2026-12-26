@@ -97,7 +97,7 @@ fn test_shared_height_every_pinned_uv_row_and_reuse() {
         .zip(&geometry)
         .map(|(s, g)| SharedHeightSource::upload(&ctx, s, g.runtime_view().unwrap()).unwrap())
         .collect();
-    ctx.device.push_error_scope(wgpu::ErrorFilter::Validation);
+    let scope = ctx.device.push_error_scope(wgpu::ErrorFilter::Validation);
     let mut encoder = ctx.device.create_command_encoder(&Default::default());
     let target = preparer
         .initialize(
@@ -220,7 +220,7 @@ fn test_shared_height_every_pinned_uv_row_and_reuse() {
             .as_deref()
             .unwrap()
     );
-    assert!(pollster::block_on(ctx.device.pop_error_scope()).is_none());
+    assert!(pollster::block_on(scope.pop()).is_none());
     // Adjacent [t1,t2] bracket reuses t1 exactly; t2 changes fields but keeps the run target.
     let same_source =
         SharedHeightSource::upload(&ctx, &snapshots[1], geometry[1].runtime_view().unwrap())

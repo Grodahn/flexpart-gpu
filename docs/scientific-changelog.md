@@ -3,6 +3,16 @@
 Track physics-affecting changes to flexpart-gpu. Every PR that modifies
 shaders, physics kernels, or advection logic must add an entry here.
 
+## Migration to wgpu 31 (#599)
+
+**Impact**: none on results. No shader, layout, precision or dispatch order changed.
+**Files**: `Cargo.toml`, `src/gpu/`, `src/simulation/`
+
+A refused submission and an unfinished wait are now errors of their own and end the run.
+[Changes, risks and the open hardware run](wgpu-31-migration-599.md). FLEXPART 11.2 has no counterpart.
+
+**Validation**: nine corpus cases give the same particles and metrics with both versions, on software WGSL. No parity claim.
+
 ## One complete validation for each immutable snapshot (#586)
 
 **Impact**: none on results. Checks changed their place, no value, buffer or dispatch.

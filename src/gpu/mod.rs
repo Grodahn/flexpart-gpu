@@ -14,6 +14,7 @@ pub mod compaction;
 pub mod convection;
 pub mod decay;
 pub mod deposition;
+pub(crate) mod error_scopes;
 pub mod evidence;
 pub mod gridding;
 pub mod hanna;
@@ -313,7 +314,7 @@ impl GpuContext {
             .create_instance()
             .request_adapter(&options.to_request_adapter_options())
             .await
-            .ok_or_else(|| {
+            .map_err(|_| {
                 if selector.is_automatic() {
                     GpuError::NoAdapter
                 } else {
@@ -356,15 +357,13 @@ impl GpuContext {
         required_limits.max_storage_buffers_per_shader_stage =
             adapter.limits().max_storage_buffers_per_shader_stage;
         let (device, queue) = adapter
-            .request_device(
-                &wgpu::DeviceDescriptor {
-                    label: Some("flexpart-gpu"),
-                    required_features: requested_features,
-                    required_limits,
-                    memory_hints: wgpu::MemoryHints::Performance,
-                },
-                None,
-            )
+            .request_device(&wgpu::DeviceDescriptor {
+                label: Some("flexpart-gpu"),
+                required_features: requested_features,
+                required_limits,
+                memory_hints: wgpu::MemoryHints::Performance,
+                ..wgpu::DeviceDescriptor::default()
+            })
             .await?;
         #[cfg(all(test, windows))]
         keep_first_nvidia_test_device(&device, &adapter_info);
@@ -460,12 +459,13 @@ impl GpuContext {
         bind_group_layouts: &[&wgpu::BindGroupLayout],
         compilation_options: wgpu::PipelineCompilationOptions<'_>,
     ) -> wgpu::ComputePipeline {
+        let bind_group_layouts: Vec<_> = bind_group_layouts.iter().copied().map(Some).collect();
         let layout = self
             .device
             .create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
                 label: Some(&format!("{label}_layout")),
-                bind_group_layouts,
-                push_constant_ranges: &[],
+                bind_group_layouts: &bind_group_layouts,
+                immediate_size: 0,
             });
 
         self.device

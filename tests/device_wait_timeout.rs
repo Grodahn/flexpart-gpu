@@ -1,6 +1,6 @@
-//! A device wait without a readback must fail when `wgpu` gives up on it (#459).
+//! A device wait without a readback must fail when it reaches its limit (#459).
 //!
-//! `wgpu-core` 24 ends a device wait after 60 s and reports the work as complete.
+//! The library ends a device wait after 59 s and must report the missing completion.
 //! Each case runs in its own child process on a queue that never executes, so the
 //! limit is reached without any host load. The cases run at the same time, because
 //! they only wait. The time loops run on the production path.
@@ -78,7 +78,7 @@ fn assert_wait_timed_out<T>(result: Result<T, TimeLoopError>) {
     }
 }
 
-/// Every later call must fail at once, although `wgpu` now reports completion.
+/// Every later call must fail at once, although the device itself is not lost.
 fn assert_refused<T>(call: impl FnOnce() -> Result<T, TimeLoopError>) {
     let start = Instant::now();
     assert_wait_timed_out(call());
@@ -386,7 +386,7 @@ fn finish() -> i32 {
 }
 
 /// Run one case and end the process, also on a failed assertion: dropping the
-/// stalled device could block or run freed work.
+/// stalled device could block.
 fn run_child(case: &str) -> ! {
     std::panic::set_hook(Box::new(|info| {
         eprintln!("{info}");
@@ -401,7 +401,7 @@ fn run_child(case: &str) -> ! {
 }
 
 #[test]
-#[ignore = "waits for the 60 s limit of wgpu; needs a Vulkan or DX12 adapter"]
+#[ignore = "waits for the 59 s limit of a device wait; needs a Vulkan or DX12 adapter"]
 fn test_stalled_queue_wait_without_readback_returns_timeout_error() {
     if let Ok(case) = std::env::var(CHILD_ENV) {
         run_child(&case);

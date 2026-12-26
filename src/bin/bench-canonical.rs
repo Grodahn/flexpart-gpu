@@ -579,7 +579,7 @@ async fn prepare_vector(
             SharedHeightWSource::upload(ctx, &sources.snapshots[i], views[i], Arc::clone(member))?;
         w.push(Arc::new(w_preparer.prepare(ctx, &source, &mut encoder)?));
     }
-    ctx.queue.submit(Some(encoder.finish()));
+    ctx.submit(encoder.finish())?;
     let w: [Arc<PreparedSharedHeightW>; 2] =
         w.try_into().map_err(|_| anyhow::anyhow!("two W members"))?;
     Ok(PreparedVector {

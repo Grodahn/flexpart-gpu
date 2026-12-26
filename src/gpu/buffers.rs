@@ -52,16 +52,20 @@ pub enum GpuBufferError {
     BufferMap(#[from] wgpu::BufferAsyncError),
     #[error("failed to build ndarray from downloaded data: {0}")]
     NdarrayShape(#[from] ndarray::ShapeError),
+    #[error("mapped buffer range is not accessible: {0}")]
+    MapRange(#[from] wgpu::MapRangeError),
     #[error("map callback channel closed unexpectedly")]
     MapChannelClosed,
-    #[error(
-        "GPU readback not confirmed: the wait for the copy took {waited:?}, which reaches the wgpu wait limit"
-    )]
+    /// The commands never reached the driver, so none of their results exist.
+    #[error("GPU submission failed: the device did not accept the commands")]
+    SubmissionFailed,
+    #[error("GPU readback not confirmed: the copy was not complete after {waited:?}")]
     ReadbackTimedOut { waited: Duration },
-    #[error(
-        "GPU work not confirmed: the device wait took {waited:?}, which reaches the wgpu wait limit"
-    )]
+    #[error("GPU work not confirmed: it was not complete after {waited:?}")]
     DeviceWaitTimedOut { waited: Duration },
+    /// The device refused to wait, for example for a submission of another device.
+    #[error("GPU device wait failed: {0}")]
+    DeviceWait(wgpu::PollError),
     #[error("index out of bounds for {field}: index {index}, len {len}")]
     IndexOutOfBounds {
         field: &'static str,
@@ -70,14 +74,12 @@ pub enum GpuBufferError {
     },
 }
 
-/// Longest device wait that still proves completion of the submitted work.
+/// Longest wait for submitted work before it counts as unconfirmed.
 ///
-/// `wgpu-core` 24 ends `Maintain::Wait` after 60 s (`CLEANUP_WAIT_MS`), drops the
-/// timeout result and reports the submission as complete. The public API gives no
-/// other sign of it, so the elapsed time decides. The margin of 1 s covers
-/// backends that round the remaining wait down. Check this value when `wgpu`
-/// changes; `tests/readback_timeout.rs` proves it against a stalled queue.
-const MAX_CONFIRMED_WAIT: Duration = Duration::from_secs(59);
+/// Without a limit of its own, `wgpu` 31 waits forever for a queue that makes no progress.
+/// The value is the longest wait that counted as confirmed with `wgpu` 24, which gave up after
+/// 60 s by itself.
+const DEVICE_WAIT_LIMIT: Duration = Duration::from_secs(59);
 
 fn storage_rw_usage() -> wgpu::BufferUsages {
     wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::COPY_SRC
@@ -133,45 +135,93 @@ fn write_exact_pod_slice<T: Pod>(
     Ok(())
 }
 
-/// Block until the device reports its submitted work as complete and return the
-/// time this took.
-fn wait_for_device(device: &wgpu::Device) -> Duration {
-    let start = Instant::now();
-    let _ = device.poll(wgpu::Maintain::Wait);
-    start.elapsed()
+#[cfg(test)]
+thread_local! {
+    // The device refuses one submission and works again, so only the caller can remember it.
+    pub(crate) static TEST_REFUSE_NEXT_SUBMISSION: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
-/// Whether a wait of this length ended by completion and not by timeout.
-fn is_confirmed_wait(waited: Duration) -> bool {
-    waited < MAX_CONFIRMED_WAIT
-}
-
-/// Reject a readback wait that may have ended by timeout instead of by completion.
-///
-/// Waiting again is not an option: `wgpu` has then already released the resources
-/// of the work that still runs.
-fn require_confirmed_wait(waited: Duration) -> Result<(), GpuBufferError> {
-    if !is_confirmed_wait(waited) {
-        return Err(GpuBufferError::ReadbackTimedOut { waited });
+impl GpuContext {
+    /// Submit one command buffer and return the index that identifies it in a later wait.
+    ///
+    /// All production work goes through this method. For a refused submission `wgpu` returns no
+    /// index, and after a device loss it reports no other error. A wait without an index would
+    /// then succeed for older work.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`GpuBufferError::SubmissionFailed`] when the commands did not reach the driver.
+    pub fn submit(
+        &self,
+        commands: wgpu::CommandBuffer,
+    ) -> Result<wgpu::SubmissionIndex, GpuBufferError> {
+        #[cfg(test)]
+        if TEST_REFUSE_NEXT_SUBMISSION.take() {
+            return Err(GpuBufferError::SubmissionFailed);
+        }
+        self.queue
+            .submit(Some(commands))
+            .ok_or(GpuBufferError::SubmissionFailed)
     }
-    Ok(())
+
+    /// Submit one command buffer and block until exactly this work is complete.
+    ///
+    /// # Errors
+    ///
+    /// Returns the errors of [`Self::submit`], and [`GpuBufferError::DeviceWaitTimedOut`]
+    /// when completion is not confirmed.
+    pub fn submit_and_wait(&self, commands: wgpu::CommandBuffer) -> Result<(), GpuBufferError> {
+        wait_for_submission(self, self.submit(commands)?)
+    }
 }
 
-/// Block until all submitted work is complete, for callers that read nothing back.
+/// Wait for `submission`, or without one for all work that the device has accepted.
 ///
-/// After an error the device state is unknown: `wgpu` counts the work as complete,
-/// so a second wait would return at once and prove nothing.
+/// A timeout is final. The queue is then kept alive until the process ends, because its
+/// release waits for the unfinished work without any limit and would hide the error.
+fn wait_with_limit(
+    ctx: &GpuContext,
+    submission: Option<wgpu::SubmissionIndex>,
+    limit: Duration,
+) -> Result<(), GpuBufferError> {
+    let start = Instant::now();
+    match ctx.device.poll(wgpu::PollType::Wait {
+        submission_index: submission,
+        timeout: Some(limit),
+    }) {
+        Ok(_) => Ok(()),
+        Err(wgpu::PollError::Timeout) => {
+            std::mem::forget(ctx.queue.clone());
+            Err(GpuBufferError::DeviceWaitTimedOut {
+                waited: start.elapsed(),
+            })
+        }
+        Err(error) => Err(GpuBufferError::DeviceWait(error)),
+    }
+}
+
+/// Block until the work of `submission` is complete, for callers that read nothing back.
 ///
 /// # Errors
 ///
 /// Returns [`GpuBufferError::DeviceWaitTimedOut`] when completion is not confirmed.
-pub(crate) fn wait_for_submitted_work(ctx: &GpuContext) -> Result<(), GpuBufferError> {
-    let waited = wait_for_device(&ctx.device);
-    if is_confirmed_wait(waited) {
-        Ok(())
-    } else {
-        Err(GpuBufferError::DeviceWaitTimedOut { waited })
-    }
+pub(crate) fn wait_for_submission(
+    ctx: &GpuContext,
+    submission: wgpu::SubmissionIndex,
+) -> Result<(), GpuBufferError> {
+    wait_with_limit(ctx, Some(submission), DEVICE_WAIT_LIMIT)
+}
+
+/// Block until all accepted work is complete, for callers that have submitted nothing.
+///
+/// It does not notice a refused submission. After a submission of its own, a caller needs
+/// [`wait_for_submission`].
+///
+/// # Errors
+///
+/// Returns [`GpuBufferError::DeviceWaitTimedOut`] when completion is not confirmed.
+pub fn wait_for_submitted_work(ctx: &GpuContext) -> Result<(), GpuBufferError> {
+    wait_with_limit(ctx, None, DEVICE_WAIT_LIMIT)
 }
 
 /// Download raw bytes from `source` using an internal MAP_READ staging buffer.
@@ -179,13 +229,13 @@ pub(crate) fn wait_for_submitted_work(ctx: &GpuContext) -> Result<(), GpuBufferE
 /// # Errors
 ///
 /// Returns [`GpuBufferError::ReadbackTimedOut`] when completion of the copy is not
-/// confirmed, and an error for an invalid size or a failed mapping.
+/// confirmed, and an error for an invalid size, a refused submission or a failed mapping.
 pub async fn download_buffer_bytes(
     ctx: &GpuContext,
     source: &wgpu::Buffer,
     byte_len: usize,
 ) -> Result<Vec<u8>, GpuBufferError> {
-    download_buffer_bytes_with_wait(ctx, source, byte_len, wait_for_device)
+    download_buffer_bytes_with_wait(ctx, source, byte_len, wait_for_submission)
 }
 
 /// Body of [`download_buffer_bytes`]; tests replace `wait` to report a timeout.
@@ -193,7 +243,7 @@ fn download_buffer_bytes_with_wait(
     ctx: &GpuContext,
     source: &wgpu::Buffer,
     byte_len: usize,
-    wait: impl FnOnce(&wgpu::Device) -> Duration,
+    wait: impl FnOnce(&GpuContext, wgpu::SubmissionIndex) -> Result<(), GpuBufferError>,
 ) -> Result<Vec<u8>, GpuBufferError> {
     if byte_len == 0 {
         return Ok(Vec::new());
@@ -215,7 +265,7 @@ fn download_buffer_bytes_with_wait(
             label: Some("gpu_readback_encoder"),
         });
     encoder.copy_buffer_to_buffer(source, 0, &staging, 0, byte_len as u64);
-    ctx.queue.submit(Some(encoder.finish()));
+    let copy = ctx.submit(encoder.finish())?;
 
     let slice = staging.slice(..);
     let (tx, rx) = mpsc::channel();
@@ -223,13 +273,18 @@ fn download_buffer_bytes_with_wait(
         let _ = tx.send(result);
     });
 
-    // The map callback also succeeds after a timeout, so it proves nothing alone.
-    require_confirmed_wait(wait(&ctx.device))?;
+    // Only the wait for the copy itself decides; a mapping proves nothing about the copy.
+    wait(ctx, copy).map_err(|error| match error {
+        GpuBufferError::DeviceWaitTimedOut { waited } => {
+            GpuBufferError::ReadbackTimedOut { waited }
+        }
+        other => other,
+    })?;
 
     let map_result = rx.recv().map_err(|_| GpuBufferError::MapChannelClosed)?;
     map_result?;
 
-    let data = slice.get_mapped_range().to_vec();
+    let data = slice.get_mapped_range()?.to_vec();
     staging.unmap();
     Ok(data)
 }
@@ -897,6 +952,7 @@ fn create_sampled_wind_texture_3d(
         format: wgpu::TextureFormat::Rgba32Float,
         usage: wgpu::TextureUsages::TEXTURE_BINDING,
         view_formats: &[],
+        texture_binding_view_dimension: None,
     };
 
     let packed = pack_sampled_wind_texture_rgba(host);
@@ -1253,11 +1309,16 @@ impl PblBuffers {
     }
 }
 
+#[cfg(all(test, any(windows, target_os = "linux")))]
+#[path = "../../tests/support/stalled_queue.rs"]
+mod stalled_queue;
+
 #[cfg(test)]
 mod tests {
     use ndarray::array;
 
     use super::*;
+    use crate::gpu::error_scopes::DeviceErrorScopes;
     use crate::gpu::GpuError;
     use crate::particles::{ParticleInit, MAX_SPECIES};
 
@@ -1306,20 +1367,6 @@ mod tests {
     }
 
     #[test]
-    fn test_readback_wait_at_wgpu_limit_is_rejected() {
-        for confirmed_ms in [0, 58_999] {
-            require_confirmed_wait(Duration::from_millis(confirmed_ms)).expect("confirmed wait");
-        }
-        // DX12 can time out just below 60 s because it truncates to milliseconds.
-        for timed_out_ms in [59_000, 59_999, 60_000, 90_000] {
-            assert!(matches!(
-                require_confirmed_wait(Duration::from_millis(timed_out_ms)),
-                Err(GpuBufferError::ReadbackTimedOut { .. })
-            ));
-        }
-    }
-
-    #[test]
     fn test_readback_timed_out_wait_returns_error_despite_successful_map() {
         let ctx = match pollster::block_on(GpuContext::new()) {
             Ok(ctx) => ctx,
@@ -1330,11 +1377,14 @@ mod tests {
         let expected: &[u8] = bytemuck::cast_slice(&words);
         let source = create_storage_buffer_from_pod(&ctx.device, "readback_test_source", &words);
 
-        // The callback succeeds here, exactly as it does after a wgpu timeout.
-        let timed_out = download_buffer_bytes_with_wait(&ctx, &source, expected.len(), |device| {
-            wait_for_device(device);
-            Duration::from_secs(60)
-        });
+        // The mapping succeeds here, so only the result of the wait can stop the readback.
+        let timed_out =
+            download_buffer_bytes_with_wait(&ctx, &source, expected.len(), |ctx, copy| {
+                wait_for_submission(ctx, copy)?;
+                Err(GpuBufferError::DeviceWaitTimedOut {
+                    waited: DEVICE_WAIT_LIMIT,
+                })
+            });
         assert!(matches!(
             timed_out,
             Err(GpuBufferError::ReadbackTimedOut { .. })
@@ -1343,6 +1393,107 @@ mod tests {
         let confirmed = pollster::block_on(download_buffer_bytes(&ctx, &source, expected.len()))
             .expect("confirmed readback");
         assert_eq!(confirmed, expected);
+    }
+
+    fn copy_commands(ctx: &GpuContext) -> wgpu::CommandBuffer {
+        let source = create_storage_buffer_from_pod(&ctx.device, "copy_source", &[1_u32; 4]);
+        let target = create_storage_buffer_from_pod(&ctx.device, "copy_target", &[0_u32; 4]);
+        let mut encoder = ctx
+            .device
+            .create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
+        encoder.copy_buffer_to_buffer(&source, 0, &target, 0, 16);
+        encoder.finish()
+    }
+
+    /// The accepted copy is complete, so a wait without an index succeeds after the refusal.
+    #[test]
+    fn test_submit_refused_by_lost_device_is_error_although_general_wait_succeeds() {
+        let ctx = pollster::block_on(GpuContext::new()).expect("required WGSL adapter");
+        ctx.submit_and_wait(copy_commands(&ctx))
+            .expect("accepted copy");
+        let refused = [copy_commands(&ctx), copy_commands(&ctx)];
+        ctx.device.destroy();
+        let [first, second] = refused;
+        assert!(matches!(
+            ctx.submit(first),
+            Err(GpuBufferError::SubmissionFailed)
+        ));
+        wait_for_submitted_work(&ctx).expect("no accepted work is left");
+        assert!(matches!(
+            ctx.submit_and_wait(second),
+            Err(GpuBufferError::SubmissionFailed)
+        ));
+    }
+
+    /// A refused submission with a device error under a scope: both must be visible.
+    #[test]
+    fn test_submit_refused_by_validation_returns_no_index() {
+        let ctx = pollster::block_on(GpuContext::new()).expect("required WGSL adapter");
+        let source = create_storage_buffer_from_pod(&ctx.device, "copy_source", &[1_u32; 4]);
+        let destroyed = create_storage_buffer_from_pod(&ctx.device, "copy_target", &[0_u32; 4]);
+        let mut encoder = ctx
+            .device
+            .create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
+        encoder.copy_buffer_to_buffer(&source, 0, &destroyed, 0, 16);
+        let commands = encoder.finish();
+        destroyed.destroy();
+        let scopes = DeviceErrorScopes::open(&ctx.device);
+        let submitted = ctx.submit_and_wait(commands);
+        assert_eq!(scopes.close().len(), 1);
+        assert!(matches!(submitted, Err(GpuBufferError::SubmissionFailed)));
+    }
+
+    #[cfg(any(windows, target_os = "linux"))]
+    const STALLED_CHILD_ENV: &str = "FLEXPART_TEST_SHORT_WAIT_CHILD";
+
+    /// The process must also end normally: the release of a stalled queue waits without a limit.
+    #[cfg(any(windows, target_os = "linux"))]
+    fn time_out_on_stalled_queue_and_release_the_device() {
+        let ctx = pollster::block_on(GpuContext::new()).expect("required WGSL adapter");
+        let limit = Duration::from_millis(200);
+        ctx.submit_and_wait(copy_commands(&ctx))
+            .expect("copy before the stall");
+        stalled_queue::stall(&ctx.device, ctx.backend());
+        let stalled = ctx.submit(copy_commands(&ctx)).expect("accepted copy");
+        for submission in [Some(stalled.clone()), None, Some(stalled)] {
+            match wait_with_limit(&ctx, submission, limit) {
+                Err(GpuBufferError::DeviceWaitTimedOut { waited }) => assert!(waited >= limit),
+                other => panic!("stalled work was reported as {other:?}"),
+            }
+        }
+        drop(ctx);
+        println!("the stalled device was released");
+    }
+
+    #[cfg(any(windows, target_os = "linux"))]
+    #[test]
+    fn test_wait_on_stalled_queue_times_out_and_releases_the_device() {
+        if std::env::var_os(STALLED_CHILD_ENV).is_some() {
+            return time_out_on_stalled_queue_and_release_the_device();
+        }
+        let mut child = std::process::Command::new(
+            std::env::current_exe().expect("test executable"),
+        )
+        .args([
+            "--exact",
+            "gpu::buffers::tests::test_wait_on_stalled_queue_times_out_and_releases_the_device",
+            "--nocapture",
+        ])
+        .env(STALLED_CHILD_ENV, "1")
+        .spawn()
+        .expect("child process");
+        let start = Instant::now();
+        let status = loop {
+            if let Some(status) = child.try_wait().expect("child status") {
+                break status;
+            }
+            if start.elapsed() > Duration::from_secs(60) {
+                child.kill().expect("stopped child");
+                panic!("the child did not end after the timeout");
+            }
+            std::thread::sleep(Duration::from_millis(20));
+        };
+        assert!(status.success(), "{status}");
     }
 
     #[test]

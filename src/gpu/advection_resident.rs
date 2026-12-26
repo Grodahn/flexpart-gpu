@@ -11,6 +11,7 @@ use super::meteorology::{
 };
 use super::retirement_records::RetirementRecords;
 use super::{shared_height::PreparedBuffer, GpuContext, ParticleBuffers};
+use crate::gpu::error_scopes::DeviceErrorScopes;
 use crate::meteorology::HorizontalGrid;
 use crate::physics::VelocityToGridScale;
 use crate::simulation::ForwardXDisplacementScaling;
@@ -379,13 +380,9 @@ fn with_device_errors<T>(
     ctx: &GpuContext,
     create: impl FnOnce() -> T,
 ) -> Result<T, MeteorologyCompositionError> {
-    ctx.device.push_error_scope(wgpu::ErrorFilter::Internal);
-    ctx.device.push_error_scope(wgpu::ErrorFilter::OutOfMemory);
-    ctx.device.push_error_scope(wgpu::ErrorFilter::Validation);
+    let scopes = DeviceErrorScopes::open(&ctx.device);
     let created = create();
-    let errors: Vec<_> = (0..3)
-        .filter_map(|_| pollster::block_on(ctx.device.pop_error_scope()))
-        .collect();
+    let errors = scopes.close();
     if errors.is_empty() {
         Ok(created)
     } else {
@@ -404,7 +401,7 @@ fn storage_bytes(ctx: &GpuContext, words: u64) -> Result<u64, MeteorologyComposi
     let limits = ctx.device.limits();
     let largest = limits
         .max_buffer_size
-        .min(u64::from(limits.max_storage_buffer_binding_size));
+        .min(limits.max_storage_buffer_binding_size);
     if bytes == 0 || bytes > largest {
         return Err(invalid("advection resources exceed device limits"));
     }

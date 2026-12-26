@@ -1,12 +1,12 @@
 //! Standalone vertical completion and explicit validation/output readback boundaries.
 use super::encode::{encode_vertical_remap_w_with_kernel, encode_vertical_sample_with_kernel};
-use super::error::{pop_device_error_scopes, push_device_error_scopes, GpuVerticalError};
+use super::error::{close_device_error_scopes, GpuVerticalError};
 use super::pipeline::{VerticalSampleKernel, VerticalWRemapKernel};
 use super::resources::{
     create_vertical_output_buffer, VerticalGridBuffers, VerticalQueryBuffers, VerticalSampleOutput,
     VerticalWInterfaceInputs,
 };
-use crate::gpu::buffers::wait_for_submitted_work;
+use crate::gpu::error_scopes::DeviceErrorScopes;
 use crate::gpu::{download_buffer_typed, GpuContext};
 
 /// Dispatch ordinary sampling with an isolated encoder.
@@ -23,22 +23,16 @@ pub fn dispatch_vertical_sample_with_kernel(
     outputs: &VerticalSampleOutput,
     kernel: &VerticalSampleKernel,
 ) -> Result<(), GpuVerticalError> {
-    push_device_error_scopes(&ctx.device);
+    let scopes = DeviceErrorScopes::open(&ctx.device);
     let mut encoder = ctx
         .device
         .create_command_encoder(&wgpu::CommandEncoderDescriptor {
             label: Some("vertical_sample_encoder"),
         });
-    if let Err(error) =
-        encode_vertical_sample_with_kernel(ctx, grid, queries, outputs, kernel, &mut encoder)
-    {
-        let _ = pop_device_error_scopes(&ctx.device, "dispatch preparation");
-        return Err(error);
-    }
-    ctx.queue.submit(Some(encoder.finish()));
-    let completed = wait_for_submitted_work(ctx);
+    encode_vertical_sample_with_kernel(ctx, grid, queries, outputs, kernel, &mut encoder)?;
+    let completed = ctx.submit_and_wait(encoder.finish());
     // Close the error scopes before a timeout is returned.
-    pop_device_error_scopes(&ctx.device, "dispatch")?;
+    close_device_error_scopes(scopes, "dispatch")?;
     Ok(completed?)
 }
 
@@ -54,22 +48,16 @@ pub fn dispatch_vertical_remap_w_with_kernel(
     shared_grid: &VerticalGridBuffers,
     kernel: &VerticalWRemapKernel,
 ) -> Result<(), GpuVerticalError> {
-    push_device_error_scopes(&ctx.device);
+    let scopes = DeviceErrorScopes::open(&ctx.device);
     let mut encoder = ctx
         .device
         .create_command_encoder(&wgpu::CommandEncoderDescriptor {
             label: Some("vertical_remap_w_encoder"),
         });
-    if let Err(error) =
-        encode_vertical_remap_w_with_kernel(ctx, inputs, shared_grid, kernel, &mut encoder)
-    {
-        let _ = pop_device_error_scopes(&ctx.device, "dispatch preparation");
-        return Err(error);
-    }
-    ctx.queue.submit(Some(encoder.finish()));
-    let completed = wait_for_submitted_work(ctx);
+    encode_vertical_remap_w_with_kernel(ctx, inputs, shared_grid, kernel, &mut encoder)?;
+    let completed = ctx.submit_and_wait(encoder.finish());
     // Close the error scopes before a timeout is returned.
-    pop_device_error_scopes(&ctx.device, "dispatch")?;
+    close_device_error_scopes(scopes, "dispatch")?;
     Ok(completed?)
 }
 

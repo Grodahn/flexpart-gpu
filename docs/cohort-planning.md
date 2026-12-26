@@ -95,9 +95,9 @@ shared: every driver owns its scratch, ledger, records and PBL fields.
 
 ### What the reserve must cover
 
-- Allocator blocks. `wgpu` 24 on Vulkan rounds a device buffer below 32 MiB up to a power of two and
-  takes memory from the driver in larger chunks. A small buffer can therefore need almost twice its
-  requested size.
+- Allocator blocks. `wgpu` 31 gives a buffer the size that the driver asks for, but takes device memory
+  in blocks of 128 MiB and later 256 MiB. A buffer larger than the next block gets one of its own.
+  Buffers of more than half a block cannot share one, so the rest of each block stays unused.
 - Pipelines, descriptors, command buffers and the driver itself.
 - Memory of other processes on the same device.
 

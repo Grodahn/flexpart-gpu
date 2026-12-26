@@ -14,6 +14,7 @@ use super::{
     vertical::{sha256_hex, vertical_geometry_identity},
     GpuContext,
 };
+use crate::gpu::error_scopes::DeviceErrorScopes;
 use crate::meteorology::{
     vertical::{
         NativeVerticalMotionKind, NativeVerticalMotionSign, NativeVerticalMotionUnit,
@@ -397,25 +398,14 @@ impl SharedHeightWPreparer {
     /// Construct fallible pipelines, surfacing scoped validation/OOM/internal failures.
     /// # Errors
     /// Inadequate device limits or shader/pipeline errors fail initialization.
+    #[allow(clippy::unused_async)] // Callers await it, as with every other device constructor.
     pub async fn new(ctx: &GpuContext) -> Result<Self, Error> {
         validate_shared_w_limits(&ctx.device.limits(), 2, 2, 3)?;
-        for filter in [
-            wgpu::ErrorFilter::OutOfMemory,
-            wgpu::ErrorFilter::Internal,
-            wgpu::ErrorFilter::Validation,
-        ] {
-            ctx.device.push_error_scope(filter);
-        }
+        let scopes = DeviceErrorScopes::open(&ctx.device);
         let remap = Stage::new(ctx, W_REMAP_SHADER, "shared-height W remap");
         let slope = Stage::new(ctx, W_SLOPE_SHADER, "interior W slope");
-        let mut failure = None;
-        for _ in 0..3 {
-            if let Some(error) = ctx.device.pop_error_scope().await {
-                failure = Some(error.to_string());
-            }
-        }
-        if let Some(error) = failure {
-            return Err(Error::ResidentDevice(error));
+        if let Some(error) = scopes.close().into_iter().next() {
+            return Err(Error::ResidentDevice(error.to_string()));
         }
         Ok(Self {
             context: Arc::clone(&ctx.identity),

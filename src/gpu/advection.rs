@@ -21,7 +21,6 @@ use wgpu::util::DeviceExt;
 use crate::particles::Particle;
 use crate::physics::VelocityToGridScale;
 
-use super::buffers::wait_for_submitted_work;
 use super::buffers::DualWindBuffers;
 use super::{
     render_shader_with_workgroup_size, runtime_workgroup_size, GpuBufferError, GpuContext,
@@ -291,7 +290,7 @@ impl AdvectionTextureDispatchKernel {
             address_mode_w: wgpu::AddressMode::ClampToEdge,
             mag_filter: wgpu::FilterMode::Linear,
             min_filter: wgpu::FilterMode::Linear,
-            mipmap_filter: wgpu::FilterMode::Nearest,
+            mipmap_filter: wgpu::MipmapFilterMode::Nearest,
             ..Default::default()
         });
         Self {
@@ -490,7 +489,7 @@ impl AdvectionDualWindTextureDispatchKernel {
             address_mode_w: wgpu::AddressMode::ClampToEdge,
             mag_filter: wgpu::FilterMode::Linear,
             min_filter: wgpu::FilterMode::Linear,
-            mipmap_filter: wgpu::FilterMode::Nearest,
+            mipmap_filter: wgpu::MipmapFilterMode::Nearest,
             ..Default::default()
         });
         Self {
@@ -587,8 +586,7 @@ pub fn advect_particles_dual_wind_gpu(
         &kernel,
         &mut encoder,
     )?;
-    ctx.queue.submit(Some(encoder.finish()));
-    wait_for_submitted_work(ctx)?;
+    ctx.submit_and_wait(encoder.finish())?;
     Ok(())
 }
 
@@ -835,8 +833,7 @@ pub fn dispatch_advection_gpu_with_sampling_and_kernel(
         kernel,
         &mut encoder,
     )?;
-    ctx.queue.submit(Some(encoder.finish()));
-    wait_for_submitted_work(ctx)?;
+    ctx.submit_and_wait(encoder.finish())?;
     Ok(())
 }
 

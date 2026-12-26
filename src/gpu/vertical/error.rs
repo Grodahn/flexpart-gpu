@@ -1,4 +1,5 @@
 //! Vertical GPU failures and the unchanged device error-scope boundary.
+use crate::gpu::error_scopes::DeviceErrorScopes;
 use crate::gpu::{GpuBufferError, GpuEvidenceError};
 use crate::meteorology::{
     vertical::VerticalTransformError, vertical_sampling::VerticalSamplingError,
@@ -101,24 +102,11 @@ pub enum GpuVerticalError {
     },
 }
 
-pub(super) fn push_device_error_scopes(device: &wgpu::Device) {
-    device.push_error_scope(wgpu::ErrorFilter::Internal);
-    device.push_error_scope(wgpu::ErrorFilter::OutOfMemory);
-    device.push_error_scope(wgpu::ErrorFilter::Validation);
-}
-
-pub(super) fn pop_device_error_scopes(
-    device: &wgpu::Device,
+pub(super) fn close_device_error_scopes(
+    scopes: DeviceErrorScopes,
     scope: &'static str,
 ) -> Result<(), GpuVerticalError> {
-    let validation = pollster::block_on(device.pop_error_scope());
-    let out_of_memory = pollster::block_on(device.pop_error_scope());
-    let internal = pollster::block_on(device.pop_error_scope());
-    if let Some(error) = [validation, out_of_memory, internal]
-        .into_iter()
-        .flatten()
-        .next()
-    {
+    if let Some(error) = scopes.close().into_iter().next() {
         return Err(GpuVerticalError::Device {
             scope,
             message: error.to_string(),

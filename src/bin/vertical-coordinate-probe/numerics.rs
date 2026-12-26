@@ -88,7 +88,7 @@ fn run_device(context: &GpuContext, height: Height, cases: &[Case]) -> Result<Ve
         pass.set_bind_group(0, &group, &[]);
         pass.dispatch_workgroups(u32::try_from(cases.len())?, 1, 1);
     }
-    context.queue.submit(Some(encoder.finish()));
+    context.submit(encoder.finish())?;
     let words = download(context, &states, bytes)?;
     let (rows, _) = words.as_chunks::<4>();
     let mut first = 0;

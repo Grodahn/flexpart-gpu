@@ -43,6 +43,7 @@
 //!   GPU stages.
 //! - No provider-specific decoding enters this layer.
 
+use crate::gpu::error_scopes::DeviceErrorScopes;
 use std::mem::size_of;
 
 use bytemuck::{Pod, Zeroable};
@@ -286,24 +287,11 @@ struct HorizontalParamsRaw {
     is_periodic_x: u32,
 }
 
-fn push_device_error_scopes(device: &wgpu::Device) {
-    device.push_error_scope(wgpu::ErrorFilter::Internal);
-    device.push_error_scope(wgpu::ErrorFilter::OutOfMemory);
-    device.push_error_scope(wgpu::ErrorFilter::Validation);
-}
-
-fn pop_device_error_scopes(
-    device: &wgpu::Device,
+fn close_device_error_scopes(
+    scopes: DeviceErrorScopes,
     scope: &'static str,
 ) -> Result<(), GpuHorizontalError> {
-    let validation = pollster::block_on(device.pop_error_scope());
-    let out_of_memory = pollster::block_on(device.pop_error_scope());
-    let internal = pollster::block_on(device.pop_error_scope());
-    if let Some(error) = [validation, out_of_memory, internal]
-        .into_iter()
-        .flatten()
-        .next()
-    {
+    if let Some(error) = scopes.close().into_iter().next() {
         return Err(GpuHorizontalError::Device {
             scope,
             message: error.to_string(),
@@ -326,7 +314,7 @@ impl HorizontalInterpolationKernel {
     /// Returns [`GpuHorizontalError::Device`] when shader or pipeline creation
     /// raises a scoped `wgpu` error.
     pub fn new(ctx: &GpuContext) -> Result<Self, GpuHorizontalError> {
-        push_device_error_scopes(&ctx.device);
+        let scopes = DeviceErrorScopes::open(&ctx.device);
         let shader = ctx.load_shader("horizontal_interpolation_shader", SHADER_SOURCE);
         let bind_group_layout =
             ctx.device
@@ -388,7 +376,7 @@ impl HorizontalInterpolationKernel {
         };
         let completed = wait_for_submitted_work(ctx);
         // Close the error scopes before a timeout is returned.
-        pop_device_error_scopes(&ctx.device, "pipeline creation")?;
+        close_device_error_scopes(scopes, "pipeline creation")?;
         completed?;
         Ok(kernel)
     }
@@ -470,7 +458,7 @@ impl HorizontalFieldBuffers {
                 field: "horizontal_field",
             })?;
         validate_storage_size(ctx, byte_len_u64, "horizontal_field")?;
-        push_device_error_scopes(&ctx.device);
+        let scopes = DeviceErrorScopes::open(&ctx.device);
         let buffer = ctx
             .device
             .create_buffer_init(&wgpu::util::BufferInitDescriptor {
@@ -480,7 +468,7 @@ impl HorizontalFieldBuffers {
                     | wgpu::BufferUsages::COPY_DST
                     | wgpu::BufferUsages::COPY_SRC,
             });
-        pop_device_error_scopes(&ctx.device, "field upload")?;
+        close_device_error_scopes(scopes, "field upload")?;
         Ok(Self {
             buffer,
             nx,
@@ -520,14 +508,14 @@ impl HorizontalFieldBuffers {
         })?;
         let size = checked_f32_byte_len(element_count, "horizontal_field")?;
         validate_storage_size(ctx, size, "horizontal_field")?;
-        push_device_error_scopes(&ctx.device);
+        let scopes = DeviceErrorScopes::open(&ctx.device);
         let buffer = ctx.device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("horizontal_device_plane"),
             size,
             usage: storage_usage(),
             mapped_at_creation: false,
         });
-        pop_device_error_scopes(&ctx.device, "device plane allocation")?;
+        close_device_error_scopes(scopes, "device plane allocation")?;
         Ok(Self {
             buffer,
             nx,
@@ -666,7 +654,7 @@ fn validate_storage_size(
     let limits = ctx.device.limits();
     let limit = limits
         .max_buffer_size
-        .min(u64::from(limits.max_storage_buffer_binding_size));
+        .min(limits.max_storage_buffer_binding_size);
     if bytes > limit {
         return Err(GpuHorizontalError::BufferLimit {
             field,
@@ -753,7 +741,7 @@ pub fn create_horizontal_query_buffers(
         field: "horizontal_queries",
     })?;
     validate_storage_size(ctx, byte_len_u64, "horizontal_queries")?;
-    push_device_error_scopes(&ctx.device);
+    let scopes = DeviceErrorScopes::open(&ctx.device);
     let buffer = ctx
         .device
         .create_buffer_init(&wgpu::util::BufferInitDescriptor {
@@ -761,7 +749,7 @@ pub fn create_horizontal_query_buffers(
             contents: bytemuck::cast_slice(&device_queries),
             usage: storage_usage(),
         });
-    pop_device_error_scopes(&ctx.device, "query upload")?;
+    close_device_error_scopes(scopes, "query upload")?;
     Ok((
         HorizontalQueryBuffers {
             grid: grid.clone(),
@@ -824,7 +812,7 @@ pub fn create_horizontal_query_buffers_geographic(
         field: "horizontal_queries",
     })?;
     validate_storage_size(ctx, byte_len_u64, "horizontal_queries")?;
-    push_device_error_scopes(&ctx.device);
+    let scopes = DeviceErrorScopes::open(&ctx.device);
     let buffer = ctx
         .device
         .create_buffer_init(&wgpu::util::BufferInitDescriptor {
@@ -832,7 +820,7 @@ pub fn create_horizontal_query_buffers_geographic(
             contents: bytemuck::cast_slice(&device_queries),
             usage: storage_usage(),
         });
-    pop_device_error_scopes(&ctx.device, "query upload")?;
+    close_device_error_scopes(scopes, "query upload")?;
     Ok((
         HorizontalQueryBuffers {
             grid: grid.clone(),
@@ -861,14 +849,14 @@ pub fn create_horizontal_output_buffer(
     })?;
     let size = checked_f32_byte_len(query_count, "horizontal_output")?;
     validate_storage_size(ctx, size, "horizontal_output")?;
-    push_device_error_scopes(&ctx.device);
+    let scopes = DeviceErrorScopes::open(&ctx.device);
     let buffer = ctx.device.create_buffer(&wgpu::BufferDescriptor {
         label: Some("horizontal_sample_output"),
         size,
         usage: storage_usage(),
         mapped_at_creation: false,
     });
-    pop_device_error_scopes(&ctx.device, "output allocation")?;
+    close_device_error_scopes(scopes, "output allocation")?;
     Ok(HorizontalSampleOutput {
         buffer,
         query_count,
@@ -914,7 +902,7 @@ pub fn create_horizontal_uniform_buffer(
         query_count: query_count_u32,
         is_periodic_x: u32::from(is_periodic_x),
     };
-    push_device_error_scopes(&ctx.device);
+    let scopes = DeviceErrorScopes::open(&ctx.device);
     let buffer = ctx
         .device
         .create_buffer_init(&wgpu::util::BufferInitDescriptor {
@@ -922,7 +910,7 @@ pub fn create_horizontal_uniform_buffer(
             contents: bytemuck::bytes_of(&params),
             usage: wgpu::BufferUsages::UNIFORM,
         });
-    pop_device_error_scopes(&ctx.device, "uniform upload")?;
+    close_device_error_scopes(scopes, "uniform upload")?;
     Ok(HorizontalUniforms {
         buffer,
         params,
@@ -1040,22 +1028,16 @@ pub fn dispatch_horizontal_samples_and_wait(
     uniforms: &HorizontalUniforms,
     kernel: &HorizontalInterpolationKernel,
 ) -> Result<(), GpuHorizontalError> {
-    push_device_error_scopes(&ctx.device);
+    let scopes = DeviceErrorScopes::open(&ctx.device);
     let mut encoder = ctx
         .device
         .create_command_encoder(&wgpu::CommandEncoderDescriptor {
             label: Some("horizontal_interpolation_encoder"),
         });
-    if let Err(error) =
-        encode_horizontal_samples(ctx, fields, queries, output, uniforms, kernel, &mut encoder)
-    {
-        let _ = pop_device_error_scopes(&ctx.device, "dispatch preparation");
-        return Err(error);
-    }
-    ctx.queue.submit(Some(encoder.finish()));
-    let completed = wait_for_submitted_work(ctx);
+    encode_horizontal_samples(ctx, fields, queries, output, uniforms, kernel, &mut encoder)?;
+    let completed = ctx.submit_and_wait(encoder.finish());
     // Close the error scopes before a timeout is returned.
-    pop_device_error_scopes(&ctx.device, "dispatch")?;
+    close_device_error_scopes(scopes, "dispatch")?;
     Ok(completed?)
 }
 

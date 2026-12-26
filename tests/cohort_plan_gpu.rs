@@ -9,6 +9,7 @@
 #[path = "support/gpu_context.rs"]
 mod gpu_context;
 
+use flexpart_gpu::gpu::buffers::wait_for_submitted_work;
 use std::sync::Arc;
 
 use flexpart_gpu::config::SpeciesConfig;
@@ -48,9 +49,6 @@ const START_SECONDS: i64 = 1_704_067_200;
 const NX: usize = 128;
 const NY: usize = 128;
 const COHORT: u32 = 43_680;
-/// `wgpu` 24 on Vulkan rounds smaller device buffers up to a power of two (`gpu-alloc`, buddy
-/// allocator). The sizes above keep this rounding small.
-const EXACT_ALLOCATION_BYTES: u64 = 32 << 20;
 /// Allocation granularity times the few small buffers that belong to an adopted bracket.
 const BRACKET_CONTROL_BYTES: u64 = 1_024;
 /// Largest share of the estimate that the device may stay below it [percent].
@@ -287,18 +285,37 @@ fn buffer_bytes(ctx: &GpuContext) -> u64 {
 }
 
 fn settled_bytes(ctx: &GpuContext) -> u64 {
-    ctx.device.poll(wgpu::Maintain::Wait);
+    wait_for_submitted_work(ctx).expect("completed device work");
     buffer_bytes(ctx)
 }
 
-/// Bytes that the allocator may add to the selected device buffers of the plan.
-fn rounding(plan: &CohortPlan, select: impl Fn(&ResourceEstimate) -> bool) -> u64 {
+/// Allocation granularity of the device: what it counts for the smallest storage buffer.
+///
+/// `wgpu` 31 rounds a buffer only up to the size that the driver asks for (`gpu-allocator`).
+fn allocation_granularity(ctx: &GpuContext) -> u64 {
+    let before = settled_bytes(ctx);
+    let smallest = ctx.device.create_buffer(&wgpu::BufferDescriptor {
+        label: Some("allocation granularity"),
+        size: 4,
+        usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
+        mapped_at_creation: false,
+    });
+    let granularity = buffer_bytes(ctx) - before;
+    drop(smallest);
+    granularity
+}
+
+/// Bytes that the allocator with this granularity may add to the selected device buffers of the plan.
+fn rounding(
+    granularity: u64,
+    plan: &CohortPlan,
+    select: impl Fn(&ResourceEstimate) -> bool,
+) -> u64 {
     plan.resources
         .iter()
         .filter(|resource| resource.place == ResourcePlace::DeviceStorage && select(resource))
-        .filter(|resource| resource.bytes_per_buffer < EXACT_ALLOCATION_BYTES)
         .map(|resource| {
-            let block = resource.bytes_per_buffer.next_power_of_two();
+            let block = resource.bytes_per_buffer.next_multiple_of(granularity);
             resource.buffers * (block - resource.bytes_per_buffer)
         })
         .sum()
@@ -333,6 +350,7 @@ fn test_cohort_plan_covers_device_memory_of_resident_drivers() {
     assert_eq!(planned.cohort_capacity, u64::from(COHORT));
     assert_eq!((planned.cohort_count, planned.batch_count), (2, 1));
 
+    let granularity = allocation_granularity(&ctx);
     let empty = settled_bytes(&ctx);
     let (bracket, winds) = weather.prepare(&ctx);
     // Two analyses load here at once: their uploads and staging coexist with the prepared winds.
@@ -345,7 +363,9 @@ fn test_cohort_plan_covers_device_memory_of_resident_drivers() {
     );
     let load_only = loading.gpu.shared_bytes - planned.gpu.shared_bytes;
     let preparing = buffer_bytes(&ctx) - empty;
-    let load_rounding = rounding(&loading, |r| r.lifetime == ResourceLifetime::Preparation);
+    let load_rounding = rounding(granularity, &loading, |r| {
+        r.lifetime == ResourceLifetime::Preparation
+    });
     println!(
         "two loading analyses: estimate {load_only}, rounding {load_rounding}, allocated {preparing}"
     );
@@ -353,7 +373,7 @@ fn test_cohort_plan_covers_device_memory_of_resident_drivers() {
     assert_covered(
         "bracket with native uploads",
         retained.gpu.shared_bytes,
-        rounding(&retained, |r| r.owner == ResourceOwner::Shared),
+        rounding(granularity, &retained, |r| r.owner == ResourceOwner::Shared),
         settled_bytes(&ctx) - empty,
     );
     for w in &winds {
@@ -363,7 +383,7 @@ fn test_cohort_plan_covers_device_memory_of_resident_drivers() {
     assert_covered(
         "bracket",
         planned.gpu.shared_bytes,
-        rounding(&planned, |r| r.owner == ResourceOwner::Shared),
+        rounding(granularity, &planned, |r| r.owner == ResourceOwner::Shared),
         weather_bytes - empty,
     );
 
@@ -393,13 +413,13 @@ fn test_cohort_plan_covers_device_memory_of_resident_drivers() {
         assert_covered(
             &format!("cohort {cohort}, release step"),
             planned.gpu.cohort_peak_bytes,
-            rounding(&planned, |r| r.owner == ResourceOwner::Cohort),
+            rounding(granularity, &planned, |r| r.owner == ResourceOwner::Cohort),
             buffer_bytes(&ctx) - before,
         );
         assert_covered(
             &format!("cohort {cohort}, resident"),
             planned.gpu.cohort_resident_bytes,
-            rounding(&planned, |r| {
+            rounding(granularity, &planned, |r| {
                 r.owner == ResourceOwner::Cohort && r.lifetime == ResourceLifetime::Run
             }),
             settled_bytes(&ctx) - before,

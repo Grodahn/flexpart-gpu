@@ -356,14 +356,14 @@ impl PreparedMeteorologySample<'_, '_> {
 
 impl PreparationStatusKernel {
     pub(super) fn new(ctx: &GpuContext) -> Result<Self, MeteorologyCompositionError> {
-        ctx.device.push_error_scope(wgpu::ErrorFilter::Validation);
+        let scope = ctx.device.push_error_scope(wgpu::ErrorFilter::Validation);
         let kernel = Self(resident::QueryPass::new(
             ctx,
             "shared-height query preparation status",
             include_str!("../../shaders/shared_height_query_status.wgsl"),
             &[true, true, false, true],
         ));
-        if let Some(error) = pollster::block_on(ctx.device.pop_error_scope()) {
+        if let Some(error) = pollster::block_on(scope.pop()) {
             return Err(MeteorologyCompositionError::ResidentDevice(
                 error.to_string(),
             ));

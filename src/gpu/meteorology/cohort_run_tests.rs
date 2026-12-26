@@ -110,7 +110,7 @@ fn plan(ctx: &GpuContext, capacity: u64, resident: u64) -> CohortPlan {
     let largest = limits
         .max_buffer_size
         .min(2_000_000_000)
-        .min(u64::from(limits.max_storage_buffer_binding_size));
+        .min(limits.max_storage_buffer_binding_size);
     let request = |bytes| CohortPlanRequest {
         logical_particles: PARTICLES,
         transport_intervals: BOUNDARIES as u64 - 1,

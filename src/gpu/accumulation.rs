@@ -71,6 +71,7 @@
 //! and unchanged from #75. Source provenance and reset metadata remain
 //! authoritative. No provider-specific reset cadence is assumed.
 
+use crate::gpu::error_scopes::DeviceErrorScopes;
 use std::mem::size_of;
 
 use bytemuck::{Pod, Zeroable};
@@ -253,7 +254,7 @@ impl AccumulatedTransformInputs {
             u64::try_from(byte_len).map_err(|_| GpuAccumulationError::SizeOverflow {
                 field: "accumulated_transform_inputs",
             })?;
-        push_device_error_scopes(ctx);
+        let scopes = DeviceErrorScopes::open(&ctx.device);
         let buffer = ctx
             .device
             .create_buffer_init(&wgpu::util::BufferInitDescriptor {
@@ -263,7 +264,11 @@ impl AccumulatedTransformInputs {
                     | wgpu::BufferUsages::COPY_DST
                     | wgpu::BufferUsages::COPY_SRC,
             });
-        finish_device_error_scopes(ctx, "input buffer creation")?;
+        finish_device_error_scopes(
+            scopes,
+            wait_for_submitted_work(ctx),
+            "input buffer creation",
+        )?;
         Ok(Self {
             buffer,
             interval_count,
@@ -320,7 +325,7 @@ impl AccumulatedIntervalBuffers {
         let usage = wgpu::BufferUsages::STORAGE
             | wgpu::BufferUsages::COPY_DST
             | wgpu::BufferUsages::COPY_SRC;
-        push_device_error_scopes(ctx);
+        let scopes = DeviceErrorScopes::open(&ctx.device);
         let amount_kg_per_square_meter = ctx.device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("accumulated_interval_amounts"),
             size,
@@ -339,7 +344,11 @@ impl AccumulatedIntervalBuffers {
             usage,
             mapped_at_creation: false,
         });
-        finish_device_error_scopes(ctx, "output buffer creation")?;
+        finish_device_error_scopes(
+            scopes,
+            wait_for_submitted_work(ctx),
+            "output buffer creation",
+        )?;
         Ok(Self {
             amount_kg_per_square_meter,
             rate_si,
@@ -421,7 +430,7 @@ impl AccumulatedIntervalKernel {
     /// Returns [`GpuAccumulationError::Device`] when `wgpu` reports a shader,
     /// pipeline, out-of-memory, or internal device error.
     pub fn new(ctx: &GpuContext) -> Result<Self, GpuAccumulationError> {
-        push_device_error_scopes(ctx);
+        let scopes = DeviceErrorScopes::open(&ctx.device);
         let shader = ctx.load_shader("accumulated_interval_shader", SHADER_SOURCE);
         let bind_group_layout =
             ctx.device
@@ -491,7 +500,7 @@ impl AccumulatedIntervalKernel {
             pipeline,
             workgroup_size_x: WORKGROUP_SIZE_X,
         };
-        finish_device_error_scopes(ctx, "kernel creation")?;
+        finish_device_error_scopes(scopes, wait_for_submitted_work(ctx), "kernel creation")?;
         Ok(kernel)
     }
 }
@@ -570,22 +579,15 @@ pub enum GpuAccumulationError {
     },
 }
 
-fn push_device_error_scopes(ctx: &GpuContext) {
-    ctx.device.push_error_scope(wgpu::ErrorFilter::Internal);
-    ctx.device.push_error_scope(wgpu::ErrorFilter::OutOfMemory);
-    ctx.device.push_error_scope(wgpu::ErrorFilter::Validation);
-}
-
+/// Close `scopes` and report their first error, else the outcome of the device wait.
+///
+/// A device error explains a refused submission, so it takes precedence.
 fn finish_device_error_scopes(
-    ctx: &GpuContext,
+    scopes: DeviceErrorScopes,
+    completed: Result<(), GpuBufferError>,
     stage: &'static str,
 ) -> Result<(), GpuAccumulationError> {
-    let completed = wait_for_submitted_work(ctx);
-    // Close the error scopes before a timeout is returned.
-    let validation = pollster::block_on(ctx.device.pop_error_scope());
-    let out_of_memory = pollster::block_on(ctx.device.pop_error_scope());
-    let internal = pollster::block_on(ctx.device.pop_error_scope());
-    if let Some(error) = validation.or(out_of_memory).or(internal) {
+    if let Some(error) = scopes.close().into_iter().next() {
         return Err(GpuAccumulationError::Device {
             stage,
             message: error.to_string(),
@@ -1018,20 +1020,15 @@ pub fn dispatch_accumulated_intervals_gpu_with_kernel(
     outputs: &AccumulatedIntervalBuffers,
     kernel: &AccumulatedIntervalKernel,
 ) -> Result<(), GpuAccumulationError> {
-    push_device_error_scopes(ctx);
+    let scopes = DeviceErrorScopes::open(&ctx.device);
     let mut encoder = ctx
         .device
         .create_command_encoder(&wgpu::CommandEncoderDescriptor {
             label: Some("accumulated_interval_encoder"),
         });
-    if let Err(error) =
-        encode_accumulated_intervals_gpu_with_kernel(ctx, inputs, outputs, kernel, &mut encoder)
-    {
-        let _ = finish_device_error_scopes(ctx, "dispatch preparation");
-        return Err(error);
-    }
-    ctx.queue.submit(Some(encoder.finish()));
-    finish_device_error_scopes(ctx, "dispatch")
+    encode_accumulated_intervals_gpu_with_kernel(ctx, inputs, outputs, kernel, &mut encoder)?;
+    let completed = ctx.submit_and_wait(encoder.finish());
+    finish_device_error_scopes(scopes, completed, "dispatch")
 }
 
 /// Transform one validated observation sequence on the GPU and read back.

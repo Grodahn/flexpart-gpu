@@ -126,10 +126,9 @@ struct Gpu {
 impl Gpu {
     async fn open() -> Result<Self> {
         let backends = wgpu::Backends::from_env().unwrap_or(wgpu::Backends::PRIMARY);
-        let instance = wgpu::Instance::new(&wgpu::InstanceDescriptor {
-            backends,
-            ..Default::default()
-        });
+        let mut descriptor = wgpu::InstanceDescriptor::new_without_display_handle();
+        descriptor.backends = backends;
+        let instance = wgpu::Instance::new(descriptor);
         let adapter = instance
             .request_adapter(&wgpu::RequestAdapterOptions {
                 power_preference: wgpu::PowerPreference::HighPerformance,
@@ -138,13 +137,10 @@ impl Gpu {
             .await
             .context("no adapter")?;
         let (device, queue) = adapter
-            .request_device(
-                &wgpu::DeviceDescriptor {
-                    required_features: wgpu::Features::TIMESTAMP_QUERY,
-                    ..Default::default()
-                },
-                None,
-            )
+            .request_device(&wgpu::DeviceDescriptor {
+                required_features: wgpu::Features::TIMESTAMP_QUERY,
+                ..Default::default()
+            })
             .await?;
         Ok(Self {
             device,
@@ -182,16 +178,19 @@ impl Gpu {
             .device
             .create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
         encoder.copy_buffer_to_buffer(source, 0, &staging, 0, source.size());
-        self.queue.submit([encoder.finish()]);
+        let submission = self.queue.submit([encoder.finish()]);
         let (sender, receiver) = std::sync::mpsc::channel();
         staging
             .slice(..)
             .map_async(wgpu::MapMode::Read, move |result| {
                 let _ = sender.send(result);
             });
-        self.device.poll(wgpu::Maintain::Wait);
+        self.device.poll(wgpu::PollType::Wait {
+            submission_index: Some(submission.context("refused submission")?),
+            timeout: Some(std::time::Duration::from_secs(60)),
+        })?;
         receiver.recv()??;
-        let bytes = staging.slice(..).get_mapped_range().to_vec();
+        let bytes = staging.slice(..).get_mapped_range()?.to_vec();
         Ok(bytes)
     }
 }
@@ -270,7 +269,9 @@ fn measure(
                 pass.dispatch_workgroups(LANES.div_ceil(WORKGROUP), 1, 1);
             }
             encoder.resolve_query_set(&queries, 0..2, &ticks, 0);
-            gpu.queue.submit([encoder.finish()]);
+            gpu.queue
+                .submit([encoder.finish()])
+                .context("refused submission")?;
             let bytes = gpu.read(&ticks)?;
             let [start, end]: [u64; 2] = bytemuck::pod_read_unaligned(&bytes);
             if round >= WARM_UP_ROUNDS {

@@ -321,9 +321,12 @@ fn prove_resident(
             let mut batch = ResidentQueryBatch::new(ctx, source.horizontal_grid(), 1, 1).unwrap();
             let state = ResidentFixtureState::upload(ctx, &[-999.0]).unwrap();
             let mut plan = field.prepare_resident(ctx, &mut batch, time).unwrap();
-            ctx.device.push_error_scope(wgpu::ErrorFilter::Internal);
-            ctx.device.push_error_scope(wgpu::ErrorFilter::OutOfMemory);
-            ctx.device.push_error_scope(wgpu::ErrorFilter::Validation);
+            let scopes = [
+                wgpu::ErrorFilter::Internal,
+                wgpu::ErrorFilter::OutOfMemory,
+                wgpu::ErrorFilter::Validation,
+            ]
+            .map(|filter| ctx.device.push_error_scope(filter));
             let mut encoder = ctx
                 .device
                 .create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
@@ -371,10 +374,10 @@ fn prove_resident(
             sample
                 .encode_fixture_consumer(ctx, &resident, &state, &mut encoder)
                 .unwrap();
-            ctx.queue.submit(Some(encoder.finish()));
-            ctx.device.poll(wgpu::Maintain::Wait);
-            for _ in 0..3 {
-                assert!(pollster::block_on(ctx.device.pop_error_scope()).is_none());
+            ctx.submit_and_wait(encoder.finish())
+                .expect("completed device work");
+            for scope in scopes.into_iter().rev() {
+                assert!(pollster::block_on(scope.pop()).is_none());
             }
             drop(plan);
             let status = pollster::block_on(batch.observe_status(ctx)).unwrap();

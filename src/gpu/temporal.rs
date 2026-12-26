@@ -8,6 +8,7 @@
 //! submit/wait/readback/allocation). `sample_field_gpu` is an isolated
 //! oracle-verification workflow with explicit H2D/D2H. No silent CPU fallback.
 
+use crate::gpu::error_scopes::DeviceErrorScopes;
 use std::mem::size_of;
 
 use bytemuck::{Pod, Zeroable};
@@ -182,24 +183,11 @@ impl TemporalBlendParamsRaw {
     }
 }
 
-fn push_device_error_scopes(device: &wgpu::Device) {
-    device.push_error_scope(wgpu::ErrorFilter::Internal);
-    device.push_error_scope(wgpu::ErrorFilter::OutOfMemory);
-    device.push_error_scope(wgpu::ErrorFilter::Validation);
-}
-
-fn pop_device_error_scopes(
-    device: &wgpu::Device,
+fn close_device_error_scopes(
+    scopes: DeviceErrorScopes,
     scope: &'static str,
 ) -> Result<(), GpuTemporalError> {
-    let validation = pollster::block_on(device.pop_error_scope());
-    let out_of_memory = pollster::block_on(device.pop_error_scope());
-    let internal = pollster::block_on(device.pop_error_scope());
-    if let Some(error) = [validation, out_of_memory, internal]
-        .into_iter()
-        .flatten()
-        .next()
-    {
+    if let Some(error) = scopes.close().into_iter().next() {
         return Err(GpuTemporalError::Device {
             scope,
             message: error.to_string(),
@@ -221,7 +209,7 @@ impl TemporalInterpolationKernel {
     /// Returns [`GpuTemporalError::Device`] when shader or pipeline creation
     /// raises a scoped `wgpu` error.
     pub fn new(ctx: &GpuContext) -> Result<Self, GpuTemporalError> {
-        push_device_error_scopes(&ctx.device);
+        let scopes = DeviceErrorScopes::open(&ctx.device);
         let shader = ctx.load_shader("temporal_interpolation_shader", SHADER_SOURCE);
         let bind_group_layout =
             ctx.device
@@ -283,7 +271,7 @@ impl TemporalInterpolationKernel {
         };
         let completed = wait_for_submitted_work(ctx);
         // Close the error scopes before a timeout is returned.
-        pop_device_error_scopes(&ctx.device, "pipeline creation")?;
+        close_device_error_scopes(scopes, "pipeline creation")?;
         completed?;
         Ok(kernel)
     }
@@ -605,13 +593,13 @@ pub fn dispatch_temporal_blend_and_wait(
     bracket: &TemporalBracket,
     kernel: &TemporalInterpolationKernel,
 ) -> Result<(), GpuTemporalError> {
-    push_device_error_scopes(&ctx.device);
+    let scopes = DeviceErrorScopes::open(&ctx.device);
     let mut encoder = ctx
         .device
         .create_command_encoder(&wgpu::CommandEncoderDescriptor {
             label: Some("temporal_interpolation_encoder"),
         });
-    if let Err(error) = encode_temporal_blend(
+    encode_temporal_blend(
         ctx,
         bracket_buffers,
         output,
@@ -619,14 +607,10 @@ pub fn dispatch_temporal_blend_and_wait(
         bracket,
         kernel,
         &mut encoder,
-    ) {
-        let _ = pop_device_error_scopes(&ctx.device, "dispatch preparation");
-        return Err(error);
-    }
-    ctx.queue.submit(Some(encoder.finish()));
-    let completed = wait_for_submitted_work(ctx);
+    )?;
+    let completed = ctx.submit_and_wait(encoder.finish());
     // Close the error scopes before a timeout is returned.
-    pop_device_error_scopes(&ctx.device, "dispatch")?;
+    close_device_error_scopes(scopes, "dispatch")?;
     Ok(completed?)
 }
 

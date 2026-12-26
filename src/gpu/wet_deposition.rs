@@ -24,7 +24,6 @@ use wgpu::util::DeviceExt;
 
 use crate::particles::{Particle, MAX_SPECIES};
 
-use super::buffers::wait_for_submitted_work;
 use super::{
     download_buffer_typed, render_shader_with_workgroup_size, runtime_workgroup_size,
     GpuBufferError, GpuContext, ParticleBuffers, WorkgroupKernel,
@@ -370,8 +369,7 @@ pub fn dispatch_wet_deposition_probability_gpu_with_kernel(
         kernel,
         &mut encoder,
     )?;
-    ctx.queue.submit(Some(encoder.finish()));
-    wait_for_submitted_work(ctx)?;
+    ctx.submit_and_wait(encoder.finish())?;
     Ok(())
 }
 

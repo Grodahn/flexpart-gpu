@@ -1248,8 +1248,8 @@ fn test_encode_composition_boundary_hides_nothing() {
         &mut encoder,
     )
     .expect("second valid encode must succeed");
-    ctx.queue.submit(Some(encoder.finish()));
-    let _ = ctx.device.poll(wgpu::Maintain::Wait);
+    ctx.submit_and_wait(encoder.finish())
+        .expect("completed device work");
 
     let values_mid =
         pollster::block_on(download_horizontal_output(&ctx, &output_mid)).expect("D2H mid");

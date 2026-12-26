@@ -1,6 +1,7 @@
 //! Buffers and pipelines of the probe on the repository-wide `GpuContext`.
 
 use anyhow::Result;
+use flexpart_gpu::gpu::buffers::wait_for_submitted_work;
 use flexpart_gpu::gpu::GpuContext;
 use wgpu::util::DeviceExt;
 
@@ -83,14 +84,14 @@ pub fn download(context: &GpuContext, source: &wgpu::Buffer, bytes: u64) -> Resu
         .device
         .create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
     encoder.copy_buffer_to_buffer(source, 0, &staging, 0, bytes);
-    context.queue.submit(Some(encoder.finish()));
+    context.submit_and_wait(encoder.finish())?;
     let slice = staging.slice(..);
     let (sender, receiver) = std::sync::mpsc::channel();
     slice.map_async(wgpu::MapMode::Read, move |result| {
         let _ = sender.send(result);
     });
-    let _ = context.device.poll(wgpu::Maintain::Wait);
+    wait_for_submitted_work(context)?;
     receiver.recv()??;
-    let words = bytemuck::cast_slice(&slice.get_mapped_range()).to_vec();
+    let words = bytemuck::cast_slice(&slice.get_mapped_range()?).to_vec();
     Ok(words)
 }

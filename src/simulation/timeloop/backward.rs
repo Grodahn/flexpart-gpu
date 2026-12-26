@@ -5,7 +5,7 @@ use crate::gpu::advection_resident::{
     ResidentAdvectionKernels, ResidentAdvectionStep, ResidentTransportScratch,
     ResidentTransportStatus,
 };
-use crate::gpu::buffers::wait_for_submitted_work;
+use crate::gpu::buffers::wait_for_submission;
 use crate::gpu::retirement_records::RetirementRecords;
 use crate::gpu::{
     encode_decay_gpu_with_kernel, encode_dry_deposition_probability_gpu_with_kernel,
@@ -29,7 +29,7 @@ use crate::simulation::timeloop::config::{
     validate_backward_config, BackwardReceptorConfig, BackwardSourceCollection,
     BackwardSourceRegionConfig, BackwardTimeLoopConfig, TimeDirection,
 };
-use crate::simulation::timeloop::error::{TimeLoopError, TimedOutWaitLatch};
+use crate::simulation::timeloop::error::{DeviceFailureLatch, TimeLoopError};
 use crate::simulation::timeloop::forcing::{
     cast_species_lanes, materialize_species_forcing_into, ForwardStepForcing,
 };
@@ -73,7 +73,7 @@ pub struct BackwardTimeLoopDriver {
     particle_store: ParticleStore,
     gpu_context: GpuContext,
     /// Refuses further work once a device wait has timed out.
-    timed_out_wait: TimedOutWaitLatch,
+    device_failure: DeviceFailureLatch,
     particle_buffers: ParticleBuffers,
     /// Private copy that a step works on until its commit.
     staged_particles: ParticleBuffers,
@@ -406,7 +406,7 @@ impl BackwardTimeLoopDriver {
             transport_settling,
             particle_store,
             gpu_context,
-            timed_out_wait: TimedOutWaitLatch::default(),
+            device_failure: DeviceFailureLatch::default(),
             particle_buffers,
             staged_particles,
             retirement_records,
@@ -493,9 +493,9 @@ impl BackwardTimeLoopDriver {
         forcing: &ForwardStepForcing,
         legacy_diagnostic: bool,
     ) -> Result<BackwardStepReport, TimeLoopError> {
-        self.timed_out_wait.check()?;
+        self.device_failure.check()?;
         let result = self.run_step(met, forcing, legacy_diagnostic).await;
-        self.timed_out_wait.record(result)
+        self.device_failure.record(result)
     }
 
     async fn run_step(
@@ -665,7 +665,7 @@ impl BackwardTimeLoopDriver {
         self.staged_particles
             .set_dispatch_count(self.particle_buffers.particle_count());
         // ── Encode all GPU dispatches in a single command encoder ──────
-        let (next_philox_counter, advection) = {
+        let (next_philox_counter, advection, submission) = {
             let mut encoder =
                 self.gpu_context
                     .device
@@ -824,18 +824,18 @@ impl BackwardTimeLoopDriver {
                     &mut encoder,
                 );
             }
-            self.gpu_context.queue.submit(Some(encoder.finish()));
+            let submission = self.gpu_context.submit(encoder.finish())?;
             if let (Some(canonical), Some(_)) = (met.canonical, &advection) {
                 canonical.transport_submitted();
             }
-            (next_pc, advection)
+            (next_pc, advection, submission)
         };
 
         #[cfg(test)]
         {
             self.latest_advection = advection.clone();
         }
-        wait_for_submitted_work(&self.gpu_context)?;
+        wait_for_submission(&self.gpu_context, submission)?;
         if let Some(step) = &advection {
             step.require_success(&self.gpu_context).await?;
         }

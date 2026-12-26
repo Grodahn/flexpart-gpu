@@ -146,7 +146,7 @@ impl From<&wgpu::Limits> for CohortDeviceLimits {
     fn from(limits: &wgpu::Limits) -> Self {
         Self {
             max_buffer_size: limits.max_buffer_size,
-            max_storage_buffer_binding_size: u64::from(limits.max_storage_buffer_binding_size),
+            max_storage_buffer_binding_size: limits.max_storage_buffer_binding_size,
             max_storage_buffers_per_shader_stage: limits.max_storage_buffers_per_shader_stage,
             max_compute_workgroups_per_dimension: limits.max_compute_workgroups_per_dimension,
         }

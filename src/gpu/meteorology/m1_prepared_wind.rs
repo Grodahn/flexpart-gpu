@@ -17,13 +17,12 @@ async fn observe_winds(report: &mut Value, support: &Value, out: &Path) {
     let (_, uv, w) =
         prepare_shared_height(ctx, &snapshots, &views, &reference_heights, report).await;
     report["adapter"] = json!(adapter);
-    for filter in [
+    let scopes = [
         wgpu::ErrorFilter::Internal,
         wgpu::ErrorFilter::OutOfMemory,
         wgpu::ErrorFilter::Validation,
-    ] {
-        ctx.device.push_error_scope(filter);
-    }
+    ]
+    .map(|filter| ctx.device.push_error_scope(filter));
     let preparer = SharedHeightWPreparer::new(ctx).await.unwrap();
     let mut encoder = ctx
         .device
@@ -41,8 +40,8 @@ async fn observe_winds(report: &mut Value, support: &Value, out: &Path) {
         })
     });
     ctx.queue.submit(Some(encoder.finish()));
-    for _ in 0..3 {
-        assert!(ctx.device.pop_error_scope().await.is_none());
+    for scope in scopes.into_iter().rev() {
+        assert!(scope.pop().await.is_none());
     }
     for (index, member) in CASES[..3].iter().enumerate() {
         let columns: Vec<[usize; 2]> =

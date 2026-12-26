@@ -719,12 +719,9 @@ fn test_wind_qualification_scans_every_step_once_a_raw_buffer_was_lent() {
             let w = fields[2].members[0].prepared_w.as_ref().unwrap();
             // Queue writes fail validation, with or without the raw handle.
             let buffer = lend(w);
-            ctx.device.push_error_scope(wgpu::ErrorFilter::Validation);
+            let scope = ctx.device.push_error_scope(wgpu::ErrorFilter::Validation);
             ctx.queue.write_buffer(&buffer, 0, &[0; 4]);
-            assert!(
-                pollster::block_on(ctx.device.pop_error_scope()).is_some(),
-                "{name}"
-            );
+            assert!(pollster::block_on(scope.pop()).is_some(), "{name}");
             assert_eq!(fatal(&ctx, &kernels, fields, &qualification), [0; 3]);
             assert_eq!(scans(&qualification), 4, "{name}");
             if name != "target heights" {

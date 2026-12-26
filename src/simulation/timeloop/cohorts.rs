@@ -34,6 +34,7 @@ use super::meteorology::{
 use crate::config::SpeciesConfig;
 use crate::coords::GridDomain;
 use crate::gpu::buffers::wait_for_submitted_work;
+use crate::gpu::error_scopes::DeviceErrorScopes;
 use crate::gpu::meteorology::MeteorologyCompositionError;
 use crate::gpu::GpuContext;
 use crate::particles::Particle;
@@ -234,8 +235,7 @@ impl CohortRun {
         let schedule = self.schedule.cohort(&range)?;
         let device = &self.context.device;
         // `wgpu` ends the process when nobody takes an error of the device.
-        device.push_error_scope(wgpu::ErrorFilter::OutOfMemory);
-        device.push_error_scope(wgpu::ErrorFilter::Validation);
+        let scopes = DeviceErrorScopes::open(device);
         let driver = ForwardTimeLoopDriver::new_cohort(
             Arc::clone(&self.context),
             self.setup.config.clone(),
@@ -246,12 +246,9 @@ impl CohortRun {
             &schedule,
         )
         .await;
-        let errors = [
-            device.pop_error_scope().await,
-            device.pop_error_scope().await,
-        ];
+        let errors = scopes.close();
         let driver = driver?;
-        if let Some(error) = errors.into_iter().flatten().next() {
+        if let Some(error) = errors.into_iter().next() {
             return Err(MeteorologyCompositionError::ResidentDevice(format!(
                 "cohort {}..{}: {error}",
                 range.start, range.end

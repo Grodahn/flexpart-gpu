@@ -317,7 +317,7 @@ pub async fn sample_cbl_vertical_velocity_gpu(
         cpass.set_bind_group(0, &bind_group, &[]);
         super::dispatch_1d(&mut cpass, params.particle_count, WORKGROUP_SIZE_X);
     }
-    ctx.queue.submit(Some(encoder.finish()));
+    ctx.submit(encoder.finish())?;
 
     io.download_outputs(ctx).await
 }

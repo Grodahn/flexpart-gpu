@@ -132,7 +132,8 @@ fn test_deterministic_forward_owns_no_deposition_resources() {
             async move {
                 let buffers = || {
                     context.queue.submit([]);
-                    context.device.poll(wgpu::Maintain::Wait);
+                    crate::gpu::buffers::wait_for_submitted_work(&context)
+                        .expect("completed device work");
                     context.device.get_internal_counters().hal.buffers.read()
                 };
                 let before = buffers();

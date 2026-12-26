@@ -2,6 +2,7 @@
 
 use super::ForwardTimeLoopDriver;
 use crate::gpu::advection_resident::{CountedPass, ResidentTransportStatus};
+use crate::gpu::error_scopes::DeviceErrorScopes;
 use crate::gpu::meteorology::resident::QueryPass;
 use crate::gpu::release::ReleaseProducer;
 use crate::gpu::retirement_records::RetirementRecords;
@@ -444,9 +445,7 @@ pub(super) struct ForwardMassLedger {
 impl ForwardMassLedger {
     /// Allocate the ledger and its reduction for a run of `capacity` particle slots.
     pub(super) fn new(ctx: &GpuContext, capacity: usize) -> Result<Self, TimeLoopError> {
-        ctx.device.push_error_scope(wgpu::ErrorFilter::Internal);
-        ctx.device.push_error_scope(wgpu::ErrorFilter::OutOfMemory);
-        ctx.device.push_error_scope(wgpu::ErrorFilter::Validation);
+        let scopes = DeviceErrorScopes::open(&ctx.device);
         let buffer = |label, size| {
             ctx.device.create_buffer(&wgpu::BufferDescriptor {
                 label: Some(label),
@@ -504,9 +503,7 @@ impl ForwardMassLedger {
                 &[true, false, false],
             ),
         });
-        let errors: Vec<_> = (0..3)
-            .filter_map(|_| pollster::block_on(ctx.device.pop_error_scope()))
-            .collect();
+        let errors = scopes.close();
         if !errors.is_empty() {
             return Err(
                 crate::gpu::meteorology::MeteorologyCompositionError::ResidentDevice(format!(

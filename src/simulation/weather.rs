@@ -521,7 +521,7 @@ impl<S: WeatherSource> WeatherStream<S> {
         let uv = Arc::new(self.uv.prepare(context, &source, target, &mut encoder)?);
         let motion = SharedHeightWSource::upload(context, snapshot, view, Arc::clone(&uv))?;
         let w = Arc::new(self.w.prepare(context, &motion, &mut encoder)?);
-        context.queue.submit(Some(encoder.finish()));
+        context.submit(encoder.finish())?;
         Ok((uv, w))
     }
 

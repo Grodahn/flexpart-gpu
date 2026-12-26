@@ -16,6 +16,7 @@ use super::{
     vertical::{physical_model_column_from_runtime, sha256_hex, vertical_geometry_identity},
     GpuContext,
 };
+use crate::gpu::error_scopes::DeviceErrorScopes;
 use crate::meteorology::{
     vertical::{VerticalRuntimeView, VerticalTransformProvenance},
     Field, FieldId, FieldTime, HorizontalGrid, HorizontalStaggering, Requirements, Snapshot,
@@ -264,7 +265,7 @@ pub fn validate_shared_height_limits(
         || u64::from(words) * 16
             > limits
                 .max_buffer_size
-                .min(u64::from(limits.max_storage_buffer_binding_size))
+                .min(limits.max_storage_buffer_binding_size)
     {
         return Err(invalid(
             "shared-height dimensions or bindings exceed device limits",
@@ -514,15 +515,10 @@ impl SharedHeightPreparer {
     /// Create a scoped, fallible pipeline on the configured device.
     /// # Errors
     /// Unsupported limits or wgpu validation/OOM/internal errors fail initialization.
+    #[allow(clippy::unused_async)] // Callers await it, as with every other device constructor.
     pub async fn new(ctx: &GpuContext) -> Result<Self, Error> {
         validate_shared_height_limits(&ctx.device.limits(), 1, 3)?;
-        for filter in [
-            wgpu::ErrorFilter::OutOfMemory,
-            wgpu::ErrorFilter::Internal,
-            wgpu::ErrorFilter::Validation,
-        ] {
-            ctx.device.push_error_scope(filter);
-        }
+        let scopes = DeviceErrorScopes::open(&ctx.device);
         let entries: Vec<_> = (0..6)
             .map(|binding| wgpu::BindGroupLayoutEntry {
                 binding,
@@ -573,8 +569,8 @@ impl SharedHeightPreparer {
             .device
             .create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
                 label: None,
-                bind_group_layouts: &[&layout, &empty_layout, &parameters],
-                push_constant_ranges: &[],
+                bind_group_layouts: &[Some(&layout), Some(&empty_layout), Some(&parameters)],
+                immediate_size: 0,
             });
         let shader = ctx.load_shader("shared-height U/V", SHARED_HEIGHT_SHADER);
         let pipeline = ctx
@@ -587,14 +583,8 @@ impl SharedHeightPreparer {
                 compilation_options: wgpu::PipelineCompilationOptions::default(),
                 cache: None,
             });
-        let mut failure = None;
-        for _ in 0..3 {
-            if let Some(error) = ctx.device.pop_error_scope().await {
-                failure = Some(error.to_string());
-            }
-        }
-        if let Some(error) = failure {
-            return Err(Error::ResidentDevice(error));
+        if let Some(error) = scopes.close().into_iter().next() {
+            return Err(Error::ResidentDevice(error.to_string()));
         }
         Ok(Self {
             context: Arc::clone(&ctx.identity),

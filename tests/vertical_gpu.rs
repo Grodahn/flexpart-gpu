@@ -1310,8 +1310,8 @@ fn gpu_encode_composes_two_stages_without_intermediate_submit() {
     )
     .expect("second composed encode succeeds");
     // Single submit at the owning boundary completes both stages.
-    ctx.queue.submit(Some(encoder.finish()));
-    let _ = ctx.device.poll(wgpu::Maintain::Wait);
+    ctx.submit_and_wait(encoder.finish())
+        .expect("completed device work");
     let values_a =
         pollster::block_on(download_vertical_samples(&ctx, &outputs_a)).expect("first readback");
     let values_b =
@@ -1389,8 +1389,8 @@ fn gpu_encode_sample_before_remap_still_encodes_but_readback_differs() {
         &mut good_encoder,
     )
     .expect("sample encodes");
-    ctx.queue.submit(Some(good_encoder.finish()));
-    let _ = ctx.device.poll(wgpu::Maintain::Wait);
+    ctx.submit_and_wait(good_encoder.finish())
+        .expect("completed device work");
     let good =
         pollster::block_on(download_vertical_samples(&ctx, &outputs)).expect("good readback");
     // The correctly ordered two-stage path reproduces the #80 pristine value.

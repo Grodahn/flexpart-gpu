@@ -265,7 +265,7 @@ pub fn dispatch_hanna_params_gpu_with_kernel(
             label: Some("hanna_params_encoder"),
         });
     encode_hanna_params_gpu_with_kernel(ctx, particles, pbl, output, kernel, &mut encoder)?;
-    ctx.queue.submit(Some(encoder.finish()));
+    ctx.submit(encoder.finish())?;
     Ok(())
 }
 

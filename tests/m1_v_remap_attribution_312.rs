@@ -145,12 +145,13 @@ fn pipeline(
     entry: &str,
     layouts: &[&wgpu::BindGroupLayout],
 ) -> wgpu::ComputePipeline {
+    let layouts: Vec<_> = layouts.iter().copied().map(Some).collect();
     let layout = ctx
         .device
         .create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: None,
-            bind_group_layouts: layouts,
-            push_constant_ranges: &[],
+            bind_group_layouts: &layouts,
+            immediate_size: 0,
         });
     ctx.device
         .create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
@@ -361,10 +362,10 @@ fn test_m1_v_remap_attribution_matrix() {
 
     let device = pollster::block_on(async {
         let ctx = gpu_context::open().unwrap();
-        ctx.device.push_error_scope(wgpu::ErrorFilter::Validation);
+        let scope = ctx.device.push_error_scope(wgpu::ErrorFilter::Validation);
         let first = device_matrix(&ctx, &targets, &heights, native, ps).await;
         let second = device_matrix(&ctx, &targets, &heights, native, ps).await;
-        assert!(ctx.device.pop_error_scope().await.is_none());
+        assert!(scope.pop().await.is_none());
         let bits = |v: &[f32]| v.iter().map(|x| x.to_bits()).collect::<Vec<_>>();
         assert!(
             bits(&first.0) == bits(&second.0) && first.1 == second.1,

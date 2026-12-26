@@ -273,9 +273,12 @@ fn test_surface_flux_temporal_gpu_matches_direct_oracle_for_each_approved_field(
                 source.prepare_sample(&ctx, request).unwrap()
             })
             .collect();
-        ctx.device.push_error_scope(wgpu::ErrorFilter::Internal);
-        ctx.device.push_error_scope(wgpu::ErrorFilter::OutOfMemory);
-        ctx.device.push_error_scope(wgpu::ErrorFilter::Validation);
+        let scopes = [
+            wgpu::ErrorFilter::Internal,
+            wgpu::ErrorFilter::OutOfMemory,
+            wgpu::ErrorFilter::Validation,
+        ]
+        .map(|filter| ctx.device.push_error_scope(filter));
         let mut encoder = ctx
             .device
             .create_command_encoder(&wgpu::CommandEncoderDescriptor {
@@ -358,10 +361,12 @@ fn test_surface_flux_temporal_gpu_matches_direct_oracle_for_each_approved_field(
             consumers.push(consumer);
         }
         // One submission for all producers and consumers; no intermediate host step.
-        ctx.queue.submit(Some(encoder.finish()));
-        ctx.device.poll(wgpu::Maintain::Wait);
-        let errors: Vec<_> = (0..3)
-            .filter_map(|_| pollster::block_on(ctx.device.pop_error_scope()))
+        ctx.submit_and_wait(encoder.finish())
+            .expect("completed device work");
+        let errors: Vec<_> = scopes
+            .into_iter()
+            .rev()
+            .filter_map(|scope| pollster::block_on(scope.pop()))
             .collect();
         assert!(errors.is_empty(), "scoped device errors: {errors:?}");
         for (consumer, record) in consumers.iter().zip(&composed) {

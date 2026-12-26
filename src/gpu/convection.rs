@@ -12,7 +12,6 @@ use wgpu::util::DeviceExt;
 
 use crate::physics::ConvectiveRedistributionMatrix;
 
-use super::buffers::wait_for_submitted_work;
 use super::{GpuBufferError, GpuContext, ParticleBuffers};
 
 const WORKGROUP_SIZE_X: u32 = 64;
@@ -229,8 +228,7 @@ pub fn dispatch_convective_mixing_gpu(
         cpass.set_bind_group(0, &bind_group, &[]);
         super::dispatch_1d(&mut cpass, params.particle_count, WORKGROUP_SIZE_X);
     }
-    ctx.queue.submit(Some(encoder.finish()));
-    wait_for_submitted_work(ctx)?;
+    ctx.submit_and_wait(encoder.finish())?;
     Ok(())
 }
 

@@ -50,12 +50,13 @@ CHANGED_AFTER_EXECUTION = {
         "#457: The compact retained comparison verifies its producer inputs and validator context. "
         "The existing M1 field audit and registered execution binding are preserved."),
     "src/gpu/meteorology/shared_uv.rs": (
-        "c50c777521f7bd8ea1bb3d43a11461550f00e0ca915ce4a9674257295e21ecbe",
+        "ef046cb7654b3f7c0ac8866b91f90a92026fc62ad1780449b7c8373f3843796d",
         "#473: The adoption of U and V takes the snapshot identity from its caller instead of hashing again. "
         "#475: It keeps the validated times of the series. "
         "#476: Library reads of the prepared buffers use the read-only access. "
         "#541: Adoption keeps metadata only. The scalar route creates its level planes when it samples. "
-        "#586: The adoption reuses the validation proof of an immutable snapshot and still checks its field."),
+        "#586: The adoption reuses the validation proof of an immutable snapshot and still checks its field. "
+        "#599: The error scope is a guard since the wgpu upgrade."),
     "src/gpu/meteorology/shared_w.rs": (
         "ca18bf1e461aad857ab3723e74cd505c4f38eb010eca476f1c14ee138808c1f2",
         "#473: The three components of a vector share one identity for each snapshot. "
@@ -67,12 +68,13 @@ CHANGED_AFTER_EXECUTION = {
         "#476: An adopted bracket owns the device verdict on its prepared vector. "
         "#586: The bracket reuses the validation proof of each immutable snapshot and still checks U and V."),
     "src/gpu/meteorology/era5_forward_tests.rs": (
-        "1ea7cfbf5f232f9d8754d6da857a48eac98d2077f2910895032f99ae233dd517",
+        "e2bb38e26397ee965ca6937d08fccd58afe550144a768f9e5ee6c9c27fffd679",
         "#471: The recorded shader list names the new sampler. No input admission changed. "
         "#476: The list also names the qualification kernel. "
         "#505: The list also names the shaders of the exact mass sums. "
         "#530, #511: It names the shaders of the completion counters and of the release. The expected trace has no "
-        "publication."),
+        "publication. "
+        "#599: Error scopes are guards since the wgpu upgrade. No check changed."),
     "src/shaders/forward_mass_ledger.wgsl": (
         "c4aeb6384bb3e8ab7ff01c913b0a93e250faf7333db3d12d08d19ddbc5f7d4b9",
         "#505: The closure clauses and the tolerance are the same. They compare exact sums of the stored masses "
@@ -91,20 +93,22 @@ CHANGED_AFTER_EXECUTION = {
         "#542: Two error variants. "
         "#553: New snapshot identities are binary, and the sample metadata name the scheme."),
     "src/gpu/meteorology/resident.rs": (
-        "15f2e97548353b57122275ecf24891e998501e1ee0f1ce47620a69fba128a995",
+        "c3ed1a8152a132ea466025e86eeb1b278b93c21df85dad9a705e7f21021a9614",
         "#471: The sample metadata has a function of its own, which the sampler shares. No dispatch changed. "
         "#476: The same read-only access. No dispatch changed. "
         "#541: The copy targets belong to one sample. Copies and dispatches are the same. "
-        "#553: The sample metadata name the identity scheme."),
+        "#553: The sample metadata name the identity scheme. "
+        "#599: Error scopes are guards since the wgpu upgrade. No dispatch changed."),
     "src/meteorology/temporal.rs": (
         "394d8f45dadbeeb858bb9ce0ba29a13756e5951af6eea6f964e5edff846a7148",
         "#475: The checks and the time arithmetic are separate functions, so steps do not read the values again. "
         "Neither changed."),
     "src/gpu/temporal.rs": (
-        "1b4fc2eee794459d6f722dd7365320c20219fac96c74c460a6a88d4eff5c6f2d",
-        "#471: The validated blend weights can be read by the sampler. No existing function changed."),
+        "1a9887955792d426451cd44aad417db90700e3586ac266866a4003470f58bfdd",
+        "#471: The validated blend weights can be read by the sampler. No existing function changed. "
+        "#599: Error scopes are guards since the wgpu upgrade. A wait names its own submission. No kernel changed."),
     "src/gpu/advection_resident.rs": (
-        "daeaa2d006909dc6ac935b2d3d02c07301542ddab04ccdeb15ff5b0b0785eee2",
+        "917b914450b7256002b31f6febd1fd7a21e51bb6408f95ee9b7d57735bed600e",
         "#471: Both stages use one U/V/W sampler for the two bracketing levels. Control words, order of the stages, "
         "predictor, corrector and guard are the same. "
         "#476: The prepared winds are checked once per bracket, and each stage reads the verdict. "
@@ -112,7 +116,8 @@ CHANGED_AFTER_EXECUTION = {
         "#530: The passes have one completion counter each. "
         "#511: The corrector writes into the one population. The order of the passes is the same. "
         "#538: Test builds can run the two position passes alone. "
-        "#548: The large intermediate buffers belong to the run. Passes and their order are the same."),
+        "#548: The large intermediate buffers belong to the run. Passes and their order are the same. "
+        "#599: Error scopes are guards since the wgpu upgrade. No pass changed."),
     "src/shaders/advection_predictor_query.wgsl": (
         "ab48e41b95d08d398c945e6dfd774519d4445bd886bd1e2a24a552afdea20c08",
         "#530: It counts its finished workgroups. "
@@ -130,29 +135,41 @@ CHANGED_AFTER_EXECUTION = {
         "#530: The same counter. "
         "#511: It ends every trajectory of the one population after a failure."),
     "src/simulation/timeloop/forward/operators.rs": (
-        "b2c27fa66accae00494d7b24d0e2c5da3b8478185d441acfd896e8c4a78ffeb6",
+        "aa5b6dd5869181ef02af371ade57524506fe982716b51a62b13841f39ae6bde7",
         "#471: The scalar sampling kernels are no longer built in every step. "
         "#476: The step passes the verdict of its bracket and reports its submission. "
         "#510: It also passes the status of the run. "
         "#511: Every operator works on the one population. "
         "#546: Dry and wet deposition take their resources from the enabled operator. Deterministic runs own none. "
-        "#548: The first transport step allocates the reused buffers."),
+        "#548: The first transport step allocates the reused buffers. "
+        "#599: A step returns the index of its submission and fails if the device refuses it. No pass changed."),
     "src/gpu/shared_height.rs": (
-        "7530c61809b2fc538339e6a382fd9301a7c5eb9d9ef1f070fabbe2d55d488771",
+        "a0adabaeee903c08c3fed671b4aaf33505575cc769d954efd9bb40fe2a3e05ea",
         "#476: The prepared buffers record whether a raw handle was lent. Kernel, inputs and values are the same. "
         "#486: The upload takes the snapshot identity from its source instead of hashing again. "
         "#542: The native upload can be released after a proven completion. A preparation from it then fails. "
         "#571: The lanes are written plane by plane. Their order, bits and digest are the same. "
-        "#586: The upload reuses the validation proof of an immutable snapshot and still checks its fields."),
+        "#586: The upload reuses the validation proof of an immutable snapshot and still checks its fields. "
+        "#599: Error scopes are guards since the wgpu upgrade. Kernel, inputs and values are the same."),
     "src/gpu/shared_height_w.rs": (
-        "5faaa1147830c2bf80a0384339491835e15bc41bb70ea12c0f21c0d22a93024c",
+        "e2d920702a1824071582136f0a85d4448dcbd328ce331d69590a2b1b28601e2f",
         "#476: The same record for W. Kernels, inputs and values are the same. "
         "#486: The same source of the snapshot identity as for U and V. "
         "#542: The release checks the U/V and W status of every column first. Passes and bindings are the same. "
-        "#571: The lanes are written plane by plane, as for U and V."),
+        "#571: The lanes are written plane by plane, as for U and V. "
+        "#599: Error scopes are guards since the wgpu upgrade. Kernels, inputs and values are the same."),
     "src/gpu/meteorology/transport_boundary.rs": (
         "84b902bba59a76ad723a7a0abbf400e195ba246a393cf10083d0f8de7dbae14d",
         "#476: The size check reads the target heights through the read-only access."),
+    "src/gpu/horizontal.rs": (
+        "1b18d869d50375d3214444f68f8540e217ae2aeb84996ce1a5945ff96fcecf72",
+        "#599: Error scopes are guards since the wgpu upgrade. A wait names its own submission. Kernel, inputs and values are the same."),
+    "src/gpu/meteorology/era5_frozen_wind_tests.rs": (
+        "452936ac858e27f76ff01030890588146b1c92c0aae8a7fcfbbad538b6fde096",
+        "#599: Error scopes are guards since the wgpu upgrade. No check changed."),
+    "src/gpu/vertical/pipeline.rs": (
+        "93634d4551193513f16aa4f9e312fabdde70be5a4f59c49e10e49f8388f29494",
+        "#599: Error scopes are guards since the wgpu upgrade. No kernel changed."),
 }
 
 # Counted kernels in the list above. Their operation order enters the registered bounds. The position arithmetic

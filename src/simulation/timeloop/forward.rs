@@ -9,7 +9,7 @@ use crate::gpu::advection_resident::ResidentAdvectionStep;
 use crate::gpu::advection_resident::{
     ResidentAdvectionKernels, ResidentTransportScratch, ResidentTransportStatus,
 };
-use crate::gpu::buffers::wait_for_submitted_work;
+use crate::gpu::buffers::wait_for_submission;
 use crate::gpu::retirement_records::RetirementRecords;
 use crate::gpu::{
     AdvectionDualWindDispatchKernel, CompactionBuffers, CompactionPipelines, DecayDispatchKernel,
@@ -29,7 +29,7 @@ use crate::simulation::timeloop::config::{
     validate_config, ForwardDepositionOperators, ForwardTimeLoopConfig, ForwardTimeLoopMode,
     ForwardXDisplacementScaling,
 };
-use crate::simulation::timeloop::error::{TimeLoopError, TimedOutWaitLatch};
+use crate::simulation::timeloop::error::{DeviceFailureLatch, TimeLoopError};
 use crate::simulation::timeloop::forcing::ForwardStepForcing;
 use crate::simulation::timeloop::meteorology::MetTimeBracket;
 use crate::simulation::timeloop::options::{is_compaction_enabled, is_validation_mode};
@@ -113,12 +113,11 @@ pub struct ForwardTimeLoopDriver {
     pbl_buffers: [PblBuffers; 2],
     /// Index into `pbl_buffers` for the current CPU write target (alternates 0 ↔ 1).
     pbl_write_index: usize,
-    /// Whether a GPU submission is in-flight and has not yet been waited on.
-    /// Set `true` after `queue.submit()`; cleared by a confirmed device wait or
-    /// by an async readback that internally polls.
-    gpu_submission_pending: bool,
+    /// The in-flight step that has not yet been waited on. A confirmed device wait clears
+    /// it, and so does a readback, which waits for a later submission.
+    pending_submission: Option<wgpu::SubmissionIndex>,
     /// Refuses further work once a device wait has timed out.
-    timed_out_wait: TimedOutWaitLatch,
+    device_failure: DeviceFailureLatch,
     /// `true` when running the full multi-dispatch validation path
     /// (`FLEXPART_GPU_VALIDATION=1`). Uses separated Hanna → Langevin
     /// dispatches so intermediate buffers can be inspected.
@@ -702,8 +701,8 @@ impl ForwardTimeLoopDriver {
             surface_field_buffer,
             pbl_buffers,
             pbl_write_index: 0,
-            gpu_submission_pending: false,
-            timed_out_wait: TimedOutWaitLatch::default(),
+            pending_submission: None,
+            device_failure: DeviceFailureLatch::default(),
             validation_mode,
             langevin_fused_dispatch_kernel,
             hanna_params_output,
@@ -916,9 +915,9 @@ impl ForwardTimeLoopDriver {
     pub async fn download_last_release(
         &mut self,
     ) -> Result<Vec<crate::particles::Particle>, TimeLoopError> {
-        self.timed_out_wait.check()?;
+        self.device_failure.check()?;
         let result = self.download_last_release_impl().await;
-        self.timed_out_wait.record(result)
+        self.device_failure.record(result)
     }
 
     async fn download_last_release_impl(
@@ -1006,9 +1005,9 @@ impl ForwardTimeLoopDriver {
     /// mass ledger rejects the run. The run then has no valid result, and every later call and
     /// every output of this driver fails too.
     pub async fn finalize(&mut self) -> Result<(), TimeLoopError> {
-        self.timed_out_wait.check()?;
+        self.device_failure.check()?;
         let result = self.finalize_impl().await;
-        let result = self.timed_out_wait.record(result);
+        let result = self.device_failure.record(result);
         if result.is_err() && self.latest_submitted_ledger_step.is_some() {
             self.fail_run();
         }
@@ -1027,9 +1026,9 @@ impl ForwardTimeLoopDriver {
 
     /// Wait for the in-flight submission, if there is one.
     fn wait_for_pending_submission(&mut self) -> Result<(), TimeLoopError> {
-        if self.gpu_submission_pending {
-            wait_for_submitted_work(&self.gpu_context)?;
-            self.gpu_submission_pending = false;
+        if let Some(submission) = self.pending_submission.clone() {
+            wait_for_submission(&self.gpu_context, submission)?;
+            self.pending_submission = None;
         }
         Ok(())
     }

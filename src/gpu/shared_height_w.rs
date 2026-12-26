@@ -186,7 +186,9 @@ fn validate_normalization(
     Ok(())
 }
 
-fn physical_interface_lanes(
+/// Physical bottom-to-top [interface height AGL m, normalized W m/s] lanes, x fastest, walked
+/// plane by plane in storage order like the U/V lanes (#571).
+pub(super) fn physical_interface_lanes(
     runtime: VerticalRuntimeView<'_>,
     motion: &crate::meteorology::vertical::NormalizedVerticalMotion,
 ) -> Result<Vec<[f32; 2]>, Error> {
@@ -196,31 +198,31 @@ fn physical_interface_lanes(
     if motion.values_ms().len() != columns * levels {
         return Err(invalid("W interface shape"));
     }
-    let mut lanes = vec![[0.0; 2]; columns * levels];
-    for y in 0..ny {
-        for x in 0..nx {
-            let column = y * nx + x;
-            let mut previous = -1.0;
-            for z in 0..levels {
-                let canonical = match runtime.provenance().source_vertical_ordering {
-                    VerticalOrdering::Increasing => levels - 1 - z,
-                    VerticalOrdering::Decreasing => z,
-                };
-                let height = runtime.interface(x, y, canonical)?.height_agl_m;
-                let value = motion.values_ms()[canonical * columns + column];
-                if !height.is_finite()
-                    || height <= previous
-                    || !value.is_finite()
-                    || (z == 0 && height != 0.0)
-                {
-                    return Err(invalid(
-                        "nonfinite/unordered W interface geometry or values",
-                    ));
-                }
-                lanes[z * columns + column] = [height, value];
-                previous = height;
-            }
+    let mut lanes = vec![[0.0_f32; 2]; columns * levels];
+    let mut accepted = true;
+    for physical in 0..levels {
+        let canonical = match runtime.provenance().source_vertical_ordering {
+            VerticalOrdering::Increasing => levels - 1 - physical,
+            VerticalOrdering::Decreasing => physical,
+        };
+        let heights = runtime.interface_heights_agl_m(canonical)?;
+        let values = &motion.values_ms()[canonical * columns..(canonical + 1) * columns];
+        let (below, open) = lanes.split_at_mut(physical * columns);
+        for (column, lane) in open[..columns].iter_mut().enumerate() {
+            let [height, value] = [heights[column], values[column]];
+            accepted &= height.is_finite() && value.is_finite();
+            accepted &= if physical == 0 {
+                height == 0.0
+            } else {
+                height > below[(physical - 1) * columns + column][0]
+            };
+            *lane = [height, value];
         }
+    }
+    if !accepted {
+        return Err(invalid(
+            "nonfinite/unordered W interface geometry or values",
+        ));
     }
     Ok(lanes)
 }

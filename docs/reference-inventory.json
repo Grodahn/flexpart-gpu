@@ -1387,6 +1387,17 @@
    "comparison": "Equal bits with the revision before the change, not an original FLEXPART run. Timing never implies correctness."
   },
   {
+   "id": "METEOROLOGY-PACKING-571",
+   "title": "Receipts of the wind lanes packed in storage order: time, allocations and bitwise repetition of #466 and #446 (#571)",
+   "kind": "benchmark",
+   "basis": "project",
+   "paths": [
+    "fixtures/scale/meteorology-packing-571-v1/"
+   ],
+   "sha256": "ce525e172d45ffe1663831f2126a6bd39782882b4031caf44d29f749c7ade34a",
+   "comparison": "Bit identity with the previous candidate revision, not an original FLEXPART run. Timing never implies correctness."
+  },
+  {
    "id": "BRACKET-RESOURCES-541",
    "title": "Receipt of the bracket adoption without copies and empty planes: time, memory, requested buffers and bitwise repetition of #466 and #446 (#541)",
    "kind": "benchmark",

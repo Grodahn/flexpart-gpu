@@ -147,6 +147,14 @@ impl VerticalTransformResult {
     }
 }
 
+#[cfg(test)]
+impl VerticalTransformResult {
+    /// Level and interface heights \[m AGL\], so that a test can damage them for a consumer.
+    pub(crate) fn heights_agl_mut(&mut self) -> [&mut Vec<f32>; 2] {
+        [&mut self.height_agl_m, &mut self.interface_height_agl_m]
+    }
+}
+
 impl VerticalRuntimeView<'_> {
     /// Return the canonical horizontal and model-level counts for consumers.
     #[must_use]
@@ -197,6 +205,30 @@ impl VerticalRuntimeView<'_> {
             height_agl_m: self.result.interface_height_agl_m[index],
             height_asl_m: self.result.interface_height_asl_m[index],
         })
+    }
+
+    /// Borrow the AGL heights of one model level for all columns, x fastest.
+    ///
+    /// A consumer that needs every column reads them in storage order this way.
+    /// # Errors
+    /// A level outside of the geometry.
+    pub fn level_heights_agl_m(&self, z: usize) -> Result<&[f32], VerticalTransformError> {
+        let (nx, ny, nz) = self.dimensions();
+        validate_xyz(0, 0, z, nx, ny, nz)?;
+        Ok(&self.result.height_agl_m[z * nx * ny..(z + 1) * nx * ny])
+    }
+
+    /// Borrow the AGL heights of one W/interface level for all columns, x fastest.
+    /// # Errors
+    /// An interface outside of the geometry.
+    pub fn interface_heights_agl_m(
+        &self,
+        interface: usize,
+    ) -> Result<&[f32], VerticalTransformError> {
+        let (nx, ny, nz) = self.dimensions();
+        validate_xyz(0, 0, interface, nx, ny, nz + 1)?;
+        let first = interface * nx * ny;
+        Ok(&self.result.interface_height_agl_m[first..first + nx * ny])
     }
 
     /// Read interface pressure in pascals while retaining interface identity.

@@ -18,8 +18,8 @@ use super::{
 };
 use crate::meteorology::{
     vertical::{VerticalRuntimeView, VerticalTransformProvenance},
-    FieldId, FieldTime, HorizontalGrid, HorizontalStaggering, Requirements, Snapshot,
-    SnapshotSource, TemporalKind,
+    Field, FieldId, FieldTime, HorizontalGrid, HorizontalStaggering, Requirements, Snapshot,
+    SnapshotSource, TemporalKind, VerticalOrdering,
 };
 use bytemuck::{Pod, Zeroable};
 use serde::Serialize;
@@ -281,7 +281,7 @@ fn storage(ctx: &GpuContext, bytes: u64, label: &str) -> wgpu::Buffer {
         mapped_at_creation: false,
     })
 }
-fn field(snapshot: &Snapshot, id: FieldId) -> Result<&crate::meteorology::Field, Error> {
+fn field(snapshot: &Snapshot, id: FieldId) -> Result<&Field, Error> {
     snapshot
         .fields
         .iter()
@@ -306,6 +306,87 @@ fn validate_source_fields(snapshot: &Snapshot, time: &FieldTime) -> Result<(), E
         }
     }
     Ok(())
+}
+
+/// Physical bottom-to-top [height AGL m, U m/s, V m/s, surface pressure Pa] lanes, x fastest.
+/// The first plane is the artificial ground with the 10 m winds.
+///
+/// Sources and lanes are walked plane by plane in storage order (#571). Every column must have a
+/// positive finite surface pressure, finite winds and finite heights that rise from the ground.
+pub(super) fn native_center_lanes(
+    runtime: VerticalRuntimeView<'_>,
+    u: &[f32],
+    v: &[f32],
+    [u10, v10, pressure]: [&Field; 3],
+) -> Result<Vec<[f32; 4]>, Error> {
+    let (nx, ny, nz) = runtime.dimensions();
+    let columns = nx * ny;
+    let pressure = &pressure.values;
+    if [&u10.values, &v10.values, pressure].map(Vec::len) != [columns; 3] {
+        return Err(invalid("shared-height surface shape"));
+    }
+    if [u.len(), v.len()] != [columns * nz; 2] {
+        return Err(first_rejected_column(runtime, u, v, pressure));
+    }
+    let mut accepted = pressure.iter().all(|ps| ps.is_finite() && *ps > 0.0);
+    let mut lanes = vec![[0.0_f32; 4]; columns * (nz + 1)];
+    for (column, lane) in lanes[..columns].iter_mut().enumerate() {
+        *lane = [
+            0.0,
+            u10.values[column],
+            v10.values[column],
+            pressure[column],
+        ];
+    }
+    for physical in 0..nz {
+        let canonical = match runtime.provenance().source_vertical_ordering {
+            VerticalOrdering::Increasing => nz - 1 - physical,
+            VerticalOrdering::Decreasing => physical,
+        };
+        let stored = canonical * columns..(canonical + 1) * columns;
+        let heights = runtime.level_heights_agl_m(canonical)?;
+        let (us, vs) = (&u[stored.clone()], &v[stored]);
+        let (below, above) = lanes[physical * columns..].split_at_mut(columns);
+        for (column, lane) in above[..columns].iter_mut().enumerate() {
+            let [height, u, v] = [heights[column], us[column], vs[column]];
+            accepted &= height.is_finite() && height > below[column][0];
+            accepted &= u.is_finite() && v.is_finite();
+            *lane = [height, u, v, pressure[column]];
+        }
+    }
+    if accepted {
+        Ok(lanes)
+    } else {
+        Err(first_rejected_column(runtime, u, v, pressure))
+    }
+}
+
+/// Name the first failed check in column order. Runs only for data that are already rejected.
+fn first_rejected_column(
+    runtime: VerticalRuntimeView<'_>,
+    u: &[f32],
+    v: &[f32],
+    pressure: &[f32],
+) -> Error {
+    let (nx, ny, _) = runtime.dimensions();
+    let check = |x: usize, y: usize| -> Result<(), Error> {
+        let ps = pressure[x + nx * y];
+        if !ps.is_finite() || ps <= 0.0 {
+            return Err(invalid("invalid shared-height surface pressure"));
+        }
+        let (heights, _) = physical_model_column_from_runtime(runtime, FieldId::WindU, u, x, y)?;
+        physical_model_column_from_runtime(runtime, FieldId::WindV, v, x, y)?;
+        if heights[0] <= 0.0 {
+            return Err(invalid(
+                "real native levels must lie above artificial ground",
+            ));
+        }
+        Ok(())
+    };
+    (0..ny)
+        .flat_map(|y| (0..nx).map(move |x| (x, y)))
+        .find_map(|(x, y)| check(x, y).err())
+        .unwrap_or_else(|| invalid("shared-height native lanes"))
 }
 
 impl SharedHeightSource {
@@ -359,33 +440,9 @@ impl SharedHeightSource {
         let u10 = field(snapshot, FieldId::WindU10m)?;
         let v10 = field(snapshot, FieldId::WindV10m)?;
         let pressure = field(snapshot, FieldId::SurfacePressure)?;
-        let mut lanes = vec![[0.0_f32; 4]; columns as usize * levels as usize];
-        let mut initial_heights = vec![0.0];
-        for y in 0..ny {
-            for x in 0..nx {
-                let column = x + nx * y;
-                let ps = pressure.values[column];
-                if !ps.is_finite() || ps <= 0.0 {
-                    return Err(invalid("invalid shared-height surface pressure"));
-                }
-                let (heights, us) =
-                    physical_model_column_from_runtime(runtime, FieldId::WindU, &u.values, x, y)?;
-                let (_, vs) =
-                    physical_model_column_from_runtime(runtime, FieldId::WindV, &v.values, x, y)?;
-                if heights[0] <= 0.0 {
-                    return Err(invalid(
-                        "real native levels must lie above artificial ground",
-                    ));
-                }
-                lanes[column] = [0.0, u10.values[column], v10.values[column], ps];
-                for z in 0..nz {
-                    lanes[(z + 1) * columns as usize + column] = [heights[z], us[z], vs[z], ps];
-                }
-                if column == 0 {
-                    initial_heights.extend(heights);
-                }
-            }
-        }
+        let lanes = native_center_lanes(runtime, &u.values, &v.values, [u10, v10, pressure])?;
+        let first_column = lanes.iter().step_by(columns as usize);
+        let initial_heights = first_column.map(|lane| lane[0]).collect();
         let bytes = bytemuck::cast_slice(&lanes);
         let identity = SharedHeightSourceIdentity {
             device_context_identity: sha256_hex(

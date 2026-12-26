@@ -200,7 +200,7 @@ impl CohortRunFeatures {
         }
     }
 
-    fn require_supported(self) -> Result<(), CohortPlanError> {
+    pub(super) fn require_supported(self) -> Result<(), CohortPlanError> {
         // Without `..`, so that a new feature does not compile until it is planned or refused.
         let Self {
             mode,
@@ -482,7 +482,7 @@ const ASSUMPTIONS: &[&str] = &[
     "upload transients of all resident cohorts coincide, and one release can fill a whole cohort",
     "a batch is dropped and the device is polled before the next batch is allocated",
     "a shared bracket needs drivers on one context that adopt it through one slot",
-    "the driver still demands the whole population as capacity; #577 owns cohort admission",
+    "the host result of a cohort run (96 bytes per logical particle) is part of the declared bytes",
 ];
 
 impl CohortPlan {

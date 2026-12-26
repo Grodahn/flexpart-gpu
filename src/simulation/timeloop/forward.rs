@@ -38,7 +38,7 @@ use crate::simulation::timeloop::reports::ForwardStepReport;
 mod deposition;
 mod forcing;
 mod ledger;
-pub(super) use ledger::LedgerBufferBytes;
+pub(super) use ledger::{BoundaryInventory, LedgerBufferBytes};
 #[cfg(test)]
 pub(crate) use ledger::{
     LedgerFault, ALL_SUMS, EXIT_SUM, FLAGS_WORD, MASS_WORD, TEST_LEDGER_FAULT, TEST_MISSING_AUDIT,
@@ -154,7 +154,16 @@ pub struct ForwardTimeLoopDriver {
 struct CanonicalReleaseSources<'a> {
     releases: &'a [ReleaseSpec],
     species: &'a [SpeciesConfig],
-    allocation: ReleaseAllocationInput<'a>,
+    allocation: ReleaseAdmission<'a>,
+}
+
+/// Where the release schedule of a canonical run comes from.
+#[derive(Clone, Copy)]
+enum ReleaseAdmission<'a> {
+    /// The run admits the complete population itself.
+    Complete(ReleaseAllocationInput<'a>),
+    /// One cohort of a population that its scheduler has admitted (#577).
+    Cohort(&'a ForwardReleaseSchedule),
 }
 
 #[derive(Clone, Copy)]
@@ -207,7 +216,7 @@ impl ForwardTimeLoopDriver {
             CanonicalReleaseSources {
                 releases,
                 species,
-                allocation: ReleaseAllocationInput::Fresh,
+                allocation: ReleaseAdmission::Complete(ReleaseAllocationInput::Fresh),
             },
             release_grid,
             particle_capacity,
@@ -239,7 +248,7 @@ impl ForwardTimeLoopDriver {
             CanonicalReleaseSources {
                 releases,
                 species,
-                allocation,
+                allocation: ReleaseAdmission::Complete(allocation),
             },
             release_grid,
             particle_capacity,
@@ -271,7 +280,7 @@ impl ForwardTimeLoopDriver {
             CanonicalReleaseSources {
                 releases,
                 species,
-                allocation: ReleaseAllocationInput::Fresh,
+                allocation: ReleaseAdmission::Complete(ReleaseAllocationInput::Fresh),
             },
             release_grid,
             particle_capacity,
@@ -291,6 +300,56 @@ impl ForwardTimeLoopDriver {
         let CanonicalReleaseSources {
             releases, species, ..
         } = sources;
+        Self::validate_sources(&config, releases, species, mode)?;
+        Self::build(
+            gpu_context,
+            config,
+            ForwardSources::Canonical(sources),
+            release_grid,
+            particle_capacity,
+            mode,
+        )
+        .await
+    }
+
+    /// Construct the driver of one cohort, whose capacity is exactly the size of its range (#577).
+    ///
+    /// Everything else equals [`Self::new_on_context`] for the complete population.
+    pub(super) async fn new_cohort(
+        gpu_context: Arc<GpuContext>,
+        config: ForwardTimeLoopConfig,
+        releases: &[ReleaseSpec],
+        species: &[SpeciesConfig],
+        release_grid: GridDomain,
+        mode: ForwardTimeLoopMode,
+        schedule: &ForwardReleaseSchedule,
+    ) -> Result<Self, TimeLoopError> {
+        let capacity = schedule
+            .pending_members()
+            .and_then(|members| usize::try_from(members).ok())
+            .ok_or(TimeLoopError::MassLedgerRange)?;
+        Self::from_specs(
+            Some(gpu_context),
+            config,
+            CanonicalReleaseSources {
+                releases,
+                species,
+                allocation: ReleaseAdmission::Cohort(schedule),
+            },
+            release_grid,
+            capacity,
+            mode,
+        )
+        .await
+    }
+
+    /// Refuse sources that the selected mode cannot represent, without any device.
+    pub(super) fn validate_sources(
+        config: &ForwardTimeLoopConfig,
+        releases: &[ReleaseSpec],
+        species: &[SpeciesConfig],
+        mode: ForwardTimeLoopMode,
+    ) -> Result<(), TimeLoopError> {
         if mode == ForwardTimeLoopMode::DeterministicAdvectionOnly {
             let [tracer] = species else {
                 return Err(TimeLoopError::DeterministicAdvection(
@@ -337,15 +396,7 @@ impl ForwardTimeLoopDriver {
                 .into());
             }
         }
-        Self::build(
-            gpu_context,
-            config,
-            ForwardSources::Canonical(sources),
-            release_grid,
-            particle_capacity,
-            mode,
-        )
-        .await
+        Ok(())
     }
 
     /// Construct the transitional driver for callers with programmatic diagnostic source inputs.
@@ -423,12 +474,15 @@ impl ForwardTimeLoopDriver {
         let initial_philox_counter = config.initial_philox_counter;
         let met_grid_shape = (release_grid.nx, release_grid.ny);
         let mut release_manager = match sources {
-            ForwardSources::Canonical(sources) => ForwardReleaseSchedule::admit(
-                sources.releases,
-                sources.species,
-                release_grid.clone(),
-                sources.allocation,
-            )?,
+            ForwardSources::Canonical(sources) => match sources.allocation {
+                ReleaseAdmission::Complete(allocation) => ForwardReleaseSchedule::admit(
+                    sources.releases,
+                    sources.species,
+                    release_grid.clone(),
+                    allocation,
+                )?,
+                ReleaseAdmission::Cohort(schedule) => schedule.clone(),
+            },
             ForwardSources::LegacyDiagnostic(releases) => ForwardReleaseSchedule::legacy(
                 ReleaseManager::new_legacy(releases, release_grid.clone())?,
             ),
@@ -444,13 +498,10 @@ impl ForwardTimeLoopDriver {
             if usize::try_from(intervals).map_or(true, |n| n >= RetirementRecords::MAX_STEPS) {
                 return Err(TimeLoopError::MassLedgerRange);
             }
-            if release_manager
-                .admitted_allocation()
-                .is_some_and(|admission| {
-                    usize::try_from(admission.allocation().total_logical_particles)
-                        .map_or(true, |total| total > particle_capacity)
-                })
-            {
+            // Every member keeps its slot, so the capacity must hold all members of this run.
+            if release_manager.pending_members().is_some_and(|members| {
+                usize::try_from(members).map_or(true, |members| members > particle_capacity)
+            }) {
                 return Err(
                     ReleaseError::from(crate::particles::ParticleError::StoreFull {
                         capacity: particle_capacity,

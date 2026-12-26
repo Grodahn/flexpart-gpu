@@ -7,6 +7,7 @@ use crate::gpu::release::ReleaseProducer;
 use crate::gpu::retirement_records::RetirementRecords;
 use crate::gpu::{download_buffer_typed, workgroups_1d, GpuContext, ParticleBuffers};
 use crate::particles::{Particle, MAX_SPECIES};
+use crate::release::ReleaseAllocationEntry;
 use crate::simulation::timeloop::error::TimeLoopError;
 use crate::validation::mass_ledger::{
     LedgerBalance, LedgerObservation, LedgerPhase, LedgerStep, MassInventory,
@@ -50,6 +51,41 @@ impl ExactMass {
         })
     }
 
+    /// One mass of an admitted particle.
+    fn of(mass: f32) -> Self {
+        let mut sums = [0; MASS_DIGITS];
+        add_mass(&mut sums, mass);
+        Self::from_digit_sums(sums)
+    }
+
+    /// Carry digit sums, or `None` if the value does not fit.
+    fn checked_carry(sums: [u64; MASS_DIGITS]) -> Option<Self> {
+        let mut carry = 0_u64;
+        let mut digits = [0; MASS_DIGITS];
+        for (digit, sum) in digits.iter_mut().zip(sums) {
+            let value = sum.checked_add(carry)?;
+            carry = value >> MASS_DIGIT_BITS;
+            *digit = (value & MASS_DIGIT_MASK) as u32;
+        }
+        (carry == 0).then_some(Self(digits))
+    }
+
+    fn checked_add(self, other: Self) -> Option<Self> {
+        let mut sums = self.0.map(u64::from);
+        for (sum, digit) in sums.iter_mut().zip(other.0) {
+            *sum += u64::from(digit);
+        }
+        Self::checked_carry(sums)
+    }
+
+    fn checked_mul(self, count: u64) -> Option<Self> {
+        let mut products = [0; MASS_DIGITS];
+        for (product, digit) in products.iter_mut().zip(self.0) {
+            *product = u64::from(digit).checked_mul(count)?;
+        }
+        Self::checked_carry(products)
+    }
+
     /// Digit sums before the carry. 2^40 masses fit, so one release batch always does.
     fn from_digit_sums(sums: [u64; MASS_DIGITS]) -> Self {
         let mut carry = 0;
@@ -59,6 +95,18 @@ impl ExactMass {
             (value & MASS_DIGIT_MASK) as u32
         }))
     }
+}
+
+/// Add the magnitude of one binary32 mass to digit sums.
+fn add_mass(sum: &mut [u64; MASS_DIGITS], mass: f32) {
+    let bits = mass.to_bits() & 0x7fff_ffff;
+    let exponent = bits >> 23;
+    let significand = u64::from(bits & 0x007f_ffff) | (u64::from(exponent != 0) << 23);
+    let position = exponent.max(1) - 1;
+    let digit = (position / MASS_DIGIT_BITS) as usize;
+    let shifted = significand << (position % MASS_DIGIT_BITS);
+    sum[digit] += shifted & MASS_DIGIT_MASK;
+    sum[digit + 1] += shifted >> MASS_DIGIT_BITS;
 }
 
 /// Book the injection of one release batch per species slot, as the release producer.
@@ -71,14 +119,7 @@ fn book_release(batch: &[Particle]) -> SpeciesStock {
     let mut sums = [[0_u64; MASS_DIGITS]; MAX_SPECIES];
     for particle in batch {
         for (sum, mass) in sums.iter_mut().zip(particle.mass) {
-            let bits = mass.to_bits() & 0x7fff_ffff;
-            let exponent = bits >> 23;
-            let significand = u64::from(bits & 0x007f_ffff) | (u64::from(exponent != 0) << 23);
-            let position = exponent.max(1) - 1;
-            let digit = (position / MASS_DIGIT_BITS) as usize;
-            let shifted = significand << (position % MASS_DIGIT_BITS);
-            sum[digit] += shifted & MASS_DIGIT_MASK;
-            sum[digit + 1] += shifted >> MASS_DIGIT_BITS;
+            add_mass(sum, mass);
         }
     }
     sums.map(ExactMass::from_digit_sums)
@@ -135,6 +176,136 @@ struct DeviceInventory {
     age_and_mass_exit: SpeciesMass,
     released: SpeciesStock,
     last: ObservedMass,
+}
+
+impl DeviceInventory {
+    /// The boundary in the v1 observation format.
+    fn observations(&self, time_seconds: u64, species: usize, terminal: bool) -> LedgerStep {
+        let species = (0..species)
+            .map(|slot| {
+                let before = self.last.before[slot].kilograms();
+                let injection = self.released[slot].kilograms();
+                let sample = self.last.sample[slot].kilograms();
+                let exits = self.last.horizontal_exit[slot].kilograms();
+                let airborne = self.last.airborne[slot].kilograms();
+                let row = |phase, transfer_kg, airborne_kg| LedgerObservation {
+                    phase,
+                    transfer_kg,
+                    airborne_kg,
+                };
+                let mut observations = vec![
+                    row(LedgerPhase::Wet, 0.0, before),
+                    row(LedgerPhase::Release, injection, sample),
+                    row(LedgerPhase::Sample, 0.0, sample),
+                ];
+                if !terminal {
+                    observations.extend([
+                        row(LedgerPhase::HorizontalExit, exits, airborne),
+                        row(LedgerPhase::Dry, 0.0, airborne),
+                        row(LedgerPhase::MaximumAgeExit, 0.0, airborne),
+                        row(LedgerPhase::MinimumMassExit, 0.0, airborne),
+                        row(LedgerPhase::MinimumMassAndMaximumAgeExit, 0.0, airborne),
+                    ]);
+                }
+                observations.push(row(LedgerPhase::Close, 0.0, airborne));
+                observations
+            })
+            .collect();
+        LedgerStep {
+            time_seconds,
+            species,
+        }
+    }
+}
+
+/// Exact mass inventory of one accepted boundary, of one cohort or of several (#577).
+///
+/// Cohorts are added digit by digit. Their binary64 kilograms would round once per cohort, so the
+/// last bits of the sum would depend on the partition.
+#[derive(Clone, Copy)]
+pub(in crate::simulation::timeloop) struct BoundaryInventory(DeviceInventory);
+
+impl BoundaryInventory {
+    /// Add the same boundary of another cohort.
+    ///
+    /// # Errors
+    /// Refuses another boundary, a transfer that the stable ledger does not represent exactly and
+    /// a sum beyond the digits. The value is then unusable.
+    pub(in crate::simulation::timeloop) fn merge(
+        &mut self,
+        other: &Self,
+    ) -> Result<(), TimeLoopError> {
+        let (sum, part) = (&mut self.0, &other.0);
+        let exact_only = |inventory: &DeviceInventory| {
+            [
+                inventory.wet,
+                inventory.dry,
+                inventory.decayed,
+                inventory.age_exit,
+                inventory.mass_exit,
+                inventory.age_and_mass_exit,
+            ]
+            .iter()
+            .flatten()
+            .all(|mass| *mass == 0.0)
+        };
+        if sum.status.step != part.status.step || !exact_only(sum) || !exact_only(part) {
+            return Err(TimeLoopError::CohortRun("ledger boundaries do not match"));
+        }
+        for (stock, addend) in [
+            (&mut sum.injected, &part.injected),
+            (&mut sum.horizontal_exit, &part.horizontal_exit),
+            (&mut sum.released, &part.released),
+            (&mut sum.last.before, &part.last.before),
+            (&mut sum.last.sample, &part.last.sample),
+            (&mut sum.last.horizontal_exit, &part.last.horizontal_exit),
+            (&mut sum.last.airborne, &part.last.airborne),
+        ] {
+            for (mass, addend) in stock.iter_mut().zip(addend) {
+                *mass = mass
+                    .checked_add(*addend)
+                    .ok_or(TimeLoopError::MassLedgerRange)?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Step index of the boundary.
+    pub(in crate::simulation::timeloop) fn step(&self) -> u32 {
+        self.0.status.step
+    }
+
+    /// Whether the injected mass equals the admitted particle masses in every digit.
+    pub(in crate::simulation::timeloop) fn injected_exactly(
+        &self,
+        releases: &[ReleaseAllocationEntry],
+    ) -> bool {
+        let mut expected = [ExactMass([0; MASS_DIGITS]); MAX_SPECIES];
+        for release in releases {
+            for lane in &release.lanes {
+                let mass = f32::from_bits(lane.particle_mass_bits);
+                let slot = &mut expected[usize::from(lane.mass_slot)];
+                let Some(sum) = ExactMass::of(mass)
+                    .checked_mul(release.particle_count)
+                    .and_then(|lane_mass| slot.checked_add(lane_mass))
+                else {
+                    return false;
+                };
+                *slot = sum;
+            }
+        }
+        expected.map(|mass| mass.0) == self.0.injected.map(|mass| mass.0)
+    }
+
+    /// The boundary in the v1 observation format, converted to kilograms once.
+    pub(in crate::simulation::timeloop) fn observations(
+        &self,
+        time_seconds: u64,
+        species: usize,
+        terminal: bool,
+    ) -> LedgerStep {
+        self.0.observations(time_seconds, species, terminal)
+    }
 }
 
 /// A release of one step: the device payload and the mass that its producer booked for it.
@@ -541,41 +712,26 @@ impl ForwardTimeLoopDriver {
             .ok_or(TimeLoopError::MassLedgerUnavailable)?;
         let inventory = self.mass_ledger.download(&self.gpu_context, step).await?;
         let time_seconds = u64::from(step) * self.config.timestep_seconds.unsigned_abs();
-        let terminal = self.is_terminal_ledger_step(step)?;
-        let species = (0..self.ledger_species_count())
-            .map(|slot| {
-                let before = inventory.last.before[slot].kilograms();
-                let injection = inventory.released[slot].kilograms();
-                let sample = inventory.last.sample[slot].kilograms();
-                let exits = inventory.last.horizontal_exit[slot].kilograms();
-                let airborne = inventory.last.airborne[slot].kilograms();
-                let row = |phase, transfer_kg, airborne_kg| LedgerObservation {
-                    phase,
-                    transfer_kg,
-                    airborne_kg,
-                };
-                let mut observations = vec![
-                    row(LedgerPhase::Wet, 0.0, before),
-                    row(LedgerPhase::Release, injection, sample),
-                    row(LedgerPhase::Sample, 0.0, sample),
-                ];
-                if !terminal {
-                    observations.extend([
-                        row(LedgerPhase::HorizontalExit, exits, airborne),
-                        row(LedgerPhase::Dry, 0.0, airborne),
-                        row(LedgerPhase::MaximumAgeExit, 0.0, airborne),
-                        row(LedgerPhase::MinimumMassExit, 0.0, airborne),
-                        row(LedgerPhase::MinimumMassAndMaximumAgeExit, 0.0, airborne),
-                    ]);
-                }
-                observations.push(row(LedgerPhase::Close, 0.0, airborne));
-                observations
-            })
-            .collect();
-        Ok(LedgerStep {
+        Ok(inventory.observations(
             time_seconds,
-            species,
-        })
+            self.ledger_species_count(),
+            self.is_terminal_ledger_step(step)?,
+        ))
+    }
+
+    /// Read the exact inventory of the last committed boundary, to add it to other cohorts.
+    ///
+    /// # Errors
+    /// Returns an error for a rejected run, failed readback, or missing boundary.
+    pub(in crate::simulation::timeloop) async fn download_boundary_inventory(
+        &self,
+    ) -> Result<BoundaryInventory, TimeLoopError> {
+        self.require_valid_run()?;
+        let step = self
+            .latest_submitted_ledger_step
+            .ok_or(TimeLoopError::MassLedgerUnavailable)?;
+        let device = self.mass_ledger.download(&self.gpu_context, step).await?;
+        Ok(BoundaryInventory(device))
     }
 
     /// Download the committed species and total inventories in kilograms.
@@ -734,5 +890,35 @@ mod tests {
         }
         // 256 stored digits below 2^24 and one carry fit a 32-bit word.
         assert!(u64::from(REDUCTION_FAN_IN) * 0x00ff_ffff + 0xff <= u64::from(u32::MAX));
+    }
+
+    /// Sums of parts equal the sum of all masses in every digit, whatever the parts are (#577).
+    #[test]
+    fn test_exact_mass_of_parts_adds_to_the_complete_sum() {
+        let masses = [
+            0.1_f32,
+            f32::MIN_POSITIVE / 8.0,
+            3.0e9,
+            1.0 / 3.0,
+            7.7e-20,
+            0.1,
+        ];
+        let sum = |masses: &[f32]| {
+            let zero = ExactMass([0; MASS_DIGITS]);
+            let exact = masses.iter().map(|mass| ExactMass::of(*mass));
+            exact.fold(zero, |sum, mass| sum.checked_add(mass).unwrap())
+        };
+        for cut in 0..=masses.len() {
+            let (first, second) = masses.split_at(cut);
+            let parts = sum(second).checked_add(sum(first)).unwrap();
+            assert_eq!(parts.0, sum(&masses).0, "cut {cut}");
+        }
+        let product = ExactMass::of(0.1).checked_mul(1000).unwrap();
+        assert_eq!(product.0, sum(&[0.1; 1000]).0);
+        let largest = ExactMass([MASS_DIGIT_MASK as u32; MASS_DIGITS]);
+        assert!(largest
+            .checked_add(ExactMass::of(f32::from_bits(1)))
+            .is_none());
+        assert!(largest.checked_mul(2).is_none());
     }
 }

@@ -163,7 +163,7 @@ Windows linking and exact decode equivalence remain unverified. [ECMWF Windows b
   analysis interval, `grid`, both hybrid lists, `preprocessor` and the entries of `analyses`. It does not derive the
   declaration again; `era5_dataset.py verify` does. A dataset that lacks analyses is rejected if the run needs them.
 - **#577 (cohorts):** all cohorts of a resident batch adopt one bracket: clone `canonical()` and use one
-  `CanonicalMeteorologySlot`, as `m1-scale-run science` does for its drivers. All drivers need the device context of the
+  `CanonicalMeteorologySlot`, as the [cohort scheduler](cohort-scheduler.md) does. All drivers need the device context of the
   stream. Drop the slot and the resources before `next_bracket`. For the next batch, create new drivers and call
   `restart`. An error ends all cohorts.
 - **#571 (copies):** `read` moves the decoded fields into the stream, and `IdentifiedSnapshot` takes them without a copy.

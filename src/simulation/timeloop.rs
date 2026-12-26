@@ -38,6 +38,7 @@
 
 mod backward;
 pub mod cohort_plan;
+pub mod cohorts;
 mod config;
 mod error;
 mod forcing;

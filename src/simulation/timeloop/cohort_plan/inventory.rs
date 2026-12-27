@@ -313,14 +313,18 @@ pub(super) fn prepared_analysis_bytes(met: &MeteorologyResidency) -> Result<u64,
     product("prepared_analysis", &[met.columns()?, words, WORD])
 }
 
+fn meteorology_owner(met: &MeteorologyResidency) -> ResourceOwner {
+    match met.ownership {
+        MeteorologyOwnership::SharedBracket => ResourceOwner::Shared,
+        MeteorologyOwnership::ReplicatedPerCohort => ResourceOwner::Cohort,
+    }
+}
+
 fn meteorology_resources(met: &MeteorologyResidency) -> Result<Vec<Resource>, CohortPlanError> {
     use ResourceLifetime::{Preparation, Run};
     use ResourcePlace::{DeviceControl, DeviceStorage, Host, Staging};
 
-    let owner = match met.ownership {
-        MeteorologyOwnership::SharedBracket => ResourceOwner::Shared,
-        MeteorologyOwnership::ReplicatedPerCohort => ResourceOwner::Cohort,
-    };
+    let owner = meteorology_owner(met);
     let columns = met.columns()?;
     let levels = u64::from(met.levels);
     let [resident, loading, cached] = [
@@ -417,12 +421,7 @@ fn meteorology_resources(met: &MeteorologyResidency) -> Result<Vec<Resource>, Co
         entry("host_native_w_lanes", Preparation, Host, loading, w),
     ];
     if met.air_density {
-        all.extend(density_uploads(
-            owner,
-            columns,
-            levels,
-            [retained, loading],
-        )?);
+        all.extend(density_uploads(met, [retained, loading])?);
     }
     all.retain(|resource| resource.buffers > 0);
     Ok(all)
@@ -430,16 +429,15 @@ fn meteorology_resources(met: &MeteorologyResidency) -> Result<Vec<Resource>, Co
 
 /// Temperature, humidity and coefficients of the analyses with density.
 fn density_uploads(
-    owner: ResourceOwner,
-    columns: u64,
-    levels: u64,
+    met: &MeteorologyResidency,
     [retained, loading]: [u64; 2],
 ) -> Result<[Resource; 4], CohortPlanError> {
     use ResourceLifetime::{Preparation, Run};
     use ResourcePlace::{DeviceStorage, Host, Staging};
 
     // The coefficients are one more column.
-    let factors = [columns + 1, levels, NATIVE_DENSITY_WORDS, WORD];
+    let levels = u64::from(met.levels);
+    let factors = [met.columns()? + 1, levels, NATIVE_DENSITY_WORDS, WORD];
     let bytes = product("native_density_upload", &factors)?;
     Ok([
         ("native_density_retained", Run, DeviceStorage, retained),
@@ -449,7 +447,7 @@ fn density_uploads(
     ]
     .map(|(name, lifetime, place, buffers)| Resource {
         name,
-        owner,
+        owner: meteorology_owner(met),
         lifetime,
         place,
         buffers,

@@ -884,6 +884,18 @@
    "comparison": "Bit identity with accepted paths of the candidate, not an original FLEXPART run. Timing never implies correctness."
   },
   {
+   "id": "WEATHER-LOOKAHEAD-573",
+   "title": "Workloads of the open hardware measurement of the weather lookahead: the point release of stage B with and without it (#573)",
+   "kind": "benchmark",
+   "basis": "project",
+   "paths": [
+    "fixtures/scale/deterministic-stage-b-point-573-lookahead-v1.json",
+    "fixtures/scale/deterministic-stage-b-point-573-synchronous-v1.json"
+   ],
+   "sha256": "3c1776177860c4fbd6015b576cae723f6bb211bcd479bbf34779fe2a66631f1f",
+   "comparison": "Declarations without a result. The expected digests are those of the accepted point run of #612, not of an original FLEXPART run."
+  },
+  {
    "id": "WGPU-CAPABILITIES-601",
    "title": "Record of the #601 audit: optional wgpu 31 capabilities per adapter, exact checks and device cost",
    "kind": "benchmark",

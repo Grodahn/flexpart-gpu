@@ -1,0 +1,43 @@
+{
+ "schema": "flexpart-gpu.deterministic-workload.v1",
+ "id": "M2-STAGE-B-POINT-573-LOOKAHEAD-v1",
+ "simulation": {
+  "dataset": {
+   "id": "m1-scale-b",
+   "dataset_sha256": "6a4cdf9747a76dfbc00333ccd53c26a6c2b1300ca25a4878f5dcdafa2c81a2f1"
+  },
+  "start_utc": "1994-10-23T18:00:00Z",
+  "end_utc": "1994-10-24T18:00:00Z",
+  "dt_seconds": 900,
+  "physics": "deterministic_advection",
+  "particles": 1000000,
+  "mass_kg": 1000000.0,
+  "species": {
+   "file": "fixtures/corpus/fortran/ADV-ANA-001/SPECIES/SPECIES_024",
+   "sha256": "bca206e6b79baefbad0478d0e95ae21ef50a5958ee0463df159d3d0a63386020"
+  },
+  "release": {
+   "id": "ETEX-COLOCATED",
+   "time_utc": "1994-10-23T18:00:00Z",
+   "geometry": {
+    "point": {
+     "lon_deg": -2.0083,
+     "lat_deg": 48.058,
+     "z_m_agl": 100.0
+    }
+   }
+  }
+ },
+ "resources": {
+  "host_budget_bytes": 4000000000,
+  "host_reserve_bytes": 1000000000,
+  "gpu_budget_bytes": 2000000000,
+  "gpu_reserve_bytes": 600000000,
+  "weather_cache": null,
+  "weather_lookahead": {
+   "host_bytes": 60000000
+  },
+  "partition": null
+ },
+ "output": "final_particles"
+}

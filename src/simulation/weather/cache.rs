@@ -12,6 +12,7 @@
 
 use super::{PreparedWeather, WeatherRecord};
 use crate::gpu::{shared_height::SharedHeightTarget, GpuContext};
+use crate::meteorology::{vertical::VerticalTransformResult, Snapshot};
 use serde::Serialize;
 use std::{collections::BTreeMap, sync::Arc};
 
@@ -79,18 +80,22 @@ pub struct WeatherCacheStatistics {
     pub total: WeatherCacheCounts,
 }
 
+/// Values of a snapshot and of its vertical geometry [bytes].
+pub(super) fn host_value_bytes(snapshot: &Snapshot, geometry: &VerticalTransformResult) -> u64 {
+    let fields = snapshot.fields.iter();
+    let fields = fields.map(|field| std::mem::size_of_val(field.values.as_slice()));
+    (fields.sum::<usize>() + geometry.value_bytes()) as u64
+}
+
 impl PreparedWeather {
     /// Requested memory that ends with this analysis. The heights belong to the run.
     #[must_use]
     pub fn memory(&self) -> WeatherMemory {
-        let snapshot = self.snapshot.fields.iter();
-        let snapshot = snapshot.map(|field| std::mem::size_of_val(field.values.as_slice()));
-        let host = snapshot.sum::<usize>() + self.geometry.value_bytes();
         let density = self.density.iter().flat_map(|density| density.resident());
         let buffers = self.uv.resident().into_iter().chain(self.w.resident());
         let buffers = buffers.chain(density);
         WeatherMemory {
-            host_bytes: host as u64,
+            host_bytes: host_value_bytes(&self.snapshot, &self.geometry),
             gpu_bytes: buffers.map(|buffer| buffer.read_only().size()).sum(),
         }
     }
@@ -202,6 +207,10 @@ impl WeatherCache {
     /// Give up all entries after a failure. A bracket in use keeps its own analyses.
     pub(super) fn clear(&mut self) {
         self.entries.clear();
+    }
+
+    pub(super) fn contains(&self, index: usize) -> bool {
+        self.entries.contains_key(&index)
     }
 
     pub(super) fn start_pass(&mut self) {

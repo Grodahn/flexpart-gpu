@@ -77,6 +77,7 @@ ROUTINE_OUTPUTS = {
         "direct-180/output.txt", "flagged-213/output.txt", "flagged-213/output-unwrapped.txt")],
     "turbulence-substep": [("fixtures/turbulence/substep-500-v1/output.txt", "output.txt")],
     "density-gradient": [("fixtures/turbulence/density-gradient-625-v1/output", "output")],
+    "release-state": [("fixtures/turbulence/release-state-635-v1/output.txt", "output.txt")],
     "turbulence-boundary": [("fixtures/turbulence/vertical-boundaries-62-v1/output.txt", "output.txt")],
     "zero-surface-stress": [("fixtures/turbulence/zero-surface-stress-649-v1/output", "output")],
     "convective-pbl": [(f"fixtures/turbulence/convective-pbl-63-v1/{name}", name) for name in ("output.txt", "failure.txt")],
@@ -208,6 +209,10 @@ def run_density_gradient(work, _checkout):
     routine_probe(work, "density-gradient", ["bash", f"{SCRIPTS}/turbulence/density_gradient_oracle.sh"])
 
 
+def run_release_state(work, _checkout):
+    routine_probe(work, "release-state", ["bash", f"{SCRIPTS}/turbulence/release_state_oracle.sh"])
+
+
 def run_turbulence_boundary(work, _checkout):
     routine_probe(work, "turbulence-boundary", ["bash", f"{SCRIPTS}/turbulence/boundary_oracle.sh"])
 
@@ -223,8 +228,8 @@ def run_convective_pbl(work, _checkout):
 GROUPS = {"met-a": run_met_a, "met-b": run_met_b, "met-c": run_met_c, "darain": run_darain,
           "settling": run_settling, "top-boundary": run_top_boundary,
           "turbulence-substep": run_turbulence_substep, "density-gradient": run_density_gradient,
-          "turbulence-boundary": run_turbulence_boundary, "zero-surface-stress": run_zero_surface_stress,
-          "convective-pbl": run_convective_pbl}
+          "release-state": run_release_state, "turbulence-boundary": run_turbulence_boundary,
+          "zero-surface-stress": run_zero_surface_stress, "convective-pbl": run_convective_pbl}
 
 
 def run_groups(work, status_path, checkout):

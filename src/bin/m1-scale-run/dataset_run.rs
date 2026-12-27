@@ -56,7 +56,8 @@ const VALUE_BYTES: u64 = 4;
 /// Planes of a canonical snapshot at the surface, and its fields on model levels (T, U, V, q).
 const SURFACE_PLANES: u64 = 6;
 const MODEL_LEVEL_FIELDS: u64 = 4;
-/// Analyses whose snapshot and geometry the host holds: the bracket and the one that loads.
+/// Analyses whose snapshot and geometry the host holds: the bracket and the one that loads, which
+/// with a lookahead is there during the transport already.
 const HOST_ANALYSES: u64 = 3;
 
 /// A complete declaration. Everything that can change a result is in `simulation`.
@@ -177,6 +178,9 @@ struct Resources {
     gpu_reserve_bytes: u64,
     /// Absent or null: every batch prepares all analyses.
     weather_cache: Option<CacheBudget>,
+    /// Absent or null: every analysis is read when its bracket is needed.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    weather_lookahead: Option<LookaheadBudget>,
     /// Absent or null: the automatic plan of #575.
     partition: Option<Partition>,
 }
@@ -186,6 +190,13 @@ struct Resources {
 struct CacheBudget {
     host_bytes: u64,
     gpu_bytes: u64,
+}
+
+/// Host memory for the one analysis that waits for its bracket (#573).
+#[derive(Deserialize, Serialize, Clone, Copy)]
+#[serde(deny_unknown_fields)]
+struct LookaheadBudget {
+    host_bytes: u64,
 }
 
 /// Diagnostic limits below those of the automatic plan.
@@ -335,6 +346,15 @@ fn plan(
     output: Output,
     resources: &Resources,
 ) -> Result<CohortPlan> {
+    if let Some(lookahead) = resources.weather_lookahead {
+        let needed = shape.analysis_host_bytes();
+        // The plan always contains the memory of this analysis.
+        ensure!(
+            lookahead.host_bytes >= needed,
+            "the lookahead needs {needed} bytes on the host, its budget is {}",
+            lookahead.host_bytes
+        );
+    }
     let request = |particles, gpu_bytes, per_buffer_margin| -> Result<CohortPlanRequest> {
         Ok(CohortPlanRequest {
             logical_particles: particles,
@@ -681,6 +701,9 @@ async fn run(request: &Request, progress: &mut Progress) -> Result<()> {
     if let Some(workers) = request.geometry_workers {
         weather = weather.with_geometry_workers(workers);
     }
+    if let Some(lookahead) = workload.resources.weather_lookahead {
+        weather = weather.with_host_lookahead(lookahead.host_bytes);
+    }
     let preparer_ms = milliseconds(timer);
     let shape = WeatherShape {
         nx: u32::try_from(grid.nx)?,
@@ -801,6 +824,16 @@ async fn run(request: &Request, progress: &mut Progress) -> Result<()> {
             "geometry_workers": weather.geometry_workers().used_for(grid.nx, grid.ny, shape.levels as usize),
             "heights_m_agl": weather.heights().await?}),
     );
+    if let Some(statistics) = weather.lookahead_statistics() {
+        let ahead: Vec<_> = records.iter().filter_map(|r| r.lookahead).collect();
+        let worker_ms: f64 = ahead.iter().map(|time| time.worker_ms).sum();
+        let wait_ms: f64 = ahead.iter().map(|time| time.wait_ms).sum();
+        progress.fact(
+            "weather_lookahead",
+            json!({"statistics": statistics, "worker_ms": worker_ms, "wait_ms": wait_ms,
+                "overlapped_ms": worker_ms - wait_ms}),
+        );
+    }
     progress.fact(
         "memory",
         json!({"host_peak_resident_bytes": host_peak, "device_allocator_peak": allocator,
@@ -929,6 +962,7 @@ mod tests {
         gpu_budget_bytes: 2 * GIB,
         gpu_reserve_bytes: GIB / 2,
         weather_cache: None,
+        weather_lookahead: None,
         partition: None,
     };
 
@@ -1031,6 +1065,16 @@ mod tests {
         let mut oversized = RESOURCES;
         oversized.weather_cache = cache(7 * GIB, 147_600_000);
         assert!(planned(1_000_000, Output::LedgerOnly, oversized).is_err());
+
+        // The lookahead uses the memory of the loading analysis, which every plan contains.
+        let ahead = |host_bytes| {
+            let mut resources = RESOURCES;
+            resources.weather_lookahead = Some(LookaheadBudget { host_bytes });
+            planned(1_000_000, Output::LedgerOnly, resources)
+        };
+        let needed = STAGE_B.analysis_host_bytes();
+        assert_eq!(ahead(needed).expect("lookahead"), automatic);
+        assert!(ahead(needed - 1).is_err());
     }
 
     #[test]

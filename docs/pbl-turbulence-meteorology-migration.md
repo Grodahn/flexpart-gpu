@@ -182,7 +182,8 @@ two parameters out of 11.61 GB raw. Four additional parameters triple the foreca
 roughly **+195 MB raw (+1.7 %)**; the model-level volume is unchanged.
 
 The request side exists as a separate [supplement](era5-datasets.md#supplement-with-the-surface-flux-parameters)
-to the unchanged declaration (#622). No field was retrieved with it yet.
+to the unchanged declaration (#622). The small stage B supplement is retrieved and
+[prepared](era5-datasets.md#extended-prepared-dataset) (#623). Europe is not.
 
 Open questions that the extension must answer rather than assume are listed in
 Part E below.
@@ -200,7 +201,7 @@ first; no status below is a completion claim.
 | `surface_solar_radiation` | BLOCKED | #622-#624; scientific ownership #114 |
 | `friction_velocity`, `inverse_obukhov_length`, `convective_velocity_scale` | BLOCKED | [P5](#p5-derive-the-diagnostics-at-source-times-and-interpolate-the-derived-quantities), then [P6](#p6-sample-pbl-diagnostics-on-resident-particle-lanes) |
 | `mixing_height` | BLOCKED | P5/P6 for the handoff, #63 for the derivation semantics (E-5) |
-| `air_density`, `density_gradient` | BLOCKED | #625; no canonical producer yet. Source and order are decided: [#625 contract](research/air-density-gradient-625.md) |
+| `air_density`, `density_gradient` | BLOCKED | #625; GPU producer and canonical adoption exist, sampling and handoff are open: [#625 contract](research/air-density-gradient-625.md) |
 | `tropopause_height` | NOT APPLICABLE while #62 is open | no consumer exists (F8) |
 | `temperature`, `specific_humidity` for PBL | NOT APPLICABLE at this stage | only a Richardson mixing height would consume them (#63) |
 | A-2/A-3 particle-level PBL lookup | BLOCKED | P6 (E-3) |

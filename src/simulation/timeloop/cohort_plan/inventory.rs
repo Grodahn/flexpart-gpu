@@ -30,6 +30,8 @@ const PBL_SETS: u64 = 2;
 const NATIVE_UV_WORDS: u64 = 4;
 /// Upload lanes per column and level: `[height, W]` on the interfaces.
 const NATIVE_W_WORDS: u64 = 2;
+/// Upload lanes per column and level: `[temperature, humidity]`, and per level `[A, B]`.
+const NATIVE_DENSITY_WORDS: u64 = 2;
 /// Allowance for the uniform buffers of one step, one release and the reduction tree [bytes].
 /// A warm step creates 2,016 bytes (`docs/benchmarks/transport-scratch-548-v1.md`).
 const STEP_CONTROL_ALLOWANCE: u64 = 8_192;
@@ -298,20 +300,31 @@ fn surface_resources(columns: u64) -> Result<Vec<Resource>, CohortPlanError> {
     ])
 }
 
-/// Device bytes of one prepared analysis: U, V and W on all heights and two column statuses.
+/// Volumes and column statuses of one analysis: U, V and W with two, density and gradient with one.
+fn prepared_buffers(met: &MeteorologyResidency) -> [u64; 2] {
+    let density = u64::from(met.air_density);
+    [3 + 2 * density, 2 + density]
+}
+
+/// Device bytes of one prepared analysis: all fields on all heights and their column statuses.
 pub(super) fn prepared_analysis_bytes(met: &MeteorologyResidency) -> Result<u64, CohortPlanError> {
-    let words = 3 * u64::from(met.levels) + 2;
+    let [fields, statuses] = prepared_buffers(met);
+    let words = fields * u64::from(met.levels) + statuses;
     product("prepared_analysis", &[met.columns()?, words, WORD])
+}
+
+fn meteorology_owner(met: &MeteorologyResidency) -> ResourceOwner {
+    match met.ownership {
+        MeteorologyOwnership::SharedBracket => ResourceOwner::Shared,
+        MeteorologyOwnership::ReplicatedPerCohort => ResourceOwner::Cohort,
+    }
 }
 
 fn meteorology_resources(met: &MeteorologyResidency) -> Result<Vec<Resource>, CohortPlanError> {
     use ResourceLifetime::{Preparation, Run};
     use ResourcePlace::{DeviceControl, DeviceStorage, Host, Staging};
 
-    let owner = match met.ownership {
-        MeteorologyOwnership::SharedBracket => ResourceOwner::Shared,
-        MeteorologyOwnership::ReplicatedPerCohort => ResourceOwner::Cohort,
-    };
+    let owner = meteorology_owner(met);
     let columns = met.columns()?;
     let levels = u64::from(met.levels);
     let [resident, loading, cached] = [
@@ -333,26 +346,33 @@ fn meteorology_resources(met: &MeteorologyResidency) -> Result<Vec<Resource>, Co
     let uv = nodes("native_uv_upload", NATIVE_UV_WORDS)?;
     let w = nodes("native_w_upload", NATIVE_W_WORDS)?;
     let status = product("wind_column_status", &[columns, WORD])?;
+    let [fields, statuses] = prepared_buffers(met);
     let retained = if met.native_uploads_retained {
         resident
     } else {
         0
     };
     let mut all = vec![
-        entry("prepared_winds", Run, DeviceStorage, 3 * resident, wind),
+        entry(
+            "prepared_winds",
+            Run,
+            DeviceStorage,
+            fields * resident,
+            wind,
+        ),
         entry(
             "wind_column_status",
             Run,
             DeviceStorage,
-            2 * resident,
+            statuses * resident,
             status,
         ),
-        entry("cached_winds", Run, DeviceStorage, 3 * cached, wind),
+        entry("cached_winds", Run, DeviceStorage, fields * cached, wind),
         entry(
             "cached_column_status",
             Run,
             DeviceStorage,
-            2 * cached,
+            statuses * cached,
             status,
         ),
         entry(
@@ -376,14 +396,14 @@ fn meteorology_resources(met: &MeteorologyResidency) -> Result<Vec<Resource>, Co
             "loading_winds",
             Preparation,
             DeviceStorage,
-            3 * loading,
+            fields * loading,
             wind,
         ),
         entry(
             "loading_column_status",
             Preparation,
             DeviceStorage,
-            2 * loading,
+            statuses * loading,
             status,
         ),
         entry("native_uv_upload", Preparation, DeviceStorage, loading, uv),
@@ -394,12 +414,43 @@ fn meteorology_resources(met: &MeteorologyResidency) -> Result<Vec<Resource>, Co
             "column_status_readback",
             Preparation,
             Staging,
-            2 * loading,
+            statuses * loading,
             status,
         ),
         entry("host_native_uv_lanes", Preparation, Host, loading, uv),
         entry("host_native_w_lanes", Preparation, Host, loading, w),
     ];
+    if met.air_density {
+        all.extend(density_uploads(met, [retained, loading])?);
+    }
     all.retain(|resource| resource.buffers > 0);
     Ok(all)
+}
+
+/// Temperature, humidity and coefficients of the analyses with density.
+fn density_uploads(
+    met: &MeteorologyResidency,
+    [retained, loading]: [u64; 2],
+) -> Result<[Resource; 4], CohortPlanError> {
+    use ResourceLifetime::{Preparation, Run};
+    use ResourcePlace::{DeviceStorage, Host, Staging};
+
+    // The coefficients are one more column.
+    let levels = u64::from(met.levels);
+    let factors = [met.columns()? + 1, levels, NATIVE_DENSITY_WORDS, WORD];
+    let bytes = product("native_density_upload", &factors)?;
+    Ok([
+        ("native_density_retained", Run, DeviceStorage, retained),
+        ("native_density_upload", Preparation, DeviceStorage, loading),
+        ("native_density_staging", Preparation, Staging, loading),
+        ("host_native_density_lanes", Preparation, Host, loading),
+    ]
+    .map(|(name, lifetime, place, buffers)| Resource {
+        name,
+        owner: meteorology_owner(met),
+        lifetime,
+        place,
+        buffers,
+        size: Size::Fixed(bytes),
+    }))
 }

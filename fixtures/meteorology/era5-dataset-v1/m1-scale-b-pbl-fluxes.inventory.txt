@@ -1,0 +1,99 @@
+members/1994102315/complete.grib
+paramId       shortName     units         dataDate      dataTime      validityDate  validityTime  stepRange     stepType      marsType      edition       typeOfLevel   Ni            Nj            min           max
+146           sshf          J m**-2       19941023      1500          19941023      1500          0             accum         fc            1             surface       121           81            -77.5461      70.0086
+180           ewss          N m**-2 s     19941023      1500          19941023      1500          0             accum         fc            1             surface       121           81            -1.60349      1.60006
+181           nsss          N m**-2 s     19941023      1500          19941023      1500          0             accum         fc            1             surface       121           81            -0.747931     1.22747
+176           ssr           J m**-2       19941023      1500          19941023      1500          0             accum         fc            1             surface       121           81            0.662859      334.124
+4 of 697 messages in members/1994102315/complete.grib
+
+4 of 697 total messages in 1 files
+members/1994102318/complete.grib
+paramId       shortName     units         dataDate      dataTime      validityDate  validityTime  stepRange     stepType      marsType      edition       typeOfLevel   Ni            Nj            min           max
+146           sshf          J m**-2       19941023      1800          19941023      1800          0             accum         fc            1             surface       121           81            -58.9227      104.507
+180           ewss          N m**-2 s     19941023      1800          19941023      1800          0             accum         fc            1             surface       121           81            -1.3806       1.58956
+181           nsss          N m**-2 s     19941023      1800          19941023      1800          0             accum         fc            1             surface       121           81            -0.661479     1.47792
+176           ssr           J m**-2       19941023      1800          19941023      1800          0             accum         fc            1             surface       121           81            -5.33241      4.53429
+4 of 697 messages in members/1994102318/complete.grib
+
+4 of 697 total messages in 1 files
+members/1994102321/complete.grib
+paramId       shortName     units         dataDate      dataTime      validityDate  validityTime  stepRange     stepType      marsType      edition       typeOfLevel   Ni            Nj            min           max
+146           sshf          J m**-2       19941023      2100          19941023      2100          0             accum         fc            1             surface       121           81            -58.4433      74.9317
+180           ewss          N m**-2 s     19941023      2100          19941023      2100          0             accum         fc            1             surface       121           81            -1.43653      1.55536
+181           nsss          N m**-2 s     19941023      2100          19941023      2100          0             accum         fc            1             surface       121           81            -0.612387     1.85557
+176           ssr           J m**-2       19941023      2100          19941023      2100          0             accum         fc            1             surface       121           81            1e-15         1e-15
+4 of 697 messages in members/1994102321/complete.grib
+
+4 of 697 total messages in 1 files
+members/1994102400/complete.grib
+paramId       shortName     units         dataDate      dataTime      validityDate  validityTime  stepRange     stepType      marsType      edition       typeOfLevel   Ni            Nj            min           max
+146           sshf          J m**-2       19941024      0             19941024      0             0             accum         fc            1             surface       121           81            -59.8007      79.7891
+180           ewss          N m**-2 s     19941024      0             19941024      0             0             accum         fc            1             surface       121           81            -1.34305      1.54129
+181           nsss          N m**-2 s     19941024      0             19941024      0             0             accum         fc            1             surface       121           81            -0.723014     2.21186
+176           ssr           J m**-2       19941024      0             19941024      0             0             accum         fc            1             surface       121           81            1e-15         1e-15
+4 of 697 messages in members/1994102400/complete.grib
+
+4 of 697 total messages in 1 files
+members/1994102403/complete.grib
+paramId       shortName     units         dataDate      dataTime      validityDate  validityTime  stepRange     stepType      marsType      edition       typeOfLevel   Ni            Nj            min           max
+146           sshf          J m**-2       19941024      300           19941024      300           0             accum         fc            1             surface       121           81            -61.365       66.5589
+180           ewss          N m**-2 s     19941024      300           19941024      300           0             accum         fc            1             surface       121           81            -0.968457     1.35961
+181           nsss          N m**-2 s     19941024      300           19941024      300           0             accum         fc            1             surface       121           81            -0.831039     2.08138
+176           ssr           J m**-2       19941024      300           19941024      300           0             accum         fc            1             surface       121           81            1e-15         1e-15
+4 of 697 messages in members/1994102403/complete.grib
+
+4 of 697 total messages in 1 files
+members/1994102406/complete.grib
+paramId       shortName     units         dataDate      dataTime      validityDate  validityTime  stepRange     stepType      marsType      edition       typeOfLevel   Ni            Nj            min           max
+146           sshf          J m**-2       19941024      600           19941024      600           0             accum         fc            1             surface       121           81            -69.3248      76.3784
+180           ewss          N m**-2 s     19941024      600           19941024      600           0             accum         fc            1             surface       121           81            -0.739696     1.45531
+181           nsss          N m**-2 s     19941024      600           19941024      600           0             accum         fc            1             surface       121           81            -0.938283     1.81672
+176           ssr           J m**-2       19941024      600           19941024      600           0             accum         fc            1             surface       121           81            -5.39964      88.8543
+4 of 697 messages in members/1994102406/complete.grib
+
+4 of 697 total messages in 1 files
+members/1994102409/complete.grib
+paramId       shortName     units         dataDate      dataTime      validityDate  validityTime  stepRange     stepType      marsType      edition       typeOfLevel   Ni            Nj            min           max
+146           sshf          J m**-2       19941024      900           19941024      900           0             accum         fc            1             surface       121           81            -123.662      41.8421
+180           ewss          N m**-2 s     19941024      900           19941024      900           0             accum         fc            1             surface       121           81            -0.716926     2.38982
+181           nsss          N m**-2 s     19941024      900           19941024      900           0             accum         fc            1             surface       121           81            -1.05524      2.22735
+176           ssr           J m**-2       19941024      900           19941024      900           0             accum         fc            1             surface       121           81            8.46701       480.912
+4 of 697 messages in members/1994102409/complete.grib
+
+4 of 697 total messages in 1 files
+members/1994102412/complete.grib
+paramId       shortName     units         dataDate      dataTime      validityDate  validityTime  stepRange     stepType      marsType      edition       typeOfLevel   Ni            Nj            min           max
+146           sshf          J m**-2       19941024      1200          19941024      1200          0             accum         fc            1             surface       121           81            -242.219      25.6873
+180           ewss          N m**-2 s     19941024      1200          19941024      1200          0             accum         fc            1             surface       121           81            -0.68375      3.31582
+181           nsss          N m**-2 s     19941024      1200          19941024      1200          0             accum         fc            1             surface       121           81            -1.44113      1.99979
+176           ssr           J m**-2       19941024      1200          19941024      1200          0             accum         fc            1             surface       121           81            7.91903       579.2
+4 of 697 messages in members/1994102412/complete.grib
+
+4 of 697 total messages in 1 files
+members/1994102415/complete.grib
+paramId       shortName     units         dataDate      dataTime      validityDate  validityTime  stepRange     stepType      marsType      edition       typeOfLevel   Ni            Nj            min           max
+146           sshf          J m**-2       19941024      1500          19941024      1500          0             accum         fc            1             surface       121           81            -79.0882      55.1188
+180           ewss          N m**-2 s     19941024      1500          19941024      1500          0             accum         fc            1             surface       121           81            -0.666321     2.75629
+181           nsss          N m**-2 s     19941024      1500          19941024      1500          0             accum         fc            1             surface       121           81            -1.39884      1.79782
+176           ssr           J m**-2       19941024      1500          19941024      1500          0             accum         fc            1             surface       121           81            1.98701       301.807
+4 of 697 messages in members/1994102415/complete.grib
+
+4 of 697 total messages in 1 files
+members/1994102418/complete.grib
+paramId       shortName     units         dataDate      dataTime      validityDate  validityTime  stepRange     stepType      marsType      edition       typeOfLevel   Ni            Nj            min           max
+146           sshf          J m**-2       19941024      1800          19941024      1800          0             accum         fc            1             surface       121           81            -48.1161      71.2764
+180           ewss          N m**-2 s     19941024      1800          19941024      1800          0             accum         fc            1             surface       121           81            -0.332447     1.74293
+181           nsss          N m**-2 s     19941024      1800          19941024      1800          0             accum         fc            1             surface       121           81            -1.40427      1.5173
+176           ssr           J m**-2       19941024      1800          19941024      1800          0             accum         fc            1             surface       121           81            -4.85678      1.2283
+4 of 697 messages in members/1994102418/complete.grib
+
+4 of 697 total messages in 1 files
+members/1994102421/complete.grib
+paramId       shortName     units         dataDate      dataTime      validityDate  validityTime  stepRange     stepType      marsType      edition       typeOfLevel   Ni            Nj            min           max
+146           sshf          J m**-2       19941024      2100          19941024      2100          0             accum         fc            1             surface       121           81            -62.9275      66.9163
+180           ewss          N m**-2 s     19941024      2100          19941024      2100          0             accum         fc            1             surface       121           81            -0.458353     1.74264
+181           nsss          N m**-2 s     19941024      2100          19941024      2100          0             accum         fc            1             surface       121           81            -1.12727      1.89299
+176           ssr           J m**-2       19941024      2100          19941024      2100          0             accum         fc            1             surface       121           81            1e-15         1e-15
+4 of 697 messages in members/1994102421/complete.grib
+
+4 of 697 total messages in 1 files

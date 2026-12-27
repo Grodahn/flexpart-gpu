@@ -50,23 +50,25 @@ CHANGED_AFTER_EXECUTION = {
         "#457: The compact retained comparison verifies its producer inputs and validator context. "
         "The existing M1 field audit and registered execution binding are preserved."),
     "src/gpu/meteorology/shared_uv.rs": (
-        "ef046cb7654b3f7c0ac8866b91f90a92026fc62ad1780449b7c8373f3843796d",
+        "fa39884a3496582530133020bdc186e120a7d7c9f5ad97db279dcfab57e1b42b",
         "#473: The adoption of U and V takes the snapshot identity from its caller instead of hashing again. "
         "#475: It keeps the validated times of the series. "
         "#476: Library reads of the prepared buffers use the read-only access. "
         "#541: Adoption keeps metadata only. The scalar route creates its level planes when it samples. "
         "#586: The adoption reuses the validation proof of an immutable snapshot and still checks its field. "
-        "#599: The error scope is a guard since the wgpu upgrade."),
+        "#599: The error scope is a guard since the wgpu upgrade. "
+        "#625: The query identity names the density if it is present. The values and identities of the winds are the same."),
     "src/gpu/meteorology/shared_w.rs": (
         "ca18bf1e461aad857ab3723e74cd505c4f38eb010eca476f1c14ee138808c1f2",
         "#473: The three components of a vector share one identity for each snapshot. "
         "#541: The metadata carry no values."),
     "src/simulation/timeloop/meteorology.rs": (
-        "e5cb6faa85a6b828ff5b307f6e5995070138b5739bf2110c9b05aa66186e60f3",
+        "03f17932d5e1b47dff82dc649a025e60929894764bc80e161b4f9f71107c637c",
         "#473: The bracket keeps each snapshot reference together with its identity. "
         "#475: Steps resolve from the times that the bracket validated once. "
         "#476: An adopted bracket owns the device verdict on its prepared vector. "
-        "#586: The bracket reuses the validation proof of each immutable snapshot and still checks U and V."),
+        "#586: The bracket reuses the validation proof of each immutable snapshot and still checks U and V. "
+        "#625: A bracket can also hold air density and its gradient. Without them its identity and resources are the same."),
     "src/gpu/meteorology/era5_forward_tests.rs": (
         "e2bb38e26397ee965ca6937d08fccd58afe550144a768f9e5ee6c9c27fffd679",
         "#471: The recorded shader list names the new sampler. No input admission changed. "
@@ -84,14 +86,15 @@ CHANGED_AFTER_EXECUTION = {
         "#530: It refuses a step whose passes did not all run, or whose step before has no accepted audit. "
         "#511: It checks each slot in one population, and the exits against the booked stock. Same tolerance."),
     "src/gpu/meteorology.rs": (
-        "ac9a6da184d3a24f210f20f53734ff000fa7018d969811906f9a0ecccf940bac",
+        "d6776fade8d534ea4260b091585c3961feb1af03b60f3e6a942cbb1fc38aa76a",
         "#471: One module declaration for the sampler. "
         "#475: A field keeps its validated times and selects its sources from them. "
         "#476: The scalar route reads the target heights through the read-only access. "
         "#486: Test builds count the complete snapshot hashes. "
         "#541: A source keeps its grid instead of a snapshot copy, and a prepared one has no level planes. "
         "#542: Two error variants. "
-        "#553: New snapshot identities are binary, and the sample metadata name the scheme."),
+        "#553: New snapshot identities are binary, and the sample metadata name the scheme. "
+        "#625: Air density and its gradient are further fields, only on request. No wind path changed."),
     "src/gpu/meteorology/resident.rs": (
         "c3ed1a8152a132ea466025e86eeb1b278b93c21df85dad9a705e7f21021a9614",
         "#471: The sample metadata has a function of its own, which the sampler shares. No dispatch changed. "

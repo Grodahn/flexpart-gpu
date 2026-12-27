@@ -2,8 +2,8 @@
 
 Scientific preparation for [#625](https://github.com/Grodahn/flexpart-gpu/issues/625). It decides
 E-4 of the [PBL migration inventory](../pbl-turbulence-meteorology-migration.md): where
-`air_density` and `density_gradient` come from. It changes no production code, compares no
-candidate value and gives no parity verdict.
+`air_density` and `density_gradient` come from. Package A, the producer, is
+[implemented](#package-a-producer). Nothing consumes it yet. There is no parity verdict.
 
 **Result**
 
@@ -214,10 +214,52 @@ complete grid, put the two analyses in `analyses/` of the run directory.
 - The registered device rules reject all three wrong formulations (dry density, gradient on native
   levels, quotient first) in the case made for each.
 
-**Limits.** The real cells store the lowest 41 and two uppermost levels. The device rules
-are registered but were not used on a device. For the gradient the rule is propagated from the density
-rule. With levels 10 m apart it allows about 2.4e-6 kg/m4, some percent of a typical gradient of
-1e-4 kg/m4. That is weak near the ground.
+**Limits.** The real cells store the lowest 41 and two uppermost levels. The first device rule was
+weak near the ground: it allowed 1 to 3 % of a typical gradient. Package A replaced it.
+
+## Package A: producer
+
+[`shared_height_density.rs`](../../src/gpu/shared_height_density.rs) and
+[its kernel](../../src/shaders/shared_height_density.wgsl). It follows the contract above in one dispatch.
+
+- **Input.** Temperature, humidity and level coefficients are uploaded. Heights, surface pressure and
+  target come from the prepared U/V member of the same analysis. Therefore call it before
+  `release_native_uploads`; afterwards it returns `NativeUploadReleased`.
+- **Status.** The invocation of a column writes 2 last. 0 means that it did not run.
+
+**Rule.** [`device-registration.json`](../../fixtures/turbulence/density-gradient-625-v1/device-registration.json),
+committed before the first device value (`7000103b`). It is a rounding bound from the operation count:
+2.86e-6 relative for the density, propagated to the gradient. That is 3.5 times tighter than before
+and allows 0.15 % at the first level above the ground of `dry`. The #30 heights equal the
+original words in all cases, so the rule has no height error.
+
+**Result.** All 1656 stored densities and the 1584 gradients whose neighbour levels are stored:
+
+| Adapter | Largest share of the density rule | Of the gradient rule |
+| --- | ---: | ---: |
+| GeForce MX150, Vulkan | 11.3 % | 8.1 % |
+| WARP, software WGSL | 3.4 % | 1.7 % |
+
+Three changed kernels (no humidity, one-sided difference, no remap) each fail in more than 1400 rows.
+Missing, foreign and changed input, another device and a run without a valid target are rejected.
+Evidence level: isolated kernel stage.
+
+## Package B: adoption
+
+[`shared_density.rs`](../../src/gpu/meteorology/shared_density.rs) adopts the pair, next to U/V and W.
+[Contract](../canonical-timeloop-meteorology.md#air-density-and-its-gradient-625).
+
+- **On request only.** `WeatherStream::with_air_density` switches the preparation on. The default run is unchanged:
+  3 pipelines and 5 buffers per analysis, counted on the device, and the same transport stages and particle bytes.
+- **Rejected:** exchanged, repeated, missing and foreign members, members of another run target with equal bytes,
+  another device, a changed snapshot. An incomplete preparation releases nothing and stops the stream.
+- **Requirements.** The density reads only fields that #30 needs in every run.
+- **Memory** of one analysis: 8 bytes per column and height and 4 per column. That is 10.86 MB for stage B
+  (121 x 81 x 138), on top of 16.31 MB for the winds. While it loads, 10.8 MB of upload and equal staging come on top.
+- **Two complete analyses** of stage B (1994-10-23 15 and 18 UTC) on a GeForce MX150: all columns are complete, and all
+  values are finite. The allocator holds 10 859 664 bytes more per analysis, 156 more than the formula. This run has no
+  original for its values; the comparison with originals is the one of package A.
+  [Probe](../../src/bin/m1-scale-run/density_memory.rs), in test builds only.
 
 ## Implementation order
 
@@ -225,19 +267,14 @@ Each package is one pull request with one claim.
 
 | | Package | Depends on |
 | --- | --- | --- |
-| A | Producer | #30, #184 (done) |
-| B | Canonical adoption and provenance | A |
+| A | Producer, **done** | #30, #184 (done) |
+| B | Canonical adoption and provenance, **done** | A |
 | C | Resident sampling | B, #76/#171 (done) |
 | D | Handoff to the Langevin kernels | C, #113 P6 and P7 (vertical substep: #500, done) |
 | E | Remove the scalar | D on forward and backward path |
 
 **A. Producer**
-- Claim: the device computes both fields as the original does.
-- Surface: new `src/gpu/shared_height_density.rs` and one kernel file; reads the `SharedHeightTarget`
-  and native heights of [`shared_height.rs`](../../src/gpu/shared_height.rs).
-- Tests: all eight cases against `output/*.txt` with the registered rules; the three negative
-  controls; missing and mixed inputs; device execution proof.
-- First step: confirm or tighten the gradient rule near the ground, before the first device value.
+- Claim: the device computes both fields as the original does. [Result](#package-a-producer).
 
 **B. Adoption**
 - Claim: both fields enter a canonical bracket only with complete, matching provenance.
@@ -268,7 +305,7 @@ Each package is one pull request with one claim.
   and `validation/`. Validation cases with a prescribed value write it into the lane.
 - Tests: contract test that the field is gone; an absent lane ends the step.
 
-A to C can start now. They do not wait for #622-#624 or #113.
+C can start now. It does not wait for #622-#624 or #113.
 
 ## Cost and cache
 
@@ -276,7 +313,7 @@ No measurement was made for these fields.
 
 - Work: one preparation for each analysis, like U/V and W. Sampling is the only cost for each step.
 - Memory: two more fields. In the stage B setup the retained U, V and W take 16.3 MB
-  ([weather cache](../weather-cache.md)); two fields of the same size add about 11 MB for each analysis.
+  ([weather cache](../weather-cache.md)); both fields add [10.86 MB](#package-b-adoption) for each analysis.
 - An analysis stays valid for two brackets. The existing in-process retention already covers this.
 - **A persistent cache is not justified now.** The fields depend on the common heights, so the key
   needs the target identity, and a run with another first analysis cannot reuse them. The input
@@ -290,8 +327,8 @@ No measurement was made for these fields.
 
 | | Point | Owner | Blocks |
 | --- | --- | --- | --- |
-| D1 | Compute Tv on the device from T and q (recommended, GPU by default), or let #30 export its Tv | #625 A | A, not its results |
-| D2 | Gradient rule near the ground, see limits | #625 A | first device comparison |
+| D1 | Decided: Tv is computed on the device from T and q | #625 A | - |
+| D2 | Decided: rounding bound instead of the generic rule | #625 A | - |
 | D3 | Second lane or fail closed when CBL is active | #625 D with #63 | D for CBL |
 | D4 | First column when no ps > 100000 Pa | #184 | high-altitude domains only |
 | B1 | PBL values on particle lanes (P6) and standard mode on native weather (P7) | #113 | D, E |

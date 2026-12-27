@@ -576,7 +576,7 @@
    "paths": [
     "fixtures/meteorology/era5-dataset-v1/"
    ],
-   "sha256": "d0150d1b8f2845f3df38367eb6f66c871068ad5c93987e2495e1193a07d53340"
+   "sha256": "c28a714cec0543042156a86ca8b10e5a02de31c4daf1b46e31d52fe0c6377593"
   },
   {
    "id": "ICON-AUDIT-230",
@@ -754,7 +754,7 @@
     "scripts/turbulence/boundary_oracle.f90",
     "fixtures/turbulence/vertical-boundaries-62-v1/"
    ],
-   "sha256": "8680e221d48dd4f3e4bc2d92ccd00a12be2025b797112f4efd44a5507c7a82e8",
+   "sha256": "658d0c572e0c7de95fc728269e332035dcf04ee3809f32055608b5aacb6bb0ff",
    "comparison": "Exact raw bytes for regeneration. Tolerances and classes in registration.json; no acceptance rule and no parity verdict."
   },
   {
@@ -767,7 +767,7 @@
     "scripts/turbulence/density_gradient_oracle.sh",
     "fixtures/turbulence/density-gradient-625-v1/"
    ],
-   "sha256": "3d1b22b86814a4ed0a481bcce0e4b5f23df86224ac79ab20871761f464534169",
+   "sha256": "e361e54d67e68727c5f41f031e7502cd05e60d2ce2f371877dba87962fc754a1",
    "comparison": "Exact raw bytes for regeneration; binary32 replay in registration.json. Device rules are registered for the later producer; no device result."
   },
   {

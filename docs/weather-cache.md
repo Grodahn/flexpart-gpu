@@ -15,7 +15,7 @@ let meteorology = MeteorologyResidency::shared_bracket(nx, ny, levels)
 ## Boundary
 
 - One entry is one complete `PreparedWeather`: identified snapshot, vertical geometry, U, V and W on the common heights
-  and their column status. A hit reads, hashes, uploads and dispatches nothing. Only the adoption of the bracket stays.
+  and their column status, with density and gradient if the stream prepares them (#625). A hit reads, hashes, uploads and dispatches nothing. Only the adoption of the bracket stays.
 - The cache lives inside one stream of one process. It has no file, and no handle leaves its device.
 - It lies behind the source, so `complete.grib` and `member.f32` use the same one.
 - Without a budget, and for every analysis that does not fit, the ordinary preparation runs. It stays the reference.
@@ -30,7 +30,7 @@ An entry is found by its position in the timeline of its stream. Before each use
 | Vertical motion | digest of the native motion in the W source and in the record |
 | Common heights, their initialization, the first analysis | the height target as an object. It has one initialization, by one first analysis. Equal bytes of another target are refused. |
 | Device and context | context token of the resources |
-| W belongs to U/V | the same owner object |
+| W and density belong to U/V | the same owner object |
 | Unchanged buffers | no raw buffer was lent by a public accessor, after which code outside could write to it |
 
 - Transformations, kernels, precision and backend cannot differ within one stream: it uses one program, one device and one

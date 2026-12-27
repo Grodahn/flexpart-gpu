@@ -12,8 +12,9 @@ transfer and the receipts are those of ``retrieve_m1_scale.py`` (#466). The prep
   adopt         describe an accepted ``preparation.json`` (#466) with the dataset manifest
   verify        check a manifest and its prepared files. No network.
 
-``plan``, ``retrieve`` and ``verify-raw`` also accept a supplement (#622). It adds the surface
-flux parameters to a declared dataset and leaves the declaration and its raw files as they are.
+All commands except ``adopt`` also accept a supplement (#622). It adds the surface flux
+parameters to a declared dataset and leaves the declaration and its files as they are. Its
+prepared dataset (#623) holds the analyses of the base with these fields added.
 
 Needs only the standard library, and ``cdsapi`` for ``retrieve``.
 """
@@ -71,6 +72,13 @@ SUPPLEMENT_KEYS = {"schema", "id", "base", "parameters", "raw_directory", "prepa
 SUPPLEMENT_BASE_KEYS = {"declaration", "declaration_sha256", "request_sha256"}
 # SSHF, EWSS, NSSS and SSR in the order of the OG_acc_SL group of flex_extract 7.1.2.
 FLUX_PARAMETERS = ["146.128", "180.128", "181.128", "176.128"]
+# What deacc_fluxes with RRINT=0 writes for them. The GRIB headers cannot show it (#623).
+FLUX_PREPARATION = {
+    "og_acc_sl": "LSP/CP/SSHF/EWSS/NSSS/SSR",
+    "units": {"146": "W m**-2", "180": "N m**-2", "181": "N m**-2", "176": "W m**-2"},
+    "sign": "unchanged from the provider",
+    "value": "dapoly of the four hourly means that end 1 h before to 2 h after the analysis",
+    "headers": "analysis time with step 0, but the stepType and unit of the provider accumulation"}
 # GRIB 1 section 1, octets 41 to 49: local definition 1, class ea, type fc, stream oper, expver 0001.
 ERA5_FORECAST_LOCAL_SECTION = bytes([1, 23, 9]) + (1025).to_bytes(2, "big") + b"0001"
 ECMWF_CENTRE, ECMWF_TABLE = 98, 128
@@ -220,6 +228,16 @@ class Dataset:
     @property
     def requests(self):
         return transfer.requests_of(self.spec)
+
+    @property
+    def base(self):
+        """The dataset that gives grid, times and analyses. Only a supplement has another one."""
+        return self
+
+    @property
+    def extended_requests(self):
+        """All requests that the preparation needs. Only a supplement has more than its own."""
+        return self.requests
 
     @staticmethod
     def check_file(path, request):
@@ -519,7 +537,19 @@ def verify_extended(supplement):
             failures.append(f"{role} {part.id}: {error}")
     require(not failures, "\n".join(failures))
     return parts | {"extended_request_sha256": canonical_sha256(supplement.extended_requests),
-                    "extended_raw_sha256": canonical_sha256({"schema": "flexpart-gpu.era5-extended-raw.v1"} | parts)}
+                    "extended_raw_sha256": extended_raw_sha256(parts)}
+
+
+def extended_raw_sha256(parts):
+    return canonical_sha256({"schema": "flexpart-gpu.era5-extended-raw.v1"} | parts)
+
+
+def verify_inputs(dataset):
+    """SHA-256 of every raw file that the preparation reads, after the full check of all of them."""
+    if not isinstance(dataset, Supplement):
+        return verify_raw(dataset)
+    found = verify_extended(dataset)
+    return found["base"]["raw_sha256"] | found["supplement"]["raw_sha256"]
 
 
 def retrieve(dataset, jobs, take_over=False):
@@ -567,19 +597,41 @@ def build_manifest(dataset, raw_sha256, hybrid, preparation, members, evidence):
     """
     names = [stamp(time) for time in dataset.analyses]
     require(list(members) == names, "the prepared analyses are not the declared ones")
-    require(raw_sha256.keys() == dataset.requests.keys(), "the raw files are not the declared ones")
+    requests, base = dataset.extended_requests, dataset.base
+    require(raw_sha256.keys() == requests.keys(), "the raw files are not the declared ones")
     manifest = {
-        "schema": MANIFEST_SCHEMA, "id": dataset.id, "provider": dataset.provider, "coverage": dataset.coverage,
-        "grid": dataset.grid, "model_levels": MODEL_LEVELS,
+        "schema": MANIFEST_SCHEMA, "id": dataset.id, "provider": base.provider, "coverage": base.coverage,
+        "grid": base.grid, "model_levels": MODEL_LEVELS,
         "hybrid_a_interface_pa": hybrid[0], "hybrid_b_interface": hybrid[1],
         "preprocessor": {"flex_extract_commit": FLEX_EXTRACT_COMMIT, "calc_etadot_sha256": CALC_ETADOT_SHA256},
-        "preparation": preparation, "request_sha256": canonical_sha256(dataset.requests),
+        "preparation": preparation, "request_sha256": canonical_sha256(requests),
         "raw": [{"file": name, "sha256": raw_sha256[name], "request": request}
-                for name, request in dataset.requests.items()],
+                for name, request in requests.items()],
         "analyses": [{"valid_time_utc": time.strftime(TIME_FORMAT), "valid_time_epoch_seconds": epoch(time),
                       "file": MEMBER.format(name), "bytes": members[name]["bytes"], "sha256": members[name]["sha256"]}
                      for name, time in zip(names, dataset.analyses)]}
+    if isinstance(dataset, Supplement):
+        manifest["supplement"] = supplement_record(dataset, raw_sha256)
     return {"dataset_sha256": canonical_sha256(manifest)} | manifest | {"evidence": evidence}
+
+
+def supplement_record(supplement, raw_sha256):
+    """The key that only the manifest of an extended dataset has. It names the base and all raw data."""
+    parts = {role: {"id": part.id, "request_sha256": canonical_sha256(part.requests),
+                    "raw_sha256": {name: raw_sha256[name] for name in part.requests}}
+             for role, part in (("base", supplement.base), ("supplement", supplement))}
+    base = {key: parts["base"][key] for key in ("id", "request_sha256")}
+    return {"base": base, "request_sha256": parts["supplement"]["request_sha256"], "parameters": FLUX_PARAMETERS,
+            "extended_raw_sha256": extended_raw_sha256(parts)}
+
+
+def declared_supplement(manifest_id, record, base_declaration):
+    """The supplement of a manifest. A manifest names no directories, so these are placeholders."""
+    return Supplement({
+        "schema": SUPPLEMENT_SCHEMA, "id": manifest_id, "parameters": record["parameters"],
+        "base": {"declaration": "any.json", "declaration_sha256": canonical_sha256(base_declaration),
+                 "request_sha256": record["base"]["request_sha256"]},
+        "raw_directory": "ERA5/any-supplement", "prepared_directory": "any/supplement"}, base_declaration)
 
 
 def is_sha256(value):
@@ -593,15 +645,21 @@ def check_manifest(manifest):
     require(manifest.get("dataset_sha256") == canonical_sha256(content), "the manifest was changed after its preparation")
     try:
         grid, coverage, preparation = content["grid"], content["coverage"], content["preparation"]
-        dataset = Dataset({
-            "schema": DECLARATION_SCHEMA, "id": content["id"], "product": content["provider"]["product"],
+        supplement = content.get("supplement")
+        base_declaration = {
+            "schema": DECLARATION_SCHEMA, "id": supplement["base"]["id"] if supplement else content["id"],
+            "product": content["provider"]["product"],
             "region": {"west": grid["xlon0_deg"], "south": grid["ylat0_deg"],
                        "east": grid["xlon0_deg"] + (grid["nx"] - 1) * grid["dx_deg"],
                        "north": grid["ylat0_deg"] + (grid["ny"] - 1) * grid["dy_deg"]},
             "grid_spacing_deg": grid["dx_deg"], "model_levels": content["model_levels"],
             "start_utc": coverage["start_utc"], "end_utc": coverage["end_utc"],
             "analysis_interval_hours": coverage["analysis_interval_seconds"] / 3600,
-            "raw_directory": "ERA5/any", "prepared_directory": "any/any"})
+            "raw_directory": "ERA5/any", "prepared_directory": "any/any"}
+        dataset = (declared_supplement(content["id"], supplement, base_declaration) if supplement
+                   else Dataset(base_declaration))
+        require(preparation.get("surface_fluxes") == (FLUX_PREPARATION if supplement else None),
+                "the preparation of the surface fluxes does not fit the declaration of the manifest")
         members = {stamp(datetime(1970, 1, 1) + timedelta(seconds=entry["valid_time_epoch_seconds"])): entry
                    for entry in content["analyses"]}
         raw = {entry["file"]: entry["sha256"] for entry in content["raw"]}
@@ -630,7 +688,8 @@ def verify_manifest(path, dataset=None):
     manifest = load_json(path)
     found = check_manifest(manifest)
     if dataset:
-        require((found.id, found.requests, found.coverage) == (dataset.id, dataset.requests, dataset.coverage),
+        require(all(part(found) == part(dataset) for part in (
+            lambda one: one.id, lambda one: one.extended_requests, lambda one: one.base.coverage)),
                 "the manifest belongs to another declaration")
     failures = []
     for entry in manifest["analyses"]:
@@ -661,11 +720,12 @@ def manifest_of_receipt(dataset, receipt):
     return manifest
 
 
-def preparation_identity(sources, namelist):
-    return {"flex_extract_version": "7.1.2", "flex_extract_sources_sha256": sources, "eccodes": ECCODES_VERSION,
+def preparation_identity(sources, namelist, surface_fluxes=False):
+    identity = {"flex_extract_version": "7.1.2", "flex_extract_sources_sha256": sources, "eccodes": ECCODES_VERSION,
             "rrint": 0, "namelist": namelist,
             # The GRIB headers cannot show this (docs/prepared-flex-extract-decoder.md).
             "parameter_77": "pressure velocity on the lower interface of its level, Pa/s, positive downward"}
+    return identity | ({"surface_fluxes": FLUX_PREPARATION} if surface_fluxes else {})
 
 
 def adopt(dataset, prepared):
@@ -719,7 +779,7 @@ def main(argv=None):
             result = {"state": "SUPPLEMENT_COMPLETE" if supplement else "COMPLETE", "id": dataset.id,
                       "files": len(found), "raw_sha256": found}
         else:
-            require(not supplement, "a supplement has no prepared dataset of its own; name the base declaration")
+            require(not (supplement and args.command == "adopt"), "a #466 preparation has no surface fluxes")
             manifest = (adopt(dataset, args.prepared) if args.command == "adopt"
                         else verify_manifest(args.manifest, dataset))
             result = {"state": "COMPLETE", "id": manifest["id"], "analyses": len(manifest["analyses"]),

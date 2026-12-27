@@ -91,7 +91,7 @@ CHANGED_AFTER_EXECUTION = {
         "#530: It refuses a step whose passes did not all run, or whose step before has no accepted audit. "
         "#511: It checks each slot in one population, and the exits against the booked stock. Same tolerance."),
     "src/gpu/meteorology.rs": (
-        "d6776fade8d534ea4260b091585c3961feb1af03b60f3e6a942cbb1fc38aa76a",
+        "e458c4da6ac224f83becbff31f170a90d3e2ed2392784e74c0e1645e3dbdea34",
         "#471: One module declaration for the sampler. "
         "#475: A field keeps its validated times and selects its sources from them. "
         "#476: The scalar route reads the target heights through the read-only access. "
@@ -99,7 +99,8 @@ CHANGED_AFTER_EXECUTION = {
         "#541: A source keeps its grid instead of a snapshot copy, and a prepared one has no level planes. "
         "#542: Two error variants. "
         "#553: New snapshot identities are binary, and the sample metadata name the scheme. "
-        "#625: Air density and its gradient are further fields, only on request. No wind path changed."),
+        "#625: Air density and its gradient are further fields, only on request. No wind path changed. "
+        "#647: One module declaration for their sampler."),
     "src/gpu/meteorology/resident.rs": (
         "c3ed1a8152a132ea466025e86eeb1b278b93c21df85dad9a705e7f21021a9614",
         "#471: The sample metadata has a function of its own, which the sampler shares. No dispatch changed. "

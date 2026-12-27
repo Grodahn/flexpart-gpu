@@ -198,9 +198,10 @@ first; no status below is a completion claim.
 | Field or consumer | Status | Blocked by |
 | --- | --- | --- |
 | `wind_u`, `wind_v` for transport | MIGRATED (#112/#184/#188, not this issue) | — |
-| `surface_pressure`, `temperature2m`, `dewpoint2m`, `wind_u10m`, `wind_v10m` into A-1 | BLOCKED | [P4](#p4-feed-pbl-diagnosis-from-canonical-fields-through-76) |
-| `sensible_heat_flux`, `surface_stress_eastward`, `surface_stress_northward` into A-1 | BLOCKED | decoded since #624 for datasets with fluxes; [P4](#p4-feed-pbl-diagnosis-from-canonical-fields-through-76) |
-| `surface_solar_radiation` | BLOCKED | decoded since #624; scientific ownership #114 |
+| `surface_pressure`, `temperature2m`, `wind_u10m`, `wind_v10m` into A-1 | MIGRATED on request, both drivers ([P4](#p4-feed-pbl-diagnosis-from-canonical-fields-through-76)); no runner asks yet | P7 for a runner |
+| `dewpoint2m` into A-1 | NOT APPLICABLE: the kernel uses dry density and does not read it | — |
+| `sensible_heat_flux`, `surface_stress_eastward`, `surface_stress_northward` into A-1 | MIGRATED on request (P4), for datasets with fluxes (#624) and without zero stress pairs | P5 for the fill, P7 for a runner |
+| `surface_solar_radiation` | MIGRATED on request (P4); the kernel only passes it on | scientific ownership #114 |
 | `friction_velocity`, `inverse_obukhov_length`, `convective_velocity_scale` | BLOCKED | [P5](#p5-derive-the-diagnostics-at-source-times-and-interpolate-the-derived-quantities), then [P6](#p6-sample-pbl-diagnostics-on-resident-particle-lanes) |
 | `mixing_height` | BLOCKED | P5/P6 for the handoff, #63 for the derivation semantics (E-5) |
 | `air_density`, `density_gradient` | BLOCKED | #625; GPU producer, canonical adoption and a sampler for particle lanes (#647) exist, the handoff is open: [#625 contract](research/air-density-gradient-625.md) |
@@ -346,6 +347,10 @@ Packages are deliberately small enough to be implemented and proven one at a tim
   an analysis with a zero stress pair is rejected ([Z-1](research/zero-surface-stress-649.md#handoff-to-113)).
 - **Stop rule**: if #76 cannot deliver a required surface field without a new stage, stop and record
   the composition gap against #76's limitations.
+- **Result**: implemented for the forward and the backward driver, only on request:
+  [contract and evidence](canonical-timeloop-meteorology.md#surface-input-of-the-pbl-diagnosis-113). The host path stays for brackets without
+  the request. Open for P5: the input of the time step is still a blend of both analyses; `CanonicalPblSurface` already
+  holds the cells of each analysis. Open for P7: a weather stream that asks for the fields, and their memory in the plan.
 
 ### P5 Derive the diagnostics at source times and interpolate the derived quantities
 

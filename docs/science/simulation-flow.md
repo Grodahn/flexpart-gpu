@@ -117,7 +117,8 @@ legacy diagnostic APIs.
 
 ### 3. PBL Diagnostics — GPU (`shaders/pbl_diagnostics.wgsl`)
 
-Surface fields are uploaded, and a compute shader writes u\*, w\*, 1/L and the mixing height for
+Surface fields come from the host or, on request, from the
+[canonical bracket](../canonical-timeloop-meteorology.md#surface-input-of-the-pbl-diagnosis-113) on the device. A compute shader writes u\*, w\*, 1/L and the mixing height for
 each grid cell to separate buffers. The turbulence kernels read them. The equations, the
 FLEXPART 11.2 routines and the differences are in the header of the shader.
 

@@ -139,7 +139,7 @@ The profile method for absent fluxes is not part of this contract. #63 owns it.
 
 | Obligation | Package | Requirement |
 | --- | --- | --- |
-| Z-1 | P4 | An analysis with at least one zero pair ends the preparation with an error that names #649. No substitution. `unfilled_zero_stress_cells` in the decoder provenance counts the pairs |
+| Z-1 | P4 | An analysis with at least one zero pair ends the preparation with an error that names #649. No substitution. `unfilled_zero_stress_cells` in the decoder provenance counts the pairs. **Done**: [`with_pbl_surface`](../canonical-timeloop-meteorology.md#surface-input-of-the-pbl-diagnosis-113) also refuses a pair whose magnitude underflows, because the kernel cannot tell it from a missing stress before Z-3 |
 | Z-2 | P5 | Implement contract v1 as the first step at each source time, then remove the refusal of Z-1. Run the 15 cases on a device and stage B as control |
 | Z-3 | P5 | `pbl_diagnostics.wgsl` takes a stress of zero for a missing one and estimates `u*` from the 10 m wind. On the canonical path a zero that remains after the fill is a value and gives the floor of `u*`. A missing field is an error before the dispatch |
 

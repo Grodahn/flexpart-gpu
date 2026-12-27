@@ -99,8 +99,10 @@ host surface field, also if the `MetTimeBracket` has some.
 | --- | --- |
 | Fields | surface pressure, 2 m temperature, 10 m wind, both stress components, sensible heat flux, solar radiation |
 | Identity | snapshots, times and grid of the bracket. `CanonicalMeteorologyIdentity::pbl_surface` names the fields |
-| Path | #76 upload per bracket; [`pbl_surface_input.wgsl`](../src/shaders/pbl_surface_input.wgsl) forms the input cells of each analysis and the stress magnitude; the #89 kernel blends both for the time of the step; [`pbl_diagnostics.wgsl`](../src/shaders/pbl_diagnostics.wgsl), unchanged |
-| Order | blend, then derive, as on the host path. FLEXPART 11.2 derives at the time of each analysis; [P5](pbl-turbulence-meteorology-migration.md#p5-derive-the-diagnostics-at-source-times-and-interpolate-the-derived-quantities) owns the change |
+| Path | #76 upload per bracket; [`pbl_surface_input.wgsl`](../src/shaders/pbl_surface_input.wgsl) forms the input cells of each analysis and the stress magnitude; [`pbl_diagnostics.wgsl`](../src/shaders/pbl_diagnostics.wgsl), unchanged, derives the PBL grids of each analysis; the #89 kernel interpolates them |
+| Order | derive at the time of each analysis, then interpolate the results, as FLEXPART 11.2 does (`getfields_mod.f90:188-282`, `interpol_mod.f90:719-750`). The other order is not reachable with canonical fields. The host path still blends first |
+| Interpolated | u\*, w\*, 1/L, both fluxes and the stress magnitude: linear in time. At the time of an analysis they are the values of this analysis |
+| Mixing height | the larger of both analyses at every time, also at the time of an analysis: 11.2 does not interpolate it (`interpolhmix` is `.false.`). [`pbl_mixing_height_bracket.wgsl`](../src/shaders/pbl_mixing_height_bracket.wgsl) owns the rule. Today both have the fallback height |
 | Not provided | u\*, 1/L and mixing height: the kernel derives the first two and uses its fallback for the third, as before |
 
 The request fails before any upload if an analysis
@@ -108,15 +110,18 @@ The request fails before any upload if an analysis
 - lacks one of the fields, or a flux is not a point value;
 - has a heat flux of zero in every cell;
 - has a cell without a stress magnitude: both components zero, or so small that the sum of their squares is not a normal
-  binary32 number. The fill of such cells belongs to P5 ([Z-1](research/zero-surface-stress-649.md#handoff-to-113)).
+  binary32 number. The fill of such cells is open ([Z-2](research/zero-surface-stress-649.md#handoff-to-113)).
 
 `FLEXPART_GPU_PBL_CPU=1` cannot replace this diagnosis: the step ends with an error.
 
 - **Without the request** a run has no further pipeline, upload, buffer or dispatch, and its identity has no new key.
-- Memory: 272 bytes per column for each bracket. The [plan](cohort-planning.md) does not count them yet, because no
+- Every step derives both analyses again, so no step depends on the submission of an earlier one. `CanonicalPblSurface::derived` lends
+  the grids of both analyses to a later sampler (P6).
+- Memory: 232 bytes per column for each bracket. The [plan](cohort-planning.md) does not count them yet, because no
   weather stream asks for them. [P7](pbl-turbulence-meteorology-migration.md#p7-standard-mode-entry-on-the-native-weather-stream) must add them.
-- Evidence: [tests](../src/gpu/meteorology/pbl_surface_tests.rs) on software WGSL. Equal inputs give equal bits in all seven PBL
-  grids and in the particles of both drivers. This is no comparison with 11.2.
+- Evidence: [tests](../src/gpu/meteorology/pbl_surface_tests.rs) on software WGSL. The grids of each analysis have the bits of the
+  host path at this time. A constructed case shows the order: for heat fluxes of +128 and -128 W/m² the old order gives w\* = 0 and
+  1/L = 0 at the middle time, the new order gives half of w\* and an unstable 1/L. This is no comparison with 11.2.
 
 ## Air density and its gradient (#625)
 

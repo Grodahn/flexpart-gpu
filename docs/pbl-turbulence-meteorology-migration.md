@@ -39,7 +39,7 @@ criterion of #113 beyond the migration inventory that #113 and #77 require as a 
 | --- | --- | --- |
 | F1 | The production turbulence path does not use the #76 composition facade or the #171 resident query batches at all. PBL diagnosis consumes a host-packed per-cell buffer, and the Langevin kernels read PBL diagnostics by nearest-cell index from the particle's own split coordinates. No canonical field identity, bracket identity, #30 geometry provenance or query status protocol takes part. | `src/shaders/pbl_diagnostics.wgsl`, `src/shaders/langevin_fused.wgsl:198-205`, `src/shaders/hanna_params.wgsl` |
 | F2 | `ForwardTimeLoopMode::Standard` — the only mode that dispatches PBL and turbulence — requires `ForwardStepMeteorology::WithSurface`, i.e. a legacy `MetTimeBracket`. No native-weather runner constructs one: `MetTimeBracket` is built only in benchmarks, legacy/diagnostic binaries, validation and tests, and every native or scale runner opens the driver in `DeterministicAdvectionOnly`. **There is currently no production run that executes turbulence on canonically decoded weather.** | `src/simulation/timeloop/forward/timestep.rs:114-121`; construction sites of `MetTimeBracket`; `ForwardTimeLoopMode::Standard` occurrences |
-| F3 | The PBL kernel receives raw surface fields that were **time-blended on the host first** (`interpolate_surface_fields_linear`) and derives `ustar/oli/hmix/wstar` from the blend. FLEXPART 11.2 derives those quantities in `calcpar` at each source snapshot and interpolates the *derived* quantities afterwards. The order is inverted. | `src/simulation/timeloop/forward/meteorology.rs:140-177`; `getfields_mod.f90:879-1151`; `interpol_mod.f90:658-834`; #113 comment on the #120 follow-up |
+| F3 | The PBL kernel receives raw surface fields that were **time-blended on the host first** (`interpolate_surface_fields_linear`) and derives `ustar/oli/hmix/wstar` from the blend. FLEXPART 11.2 derives those quantities in `calcpar` at each source snapshot and interpolates the *derived* quantities afterwards. The order is inverted. | `src/simulation/timeloop/forward/meteorology.rs:140-177`; `getfields_mod.f90:879-1151`; `interpol_mod.f90:658-834`; #113 comment on the #120 follow-up. **Closed for canonical surface fields** by [P5](#p5-derive-the-diagnostics-at-source-times-and-interpolate-the-derived-quantities); host fields keep the old order |
 | F4 | Particle-level PBL quantities use a nearest-cell lookup; 11.2 uses bilinear horizontal plus temporal interpolation for `ustar`, `wstar` and `oli` (inverting the interpolated `oli`, not interpolating `ol`), and for `hmix` either bilinear interpolation or the **maximum over the four stencil cells**, selected by `interpolhmix`. | `src/shaders/langevin_fused.wgsl:198-205`; `interpol_mod.f90:719-750`, `interpol_mod.f90:1124-1163` |
 | F5 | The Langevin density drift uses one host `f32` for the whole population (`ForwardStepForcing::rho_grad_over_rho`), while 11.2 interpolates `rho` and `drhodz` bilinearly and temporally per particle and then vertically per substep position. Deterministic mode rejects any nonzero value. | `src/simulation/timeloop/forcing.rs:90-101`; `interpol_mod.f90:782-820`, `interpol_mod.f90:909-924` |
 | F6 | The surface sensible heat flux and the two surface stress components are absent from the ERA5 raw requests, from the flex_extract preparation group, from the assembled analyses and from the decoder inventory. The gap is a **missing provider input**, not a decoding gap. **Closed for stage B** by #622-#624: a dataset with the flux supplement decodes to canonical fluxes. | `scripts/scale/retrieve_m1_scale.py:50-57`; `scripts/scale/prepare_m1_scale.py:188`; `src/io/prepared_flex_extract.rs` record inventory; stored receipts under `FLEXPART_DATA_ROOT` |
@@ -200,10 +200,10 @@ first; no status below is a completion claim.
 | `wind_u`, `wind_v` for transport | MIGRATED (#112/#184/#188, not this issue) | — |
 | `surface_pressure`, `temperature2m`, `wind_u10m`, `wind_v10m` into A-1 | MIGRATED on request, both drivers ([P4](#p4-feed-pbl-diagnosis-from-canonical-fields-through-76)); no runner asks yet | P7 for a runner |
 | `dewpoint2m` into A-1 | NOT APPLICABLE: the kernel uses dry density and does not read it | — |
-| `sensible_heat_flux`, `surface_stress_eastward`, `surface_stress_northward` into A-1 | MIGRATED on request (P4), for datasets with fluxes (#624) and without zero stress pairs | P5 for the fill, P7 for a runner |
+| `sensible_heat_flux`, `surface_stress_eastward`, `surface_stress_northward` into A-1 | MIGRATED on request (P4), for datasets with fluxes (#624) and without zero stress pairs | Z-2 for the fill, P7 for a runner |
 | `surface_solar_radiation` | MIGRATED on request (P4); the kernel only passes it on | scientific ownership #114 |
-| `friction_velocity`, `inverse_obukhov_length`, `convective_velocity_scale` | BLOCKED | [P5](#p5-derive-the-diagnostics-at-source-times-and-interpolate-the-derived-quantities), then [P6](#p6-sample-pbl-diagnostics-on-resident-particle-lanes) |
-| `mixing_height` | BLOCKED | P5/P6 for the handoff, #63 for the derivation semantics (E-5) |
+| `friction_velocity`, `inverse_obukhov_length`, `convective_velocity_scale` | Derived at the source times and interpolated in time on request ([P5](#p5-derive-the-diagnostics-at-source-times-and-interpolate-the-derived-quantities)); the sample at the particle is BLOCKED | [P6](#p6-sample-pbl-diagnostics-on-resident-particle-lanes) |
+| `mixing_height` | Larger of both analyses on request (P5); the sample at the particle is BLOCKED | P6 for the handoff, #63 for the derivation semantics (E-5) |
 | `air_density`, `density_gradient` | BLOCKED | #625; GPU producer, canonical adoption and a sampler for particle lanes (#647) exist, the handoff is open: [#625 contract](research/air-density-gradient-625.md) |
 | `tropopause_height` | NOT APPLICABLE while #62 is open | no consumer exists (F8) |
 | `temperature`, `specific_humidity` for PBL | NOT APPLICABLE at this stage | only a Richardson mixing height would consume them (#63) |
@@ -349,8 +349,7 @@ Packages are deliberately small enough to be implemented and proven one at a tim
   the composition gap against #76's limitations.
 - **Result**: implemented for the forward and the backward driver, only on request:
   [contract and evidence](canonical-timeloop-meteorology.md#surface-input-of-the-pbl-diagnosis-113). The host path stays for brackets without
-  the request. Open for P5: the input of the time step is still a blend of both analyses; `CanonicalPblSurface` already
-  holds the cells of each analysis. Open for P7: a weather stream that asks for the fields, and their memory in the plan.
+  the request. P5 replaced its order. Open for P7: a weather stream that asks for the fields, and their memory in the plan.
 
 ### P5 Derive the diagnostics at source times and interpolate the derived quantities
 
@@ -370,6 +369,13 @@ Packages are deliberately small enough to be implemented and proven one at a tim
   ([Z-2, Z-3](research/zero-surface-stress-649.md#handoff-to-113)).
 - **Stop rule**: if a source snapshot is unavailable for a required derivation, fail closed instead
   of extrapolating.
+- **Result**: the order is implemented for the forward and the backward driver on canonical surface fields:
+  [contract and evidence](canonical-timeloop-meteorology.md#surface-input-of-the-pbl-diagnosis-113). The host path of legacy brackets keeps
+  the old order; it goes with the legacy removal (#117, #132).
+- **Still open in this package**: Z-2 and Z-3, a separate claim with its own registration. The device rule for filled magnitudes must be
+  registered before the first device value: which cells are filled or stay zero is exact, but #649 sets no bound for the
+  value after division and square root in WGSL. Until then such an analysis is refused, so no run gets a wrong value. Neither real
+  dataset has such a cell.
 
 ### P6 Sample PBL diagnostics on resident particle lanes
 
@@ -465,7 +471,7 @@ Packages are deliberately small enough to be implemented and proven one at a tim
 | ID | Decision | Owner candidate | Blocks |
 | --- | --- | --- | --- |
 | E-1 | Temporal kind of the de-accumulated fluxes: instantaneous point values from the `dapoly` interpolation, or interval means with an explicit interval. #120 defined the eligibility rule for instantaneous surface fluxes; the de-accumulated prepared values must be classified against it. **Decided** (#624): point values, `Instantaneous`. Edge records of `deacc_fluxes` are excluded by the preparation ([rule](prepared-flex-extract-decoder.md#surface-fluxes)). | #120 / #32 | P3 |
-| E-2 | Whether the neighbour-average fill for zero stress pairs in `windfields_mod` is part of the canonical decoding or of the diagnosis. **Decided** (#649): neither. It is the first step of the PBL derivation for each source analysis (P5), on the GPU. The decoder keeps the raw zeros and counts them; until P5 has the step, P4 rejects such an analysis. [Contract, originals and handoff](research/zero-surface-stress-649.md). Stage B has no pair. | #649 (decision), #113 | P4 (refusal), P5 (fill) |
+| E-2 | Whether the neighbour-average fill for zero stress pairs in `windfields_mod` is part of the canonical decoding or of the diagnosis. **Decided** (#649): neither. It is the first step of the PBL derivation for each source analysis (P5, Z-2), on the GPU. The decoder keeps the raw zeros and counts them; until the step exists, P4 rejects such an analysis. [Contract, originals and handoff](research/zero-surface-stress-649.md). Stage B has no pair. | #649 (decision), #113 | P4 (refusal), P5 (fill) |
 | E-3 | Interpolation rule for the derived diagnostics on particle lanes: bilinear for `u*`, `w*`, `oli` with `ol = 1/interpolated(oli)`, and for `hmix` either bilinear or the stencil maximum, as 11.2 selects by `interpolhmix`. The candidate currently has neither. **Answered from the source** (#63): `interpolhmix` is a constant `.false.` in the pinned original, so `hmix` is the maximum of the four corners at both analyses ([crosswalk](research/convective-pbl-63.md#values-at-a-particle)). P6 must show it against an original observation. | #8 / #63 | P6 |
 | E-4 | Whether `air_density` and `density_gradient` become canonical derived fields (a #30-style runtime derivation) or stay a forcing input. Until then the Langevin drift uses one run-wide scalar, which cannot represent the reference. **Decided**: canonical derived fields from a separate GPU producer on the #184 common heights, [#625 contract](research/air-density-gradient-625.md). | #625 (decision part), #30 | per-particle drift |
 | E-5 | Whether the mixing height stays the configured fallback or acquires the Richardson and excess-temperature treatment, and what happens to the subgrid orography excess. Package for the Richardson height and the excess temperature: #667, with [original cases](research/convective-pbl-63.md#derivation-for-one-analysis). The orography excess stays open. | #63 | PBL parity |

@@ -724,15 +724,8 @@ fn observe(
         if schedule.substeps <= 4 {
             let profile = pollster::block_on(compute_hanna_params_gpu(ctx, &buffers, pbl))
                 .expect("Hanna profile");
-            let production = production_interval(
-                ctx,
-                &kernel,
-                pbl,
-                registered,
-                schedule,
-                outer_index,
-                &start,
-            );
+            let production =
+                production_interval(ctx, &kernel, pbl, registered, schedule, outer_index, &start);
             for ((candidate, reference), row) in end.iter().zip(&production).zip(&profile) {
                 result
                     .production

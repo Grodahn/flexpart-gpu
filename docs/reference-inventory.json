@@ -783,6 +783,18 @@
    "comparison": "Exact raw bytes for regeneration and exact start records. Rules in registration.json; no production initialization and no parity verdict."
   },
   {
+   "id": "PHYS-TIMESTEP-ROUTE-630",
+   "title": "Local steps of the nine fixed arms and of the adaptive original inside one synchronization interval, from the unmodified advance, and device report of the diagnostic route (#630)",
+   "kind": "direct_routine_oracle",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "scripts/turbulence/timestep_route_oracle.f90",
+    "fixtures/turbulence/timestep-route-630-v1/"
+   ],
+   "sha256": "0",
+   "comparison": "Exact raw bytes for regeneration. One local step within the registered #62 tolerance. Rules in registration.json; no comparison between arms and no parity verdict."
+  },
+  {
    "id": "PHYS-DENSITY-GRADIENT-625",
    "title": "Air density, vertical density gradient and their particle interpolation on FLEXPART 11.2",
    "kind": "direct_routine_oracle",

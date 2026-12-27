@@ -78,6 +78,7 @@ ROUTINE_OUTPUTS = {
     "turbulence-substep": [("fixtures/turbulence/substep-500-v1/output.txt", "output.txt")],
     "density-gradient": [("fixtures/turbulence/density-gradient-625-v1/output", "output")],
     "release-state": [("fixtures/turbulence/release-state-635-v1/output.txt", "output.txt")],
+    "timestep-route": [("fixtures/turbulence/timestep-route-630-v1/output.txt", "output.txt")],
     "turbulence-boundary": [("fixtures/turbulence/vertical-boundaries-62-v1/output.txt", "output.txt")],
     "zero-surface-stress": [("fixtures/turbulence/zero-surface-stress-649-v1/output", "output")],
 }
@@ -212,6 +213,10 @@ def run_release_state(work, _checkout):
     routine_probe(work, "release-state", ["bash", f"{SCRIPTS}/turbulence/release_state_oracle.sh"])
 
 
+def run_timestep_route(work, _checkout):
+    routine_probe(work, "timestep-route", ["bash", f"{SCRIPTS}/turbulence/timestep_route_oracle.sh"])
+
+
 def run_turbulence_boundary(work, _checkout):
     routine_probe(work, "turbulence-boundary", ["bash", f"{SCRIPTS}/turbulence/boundary_oracle.sh"])
 
@@ -223,8 +228,8 @@ def run_zero_surface_stress(work, _checkout):
 GROUPS = {"met-a": run_met_a, "met-b": run_met_b, "met-c": run_met_c, "darain": run_darain,
           "settling": run_settling, "top-boundary": run_top_boundary,
           "turbulence-substep": run_turbulence_substep, "density-gradient": run_density_gradient,
-          "release-state": run_release_state, "turbulence-boundary": run_turbulence_boundary,
-          "zero-surface-stress": run_zero_surface_stress}
+          "release-state": run_release_state, "timestep-route": run_timestep_route,
+          "turbulence-boundary": run_turbulence_boundary, "zero-surface-stress": run_zero_surface_stress}
 
 
 def run_groups(work, status_path, checkout):

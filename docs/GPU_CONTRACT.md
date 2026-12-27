@@ -84,9 +84,42 @@ Execution provenance uses these classifications:
 - `not_executed`: the calculation-path value used when no adapter calculation
   ran and no GPU validation occurred; no adapter class is then present.
 
-A software WGSL adapter is allowed for explicitly designated functional and
-infrastructure tests. It is not a separate CPU reference implementation, but it
-must never be reported as hardware-GPU execution or performance evidence.
+Software WGSL is the default for ordinary development and functional
+verification, including issue-owned numerical reference comparisons and
+production-path functional tests whose contracts admit software execution.
+Explicitly select and verify the adapter and backend. It is not a separate
+CPU reference implementation or a silent production fallback, and must never
+be reported as hardware-GPU execution or performance evidence.
+
+A passing software result establishes only the tested claim on that adapter
+class. Hardware-specific numerical behavior, driver/backend compatibility,
+actual GPU memory capacity and allocation behavior, hardware performance,
+and explicitly hardware-qualified scientific claims require hardware evidence.
+All existing issue-owned oracle, input-equivalence, production-path,
+numerical, provenance and CI obligations remain in force.
+
+A functional implementation may merge before hardware qualification if its
+owning acceptance contract allows the split. Record implementation/software
+completion separately from hardware pending/pass/fail. If further hardware
+proof is required, create or reuse a linked, bounded verification issue with
+the implementation revision, software evidence, relevant source and fixture
+identities, commands, target adapters/backends, unchanged acceptance criteria
+and required artifacts. An existing explicit hardware gate remains binding
+unless the maintainer explicitly authorizes re-slicing it; do not close a
+hardware-dependent claim or start a dependent qualification on pending
+evidence. A separate hardware follow-up is not required for every change.
+
+Hardware qualification is scheduled independently of ordinary development;
+see [hardware campaign coordination](benchmarks.md#hardware-campaign-coordination).
+This is a workflow policy, not a change to the runtime's adapter-selection,
+fallback, or numerical behavior.
+
+Design for portable GPU calculation across supported adapters and memory
+budgets. The current MX150 is a useful constrained test device, not the
+architectural target or a universal VRAM ceiling. Preserve bounded execution,
+explicit memory admission and fail-closed behavior; do not hard-code its
+limits into general algorithms. Measure adapter-specific trade-offs before
+selecting optimizations.
 
 ## Execution, submission, and composition
 

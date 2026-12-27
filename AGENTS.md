@@ -62,6 +62,32 @@ proof unless the owning issue explicitly defines CPU parity as normative.
 
 ---
 
+## Software-first development and hardware qualification
+
+For normal implementation and functional verification, explicitly select a
+software-WGSL adapter (WARP on Windows/DX12 or Lavapipe on Vulkan, where
+available). This exercises the actual wgpu/WGSL device path, not a Rust CPU
+replacement. Follow the [GPU evidence contract](docs/GPU_CONTRACT.md#hardware-and-backend-policy)
+and [verification policy](docs/agent-validation.md#agent-workflow-policy).
+Do not wait for a physical GPU for a software-admissible implementation task.
+
+Separate functional implementation from hardware-specific verification or
+performance. When additional hardware evidence is required, create or reuse a
+bounded linked hardware follow-up after the software gate passes, with exact
+test commands, input/source/fixture identities, adapter/backend, unchanged
+criteria and required artifacts. Merge the functional implementation after
+its required checks pass only where the owning contract permits that split.
+Keep hardware acceptance explicitly pending; an existing hardware requirement
+is not waived by this policy. Obtain maintainer approval for any required
+re-slicing of an existing acceptance contract. Downstream work may proceed
+only when its own prerequisites are satisfied.
+
+Queue hardware checks for a single sequential hardware worker; see
+[hardware campaign coordination](docs/benchmarks.md#hardware-campaign-coordination).
+No routine implementation worker should reserve the physical GPU unnecessarily.
+CPU-heavy software tests and builds must also respect exclusive benchmark
+windows. Missing evidence, skipped execution and failures remain non-passing.
+
 ## Code Quality Standards
 
 ### Readability First

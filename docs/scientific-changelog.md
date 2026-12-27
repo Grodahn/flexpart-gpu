@@ -5,8 +5,8 @@ shaders, physics kernels, or advection logic must add an entry here.
 
 ## Model top after the turbulence (#644)
 
-**Impact**: runs in which the mixing height exceeds the uppermost model level. With the default limit of
-4500 m for the mixing height, ordinary runs do not change. Runs without turbulence do not execute the pass.
+**Impact**: runs in which the mixing height exceeds the uppermost model level. The default limit of
+the mixing height is 4500 m, so runs with a higher model top do not change. Runs without turbulence do not execute the pass.
 **Files**: `src/shaders/turbulence_model_top.wgsl`, `src/gpu/turbulence_top.rs`, `src/gpu/advection_resident.rs`,
 `src/simulation/timeloop/{forward,backward}.rs`, `src/simulation/timeloop/forward/operators.rs`
 
@@ -21,6 +21,17 @@ their sum (#630).
 **Validation**: the placement and the stop equal the two `advance` rows of the unmodified 11.2 routine. The forward
 and the backward driver show both routes with a mixing height above the top. Software WGSL.
 [Evidence](research/pbl-vertical-boundaries-62.md#model-top-adopted-644). No parity claim.
+
+## Originals of the unstable and convective boundary layer (#63)
+
+**Impact**: none. Crosswalk and original results only; no shader or driver changes.
+**Files**: `docs/research/convective-pbl-63.md`, `scripts/turbulence/convective_pbl.py`
+
+The crosswalk separates what the supported `CBLFLAG=0` path still lacks (#667, #668) from the skewed closure of `CBLFLAG=1` (#669).
+Just above `-h/L = 5` the original gives NaN velocities, and its binary32 drift is badly conditioned far from both plumes.
+
+**Validation**: the documented rules give the unmodified 11.2 routines in 1392 prescribed rows. One registered expectation about the
+density quotient is not met and stays recorded. No device result and no parity claim.
 
 ## One reflection at the ground or at the mixing height (#641)
 

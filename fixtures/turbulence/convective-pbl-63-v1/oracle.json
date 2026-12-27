@@ -1,0 +1,62 @@
+{
+  "build": {
+    "build_profile": {
+      "eccodes": "2.34.1",
+      "effective_fortran_flags": "-O3 -m64 -cpp -mcmodel=large -fconvert=little-endian -frecord-marker=4 -DUSE_NCF -UETA -march=x86-64 -fopenmp",
+      "fortran_compiler": "gfortran 15.2.0",
+      "make_arguments": [
+        "FC=gfortran",
+        "eta=no",
+        "arch=x86-64",
+        "ncf=yes",
+        "serial=no",
+        "debug=no",
+        "shared=no",
+        "O_LEV=3",
+        "V=1",
+        "-j4"
+      ],
+      "makefile": "src/makefile",
+      "netcdf_fortran": "4.6.2"
+    },
+    "cache_key": "c91e31a511a9b484e0912a539173db17e1771323cff7a39556fd44085908055f",
+    "docker_image_id": "sha256:2fa7636a75341458c473959e299338b76942f3bc0cd7f0282f5d0de7f96963f2",
+    "oracle_executable_sha256": "904211d6497d46e8e37a02691e35225f123ccb5206b3166cb238e003ad7303d1",
+    "receipt_sha256": "8c20f2e9ec1c4be424655cd712ab041ba7df06fa3f2093eaab72f65a468847da"
+  },
+  "claim": "Output of unmodified routines for prescribed arguments. No model run and no device result.",
+  "compiler": "GNU Fortran (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+  "equal_runs": 2,
+  "execution_profile": {
+    "id": "flexpart-11.2-single-thread.resolute-eccodes-2.34.1",
+    "runtime_environment": {
+      "OMP_DYNAMIC": "FALSE",
+      "OMP_MAX_ACTIVE_LEVELS": "1",
+      "OMP_NESTED": "FALSE",
+      "OMP_NUM_THREADS": "1",
+      "OMP_PROC_BIND": "FALSE",
+      "OMP_SCHEDULE": "static",
+      "OMP_THREAD_LIMIT": "1",
+      "OMP_WAIT_POLICY": "PASSIVE"
+    },
+    "version": 1
+  },
+  "files_sha256": {
+    "failure-input.txt": "1c186778d62cb90db1282f8da990f755b4ba40ad4147de4fea8089798b189f31",
+    "failure.txt": "6985a563d6ada9e7280de92df3bbe30bc4c8e4e394271deb546b0d75e3d6ab6a",
+    "input.txt": "aec8cc1591efb570bf1969e3f4848fbfe077c68a105572cfed6ad3bfcafa2e4f",
+    "output.txt": "c2c8abe3b24f281f7eafdbc0ca1d83e3bc40714a227cb91ab9524494aa0869e3",
+    "registration.json": "771b03dae4e9552f4d5b3ce32f464017a01fab23237319b971e12c57a79a204d"
+  },
+  "reference": {
+    "environment": "resolute-eccodes-2.34.1",
+    "manifest": "reference/environments/resolute-eccodes-2.34.1.json",
+    "manifest_sha256": "b953d1ca29f8cdda88de51522b1d336fbc8afa56cf191785415b1add2d0dad98",
+    "pinned_commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "version": "11.2"
+  },
+  "sources_sha256": {
+    "scripts/turbulence/convective_oracle.f90": "aef2caaaf551c07d345a8557f42453a29266f5680cc8dabff9657af2edd9735f",
+    "scripts/turbulence/convective_oracle.sh": "24e8ed1b4d253470886d78626801856d65231aa95cc01802aa28ac304cf95271"
+  }
+}

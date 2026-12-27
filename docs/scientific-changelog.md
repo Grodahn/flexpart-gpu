@@ -3,6 +3,17 @@
 Track physics-affecting changes to flexpart-gpu. Every PR that modifies
 shaders, physics kernels, or advection logic must add an entry here.
 
+## Originals of the unstable and convective boundary layer (#63)
+
+**Impact**: none. Crosswalk and original results only; no shader or driver changes.
+**Files**: `docs/research/convective-pbl-63.md`, `scripts/turbulence/convective_pbl.py`
+
+The crosswalk separates what the supported `CBLFLAG=0` path still lacks (#667, #668) from the skewed closure of `CBLFLAG=1` (#669).
+Just above `-h/L = 5` the original gives NaN velocities, and its binary32 drift is badly conditioned far from both plumes.
+
+**Validation**: the documented rules give the unmodified 11.2 routines in 1392 prescribed rows. One registered expectation about the
+density quotient is not met and stays recorded. No device result and no parity claim.
+
 ## Reflection sign carried into the next turbulence update (#640)
 
 **Impact**: every run with turbulence inside the boundary layer changes. Runs without turbulence do not.

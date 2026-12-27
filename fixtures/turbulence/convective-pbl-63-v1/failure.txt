@@ -1,0 +1,2 @@
+calcpar: richardson computation failed
+richardson not working, no stable layer

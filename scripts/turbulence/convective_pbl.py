@@ -36,7 +36,12 @@ def sha256(path):
 
 # ---------------------------------------------------------------- binary32 arithmetic
 
+ROUNDING = True       # False: the same rules in binary64, only to measure how much rounding changes a result
+
+
 def f32(value):
+    if not ROUNDING:
+        return float(value)
     try:
         return struct.unpack("<f", struct.pack("<f", value))[0]
     except OverflowError:
@@ -44,7 +49,7 @@ def f32(value):
 
 
 class Single(float):
-    """A binary32 number: each operation rounds its exact or binary64 result once more."""
+    """A binary32 number (with ROUNDING): each operation rounds its exact or binary64 result once more."""
 
     def __new__(cls, value):
         return super().__new__(cls, f32(float(value)))
@@ -104,7 +109,7 @@ def square(x): return x * x
 def cube(x): return x * x * x
 
 
-def largest(a, b): return a if a > b else b
+def largest(a, b): return b if b > a else a      # the original keeps its lower limit for a NaN b
 def smallest(a, b): return a if a < b else b
 
 
@@ -304,7 +309,7 @@ def closure(state, z, w, profile, density, gradient, direction, wrong=None):
     """cbl_mod::cbl (13-224): ptot, Q, Phi, drift, diffusion and the flag of a velocity outside both plumes."""
     _, wstar, length, h = state
     sigw, slope, tlw = profile
-    c0 = Single(2.0 if wrong == "diffusion_constant_2" else 3.0)
+    c0 = Single(3.0)
     z = z / h
     factor = Single(1.0) if wrong == "no_transition" else transition(h, length)
     w2, dw2 = sigw * sigw, 2.0 * sigw * slope
@@ -740,20 +745,51 @@ def compare_options(registration, rows, result, wrong):
 
 
 def density_result(registration, output):
-    """Drift and diffusion for the same quotient of gradient and density."""
+    """The registered density expectation. The part about the quotient is reported, met or not."""
     definition = registration["closure"]
     size = len(definition["scaled"]["states"]) * len(definition["scaled"]["zeta"]) * len(definition["w_m_s"])
     before = (len(definition["states"]) * len(definition["zeta"]) + len(definition["backward"]["states"])
               * len(definition["backward"]["zeta"])) * len(definition["w_m_s"])
     base, doubled, normalized = (output["C"][before + k * size:before + (k + 1) * size] for k in range(3))
-    largest_difference = 0.0
+    outside, largest_difference = [], 0.0
     for one, two, three in zip(base, doubled, normalized, strict=True):
         require(one[7:9] == two[7:9], f"row {two[0]}: twice the density changes drift or diffusion")
         require(one[8] == three[8], f"row {three[0]}: the quotient changes the diffusion")
-        a, b = words([one[7], three[7]])
-        largest_difference = max(largest_difference, abs(float(a) - float(b)) / max(abs(a), abs(b)))
-    require(largest_difference <= 1e-4, "the quotient does not give the drift")
-    return {"rows": size, "doubled": "equal bits", "quotient_largest_relative_drift_difference": float(f"{largest_difference:.2g}")}
+        a, b = map(float, words([one[7], three[7]]))
+        difference = abs(a - b) / max(abs(a), abs(b))
+        largest_difference = max(largest_difference, difference)
+        if difference > 1e-4:
+            outside.append(int(three[0]))
+    return {"rows": size, "doubled": "equal bits", "quotient_diffusion": "equal bits",
+            "quotient_drift_expectation": "NOT MET" if outside else "met", "quotient_drift_rows_outside_the_rule": outside,
+            "quotient_largest_relative_drift_difference": float(f"{largest_difference:.2g}")}
+
+
+def drift_rounding(registration, output):
+    """Difference of the original drift from the same rule in binary64, by distance to the nearer plume."""
+    global ROUNDING
+    groups = {name: {"rows": 0, "rows_above_1e-4": 0, "largest_relative_difference": 0.0}
+              for name in ("below_4_sigma", "4_to_6_sigma", "outside_both_plumes")}
+    for case, fields in zip(closure_cases(registration), output["C"], strict=True):
+        name, z, w, density, gradient, direction = case
+        state = regime(registration, name)
+        profile = hanna(state, z, z / state[3])
+        original = float(words([fields[7]])[0])
+        if not math.isfinite(original) or transition(state[3], state[2]) == 0:
+            continue                                   # overflow, or no skewness: other branch of the original
+        ROUNDING = False
+        try:
+            exact = float(closure(state, z, w, profile, density, gradient, direction)[3])
+            _, sa, sb, m = plumes(state, z, profile[0])
+            distance = min(abs(direction * w - m * sa) / sa, abs(direction * w + m * sb) / sb)
+        finally:
+            ROUNDING = True
+        group = groups["outside_both_plumes" if fields[9] == "1" else "below_4_sigma" if distance < 4 else "4_to_6_sigma"]
+        difference = abs(original - exact) / max(abs(original), abs(exact))
+        group["rows"] += 1
+        group["rows_above_1e-4"] += difference > 1e-4
+        group["largest_relative_difference"] = max(group["largest_relative_difference"], float(f"{difference:.2g}"))
+    return groups
 
 
 def report(registration):
@@ -788,6 +824,7 @@ def report(registration):
         "sections": sections,
         "negative_controls": controls,
         "density": density_result(registration, output),
+        "drift_against_binary64": drift_rounding(registration, output),
         "columns": {name: dict(zip(("ustar_m_s", "oli_per_m", "wstar_m_s", "h_m"), (float(f"{x:.6g}") for x in words(fields[1:]))))
                     for name, fields in zip(names, output["P"], strict=True)},
         "new_velocities_at_the_end_of_a_call": resets,

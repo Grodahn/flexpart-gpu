@@ -2,6 +2,11 @@
   "schema": "flexpart-gpu.convective-pbl-registration.v1",
   "issue": 63,
   "status": "Registered before the first original run.",
+  "amendments": [
+    "After the first run: the control diffusion_constant_2 is removed. The constant C0 cancels in drift and diffusion, so another value is not a wrong rule. It changed one value of section C beyond the rule, by rounding.",
+    "After the first run: the replay of max(30, NaN) gives 30, as the compiled original does. This concerns only lanes that were already non-finite. Cases, bounds and all other controls are unchanged.",
+    "After the first run: the registered density expectation is NOT met for the quotient. Diffusion keeps its bits, but the drift of some rows leaves the replay rule. The expectation stays as registered and the report names the rows. The report also compares the drift with the same rule in binary64, as a diagnosis without a bound."
+  ],
   "statement": "Original references of the unstable and convective boundary layer. No candidate and no device result, no acceptance rule for a candidate and no parity verdict. A package that implements a part registers its device rule before its first device value.",
   "reference": {
     "version": "11.2",
@@ -24,7 +29,7 @@
     "failure": "A column without a stable layer stops the original."
   },
   "negative_controls": {
-    "threshold_included": "T", "no_transition": "C", "diffusion_constant_2": "C", "gaussian_without_quadratic_term": "T",
+    "threshold_included": "T", "no_transition": "C", "gaussian_without_quadratic_term": "T",
     "normalized_displacement": "T", "sign_in_reinit": "T", "refreshed_noise_scale": "T", "no_sign": "T",
     "option_ignored": "T", "wstar_from_limited_height": "P", "no_excess_temperature": "P", "layer_may_be_unstable": "P",
     "no_friction_in_shear": "P", "wstar_with_density": "P", "excess_beyond_kinetic_limit": "P",

@@ -261,6 +261,46 @@ Evidence level: isolated kernel stage.
   original for its values; the comparison with originals is the one of package A.
   [Probe](../../src/bin/m1-scale-run/density_memory.rs), in test builds only.
 
+## Package C: resident sampling
+
+The existing `ResidentQueryBatch` samples each field in a batch of its own. No library stage was added.
+[Tests](../../tests/support/density_sampling.rs): preparation, particles, both samplers and a consumer run in one
+submission without a transfer to the host. The consumer is test code. It forms the quotient at the particle.
+
+**Rule.** [`sampling-registration.json`](../../fixtures/turbulence/density-gradient-625-v1/sampling-registration.json),
+committed before the first device sample (`1441af9e`). It carries the node rule through the interpolation and adds
+3.34e-6 for its rounding. From original values alone it rejects, in the case `order`, the quotient formed on the grid and
+a sample without interpolation in time, height or horizontal position.
+
+**Result.** All 344 `SAMPLE` rows of the eight cases:
+
+| Adapter | Largest share, density | Gradient | Quotient at the particle |
+| --- | ---: | ---: | ---: |
+| GeForce MX150, Vulkan | 5.2 % | 4.3 % | 4.3 % |
+| WARP, software WGSL | 3.7 % | 2.0 % | 1.2 % |
+
+- Each field can have its own time. Heights below the ground or above the top give exactly the value of that end.
+- Inactive lanes stay untouched. A lane outside the domain or with a non-finite height stops the consumer for the batch.
+- Another grid, another device and a time outside the bracket are rejected.
+- Evidence level: isolated device stages with a test consumer. No Langevin step reads the fields.
+
+## Handoff to D and E
+
+**D gets** `CanonicalMeteorologyResources::density_fields()`: density and gradient, in this order, or an error. A run asks
+for them with `WeatherStream::with_air_density`, only if its physics needs them. The values are kg/m3 and kg/m4.
+
+**D must decide the sampler first.** `ResidentQueryBatch` is a correct reference, but not a production route: it samples
+every height of the column. For L heights it holds 44 L bytes per lane, field and analysis and needs L + 1 sampling
+dispatches. With 138 heights, two fields and two analyses that is 24 kB per particle and 556 dispatches for one time, and D
+samples again in each pass of the PBL loop. A direct sampler reads eight nodes, like the wind sampler in
+[`advection_predictor_query.wgsl`](../../src/shaders/advection_predictor_query.wgsl). It can reuse the cases, the rule and
+the tests of C.
+
+**D also needs** P6 and P7 of #113, the substep rule of #630, and the decision D3 for CBL. It must not form the quotient on
+the grid. An absent field or a failed lane ends the step.
+
+**E** stays as planned: it removes `rho_grad_over_rho` after D covers the forward and the backward path.
+
 ## Implementation order
 
 Each package is one pull request with one claim.
@@ -269,8 +309,8 @@ Each package is one pull request with one claim.
 | --- | --- | --- |
 | A | Producer, **done** | #30, #184 (done) |
 | B | Canonical adoption and provenance, **done** | A |
-| C | Resident sampling | B, #76/#171 (done) |
-| D | Handoff to the Langevin kernels | C, #113 P6 and P7 (vertical substep: #500, done) |
+| C | Resident sampling, **done** | B, #76/#171 (done) |
+| D | Handoff to the Langevin kernels, [input](#handoff-to-d-and-e) | C, #113 P6 and P7 (vertical substep: #500, done) |
 | E | Remove the scalar | D on forward and backward path |
 
 **A. Producer**
@@ -305,13 +345,13 @@ Each package is one pull request with one claim.
   and `validation/`. Validation cases with a prescribed value write it into the lane.
 - Tests: contract test that the field is gone; an absent lane ends the step.
 
-C can start now. It does not wait for #622-#624 or #113.
 
 ## Cost and cache
 
-No measurement was made for these fields.
+The run time of these fields was not measured.
 
-- Work: one preparation for each analysis, like U/V and W. Sampling is the only cost for each step.
+- Work: one preparation for each analysis, like U/V and W. Sampling is the only cost for each step,
+  and the route of C is [too large for production](#handoff-to-d-and-e).
 - Memory: two more fields. In the stage B setup the retained U, V and W take 16.3 MB
   ([weather cache](../weather-cache.md)); both fields add [10.86 MB](#package-b-adoption) for each analysis.
 - An analysis stays valid for two brackets. The existing in-process retention already covers this.
@@ -332,4 +372,5 @@ No measurement was made for these fields.
 | D3 | Second lane or fail closed when CBL is active | #625 D with #63 | D for CBL |
 | D4 | First column when no ps > 100000 Pa | #184 | high-altitude domains only |
 | B1 | PBL values on particle lanes (P6) and standard mode on native weather (P7) | #113 | D, E |
+| B3 | A sampler that reads only the eight nodes of a particle | #625 D | D |
 | B2 | Fixed or adaptive number of substeps. It decides how often D samples the height again | #630 | sampling rule of D |

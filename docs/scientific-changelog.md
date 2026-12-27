@@ -3,6 +3,15 @@
 Track physics-affecting changes to flexpart-gpu. Every PR that modifies
 shaders, physics kernels, or advection logic must add an entry here.
 
+## Resident samples of air density and its gradient (#625, package C)
+
+**Impact**: none. Tests and evidence for existing sampling stages; no shader changed.
+**Files**: `tests/support/density_sampling.rs`
+
+**Validation**: all 344 original samples of the eight cases on a GeForce MX150 and on software WGSL. The largest
+difference is 5.2 % of the
+[registered bound](../fixtures/turbulence/density-gradient-625-v1/sampling-registration.json). No parity claim.
+
 ## Air density and its gradient in the canonical bracket (#625, package B)
 
 **Impact**: none on existing runs. The fields are prepared only on request, and nothing requests them yet.

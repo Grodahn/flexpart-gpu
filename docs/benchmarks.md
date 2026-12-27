@@ -16,6 +16,42 @@ This project ships a Criterion benchmark suite in `benches/advection.rs` that co
 - a legacy diagnostic forward time-loop benchmark (`ForwardTimeLoopDriver::run_legacy_diagnostic_timestep`),
 - CPU reference baselines for the same stages and an end-to-end CPU step benchmark.
 
+## Hardware campaign coordination
+
+Ordinary development uses explicit software-WGSL execution as described in
+[the GPU contract](GPU_CONTRACT.md#hardware-and-backend-policy).
+Hardware-specific verification and benchmarks are a separate queue. Reuse an
+existing owning issue where possible; otherwise create a focused follow-up
+after functional software verification. The issue binds the implementation
+and evidence identities, exact workload and commands, adapter/backend/driver,
+criteria, stop limits and output artifacts. Do not waive a required hardware
+gate or treat pending hardware evidence as a pass.
+
+Use one hardware worker at a time on the shared host. Acquire the existing
+`FLEXPART_DATA_ROOT/Target/gpu-measurement.lock` before local hardware
+campaigns and respect its owner; never take over a live owner's lock. Give
+the declared Europe-scale campaigns and their exclusive preparation priority.
+Do not run CPU-intensive builds, software-WGSL suites, oracle/preparation
+jobs or other hardware campaigns concurrently with exclusive timing windows.
+Light source and documentation work may continue. Avoid needless model-driven
+polling while a resource is occupied.
+
+Batch compatible hardware checks where this avoids redundant setup, but bind
+each result to the actually tested revision, shader, inputs, backend and
+configuration. A relevant intervening change invalidates reusable evidence;
+repeat affected checks. Retain failures, including device loss and allocation
+failure; an unavailable adapter is not a pass. Never use software-WGSL wall
+time as hardware throughput. For hardware discrepancies, file a focused
+reproduction or correction with the first failing evidence.
+
+The MX150 is a constrained reference device, not the optimization target.
+Use declared device and host budgets, actual allocator behavior and adapter
+limits. Compare like-for-like workloads and report active as well as
+dispatched work, memory peaks and preparation versus transport time. Treat
+larger-memory and integrated adapters as separate measured configurations;
+unmeasured capacity or speed is a projection. Do not change frozen campaign
+budgets after a failure to obtain a passing result.
+
 ## Scenarios
 
 Three named scenarios are always present: `1M`, `10M`, `100M`.

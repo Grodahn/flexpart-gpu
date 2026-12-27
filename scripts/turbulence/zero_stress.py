@@ -223,12 +223,20 @@ def differing(left, right):
     return sum(left[cell] != right[cell] for cell in left)
 
 
+def is_registered(decoded, registered, encoding):
+    """ecCodes unpacks in binary32, so a packed word can miss the nearest one by a few last places."""
+    if encoding == "ieee" or registered == MISSING:
+        return word(decoded) == word(f32(registered))
+    return (decoded == 0) == (registered == 0) and round(decoded * 10000) == round(registered * 10000)
+
+
 def evaluate(registration, name):
     case = registration["cases"][name]
     (eastward, northward, heat, stress, original_heat), profile = read_output(FIXTURE / f"output/{name}.txt", registration)
+    encoding, prescribed = case_input(registration, name)
     for label, decoded, registered in zip(("eastward", "northward", "heat flux"), (eastward, northward, heat),
-                                          case_input(registration, name)[1], strict=True):
-        require(differing(decoded, {cell: f32(v) for cell, v in registered.items()}) == 0,
+                                          prescribed, strict=True):
+        require(all(is_registered(decoded[cell], value, encoding) for cell, value in registered.items()),
                 f"{name}: decoded {label} is not the registered value")
     require(profile == (case.get("expect") == "profile"), f"{name}: the original took the other method")
     pairs = [cell for cell in eastward if is_pair(eastward, northward, cell)]

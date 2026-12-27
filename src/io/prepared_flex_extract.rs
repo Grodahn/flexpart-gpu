@@ -39,8 +39,8 @@
 //! - The original treats a heat flux, or both stress components, of zero everywhere as absent and
 //!   estimates them from profiles. Here that is an error.
 //! - Where both stress components are zero, the original takes the mean of the neighbours.
-//!   **This decoder does not.** It counts these cells in the provenance. The owner of the fill
-//!   is an open decision (#8, E-2 in `docs/pbl-turbulence-meteorology-migration.md`).
+//!   **This decoder does not.** It counts these cells in the provenance. The PBL derivation for
+//!   each analysis owns the fill (#649, `docs/research/zero-surface-stress-649.md`).
 
 use super::eccodes_access;
 use crate::content_digest::sha256_hex;

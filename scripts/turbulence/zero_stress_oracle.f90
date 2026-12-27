@@ -158,6 +158,8 @@ contains
       call codes_clone(source, handle)
       select case (encoding)
       case ('ieee')
+        ! In GRIB2 these parameters need the template of an accumulated field.
+        call codes_set(handle, 'productDefinitionTemplateNumber', 8)
         call codes_set(handle, 'paramId', parameters(k))
         call codes_set(handle, 'packingType', 'grid_ieee')
       case ('packed', 'bitmap')

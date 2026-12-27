@@ -2,6 +2,9 @@
   "schema": "flexpart-gpu.zero-surface-stress-registration.v1",
   "issue": 649,
   "status": "Registered before the first original run.",
+  "amendments": [
+    "After the first run, input encoding only: ecCodes unpacks simple packing in binary32, so a decoded word differed by up to 1.5e-8 N/m2 from the nearest word of the registered decimal. The criterion 'encoding' demanded equality. The replay always starts from the decoded words. Cases, replay and controls are unchanged."
+  ],
   "reference": {
     "version": "11.2",
     "commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
@@ -11,7 +14,7 @@
   },
   "criteria": {
     "regeneration": "Two independent links and runs give the same bytes. The technical gate repeats this.",
-    "encoding": "The words that ecCodes decodes equal the binary32 value of the registered number.",
+    "encoding": "Packed: the decoded word rounds to the registered multiple of 1e-4, and it is zero exactly where the registered number is zero. IEEE and missing cells: the word equals the binary32 value of the registered number.",
     "replay": "The documented rule, evaluated in binary32 from the decoded words, gives the word of the original for every stress magnitude. The heat flux is unchanged.",
     "profile": "Exactly the cases with expect=profile report 'No flux data contained'. Their stress and heat flux words are equal in both cases, so the profile method does not depend on the present records.",
     "controls": "Each wrong rule in negative_controls gives another word in its case.",

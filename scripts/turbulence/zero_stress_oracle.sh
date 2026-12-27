@@ -8,14 +8,17 @@ R=/workspace/flexpart-gpu
 F="${R}/fixtures/turbulence/zero-surface-stress-649-v1"
 objects=("${ORACLE_SRC:?}"/!(FLEXPART).o)
 test "${#objects[@]}" -gt 20
-gfortran -O0 -fopenmp -mcmodel=large -I"${ORACLE_SRC}" -I/usr/lib/x86_64-linux-gnu/fortran/gfortran-mod-15 \
-  -I/usr/include "${R}/scripts/turbulence/zero_stress_oracle.f90" \
+# The ecCodes module directory of the image, as the makefile of the original takes it.
+IFS=: read -r -a includes <<< "${CPATH:?}"
+gfortran -O0 -fopenmp -mcmodel=large -I"${ORACLE_SRC}" "${includes[@]/#/-I}" \
+  "${R}/scripts/turbulence/zero_stress_oracle.f90" \
   "${objects[@]}" -L/usr/lib/x86_64-linux-gnu -Wl,-rpath=/usr/lib/x86_64-linux-gnu \
   -leccodes -leccodes_f90 -lm -lnetcdff -o zero-stress-oracle
 nm zero-stress-oracle > zero-stress-oracle.nm
 for routine in windfields_mod_MOD_gridcheck_ecmwf windfields_mod_MOD_readwind_ecmwf; do
   test "$(grep -c " T __${routine}\$" zero-stress-oracle.nm)" = 1
 done
+ldd zero-stress-oracle > libraries.txt
 gfortran --version | sed -n 1p > compiler.txt
 if [ -d analyses ]; then
   mkdir genuine

@@ -1,0 +1,36 @@
+{
+  "schema": "flexpart-gpu.density-gradient-sampling-registration.v1",
+  "issue": 625,
+  "package": "C, resident sampling",
+  "status": "Registered before the first device sample. device-registration.json stays the rule for the prepared fields.",
+  "form": "Every sample is a convex combination of eight stored nodes: four columns, two common heights, two analyses. W are the exact weights, v the original node values, T the registered difference of a node.",
+  "unit": "epsilon = 2^-23, as in device-registration.json",
+  "operation_errors_in_epsilon": {
+    "horizontal_device": "two factors of the weight 2, product 1, times value 1, three sums 3 = 7",
+    "vertical_device": "two differences 2, quotient 2.5, times value 1, sum 1 = 6.5",
+    "temporal_device": "inverse span 1, times value 1, sum 1, times inverse span 1 = 4",
+    "original": "7 + 6 + 5 operations with 0.5 each = 9",
+    "sum": 26.5
+  },
+  "criteria": {
+    "sample": {
+      "rule": "sum of W * (T + rounding_relative * abs(v))",
+      "rounding_relative": 3.34e-6,
+      "origin": "28 epsilon, the sum with 1.5 epsilon for products of errors",
+      "T": "density and gradient rule of device-registration.json"
+    },
+    "quotient": {
+      "rule": "(S(gradient) + abs(gradient / density) * S(density)) / (density - S(density)) + rounding_relative * abs(gradient / density), with S the sample rule",
+      "rounding_relative": 3.6e-7,
+      "origin": "3 epsilon: device quotient 2.5, original 0.5. The quotient is formed for the particle, never on the weather grid."
+    },
+    "failure": "A larger difference is a finding. The rule is not widened after a device run."
+  },
+  "negative_controls": {
+    "comparison": "original values only, before any device sample; each control must be rejected in the case 'order'",
+    "quotient_first": "stored QUOTIENT_FIRST rows against the quotient rule",
+    "one_analysis": "no interpolation in time",
+    "one_height": "no interpolation in height",
+    "one_column": "no horizontal interpolation"
+  }
+}

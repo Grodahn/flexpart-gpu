@@ -767,8 +767,8 @@
     "scripts/turbulence/density_gradient_oracle.sh",
     "fixtures/turbulence/density-gradient-625-v1/"
    ],
-   "sha256": "e361e54d67e68727c5f41f031e7502cd05e60d2ce2f371877dba87962fc754a1",
-   "comparison": "Exact raw bytes for regeneration; binary32 replay in registration.json. Device rules are registered for the later producer; no device result."
+   "sha256": "607c9873f06fb9108847b39ac3cb1ce4b78569f5d4ed2544cb0c67ebd4deeb05",
+   "comparison": "Exact raw bytes for regeneration; binary32 replay in registration.json. Rules for the device fields (device-registration.json) and samples (sampling-registration.json); no device result."
   },
   {
    "id": "PHYS-TOP-180",

@@ -17,6 +17,22 @@ pub const CASES: [&str; 8] = [
 /// One original row: common height, column height, model density, density, gradient.
 pub type Node = [f32; 5];
 
+/// One original sample. Position and time are those of the input, in cells and seconds.
+#[allow(dead_code)] // package A compares the nodes only
+pub struct Sample {
+    pub time: i64,
+    pub x: f64,
+    pub y: f64,
+    pub height: f32,
+    pub density: f32,
+    pub gradient: f32,
+    /// Gradient over density at the particle.
+    pub quotient: f32,
+    /// The wrong order: divided on the grid, then interpolated.
+    pub quotient_first: f32,
+}
+
+#[allow(dead_code)]
 pub struct Case {
     pub nx: usize,
     pub ny: usize,
@@ -26,6 +42,9 @@ pub struct Case {
     pub snapshots: [Snapshot; 2],
     /// Stored original rows by analysis (0 or 1), column (x fastest) and level (from 0).
     pub nodes: BTreeMap<(usize, usize, usize), Node>,
+    /// Seconds between the two analyses, which are valid at 0 and at this time.
+    pub interval: i64,
+    pub samples: Vec<Sample>,
 }
 
 pub fn path(relative: &str) -> std::path::PathBuf {
@@ -51,8 +70,10 @@ fn numbers<T: std::str::FromStr>(row: &[String]) -> Vec<T> {
 /// Read the prescribed columns and the original output of one case.
 pub fn load(name: &str) -> Case {
     let input = rows(&format!("input/{name}.txt"));
-    let queries: usize = numbers::<usize>(&input[1]).iter().sum();
-    let mut input = input[2 + queries..].iter();
+    let interval: i64 = input[0][0].parse().unwrap();
+    let counts: Vec<usize> = numbers(&input[1]);
+    let points: Vec<Vec<f64>> = input[2..2 + counts[0]].iter().map(|r| numbers(r)).collect();
+    let mut input = input[2 + counts[0] + counts[1]..].iter();
     let shape = numbers::<usize>(input.next().unwrap());
     let (nx, ny, layers) = (shape[0], shape[1], shape[2]);
     let half: Vec<Vec<f32>> = (0..=layers)
@@ -68,10 +89,16 @@ pub fn load(name: &str) -> Case {
                 (surface, profile)
             })
             .collect();
-        snapshot([nx, ny, layers], memory, &half, &columns)
+        snapshot(
+            [nx, ny, layers],
+            i64::try_from(memory).unwrap() * interval,
+            &half,
+            &columns,
+        )
     });
     assert!(input.next().is_none(), "{name}: more input than declared");
-    let nodes: BTreeMap<_, _> = rows(&format!("output/{name}.txt"))
+    let output = rows(&format!("output/{name}.txt"));
+    let nodes: BTreeMap<_, _> = output
         .iter()
         .filter(|row| row[0] == "NODE")
         .map(|row| {
@@ -84,12 +111,38 @@ pub fn load(name: &str) -> Case {
         })
         .collect();
     assert!(!nodes.is_empty());
+    // The reduced real cells follow a column that only defines the common heights.
+    let first_cell = f64::from(u8::from(name.starts_with("real-")));
+    let kind = |kind: &'static str| output.iter().filter(move |row| row[0] == kind);
+    let samples: Vec<_> = kind("SAMPLE")
+        .zip(kind("QUOTIENT_FIRST"))
+        .map(|(sample, first)| {
+            assert_eq!(sample[1..6], first[1..6], "{name}: rows of one sample");
+            let point = &points[sample[1].parse::<usize>().unwrap() - 1];
+            let time = sample[3].parse().unwrap();
+            assert_eq!(point[0], time as f64);
+            let value = |column: usize| sample[column].parse().unwrap();
+            Sample {
+                time,
+                x: point[1] + first_cell,
+                y: point[2],
+                height: value(5),
+                density: value(6),
+                gradient: value(7),
+                quotient: value(8),
+                quotient_first: first[6].parse().unwrap(),
+            }
+        })
+        .collect();
+    assert_eq!(samples.len(), counts[0] * counts[1]);
     Case {
         nx,
         ny,
         levels: layers + 1,
         snapshots,
         nodes,
+        interval,
+        samples,
     }
 }
 
@@ -122,7 +175,7 @@ pub fn revision() -> String {
 /// Levels are stored top to bottom, like the prepared ERA5 analyses.
 fn snapshot(
     [nx, ny, layers]: [usize; 3],
-    memory: usize,
+    valid_time: i64,
     half: &[Vec<f32>],
     columns: &[(Vec<f32>, Vec<Vec<f32>>)],
 ) -> Snapshot {
@@ -193,7 +246,7 @@ fn snapshot(
             json!([nx, ny])
         };
         field["values"] = json!(values);
-        field["time"]["valid_time_epoch_seconds"] = json!(memory * 3600);
+        field["time"]["valid_time_epoch_seconds"] = json!(valid_time);
         if id == "orography" {
             field["time"]["kind"] = json!("static");
         }

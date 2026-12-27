@@ -1,10 +1,12 @@
-//! #625 package A: device density and gradient against the 11.2 originals.
+//! #625: device density and gradient against the 11.2 originals. The samples are in `density_sampling.rs`.
 //!
 //! The rules are in `device-registration.json`, committed before the first device value.
 #[path = "support/gpu_context.rs"]
 mod gpu_context;
 #[path = "support/density_gradient.rs"]
 mod original;
+#[path = "support/density_sampling.rs"]
+mod sampling;
 
 use flexpart_gpu::gpu::evidence::GpuEvidenceSchema;
 use flexpart_gpu::gpu::{
@@ -45,11 +47,13 @@ impl Rule {
 
     /// Used share of the allowed gradient difference. `ends` are the rows of the difference quotient.
     fn gradient_share(&self, actual: f32, expected: f32, ends: [&Node; 2]) -> f64 {
-        let [actual, expected] = [actual, expected].map(f64::from);
+        let allowed = self.gradient_allowed(expected, ends);
+        (f64::from(actual) - f64::from(expected)).abs() / allowed
+    }
+
+    fn gradient_allowed(&self, expected: f32, ends: [&Node; 2]) -> f64 {
         let [low, high] = ends.map(|row| (f64::from(row[0]), f64::from(row[3])));
-        let allowed =
-            self.density * (low.1 + high.1) / (high.0 - low.0) + self.own * expected.abs();
-        (actual - expected).abs() / allowed
+        self.density * (low.1 + high.1) / (high.0 - low.0) + self.own * f64::from(expected).abs()
     }
 }
 

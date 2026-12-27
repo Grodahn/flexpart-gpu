@@ -29,7 +29,7 @@ ROOT = Path(__file__).resolve().parents[2]
 for folder in ("scripts/etex", "scripts/precipitation", "scripts/scale"):
     sys.path.insert(0, str(ROOT / folder))
 import check_reader_envelope as envelope  # noqa: E402
-from era5_dataset import CALC_ETADOT_SHA256  # noqa: E402
+from era5_dataset import CALC_ETADOT_SHA256, FLUX_PREPARATION  # noqa: E402
 import prepare_reader_precipitation as rain_tools  # noqa: E402
 from flex_extract_member_trace import FLEX_EXTRACT_PIN, extract_pinned_source  # noqa: E402
 from replay_reader_w_inputs import FORT_FILES  # noqa: E402
@@ -42,6 +42,9 @@ SPACING = 0.25
 # Order of the binary32 bundle. Every field is x-fastest and northward.
 SURFACE_ORDER = (("surface_pressure", 134, 1), ("orography", 129, 0), ("temperature2m", 167, 0),
                  ("dewpoint2m", 168, 0), ("wind_u10m", 165, 0), ("wind_v10m", 166, 0))
+# Hourly amounts of the raw files, with their units. The prepared headers keep these units.
+RAIN_UNITS = {142: "m", 143: "m"}
+FLUX_UNITS = {146: "J m**-2", 180: "N m**-2 s", 181: "N m**-2 s", 176: "J m**-2"}
 MODEL_ORDER = (("temperature", 130), ("specific_humidity", 133), ("wind_u", 131), ("wind_v", 132))
 require = rain_tools.require
 
@@ -142,24 +145,24 @@ def run_calc_etadot(domain, binary, work, fields):
             f"Missing calc_etadot success marker or output: {work}")
 
 
-def rain_intervals(domain, raw, forecasts):
+def hourly_amounts(domain, raw, forecasts, kind="rain", units=RAIN_UNITS):
     """Decoded hourly accumulations by interval end and parameter."""
     observations = {}
     for date, hour, steps in forecasts:
         base = datetime.fromisoformat(f"{date}T{hour}:00")
         found = set()
-        for handle in rain_tools.messages(raw / f"era5-{date}-{hour}-rain.grib"):
+        for handle in rain_tools.messages(raw / f"era5-{date}-{hour}-{kind}.grib"):
             domain.grid(handle)
             time, step = rain_tools.time_keys(handle), ec.codes_get(handle, "endStep")
             parameter, end = ec.codes_get(handle, "paramId"), base + step * HOUR
             require(rain_tools.era5(handle)["marsType"] == "fc" and time["stepType"] == "accum"
-                    and time["startStep"] == step - 1 and ec.codes_get(handle, "units") == "m"
+                    and time["startStep"] == step - 1 and ec.codes_get(handle, "units") == units.get(parameter)
                     and (time["dataDate"], time["dataTime"]) == rain_tools.validity(base)
                     and (time["validityDate"], time["validityTime"]) == rain_tools.validity(end)
                     and (end, parameter) not in observations, f"Wrong hourly accumulation: {time}")
             observations[end, parameter] = domain.values(handle)
             found.add((step, parameter))
-        require(found == {(s, p) for s in steps for p in rain_tools.PARAMS}, f"Incomplete rain: {date} {hour}")
+        require(found == {(s, p) for s in steps for p in units}, f"Incomplete {kind}: {date} {hour}")
     return observations
 
 
@@ -172,24 +175,88 @@ def load_deacc_fluxes(checkout, source):
     return hashes, (EcFlexpart, UioFiles)
 
 
-def run_deacc_fluxes(domain, raw, classes, out, analyses, forecasts):
-    """Rain members of the pinned RRINT=0 path, checked against its two-term equation."""
+def split_member(member):
+    """Cut a member of ``deacc_fluxes`` into rain and surface fluxes. Together they are the member.
+
+    The accepted rain checks know only the rain, and the file must stay the original bytes.
+    """
+    parts = {name: member.with_name(f"{member.name}.{name}") for name in ("rain", "fluxes")}
+    messages = [(ec.codes_get(handle, "paramId"), ec.codes_get_message(handle))
+                for handle in rain_tools.messages(member)]
+    for name, units in (("rain", RAIN_UNITS), ("fluxes", FLUX_UNITS)):
+        parts[name].write_bytes(b"".join(message for parameter, message in messages if parameter in units))
+    require(parts["rain"].read_bytes() + parts["fluxes"].read_bytes() == member.read_bytes(),
+            f"Rain does not precede the surface fluxes: {member}")
+    return parts
+
+
+def compare_fluxes(domain, path, analysis, observations):
+    """Check prepared surface fluxes against the equation of ``dapoly``. Nothing is corrected here.
+
+    Only a value from all four hours around the analysis passes. The original also writes edge
+    values, which are plain hourly means, but none of an analysis.
+    """
+    report = {}
+    for handle in rain_tools.messages(path):
+        domain.grid(handle)
+        time, parameter = rain_tools.time_keys(handle), ec.codes_get(handle, "paramId")
+        info = rain_tools.keys(handle, "edition table2Version indicatorOfParameter units typeOfLevel level")
+        require(parameter in FLUX_UNITS and parameter not in report and list(info.values()) == [
+            1, 128, parameter, FLUX_UNITS[parameter], "surface", 0]
+                and rain_tools.era5(handle)["marsType"] == "fc" and time["stepType"] == "accum"
+                and time["stepRange"] == "0"
+                and (time["dataDate"], time["dataTime"]) == rain_tools.validity(analysis)
+                and (time["validityDate"], time["validityTime"]) == rain_tools.validity(analysis),
+                f"Wrong prepared surface flux at {analysis}: {parameter} {info} {time}")
+        a, b, c, d = (observations[analysis + offset * HOUR, parameter] / 3600. for offset in (-1, 0, 1, 2))
+        expected = (7. * (b + c) - (a + d)) / 12.
+        actual = domain.values(handle)
+        error, packing_error = np.abs(actual - expected), ec.codes_get_double(handle, "packingError")
+        limit = packing_error + 16 * np.finfo(np.float64).eps * (abs(a) + abs(b) + abs(c) + abs(d))
+        require(np.all(error <= limit), f"Surface flux differs from dapoly: {analysis} {parameter} "
+                f"(max {error.max()}, packing error {packing_error})")
+        report[parameter] = {
+            "units_of_values": "W m**-2" if parameter in (146, 176) else "N m**-2", "header": info | time,
+            "count": actual.size, "min": float(actual.min()), "max": float(actual.max()),
+            "max_abs_error": float(error.max()), "packing_error": packing_error}
+    require(report.keys() == FLUX_UNITS.keys(), f"Missing prepared surface flux at {analysis}: {sorted(report)}")
+    return report
+
+
+def run_deacc_fluxes(domain, raw, classes, out, analyses, forecasts, flux_raw=None):
+    """Members of the pinned RRINT=0 path, checked against its equations.
+
+    With the folder ``flux_raw`` the original also reads the surface fluxes. Then each member
+    lies next to its two parts from ``split_member``.
+    """
     EcFlexpart, UioFiles = classes
-    observations = rain_intervals(domain, raw, forecasts)
+    observations = hourly_amounts(domain, raw, forecasts)
+    if flux_raw:
+        observations |= hourly_amounts(domain, flux_raw, forecasts, "pbl-fluxes", FLUX_UNITS)
     ends = sorted({end for end, _ in observations})
     require({a + k * HOUR for a in analyses for k in (-1, 0, 1, 2)} <= set(ends)
             and all(b - a == HOUR for a, b in zip(ends, ends[1:])), "Rain must be continuous around every analysis")
     files = UioFiles(str(raw), "era5-*-rain.grib")
-    files.files = [str(raw / f"era5-{date}-{hour}-rain.grib") for date, hour, _ in forecasts]
+    files.files = [str(folder / f"era5-{date}-{hour}-{kind}.grib")
+                   for folder, kind in ((raw, "rain"), (flux_raw, "pbl-fluxes")) if folder
+                   for date, hour, _ in forecasts]
     control = SimpleNamespace(rrint=0, purefc=0, marsclass="EA", dtime="1", basetime=None, maxstep=12,
                               start_date=analyses[0].strftime("%Y%m%d"), end_date=analyses[-1].strftime("%Y%m%d"),
                               inputdir=str(out))
     producer = EcFlexpart.__new__(EcFlexpart)
-    producer.params = {"OG_acc_SL": ["LSP/CP", "SFC", "1", "0.25/0.25"]}
+    group = FLUX_PREPARATION["og_acc_sl"] if flux_raw else "LSP/CP"
+    producer.params = {"OG_acc_SL": [group, "SFC", "1", "0.25/0.25"]}
     producer.number = "OFF"
     producer.deacc_fluxes(files, control)
-    return {rain_tools.stamp(a): rain_tools.compare_members(out / f"flux{rain_tools.stamp(a)}", a, observations)
-            for a in analyses}
+    report = {}
+    for analysis in analyses:
+        member = out / f"flux{rain_tools.stamp(analysis)}"
+        parts = split_member(member) if flux_raw else {"rain": member}
+        checks = {"rain": rain_tools.compare_members(parts["rain"], analysis, observations)}
+        if flux_raw:
+            checks["fluxes"] = compare_fluxes(domain, parts["fluxes"], analysis, observations)
+        report[rain_tools.stamp(analysis)] = checks
+    return report
 
 
 def write_bundle(domain, fields, path):
@@ -210,16 +277,23 @@ def write_bundle(domain, fields, path):
             stream.write(northward(fields[77, level]))
 
 
-def assemble(domain, analysis, work, rain, bundle=True):
+def assemble(domain, analysis, work, rain, bundle=True, fluxes=None):
+    """Join the original files to ``complete.grib``. ``fluxes`` follow the rain, as the original writes them."""
     fields, pv = envelope.decode_inputs(work / "fort.15", rain, work / "surface.grib", analysis)
     recurrence = envelope.compare_w_preprocessing(work / "fort.15", work / "fort.21", fields, pv, analysis)
     complete = work / "complete.grib"
     complete.write_bytes((work / "fort.15").read_bytes() + rain.read_bytes() + (work / "surface.grib").read_bytes())
+    record = {}
+    if fluxes:
+        # The file without the fluxes is the analysis of the base dataset.
+        record["without_fluxes_sha256"] = digest(complete)
+        complete.write_bytes(b"".join(path.read_bytes() for path in (
+            work / "fort.15", rain, fluxes, work / "surface.grib")))
     names = ["fort.15", "surface.grib", "complete.grib"]
     if bundle:
         write_bundle(domain, fields, work / "member.f32")
         names.append("member.f32")
-    record = {"epoch_s": int((analysis - datetime(1970, 1, 1)).total_seconds()),
+    record |= {"epoch_s": int((analysis - datetime(1970, 1, 1)).total_seconds()),
               "w_recurrence": {key: recurrence[key] for key in ("count", "outside", "max_abs_error_pa_s")},
               "sha256": {name: digest(work / name) for name in names},
               "bytes": {name: (work / name).stat().st_size for name in names[2:]}}
@@ -260,7 +334,7 @@ def main():
         record, pv = assemble(domain, analysis, members / stamp, args.output / "rain" / f"flux{stamp}")
         require(hybrid is None or np.array_equal(pv, hybrid), "Analyses with different hybrid coefficients")
         hybrid = pv
-        report[stamp] = record | {"rain": rain[stamp]}
+        report[stamp] = record | rain[stamp]
         print(f"{stamp} PASS", flush=True)
     document = {
         "schema": "flexpart-gpu.m1-scale-preparation.v1", "state": "PASS", "domain": args.domain,

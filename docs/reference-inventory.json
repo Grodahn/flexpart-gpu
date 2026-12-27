@@ -576,7 +576,7 @@
    "paths": [
     "fixtures/meteorology/era5-dataset-v1/"
    ],
-   "sha256": "d0150d1b8f2845f3df38367eb6f66c871068ad5c93987e2495e1193a07d53340"
+   "sha256": "c28a714cec0543042156a86ca8b10e5a02de31c4daf1b46e31d52fe0c6377593"
   },
   {
    "id": "ICON-AUDIT-230",

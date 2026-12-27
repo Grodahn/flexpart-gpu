@@ -19,6 +19,7 @@ let meteorology = MeteorologyResidency::shared_bracket(nx, ny, levels)
 - The cache lives inside one stream of one process. It has no file, and no handle leaves its device.
 - It lies behind the source, so `complete.grib` and `member.f32` use the same one.
 - Without a budget, and for every analysis that does not fit, the ordinary preparation runs. It stays the reference.
+- A [lookahead](weather-lookahead.md) skips every analysis that the cache has.
 
 ## Identity
 
@@ -106,5 +107,5 @@ This is regression evidence against the uncached path. It is no FLEXPART parity.
 
 ## Not included
 
-Cache on disk or between processes, reuse by another stream, look-ahead (#573), a choice between cache and cohorts by the
+Cache on disk or between processes, reuse by another stream, a choice between cache and cohorts by the
 planner, rain and other fields of full physics. #167 owns the persistent cache.

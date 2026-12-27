@@ -791,7 +791,7 @@
     "scripts/turbulence/timestep_route_oracle.f90",
     "fixtures/turbulence/timestep-route-630-v1/"
    ],
-   "sha256": "0",
+   "sha256": "5cbfef6f5f72ee9705bedf39eee00bd947ed3b8d323ed2957fefe9bbbdd9320b",
    "comparison": "Exact raw bytes for regeneration. One local step within the registered #62 tolerance. Rules in registration.json; no comparison between arms and no parity verdict."
   },
   {

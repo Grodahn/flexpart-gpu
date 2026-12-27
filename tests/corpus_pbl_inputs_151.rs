@@ -13,7 +13,8 @@ use std::path::Path;
 
 use flexpart_gpu::gpu::{dispatch_pbl_diagnostics_gpu, PblBuffers, SurfaceFieldBuffer};
 use flexpart_gpu::pbl::PblState;
-use flexpart_gpu::validation::{CandidatePhysicsProfile, SurfaceSpec, ValidationCaseManifest};
+use flexpart_gpu::validation::candidate_physics::CandidatePhysicsProfile;
+use flexpart_gpu::validation::case::{SurfaceSpec, ValidationCaseManifest};
 use flexpart_gpu::wind::SurfaceFields;
 
 const CASES: [(&str, Regime); 3] = [

@@ -3,6 +3,18 @@
 Track physics-affecting changes to flexpart-gpu. Every PR that modifies
 shaders, physics kernels, or advection logic must add an entry here.
 
+## Corrected inputs of the PBL corpus cases (#151)
+
+**Impact**: none on the production path. New case revisions and their weather for the original; no shader or driver change.
+**Files**: `scripts/generate_pbl_grib.py`, `reference/oracle-meteorology/synthetic-grib-v2.json`, `fixtures/corpus/cases/PBL-*-R2.json`
+
+The first revision gave the original the wrong sign of the heat flux and an inverted temperature column. The stable and
+the unstable case each ran the other regime, with a mixing height of 4500 m. In the new revisions the original runs the
+intended regime, and the case declares the values that it derives.
+
+**Validation**: unmodified 11.2 runs with a logging observer, and an independent replay of the documented rule. The
+[#52 verdict](research/pbl-input-equivalence-151.md) stays `INPUT_EQUIVALENCE_NOT_DEMONSTRATED`. No parity claim.
+
 ## Originals of the unstable and convective boundary layer (#63)
 
 **Impact**: none. Crosswalk and original results only; no shader or driver changes.

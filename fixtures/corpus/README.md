@@ -32,6 +32,10 @@ Start from `fixtures/corpus/corpus.json` (versioned index) and
   synthetic-GRIB workflow (`scripts/generate_synthetic_grib.py`) and the
   in-fork Docker oracle (`docker/docker-compose.fortran.yml`). No second
   reference path is introduced.
+- `corpus.json` / `case_revisions`: corrected PBL inputs (#151) with the suffix
+  `-R2`. They use `scripts/generate_pbl_grib.py` and run only when selected by
+  name. `pbl-inputs-151-v1/` holds what the original resolves for them;
+  [report](../../docs/research/pbl-input-equivalence-151.md).
 - `thresholds.json`: versioned scientific thresholds with justification.
   Oracle-vs-candidate metrics are diagnostic; no parity gate is versioned here.
 

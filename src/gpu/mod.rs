@@ -32,6 +32,7 @@ pub(crate) mod retirement_records;
 pub mod rng;
 pub mod settling;
 pub mod shared_height;
+pub mod shared_height_density;
 pub mod shared_height_w;
 pub mod temporal;
 pub mod vertical;

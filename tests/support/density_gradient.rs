@@ -93,6 +93,32 @@ pub fn load(name: &str) -> Case {
     }
 }
 
+/// Digest of the verified original executable whose objects the driver links.
+pub fn executable_digest() -> String {
+    let receipt = std::fs::read(path("oracle.json")).unwrap();
+    let receipt: Value = serde_json::from_slice(&receipt).unwrap();
+    let digest = &receipt["view"]["build"]["oracle_executable_sha256"];
+    digest.as_str().unwrap().into()
+}
+
+/// All original outputs in the order of [`CASES`].
+pub fn output_bytes() -> Vec<u8> {
+    CASES
+        .iter()
+        .flat_map(|name| std::fs::read(path(&format!("output/{name}.txt"))).unwrap())
+        .collect()
+}
+
+pub fn revision() -> String {
+    std::env::var("FLEXPART_GPU_CANDIDATE_REVISION").unwrap_or_else(|_| {
+        let git = std::process::Command::new("git")
+            .args(["rev-parse", "HEAD"])
+            .output()
+            .unwrap();
+        String::from_utf8(git.stdout).unwrap().trim().into()
+    })
+}
+
 /// Levels are stored top to bottom, like the prepared ERA5 analyses.
 fn snapshot(
     [nx, ny, layers]: [usize; 3],

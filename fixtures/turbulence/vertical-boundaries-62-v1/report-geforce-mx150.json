@@ -1,0 +1,1581 @@
+{
+ "schema": "flexpart-gpu.vertical-boundary-report.v1",
+ "adapter": {
+  "adapter_class": "hardware_gpu",
+  "backend": "vulkan",
+  "device_id": 7312,
+  "device_type": "discrete_gpu",
+  "driver": "NVIDIA",
+  "driver_info": "582.42",
+  "name": "NVIDIA GeForce MX150",
+  "software_fallback_requested": false,
+  "vendor_id": 4318
+ },
+ "min_height_m": 0.01,
+ "original_coverage": {
+  "fine1": {
+   "rows": 132,
+   "ground": 20,
+   "pbl_top": 18,
+   "none": 94,
+   "mod_applied": 4,
+   "icbt_minus_one": 38
+  },
+  "fine4": {
+   "rows": 528,
+   "ground": 54,
+   "pbl_top": 36,
+   "none": 438,
+   "mod_applied": 4,
+   "icbt_minus_one": 90
+  },
+  "coarse1": {
+   "rows": 132,
+   "ground": 27,
+   "pbl_top": 22,
+   "none": 83,
+   "mod_applied": 3,
+   "icbt_minus_one": 49
+  }
+ },
+ "candidate_multiple_reflections": 34,
+ "variants": {
+  "prescribed_vs_original": {
+   "carried-sign": {
+    "rows": 72,
+    "max_height_m": 1302.79,
+    "max_velocity_m_s": 3.40313,
+    "rms_height_m": 271.69,
+    "rms_velocity_m_s": 0.748137,
+    "outside_tolerance": 72,
+    "first_divergence": {
+     "group": "fine1",
+     "step": 0,
+     "lane": 60,
+     "substep": 0,
+     "regime": "neutral",
+     "operation": {
+      "operation": "none",
+      "mod_applied": false,
+      "icbt": 1,
+      "z_before_m": 400.0,
+      "z_after_m": 348.489,
+      "delz_m": -51.5112
+     },
+     "candidate": {
+      "z_m": 451.511,
+      "velocity_m_s": 0.700861,
+      "cbt": -1,
+      "reflections": 0,
+      "sigw": 0.563893
+     },
+     "reference": {
+      "z_m": 348.489,
+      "velocity_m_s": -0.700861,
+      "cbt": 1,
+      "sigw": 0.563893
+     }
+    }
+   },
+   "ground-near": {
+    "rows": 324,
+    "max_height_m": 410.911,
+    "max_velocity_m_s": 5.05229,
+    "rms_height_m": 52.536,
+    "rms_velocity_m_s": 0.763209,
+    "outside_tolerance": 188,
+    "first_divergence": {
+     "group": "fine1",
+     "step": 0,
+     "lane": 2,
+     "substep": 0,
+     "regime": "neutral",
+     "operation": {
+      "operation": "ground",
+      "mod_applied": false,
+      "icbt": -1,
+      "z_before_m": 0.5,
+      "z_after_m": 50.7563,
+      "delz_m": -51.2563
+     },
+     "candidate": {
+      "z_m": 50.7763,
+      "velocity_m_s": 0.670022,
+      "cbt": -1,
+      "reflections": 1,
+      "sigw": 0.65987
+     },
+     "reference": {
+      "z_m": 50.7563,
+      "velocity_m_s": -0.670022,
+      "cbt": -1,
+      "sigw": 0.65987
+     }
+    }
+   },
+   "overshoot": {
+    "rows": 72,
+    "max_height_m": 1940.52,
+    "max_velocity_m_s": 60.7007,
+    "rms_height_m": 653.631,
+    "rms_velocity_m_s": 16.6788,
+    "outside_tolerance": 69,
+    "first_divergence": {
+     "group": "fine1",
+     "step": 0,
+     "lane": 54,
+     "substep": 0,
+     "regime": "neutral",
+     "operation": {
+      "operation": "none",
+      "mod_applied": true,
+      "icbt": 1,
+      "z_before_m": 400.0,
+      "z_after_m": 177.659,
+      "delz_m": -1022.34
+     },
+     "candidate": {
+      "z_m": 622.361,
+      "velocity_m_s": 14.8766,
+      "cbt": -1,
+      "reflections": 1,
+      "sigw": 0.563893
+     },
+     "reference": {
+      "z_m": 177.659,
+      "velocity_m_s": -14.8766,
+      "cbt": 1,
+      "sigw": 0.563893
+     }
+    }
+   },
+   "top-near": {
+    "rows": 324,
+    "max_height_m": 1153.63,
+    "max_velocity_m_s": 16.4617,
+    "rms_height_m": 124.746,
+    "rms_velocity_m_s": 2.22345,
+    "outside_tolerance": 236,
+    "first_divergence": {
+     "group": "fine1",
+     "step": 0,
+     "lane": 28,
+     "substep": 0,
+     "regime": "neutral",
+     "operation": {
+      "operation": "pbl_top",
+      "mod_applied": false,
+      "icbt": -1,
+      "z_before_m": 799.0,
+      "z_after_m": 733.99,
+      "delz_m": 67.0096
+     },
+     "candidate": {
+      "z_m": 733.99,
+      "velocity_m_s": -0.916511,
+      "cbt": -1,
+      "reflections": 1,
+      "sigw": 0.482186
+     },
+     "reference": {
+      "z_m": 733.99,
+      "velocity_m_s": 0.916511,
+      "cbt": -1,
+      "sigw": 0.482186
+     }
+    }
+   }
+  },
+  "v1_vs_original": {
+   "carried-sign": {
+    "rows": 72,
+    "max_height_m": 0.0200386,
+    "max_velocity_m_s": 2.96103e-06,
+    "rms_height_m": 0.002372,
+    "rms_velocity_m_s": 8.577e-07,
+    "outside_tolerance": 1,
+    "first_divergence": {
+     "group": "coarse1",
+     "step": 1,
+     "lane": 60,
+     "substep": 0,
+     "regime": "neutral",
+     "operation": {
+      "operation": "ground",
+      "mod_applied": false,
+      "icbt": -1,
+      "z_before_m": 209.279,
+      "z_after_m": 1.41811,
+      "delz_m": -210.697
+     },
+     "candidate": {
+      "z_m": 1.43814,
+      "velocity_m_s": -0.762211,
+      "cbt": -1,
+      "reflections": 1,
+      "sigw": 0.607803
+     },
+     "reference": {
+      "z_m": 1.41811,
+      "velocity_m_s": -0.762211,
+      "cbt": -1,
+      "sigw": 0.607803
+     }
+    }
+   },
+   "ground-near": {
+    "rows": 324,
+    "max_height_m": 0.0726318,
+    "max_velocity_m_s": 0.000280152,
+    "rms_height_m": 0.0146266,
+    "rms_velocity_m_s": 3.11745e-05,
+    "outside_tolerance": 149,
+    "first_divergence": {
+     "group": "fine1",
+     "step": 0,
+     "lane": 2,
+     "substep": 0,
+     "regime": "neutral",
+     "operation": {
+      "operation": "ground",
+      "mod_applied": false,
+      "icbt": -1,
+      "z_before_m": 0.5,
+      "z_after_m": 50.7563,
+      "delz_m": -51.2563
+     },
+     "candidate": {
+      "z_m": 50.7763,
+      "velocity_m_s": -0.670022,
+      "cbt": -1,
+      "reflections": 1,
+      "sigw": 0.65987
+     },
+     "reference": {
+      "z_m": 50.7563,
+      "velocity_m_s": -0.670022,
+      "cbt": -1,
+      "sigw": 0.65987
+     }
+    }
+   },
+   "overshoot": {
+    "rows": 72,
+    "max_height_m": 1939.76,
+    "max_velocity_m_s": 45.9084,
+    "rms_height_m": 662.137,
+    "rms_velocity_m_s": 12.6317,
+    "outside_tolerance": 53,
+    "first_divergence": {
+     "group": "fine1",
+     "step": 0,
+     "lane": 54,
+     "substep": 0,
+     "regime": "neutral",
+     "operation": {
+      "operation": "none",
+      "mod_applied": true,
+      "icbt": 1,
+      "z_before_m": 400.0,
+      "z_after_m": 177.659,
+      "delz_m": -1022.34
+     },
+     "candidate": {
+      "z_m": 622.361,
+      "velocity_m_s": -14.8766,
+      "cbt": -1,
+      "reflections": 1,
+      "sigw": 0.563893
+     },
+     "reference": {
+      "z_m": 177.659,
+      "velocity_m_s": -14.8766,
+      "cbt": 1,
+      "sigw": 0.563893
+     }
+    }
+   },
+   "top-near": {
+    "rows": 324,
+    "max_height_m": 0.0199089,
+    "max_velocity_m_s": 7.47898e-06,
+    "rms_height_m": 0.0027643,
+    "rms_velocity_m_s": 9.51373e-07,
+    "outside_tolerance": 5,
+    "first_divergence": {
+     "group": "fine4",
+     "step": 1,
+     "lane": 47,
+     "substep": 2,
+     "regime": "unstable",
+     "operation": {
+      "operation": "ground",
+      "mod_applied": false,
+      "icbt": -1,
+      "z_before_m": 57.7126,
+      "z_after_m": 73.9949,
+      "delz_m": -131.707
+     },
+     "candidate": {
+      "z_m": 74.0137,
+      "velocity_m_s": -1.36102,
+      "cbt": -1,
+      "reflections": 1,
+      "sigw": 0.896185
+     },
+     "reference": {
+      "z_m": 73.9949,
+      "velocity_m_s": -1.36101,
+      "cbt": -1,
+      "sigw": 0.896189
+     }
+    }
+   }
+  },
+  "v2_vs_original": {
+   "carried-sign": {
+    "rows": 72,
+    "max_height_m": 1302.79,
+    "max_velocity_m_s": 3.40313,
+    "rms_height_m": 271.69,
+    "rms_velocity_m_s": 0.748137,
+    "outside_tolerance": 72,
+    "first_divergence": {
+     "group": "fine1",
+     "step": 0,
+     "lane": 60,
+     "substep": 0,
+     "regime": "neutral",
+     "operation": {
+      "operation": "none",
+      "mod_applied": false,
+      "icbt": 1,
+      "z_before_m": 400.0,
+      "z_after_m": 348.489,
+      "delz_m": -51.5112
+     },
+     "candidate": {
+      "z_m": 451.511,
+      "velocity_m_s": 0.700861,
+      "cbt": -1,
+      "reflections": 0,
+      "sigw": 0.563893
+     },
+     "reference": {
+      "z_m": 348.489,
+      "velocity_m_s": -0.700861,
+      "cbt": 1,
+      "sigw": 0.563893
+     }
+    }
+   },
+   "ground-near": {
+    "rows": 324,
+    "max_height_m": 410.878,
+    "max_velocity_m_s": 5.05229,
+    "rms_height_m": 52.5325,
+    "rms_velocity_m_s": 0.763644,
+    "outside_tolerance": 188,
+    "first_divergence": {
+     "group": "fine1",
+     "step": 0,
+     "lane": 2,
+     "substep": 0,
+     "regime": "neutral",
+     "operation": {
+      "operation": "ground",
+      "mod_applied": false,
+      "icbt": -1,
+      "z_before_m": 0.5,
+      "z_after_m": 50.7563,
+      "delz_m": -51.2563
+     },
+     "candidate": {
+      "z_m": 50.7563,
+      "velocity_m_s": 0.670022,
+      "cbt": -1,
+      "reflections": 1,
+      "sigw": 0.65987
+     },
+     "reference": {
+      "z_m": 50.7563,
+      "velocity_m_s": -0.670022,
+      "cbt": -1,
+      "sigw": 0.65987
+     }
+    }
+   },
+   "overshoot": {
+    "rows": 72,
+    "max_height_m": 1940.5,
+    "max_velocity_m_s": 60.7007,
+    "rms_height_m": 653.632,
+    "rms_velocity_m_s": 16.6788,
+    "outside_tolerance": 69,
+    "first_divergence": {
+     "group": "fine1",
+     "step": 0,
+     "lane": 54,
+     "substep": 0,
+     "regime": "neutral",
+     "operation": {
+      "operation": "none",
+      "mod_applied": true,
+      "icbt": 1,
+      "z_before_m": 400.0,
+      "z_after_m": 177.659,
+      "delz_m": -1022.34
+     },
+     "candidate": {
+      "z_m": 622.341,
+      "velocity_m_s": 14.8766,
+      "cbt": -1,
+      "reflections": 1,
+      "sigw": 0.563893
+     },
+     "reference": {
+      "z_m": 177.659,
+      "velocity_m_s": -14.8766,
+      "cbt": 1,
+      "sigw": 0.563893
+     }
+    }
+   },
+   "top-near": {
+    "rows": 324,
+    "max_height_m": 1153.63,
+    "max_velocity_m_s": 16.4617,
+    "rms_height_m": 124.746,
+    "rms_velocity_m_s": 2.22345,
+    "outside_tolerance": 236,
+    "first_divergence": {
+     "group": "fine1",
+     "step": 0,
+     "lane": 28,
+     "substep": 0,
+     "regime": "neutral",
+     "operation": {
+      "operation": "pbl_top",
+      "mod_applied": false,
+      "icbt": -1,
+      "z_before_m": 799.0,
+      "z_after_m": 733.99,
+      "delz_m": 67.0096
+     },
+     "candidate": {
+      "z_m": 733.99,
+      "velocity_m_s": -0.916511,
+      "cbt": -1,
+      "reflections": 1,
+      "sigw": 0.482186
+     },
+     "reference": {
+      "z_m": 733.99,
+      "velocity_m_s": 0.916511,
+      "cbt": -1,
+      "sigw": 0.482186
+     }
+    }
+   }
+  },
+  "v4_vs_original": {
+   "carried-sign": {
+    "rows": 72,
+    "max_height_m": 1302.79,
+    "max_velocity_m_s": 3.40313,
+    "rms_height_m": 271.69,
+    "rms_velocity_m_s": 0.748137,
+    "outside_tolerance": 72,
+    "first_divergence": {
+     "group": "fine1",
+     "step": 0,
+     "lane": 60,
+     "substep": 0,
+     "regime": "neutral",
+     "operation": {
+      "operation": "none",
+      "mod_applied": false,
+      "icbt": 1,
+      "z_before_m": 400.0,
+      "z_after_m": 348.489,
+      "delz_m": -51.5112
+     },
+     "candidate": {
+      "z_m": 451.511,
+      "velocity_m_s": 0.700861,
+      "cbt": -1,
+      "reflections": 0,
+      "sigw": 0.563893
+     },
+     "reference": {
+      "z_m": 348.489,
+      "velocity_m_s": -0.700861,
+      "cbt": 1,
+      "sigw": 0.563893
+     }
+    }
+   },
+   "ground-near": {
+    "rows": 324,
+    "max_height_m": 410.911,
+    "max_velocity_m_s": 5.05229,
+    "rms_height_m": 52.536,
+    "rms_velocity_m_s": 0.763209,
+    "outside_tolerance": 188,
+    "first_divergence": {
+     "group": "fine1",
+     "step": 0,
+     "lane": 2,
+     "substep": 0,
+     "regime": "neutral",
+     "operation": {
+      "operation": "ground",
+      "mod_applied": false,
+      "icbt": -1,
+      "z_before_m": 0.5,
+      "z_after_m": 50.7563,
+      "delz_m": -51.2563
+     },
+     "candidate": {
+      "z_m": 50.7763,
+      "velocity_m_s": 0.670022,
+      "cbt": -1,
+      "reflections": 1,
+      "sigw": 0.65987
+     },
+     "reference": {
+      "z_m": 50.7563,
+      "velocity_m_s": -0.670022,
+      "cbt": -1,
+      "sigw": 0.65987
+     }
+    }
+   },
+   "overshoot": {
+    "rows": 72,
+    "max_height_m": 411.521,
+    "max_velocity_m_s": 44.5899,
+    "rms_height_m": 111.858,
+    "rms_velocity_m_s": 12.0698,
+    "outside_tolerance": 60,
+    "first_divergence": {
+     "group": "fine1",
+     "step": 0,
+     "lane": 56,
+     "substep": 0,
+     "regime": "stable",
+     "operation": {
+      "operation": "ground",
+      "mod_applied": false,
+      "icbt": -1,
+      "z_before_m": 200.0,
+      "z_after_m": 130.13,
+      "delz_m": -330.13
+     },
+     "candidate": {
+      "z_m": 130.15,
+      "velocity_m_s": 5.86447,
+      "cbt": -1,
+      "reflections": 1,
+      "sigw": 0.205
+     },
+     "reference": {
+      "z_m": 130.13,
+      "velocity_m_s": -5.86447,
+      "cbt": -1,
+      "sigw": 0.205
+     }
+    }
+   },
+   "top-near": {
+    "rows": 324,
+    "max_height_m": 1153.63,
+    "max_velocity_m_s": 16.4617,
+    "rms_height_m": 124.746,
+    "rms_velocity_m_s": 2.22345,
+    "outside_tolerance": 236,
+    "first_divergence": {
+     "group": "fine1",
+     "step": 0,
+     "lane": 28,
+     "substep": 0,
+     "regime": "neutral",
+     "operation": {
+      "operation": "pbl_top",
+      "mod_applied": false,
+      "icbt": -1,
+      "z_before_m": 799.0,
+      "z_after_m": 733.99,
+      "delz_m": 67.0096
+     },
+     "candidate": {
+      "z_m": 733.99,
+      "velocity_m_s": -0.916511,
+      "cbt": -1,
+      "reflections": 1,
+      "sigw": 0.482186
+     },
+     "reference": {
+      "z_m": 733.99,
+      "velocity_m_s": 0.916511,
+      "cbt": -1,
+      "sigw": 0.482186
+     }
+    }
+   }
+  },
+  "v7_vs_original": {
+   "carried-sign": {
+    "rows": 72,
+    "max_height_m": 0.000854492,
+    "max_velocity_m_s": 2.96103e-06,
+    "rms_height_m": 0.000219469,
+    "rms_velocity_m_s": 8.57702e-07,
+    "outside_tolerance": 0,
+    "first_divergence": null
+   },
+   "ground-near": {
+    "rows": 324,
+    "max_height_m": 0.00363159,
+    "max_velocity_m_s": 1.37435e-05,
+    "rms_height_m": 0.000523229,
+    "rms_velocity_m_s": 2.09222e-06,
+    "outside_tolerance": 1,
+    "first_divergence": {
+     "group": "coarse1",
+     "step": 1,
+     "lane": 22,
+     "substep": 0,
+     "regime": "unstable",
+     "operation": {
+      "operation": "none",
+      "mod_applied": false,
+      "icbt": 1,
+      "z_before_m": 56.5609,
+      "z_after_m": 6.42587,
+      "delz_m": -50.135
+     },
+     "candidate": {
+      "z_m": 6.42792,
+      "velocity_m_s": -0.124257,
+      "cbt": 1,
+      "reflections": 0,
+      "sigw": 0.644573
+     },
+     "reference": {
+      "z_m": 6.42587,
+      "velocity_m_s": -0.124259,
+      "cbt": 1,
+      "sigw": 0.644576
+     }
+    }
+   },
+   "overshoot": {
+    "rows": 72,
+    "max_height_m": 0.00537109,
+    "max_velocity_m_s": 4.53389e-05,
+    "rms_height_m": 0.00174434,
+    "rms_velocity_m_s": 1.56667e-05,
+    "outside_tolerance": 1,
+    "first_divergence": {
+     "group": "coarse1",
+     "step": 1,
+     "lane": 59,
+     "substep": 0,
+     "regime": "unstable",
+     "operation": {
+      "operation": "ground",
+      "mod_applied": false,
+      "icbt": -1,
+      "z_before_m": 1346.54,
+      "z_after_m": 42.3458,
+      "delz_m": -1388.89
+     },
+     "candidate": {
+      "z_m": 42.3508,
+      "velocity_m_s": -2.96301,
+      "cbt": -1,
+      "reflections": 1,
+      "sigw": 0.955765
+     },
+     "reference": {
+      "z_m": 42.3458,
+      "velocity_m_s": -2.963,
+      "cbt": -1,
+      "sigw": 0.955765
+     }
+    }
+   },
+   "top-near": {
+    "rows": 324,
+    "max_height_m": 0.00228882,
+    "max_velocity_m_s": 1.42981e-05,
+    "rms_height_m": 0.000292991,
+    "rms_velocity_m_s": 1.27272e-06,
+    "outside_tolerance": 0,
+    "first_divergence": null
+   }
+  },
+  "v1_vs_production": {
+   "carried-sign": {
+    "rows": 72,
+    "max_height_m": 1302.79,
+    "max_velocity_m_s": 3.40313,
+    "rms_height_m": 271.689,
+    "rms_velocity_m_s": 0.748137,
+    "outside_tolerance": 72,
+    "first_divergence": {
+     "group": "fine1",
+     "step": 0,
+     "lane": 60,
+     "substep": 0,
+     "regime": "neutral",
+     "operation": {
+      "operation": "none",
+      "mod_applied": false,
+      "icbt": 1,
+      "z_before_m": 400.0,
+      "z_after_m": 348.489,
+      "delz_m": -51.5112
+     },
+     "candidate": {
+      "z_m": 348.489,
+      "velocity_m_s": -0.700861,
+      "cbt": 1,
+      "reflections": 0,
+      "sigw": 0.563893
+     },
+     "reference": {
+      "z_m": 451.511,
+      "velocity_m_s": 0.700861,
+      "cbt": -1,
+      "reflections": 0,
+      "sigw": 0.563893
+     }
+    }
+   },
+   "ground-near": {
+    "rows": 324,
+    "max_height_m": 410.913,
+    "max_velocity_m_s": 5.05228,
+    "rms_height_m": 52.5335,
+    "rms_velocity_m_s": 0.763208,
+    "outside_tolerance": 187,
+    "first_divergence": {
+     "group": "fine1",
+     "step": 0,
+     "lane": 2,
+     "substep": 0,
+     "regime": "neutral",
+     "operation": {
+      "operation": "ground",
+      "mod_applied": false,
+      "icbt": -1,
+      "z_before_m": 0.5,
+      "z_after_m": 50.7563,
+      "delz_m": -51.2563
+     },
+     "candidate": {
+      "z_m": 50.7763,
+      "velocity_m_s": -0.670022,
+      "cbt": -1,
+      "reflections": 1,
+      "sigw": 0.65987
+     },
+     "reference": {
+      "z_m": 50.7763,
+      "velocity_m_s": 0.670022,
+      "cbt": -1,
+      "reflections": 1,
+      "sigw": 0.65987
+     }
+    }
+   },
+   "overshoot": {
+    "rows": 72,
+    "max_height_m": 1681.76,
+    "max_velocity_m_s": 60.7007,
+    "rms_height_m": 285.846,
+    "rms_velocity_m_s": 19.4237,
+    "outside_tolerance": 68,
+    "first_divergence": {
+     "group": "fine1",
+     "step": 0,
+     "lane": 54,
+     "substep": 0,
+     "regime": "neutral",
+     "operation": {
+      "operation": "none",
+      "mod_applied": true,
+      "icbt": 1,
+      "z_before_m": 400.0,
+      "z_after_m": 177.659,
+      "delz_m": -1022.34
+     },
+     "candidate": {
+      "z_m": 622.361,
+      "velocity_m_s": -14.8766,
+      "cbt": -1,
+      "reflections": 1,
+      "sigw": 0.563893
+     },
+     "reference": {
+      "z_m": 622.361,
+      "velocity_m_s": 14.8766,
+      "cbt": -1,
+      "reflections": 1,
+      "sigw": 0.563893
+     }
+    }
+   },
+   "top-near": {
+    "rows": 324,
+    "max_height_m": 1153.61,
+    "max_velocity_m_s": 16.4617,
+    "rms_height_m": 124.745,
+    "rms_velocity_m_s": 2.22345,
+    "outside_tolerance": 236,
+    "first_divergence": {
+     "group": "fine1",
+     "step": 0,
+     "lane": 28,
+     "substep": 0,
+     "regime": "neutral",
+     "operation": {
+      "operation": "pbl_top",
+      "mod_applied": false,
+      "icbt": -1,
+      "z_before_m": 799.0,
+      "z_after_m": 733.99,
+      "delz_m": 67.0096
+     },
+     "candidate": {
+      "z_m": 733.99,
+      "velocity_m_s": 0.916511,
+      "cbt": -1,
+      "reflections": 1,
+      "sigw": 0.482186
+     },
+     "reference": {
+      "z_m": 733.99,
+      "velocity_m_s": -0.916511,
+      "cbt": -1,
+      "reflections": 1,
+      "sigw": 0.482186
+     }
+    }
+   }
+  },
+  "v2_vs_production": {
+   "carried-sign": {
+    "rows": 72,
+    "max_height_m": 0.0,
+    "max_velocity_m_s": 0.0,
+    "rms_height_m": 0.0,
+    "rms_velocity_m_s": 0.0,
+    "outside_tolerance": 0,
+    "first_divergence": null
+   },
+   "ground-near": {
+    "rows": 324,
+    "max_height_m": 2.84678,
+    "max_velocity_m_s": 0.459756,
+    "rms_height_m": 0.158832,
+    "rms_velocity_m_s": 0.025628,
+    "outside_tolerance": 155,
+    "first_divergence": {
+     "group": "fine1",
+     "step": 0,
+     "lane": 2,
+     "substep": 0,
+     "regime": "neutral",
+     "operation": {
+      "operation": "ground",
+      "mod_applied": false,
+      "icbt": -1,
+      "z_before_m": 0.5,
+      "z_after_m": 50.7563,
+      "delz_m": -51.2563
+     },
+     "candidate": {
+      "z_m": 50.7563,
+      "velocity_m_s": 0.670022,
+      "cbt": -1,
+      "reflections": 1,
+      "sigw": 0.65987
+     },
+     "reference": {
+      "z_m": 50.7763,
+      "velocity_m_s": 0.670022,
+      "cbt": -1,
+      "reflections": 1,
+      "sigw": 0.65987
+     }
+    }
+   },
+   "overshoot": {
+    "rows": 72,
+    "max_height_m": 0.0524292,
+    "max_velocity_m_s": 0.000186866,
+    "rms_height_m": 0.0210656,
+    "rms_velocity_m_s": 3.00009e-05,
+    "outside_tolerance": 9,
+    "first_divergence": {
+     "group": "fine1",
+     "step": 0,
+     "lane": 56,
+     "substep": 0,
+     "regime": "stable",
+     "operation": {
+      "operation": "ground",
+      "mod_applied": false,
+      "icbt": -1,
+      "z_before_m": 200.0,
+      "z_after_m": 130.13,
+      "delz_m": -330.13
+     },
+     "candidate": {
+      "z_m": 130.13,
+      "velocity_m_s": 5.86447,
+      "cbt": -1,
+      "reflections": 1,
+      "sigw": 0.205
+     },
+     "reference": {
+      "z_m": 130.15,
+      "velocity_m_s": 5.86447,
+      "cbt": -1,
+      "reflections": 1,
+      "sigw": 0.205
+     }
+    }
+   },
+   "top-near": {
+    "rows": 324,
+    "max_height_m": 0.0200043,
+    "max_velocity_m_s": 0.0,
+    "rms_height_m": 0.00192479,
+    "rms_velocity_m_s": 0.0,
+    "outside_tolerance": 2,
+    "first_divergence": {
+     "group": "fine4",
+     "step": 1,
+     "lane": 29,
+     "substep": 3,
+     "regime": "neutral",
+     "operation": {
+      "operation": "none",
+      "mod_applied": false,
+      "icbt": 1,
+      "z_before_m": 113.496,
+      "z_after_m": 59.0612,
+      "delz_m": -54.4347
+     },
+     "candidate": {
+      "z_m": 12.1467,
+      "velocity_m_s": 0.674033,
+      "cbt": 1,
+      "reflections": 1,
+      "sigw": 0.630725
+     },
+     "reference": {
+      "z_m": 12.1667,
+      "velocity_m_s": 0.674033,
+      "cbt": 1,
+      "reflections": 1,
+      "sigw": 0.630725
+     }
+    }
+   }
+  },
+  "v4_vs_production": {
+   "carried-sign": {
+    "rows": 72,
+    "max_height_m": 1.52588e-05,
+    "max_velocity_m_s": 0.0,
+    "rms_height_m": 2.84331e-06,
+    "rms_velocity_m_s": 0.0,
+    "outside_tolerance": 0,
+    "first_divergence": null
+   },
+   "ground-near": {
+    "rows": 324,
+    "max_height_m": 3.05176e-05,
+    "max_velocity_m_s": 1.27124e-07,
+    "rms_height_m": 6.81191e-06,
+    "rms_velocity_m_s": 9.53808e-09,
+    "outside_tolerance": 0,
+    "first_divergence": null
+   },
+   "overshoot": {
+    "rows": 72,
+    "max_height_m": 1922.26,
+    "max_velocity_m_s": 60.7007,
+    "rms_height_m": 630.463,
+    "rms_velocity_m_s": 20.105,
+    "outside_tolerance": 44,
+    "first_divergence": {
+     "group": "fine1",
+     "step": 0,
+     "lane": 54,
+     "substep": 0,
+     "regime": "neutral",
+     "operation": {
+      "operation": "none",
+      "mod_applied": true,
+      "icbt": 1,
+      "z_before_m": 400.0,
+      "z_after_m": 177.659,
+      "delz_m": -1022.34
+     },
+     "candidate": {
+      "z_m": 177.659,
+      "velocity_m_s": -14.8766,
+      "cbt": 1,
+      "reflections": 0,
+      "sigw": 0.563893
+     },
+     "reference": {
+      "z_m": 622.361,
+      "velocity_m_s": 14.8766,
+      "cbt": -1,
+      "reflections": 1,
+      "sigw": 0.563893
+     }
+    }
+   },
+   "top-near": {
+    "rows": 324,
+    "max_height_m": 0.000244141,
+    "max_velocity_m_s": 1.09987e-06,
+    "rms_height_m": 3.05781e-05,
+    "rms_velocity_m_s": 6.69477e-08,
+    "outside_tolerance": 0,
+    "first_divergence": null
+   }
+  },
+  "production_vs_original": {
+   "carried-sign": {
+    "rows": 36,
+    "max_height_m": 1302.79,
+    "max_velocity_m_s": 3.40313,
+    "rms_height_m": 333.557,
+    "rms_velocity_m_s": 0.844167,
+    "outside_tolerance": 36,
+    "first_divergence": {
+     "group": "fine1",
+     "step": 0,
+     "lane": 60,
+     "substep": 0,
+     "regime": "neutral",
+     "operation": {
+      "operation": "none",
+      "mod_applied": false,
+      "icbt": 1,
+      "z_before_m": 400.0,
+      "z_after_m": 348.489,
+      "delz_m": -51.5112
+     },
+     "candidate": {
+      "z_m": 451.511,
+      "velocity_m_s": 0.70086,
+      "cbt": -1,
+      "reflections": 0,
+      "sigw": 0.0
+     },
+     "reference": {
+      "z_m": 348.489,
+      "velocity_m_s": -0.700861,
+      "cbt": 1,
+      "sigw": 0.563893
+     }
+    }
+   },
+   "ground-near": {
+    "rows": 162,
+    "max_height_m": 410.911,
+    "max_velocity_m_s": 5.05229,
+    "rms_height_m": 60.3851,
+    "rms_velocity_m_s": 0.798018,
+    "outside_tolerance": 88,
+    "first_divergence": {
+     "group": "fine1",
+     "step": 0,
+     "lane": 2,
+     "substep": 0,
+     "regime": "neutral",
+     "operation": {
+      "operation": "ground",
+      "mod_applied": false,
+      "icbt": -1,
+      "z_before_m": 0.5,
+      "z_after_m": 50.7563,
+      "delz_m": -51.2563
+     },
+     "candidate": {
+      "z_m": 50.7762,
+      "velocity_m_s": 0.670022,
+      "cbt": -1,
+      "reflections": 0,
+      "sigw": 0.0
+     },
+     "reference": {
+      "z_m": 50.7563,
+      "velocity_m_s": -0.670022,
+      "cbt": -1,
+      "sigw": 0.65987
+     }
+    }
+   },
+   "overshoot": {
+    "rows": 36,
+    "max_height_m": 1796.8,
+    "max_velocity_m_s": 60.171,
+    "rms_height_m": 489.709,
+    "rms_velocity_m_s": 16.5762,
+    "outside_tolerance": 33,
+    "first_divergence": {
+     "group": "fine1",
+     "step": 0,
+     "lane": 54,
+     "substep": 0,
+     "regime": "neutral",
+     "operation": {
+      "operation": "none",
+      "mod_applied": true,
+      "icbt": 1,
+      "z_before_m": 400.0,
+      "z_after_m": 177.659,
+      "delz_m": -1022.34
+     },
+     "candidate": {
+      "z_m": 622.361,
+      "velocity_m_s": 14.8766,
+      "cbt": -1,
+      "reflections": 0,
+      "sigw": 0.0
+     },
+     "reference": {
+      "z_m": 177.659,
+      "velocity_m_s": -14.8766,
+      "cbt": 1,
+      "sigw": 0.563893
+     }
+    }
+   },
+   "top-near": {
+    "rows": 162,
+    "max_height_m": 1153.63,
+    "max_velocity_m_s": 12.558,
+    "rms_height_m": 145.993,
+    "rms_velocity_m_s": 2.2224,
+    "outside_tolerance": 109,
+    "first_divergence": {
+     "group": "fine1",
+     "step": 0,
+     "lane": 28,
+     "substep": 0,
+     "regime": "neutral",
+     "operation": {
+      "operation": "pbl_top",
+      "mod_applied": false,
+      "icbt": -1,
+      "z_before_m": 799.0,
+      "z_after_m": 733.99,
+      "delz_m": 67.0096
+     },
+     "candidate": {
+      "z_m": 733.99,
+      "velocity_m_s": -0.916511,
+      "cbt": -1,
+      "reflections": 0,
+      "sigw": 0.0
+     },
+     "reference": {
+      "z_m": 733.99,
+      "velocity_m_s": 0.916511,
+      "cbt": -1,
+      "sigw": 0.482186
+     }
+    }
+   }
+  },
+  "separated_vs_original": {
+   "carried-sign": {
+    "rows": 36,
+    "max_height_m": 1302.79,
+    "max_velocity_m_s": 3.40313,
+    "rms_height_m": 333.557,
+    "rms_velocity_m_s": 0.844167,
+    "outside_tolerance": 36,
+    "first_divergence": {
+     "group": "fine1",
+     "step": 0,
+     "lane": 60,
+     "substep": 0,
+     "regime": "neutral",
+     "operation": {
+      "operation": "none",
+      "mod_applied": false,
+      "icbt": 1,
+      "z_before_m": 400.0,
+      "z_after_m": 348.489,
+      "delz_m": -51.5112
+     },
+     "candidate": {
+      "z_m": 451.511,
+      "velocity_m_s": 0.70086,
+      "cbt": -1,
+      "reflections": 0,
+      "sigw": 0.0
+     },
+     "reference": {
+      "z_m": 348.489,
+      "velocity_m_s": -0.700861,
+      "cbt": 1,
+      "sigw": 0.563893
+     }
+    }
+   },
+   "ground-near": {
+    "rows": 162,
+    "max_height_m": 410.911,
+    "max_velocity_m_s": 5.05229,
+    "rms_height_m": 60.3851,
+    "rms_velocity_m_s": 0.798018,
+    "outside_tolerance": 88,
+    "first_divergence": {
+     "group": "fine1",
+     "step": 0,
+     "lane": 2,
+     "substep": 0,
+     "regime": "neutral",
+     "operation": {
+      "operation": "ground",
+      "mod_applied": false,
+      "icbt": -1,
+      "z_before_m": 0.5,
+      "z_after_m": 50.7563,
+      "delz_m": -51.2563
+     },
+     "candidate": {
+      "z_m": 50.7762,
+      "velocity_m_s": 0.670022,
+      "cbt": -1,
+      "reflections": 0,
+      "sigw": 0.0
+     },
+     "reference": {
+      "z_m": 50.7563,
+      "velocity_m_s": -0.670022,
+      "cbt": -1,
+      "sigw": 0.65987
+     }
+    }
+   },
+   "overshoot": {
+    "rows": 36,
+    "max_height_m": 1796.8,
+    "max_velocity_m_s": 60.171,
+    "rms_height_m": 489.709,
+    "rms_velocity_m_s": 16.5762,
+    "outside_tolerance": 33,
+    "first_divergence": {
+     "group": "fine1",
+     "step": 0,
+     "lane": 54,
+     "substep": 0,
+     "regime": "neutral",
+     "operation": {
+      "operation": "none",
+      "mod_applied": true,
+      "icbt": 1,
+      "z_before_m": 400.0,
+      "z_after_m": 177.659,
+      "delz_m": -1022.34
+     },
+     "candidate": {
+      "z_m": 622.361,
+      "velocity_m_s": 14.8766,
+      "cbt": -1,
+      "reflections": 0,
+      "sigw": 0.0
+     },
+     "reference": {
+      "z_m": 177.659,
+      "velocity_m_s": -14.8766,
+      "cbt": 1,
+      "sigw": 0.563893
+     }
+    }
+   },
+   "top-near": {
+    "rows": 162,
+    "max_height_m": 1153.63,
+    "max_velocity_m_s": 12.558,
+    "rms_height_m": 145.993,
+    "rms_velocity_m_s": 2.2224,
+    "outside_tolerance": 109,
+    "first_divergence": {
+     "group": "fine1",
+     "step": 0,
+     "lane": 28,
+     "substep": 0,
+     "regime": "neutral",
+     "operation": {
+      "operation": "pbl_top",
+      "mod_applied": false,
+      "icbt": -1,
+      "z_before_m": 799.0,
+      "z_after_m": 733.99,
+      "delz_m": 67.0096
+     },
+     "candidate": {
+      "z_m": 733.99,
+      "velocity_m_s": -0.916511,
+      "cbt": -1,
+      "reflections": 0,
+      "sigw": 0.0
+     },
+     "reference": {
+      "z_m": 733.99,
+      "velocity_m_s": 0.916511,
+      "cbt": -1,
+      "sigw": 0.482186
+     }
+    }
+   }
+  }
+ },
+ "points": {
+  "B1": {
+   "class": "DIVERGENT_BOUNDARY_OPERATION",
+   "evidence": "device, diagnostic variant v1 against the unchanged geometry"
+  },
+  "B2": {
+   "class": "DIVERGENT_BOUNDARY_OPERATION",
+   "evidence": "device, diagnostic variant v2 against the unchanged geometry"
+  },
+  "B3": {
+   "class": "DIVERGENT_BOUNDARY_OPERATION",
+   "evidence": "device, diagnostic variant v4 against the unchanged geometry"
+  },
+  "B4": {
+   "class": "NOT_REPRESENTED",
+   "evidence": "original source trace and the chain rows escape, escape-slow and above-start; the candidate has no above-PBL path"
+  },
+  "B5": {
+   "class": "NOT_REPRESENTED",
+   "evidence": "original source trace and the chain rows above-start and reentry; the candidate has no regime transition that could carry a state"
+  },
+  "closure": true,
+  "sign_states_equal": true,
+  "velocity_memory_within_tolerance": true,
+  "heights_outside_tolerance": [
+   {
+    "group": "coarse1",
+    "step": 1,
+    "lane": 22,
+    "substep": 0,
+    "regime": "unstable",
+    "class": "ground-near",
+    "operation": "none",
+    "mod_applied": false,
+    "candidate_z_m": 6.42792,
+    "original_z_m": 6.42587,
+    "sigw_within_tolerance": true,
+    "cancellation_scale_m": 106.696,
+    "cancellation_bound_m": 0.0106696
+   },
+   {
+    "group": "coarse1",
+    "step": 1,
+    "lane": 59,
+    "substep": 0,
+    "regime": "unstable",
+    "class": "overshoot",
+    "operation": "ground",
+    "mod_applied": false,
+    "candidate_z_m": 42.3508,
+    "original_z_m": 42.3458,
+    "sigw_within_tolerance": true,
+    "cancellation_scale_m": 2735.43,
+    "cancellation_bound_m": 0.273543
+   }
+  ]
+ },
+ "chain": {
+  "ground-wind": {
+   "purpose": "the deterministic step drives the particle below the ground inside the PBL loop",
+   "calls": [
+    {
+     "itime_s": 0.0,
+     "z_m": 10.7691,
+     "turb_u_m_s": 0.0,
+     "turb_v_m_s": 0.0,
+     "turb_w_over_sigw": -0.00389203,
+     "icbt": 1.0,
+     "idt_s": 6.0,
+     "nstop": false,
+     "h_m": 800.0,
+     "above_pbl_after_call": false
+    }
+   ]
+  },
+  "ground-wind-backward": {
+   "purpose": "the same lower boundary with ldirect = -1",
+   "calls": [
+    {
+     "itime_s": 0.0,
+     "z_m": 10.7691,
+     "turb_u_m_s": 0.0,
+     "turb_v_m_s": 0.0,
+     "turb_w_over_sigw": -0.00389203,
+     "icbt": 1.0,
+     "idt_s": 6.0,
+     "nstop": false,
+     "h_m": 800.0,
+     "above_pbl_after_call": false
+    }
+   ]
+  },
+  "escape": {
+   "purpose": "the deterministic step carries the particle above h; the interval is completed above the PBL",
+   "calls": [
+    {
+     "itime_s": 0.0,
+     "z_m": 942.638,
+     "turb_u_m_s": 0.0,
+     "turb_v_m_s": 0.0,
+     "turb_w_over_sigw": -0.0163024,
+     "icbt": 1.0,
+     "idt_s": 48.0,
+     "nstop": false,
+     "h_m": 800.0,
+     "above_pbl_after_call": true
+    }
+   ]
+  },
+  "escape-slow": {
+   "purpose": "crossing of h late in the interval",
+   "calls": [
+    {
+     "itime_s": 0.0,
+     "z_m": 807.638,
+     "turb_u_m_s": 0.0,
+     "turb_v_m_s": 0.0,
+     "turb_w_over_sigw": -0.0163024,
+     "icbt": 1.0,
+     "idt_s": 48.0,
+     "nstop": false,
+     "h_m": 800.0,
+     "above_pbl_after_call": true
+    }
+   ]
+  },
+  "above-start": {
+   "purpose": "a particle that already starts above h never enters the PBL path",
+   "calls": [
+    {
+     "itime_s": 0.0,
+     "z_m": 850.0,
+     "turb_u_m_s": 0.0,
+     "turb_v_m_s": 0.0,
+     "turb_w_over_sigw": 0.0,
+     "icbt": 1.0,
+     "idt_s": 300.0,
+     "nstop": false,
+     "h_m": 800.0,
+     "above_pbl_after_call": true
+    }
+   ]
+  },
+  "reentry": {
+   "purpose": "return into the PBL after an excursion above it; turbulent state across the regime change",
+   "calls": [
+    {
+     "itime_s": 0.0,
+     "z_m": 750.0,
+     "turb_u_m_s": 0.0,
+     "turb_v_m_s": 0.0,
+     "turb_w_over_sigw": 0.0,
+     "icbt": 1.0,
+     "idt_s": 300.0,
+     "nstop": false,
+     "h_m": 800.0,
+     "above_pbl_after_call": false
+    },
+    {
+     "itime_s": 300.0,
+     "z_m": 597.595,
+     "turb_u_m_s": 0.0,
+     "turb_v_m_s": 0.0,
+     "turb_w_over_sigw": -0.016309,
+     "icbt": 1.0,
+     "idt_s": 46.0,
+     "nstop": false,
+     "h_m": 800.0,
+     "above_pbl_after_call": false
+    },
+    {
+     "itime_s": 600.0,
+     "z_m": 444.479,
+     "turb_u_m_s": 0.0,
+     "turb_v_m_s": 0.0,
+     "turb_w_over_sigw": -0.0199046,
+     "icbt": 1.0,
+     "idt_s": 41.0,
+     "nstop": false,
+     "h_m": 800.0,
+     "above_pbl_after_call": false
+    }
+   ]
+  },
+  "model-top": {
+   "purpose": "the uppermost supported height; frozen authority #180",
+   "calls": [
+    {
+     "itime_s": 0.0,
+     "z_m": 9521.84,
+     "turb_u_m_s": 0.0,
+     "turb_v_m_s": 0.0,
+     "turb_w_over_sigw": 0.0,
+     "icbt": 1.0,
+     "idt_s": 300.0,
+     "nstop": false,
+     "h_m": 800.0,
+     "above_pbl_after_call": true
+    }
+   ]
+  },
+  "model-top-backward-settling": {
+   "purpose": "pushpartdown stops the trajectory for ldirect = -1 with settling",
+   "calls": [
+    {
+     "itime_s": 0.0,
+     "z_m": 9669.17,
+     "turb_u_m_s": 0.0,
+     "turb_v_m_s": 0.0,
+     "turb_w_over_sigw": 0.0,
+     "icbt": 1.0,
+     "idt_s": 300.0,
+     "nstop": true,
+     "h_m": 800.0,
+     "above_pbl_after_call": true
+    }
+   ]
+  },
+  "grid": {
+   "height_nz_m": 9521.84,
+   "height_2_m": 1137.9,
+   "nmixz": 3
+  }
+ },
+ "inputs_sha256": {
+  "registration.json": "b2484af149d03cc23bf1345db35bce322108f47fe5e8461d9ef8ffb2819dcb1a",
+  "turbulence-input.txt": "d00d1292bcf41fdb47ec21da0511e5214ecccde7b32d8d4330bf7bc7af922d30",
+  "chain-input.txt": "58ea554fcf82a5f9a7f048691cf3481903998ffcf20e301abd08389d982a9892",
+  "output.txt": "a3a0c62fd1ce9c481da4191d169d4f9c883e3a6002739e3660d948592e2ade50"
+ },
+ "device_sha256": "d4cd845b98498e25c83b9c0182582c96e5b6b2c540a36f5cf7682f3c2a8db2a2"
+}

@@ -109,7 +109,7 @@ struct LangevinDispatchParams {
     n_substeps: u32,
     dt_seconds: f32,
     rho_grad_over_rho: f32,
-    min_height_m: f32,
+    _pad0: u32,
     logical_population: u32,
 }
 
@@ -337,7 +337,7 @@ pub fn encode_update_particles_turbulence_langevin_gpu_with_hanna_buffer_and_ker
         n_substeps: step.n_substeps,
         dt_seconds: step.dt_seconds,
         rho_grad_over_rho: step.rho_grad_over_rho,
-        min_height_m: step.min_height_m,
+        _pad0: 0,
         logical_population: particles.logical_population_word(),
     };
     let params_buffer = ctx
@@ -439,7 +439,6 @@ mod tests {
                 dt_seconds: 45.0,
                 rho_grad_over_rho: 2.5e-4,
                 n_substeps: substeps,
-                min_height_m: 0.01,
             };
             let layout = LogicalPhiloxLayout::new(
                 population,

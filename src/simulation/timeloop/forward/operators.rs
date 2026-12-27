@@ -207,7 +207,6 @@ impl ForwardTimeLoopDriver {
                 dt_seconds: step_dt_seconds,
                 rho_grad_over_rho: forcing.rho_grad_over_rho,
                 n_substeps: self.config.langevin_vertical_substeps,
-                min_height_m: self.config.langevin_min_height_m,
             };
 
             let next_philox_counter = if !standard {

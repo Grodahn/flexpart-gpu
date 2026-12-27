@@ -3,6 +3,17 @@
 Track physics-affecting changes to flexpart-gpu. Every PR that modifies
 shaders, physics kernels, or advection logic must add an entry here.
 
+## Air density and its gradient in the canonical bracket (#625, package B)
+
+**Impact**: none on existing runs. The fields are prepared only on request, and nothing requests them yet.
+**Files**: `src/gpu/meteorology/shared_density.rs`, `src/gpu/meteorology/shared_uv.rs`, `src/simulation/timeloop/meteorology.rs`,
+`src/simulation/weather.rs`
+
+Both fields enter a bracket only together and only from its own prepared U/V. [Contract](canonical-timeloop-meteorology.md#air-density-and-its-gradient-625).
+
+**Validation**: adoption, rejection and memory tests on a required adapter; a deterministic step has the same stages and
+particle bytes with and without the pair.
+
 ## Air density and vertical density gradient on the device (#625, package A)
 
 **Impact**: none on existing runs. No consumer reads the new fields; the Langevin drift still uses the run-wide scalar.

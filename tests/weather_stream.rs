@@ -10,6 +10,7 @@ mod gpu_context;
 use flexpart_gpu::{
     gpu::{buffers::wait_for_submitted_work, meteorology::MeteorologyCompositionError, GpuContext},
     meteorology::{vertical::GeometryWorkers, FieldId},
+    simulation::cohort_plan::MeteorologyResidency,
     simulation::weather::{
         WeatherBracket, WeatherError, WeatherInput, WeatherMemory, WeatherReadError, WeatherSource,
         WeatherStream, WeatherTimeline,
@@ -480,4 +481,160 @@ fn test_weather_stream_failed_device_preparation_invalidates_the_run() {
             )
         },
     );
+}
+
+fn density_stream(
+    context: &Arc<GpuContext>,
+    source: Memory,
+    end: i64,
+) -> Result<WeatherStream<Memory>, WeatherError> {
+    let run = WeatherStream::new(Arc::clone(context), source, 0, end);
+    block_on(block_on(run)?.with_air_density())
+}
+
+/// Without a request nothing is added. With it exactly two fields and one status are added (#625).
+#[test]
+fn test_weather_stream_prepares_density_only_on_request() {
+    const COLUMNS: u64 = 9;
+    const LEVELS: u64 = 4;
+    let context = context();
+    let counters = || {
+        wait_for_submitted_work(&context).expect("completed device work");
+        let hal = context.device.get_internal_counters().hal;
+        [
+            hal.compute_pipelines.read(),
+            hal.buffers.read(),
+            hal.buffer_memory.read(),
+        ]
+    };
+    // `wgpu` keeps one upload from opening the device until the first submission.
+    let encoder = context
+        .device
+        .create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
+    context.submit(encoder.finish()).expect("first submission");
+    let empty = counters();
+    let mut plain = block_on(WeatherStream::new(Arc::clone(&context), source(2), 0, HOUR)).unwrap();
+    let bracket = next(&mut plain).unwrap().expect("bracket");
+    let expected = content(&context, &bracket);
+    let used = counters().map(|value| value as i64);
+    let used: Vec<_> = used.iter().zip(empty).map(|(a, b)| a - b as i64).collect();
+    // U/V, W remap and W slope. Per analysis U, V, W and two statuses, and two buffers of the target.
+    assert_eq!(used[..2], [3, 12], "pipelines and buffers");
+    for analysis in bracket.analyses() {
+        assert!(analysis.density().is_none());
+        let bytes = 4 * COLUMNS * (3 * LEVELS + 2);
+        assert_eq!(analysis.memory().gpu_bytes, bytes);
+    }
+    assert!(bracket.canonical().unwrap().identity().density.is_none());
+    let host = bracket.analyses()[0].memory().host_bytes;
+    drop((bracket, plain));
+
+    let before = counters();
+    let mut stream = density_stream(&context, source(2), HOUR).unwrap();
+    let bracket = next(&mut stream).unwrap().expect("bracket");
+    let after = counters();
+    assert_eq!(after[0] - before[0], 4, "one more pipeline");
+    assert_eq!(after[1] - before[1], 18, "three more buffers per analysis");
+    assert!(content(&context, &bracket) == expected, "same winds");
+    assert!(bracket.canonical().unwrap().identity().density.is_some());
+    for analysis in bracket.analyses() {
+        let density = analysis.density().expect("density");
+        let status = block_on(density.read_status(&context)).unwrap();
+        assert_eq!(status, [2; COLUMNS as usize]);
+        let added = 4 * COLUMNS * (2 * LEVELS + 1);
+        let bytes = 4 * COLUMNS * (3 * LEVELS + 2) + added;
+        assert_eq!(analysis.memory().gpu_bytes, bytes);
+        assert_eq!(analysis.memory().host_bytes, host);
+        // The plan counts the same bytes: one analysis more fits, and one byte less does not.
+        let plan = |gpu_bytes, density: bool| {
+            let bracket = MeteorologyResidency::shared_bracket(3, 3, 4);
+            let bracket = if density {
+                bracket.with_air_density()
+            } else {
+                bracket
+            };
+            let budget = WeatherMemory {
+                host_bytes: 1,
+                gpu_bytes,
+            };
+            let planned = bracket.with_weather_cache(budget, 9).unwrap();
+            planned.cached_analyses
+        };
+        assert_eq!([plan(bytes, true), plan(bytes - 1, true)], [1, 0]);
+        assert_eq!(plan(bytes - added, false), 1);
+    }
+}
+
+/// Cached analyses keep their density, and whoever holds it keeps the entry in use.
+#[test]
+fn test_weather_cache_serves_density_with_its_winds() {
+    let context = context();
+    let mut stream = density_stream(&context, source(3), 2 * HOUR).unwrap();
+    let unlimited = WeatherMemory {
+        host_bytes: u64::MAX,
+        gpu_bytes: u64::MAX,
+    };
+    stream.set_cache_budget(unlimited).unwrap();
+    let fields = |stream: &mut WeatherStream<Memory>| {
+        let mut bits = Vec::new();
+        while let Some(bracket) = next(stream).unwrap() {
+            for analysis in bracket.analyses() {
+                let density = analysis.density().expect("density");
+                let values = block_on(density.read_fields(&context)).unwrap().concat();
+                bits.extend(values.iter().map(|value| value.to_bits()));
+            }
+        }
+        stream.restart().unwrap();
+        bits
+    };
+    let first = fields(&mut stream);
+    assert!(fields(&mut stream) == first);
+    assert_eq!(stream.cache_statistics().total.hits, 3);
+    assert_eq!(stream.source().reads, [0, 1, 2]);
+
+    let bracket = next(&mut stream).unwrap().expect("bracket");
+    let held = Arc::clone(bracket.analyses()[0].density().unwrap());
+    drop(bracket);
+    while next(&mut stream).unwrap().is_some() {}
+    stream.restart().unwrap();
+    let refused = stream.set_cache_budget(WeatherMemory::NONE);
+    assert!(matches!(refused, Err(WeatherError::StillInUse(0))));
+    drop(held);
+    stream.set_cache_budget(WeatherMemory::NONE).unwrap();
+    assert_eq!(stream.cache_statistics().entries, 0);
+}
+
+#[test]
+fn test_weather_stream_rejects_a_late_density_request() {
+    let mut stream = stream(source(3), 0, 2 * HOUR).unwrap();
+    drop(next(&mut stream).unwrap());
+    let error = block_on(stream.with_air_density()).err().expect("too late");
+    assert!(matches!(error, WeatherError::LateDensityRequest));
+}
+
+/// The density reads only fields that the vertical geometry of every run needs already (#625).
+#[test]
+fn test_density_needs_no_field_beyond_those_of_the_geometry() {
+    let context = context();
+    for id in [
+        FieldId::Temperature,
+        FieldId::SpecificHumidity,
+        FieldId::SurfacePressure,
+        FieldId::Temperature2m,
+        FieldId::Dewpoint2m,
+    ] {
+        let incomplete = || {
+            let mut source = source(2);
+            let input = source.analyses[1].as_mut().unwrap();
+            input.snapshot.fields.retain(|field| field.id != id);
+            source
+        };
+        let plain = stream(incomplete(), 0, HOUR).unwrap();
+        let density = density_stream(&context, incomplete(), HOUR).unwrap();
+        for mut stream in [plain, density] {
+            let error = next(&mut stream).err().expect("missing field");
+            assert!(matches!(error, WeatherError::Geometry { .. }), "{error}");
+            assert!(matches!(next(&mut stream), Err(WeatherError::Failed)));
+        }
+    }
 }

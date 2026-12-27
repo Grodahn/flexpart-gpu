@@ -221,7 +221,7 @@ def report(args):
 def derived(observed):
     """The one set of values that calcpar gave for all cells of both analyses."""
     require(len(observed["cells"]) == 1, "calcpar gave different values in a uniform field")
-    return dict(zip(("ustar", "oli", "wstar", "h"), observed["cells"][0], strict=False))
+    return dict(zip(("ustar", "oli", "wstar", "h"), map(pbl.f32, observed["cells"][0]), strict=False))
 
 
 def equal(registration, quantity, a, b):
@@ -258,7 +258,7 @@ def check(document=None):
             require(abs(observed["weather"][key] - value) <= registration["criteria"]["packing_relative"] * abs(value),
                     f"{case}: message {key} holds {observed['weather'][key]}, not {value}")
         flux = declared["surface"]["sensible_heat_flux_w_m2"]
-        require(observed["weather"]["146/0"] * flux < 0 and observed["cells"][0][4] == observed["weather"]["146/0"],
+        require(observed["weather"]["146/0"] * flux < 0 and pbl.f32(observed["cells"][0][4]) == observed["weather"]["146/0"],
                 f"{case}: the original did not read the converted heat flux")
 
         # The derived values of the case are the values of the original, and the documented rule explains them.

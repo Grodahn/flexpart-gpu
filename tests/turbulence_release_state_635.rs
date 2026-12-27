@@ -227,7 +227,6 @@ fn run_schedule(
         dt_seconds: schedule.local_step_s as f32,
         rho_grad_over_rho: 0.0,
         n_substeps: schedule.substeps,
-        min_height_m: 0.01,
     };
     assert_eq!(OUTER_INTERVAL_S % schedule.local_step_s, 0);
     for index in 0..OUTER_INTERVAL_S / schedule.local_step_s {

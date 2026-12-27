@@ -6,7 +6,7 @@ the ground, at the mixing height and at the uppermost model level, what the cand
 kernel and gives no parity verdict.
 
 The preparation describes the candidate before #640. What a package has adopted since then stands in
-[Sign state adopted](#sign-state-adopted-640).
+[Sign state adopted](#sign-state-adopted-640) and [Reflection adopted](#reflection-adopted-641).
 
 - **Reference.** FLEXPART 11.2, commit `d511c8cf8877a7fd1e57c48308706d0930687a62`, environment
   `resolute-eccodes-2.34.1`, built with `eta=no`.
@@ -229,10 +229,40 @@ Package A is in the production kernels. A reflection leaves `cbt = -1`, a subste
 at 0.01 m, so the particle ends 0.02 m too high. The attribution above already shows them for B1 alone
 (5 and 1 rows). If the kernel also reflects at 0, both classes are completely inside the tolerance. The
 registered tolerance is not changed. The sign may differ in the class `overshoot`, where the
-`mod` reduction (B3) is missing.
+`mod` reduction (B3) is missing. #641 closed these rows and that class.
 
 The classification of this document needs the kernels before #640. `vertical_boundaries.py compare`
 reads their raw values only; the test that wrote them is in the revision `18b830c1`.
+
+## Reflection adopted (#641)
+
+Package B is in the production kernels. A displacement with `|delz| > h` becomes `mod(delz, h)`, and
+one reflection at 0 or at `h` follows. There is no minimum height, and inside the layer nothing is
+clamped. Both kernels compile the same function, `displace_in_layer` in `langevin_update.wgsl`.
+
+| Claim | Evidence | Result |
+| --- | --- | --- |
+| The kernel reflects as `turbulence_mod.f90:159-174` | `tests/turbulence_boundaries_62.rs`, production kernel with the registered random numbers, all 792 traced substeps of the four lane classes | Sign equal in all; velocity memory inside the registered tolerance in all; height in 790 |
+| One reflection per substep | a counter at each reflection of the production text | One in exactly the 177 substeps in which the original reflects (101 at the ground, 76 at `h`), none elsewhere; 11 `mod` reductions |
+| No height leaves the layer | the same rows | Every height is in `[0, h]` |
+| The unchanged kernels do the same | fused and separated kernel with their generator | Equal bits; the end of each call passes the same check |
+| The driver uses it | `turbulence_sign_tests.rs`, forward driver, releases at 0.5 m and 0.5 m below the mixing height | Heights stay in `[0, h]`, also below 0.01 m; none is exactly 0.01 m; the mass is conserved |
+
+The two rows outside are the cancellations that the attribution names: `coarse1` step 2, lanes 23 and 60,
+with 2.0e-3 m and 5.1e-3 m. The tolerance is not changed. The six rows that #640 left open are inside.
+
+**Particles above `h`.** The original never enters this routine above `h`. The candidate has no transport
+there, so a substep can start above `h` after the wind or after a drop of `h`. One reflection at `h` would
+place a particle above `2h` below the ground. For such a start the candidate keeps its former treatment,
+up to ten reflections and a clamp, now with the ground at 0. #642 and #643 own the replacement.
+
+**The option.** `langevin_min_height_m` is gone from the driver configuration, and the kernels ignore its
+former uniform word. The candidate profile `candidate-forward-timeloop-v1` still contains
+`min_height_m`, because the case manifests and stored evidence bind this version. The loader accepts
+only the recorded 0.01 and reports the field as retired. Results of runs with turbulence are therefore
+tied to the revision of the candidate and not to the profile version alone.
+
+Software WGSL (WARP, D3D12). No concentration comparison and no parity claim.
 
 ## Interface to #630
 
@@ -302,7 +332,7 @@ behaviour that this document does not name — in particular the CBL closure (#6
 ```sh
 python scripts/turbulence/vertical_boundaries.py check          # stored evidence, no GPU
 python scripts/gate_oracle.py --help                            # group turbulence-boundary
-cargo test --test turbulence_boundaries_62 -- --nocapture       # production kernels since #640
+cargo test --test turbulence_boundaries_62 -- --nocapture       # production kernels since #641
 ```
 
 The classification of the kernels before #640, on a checkout of `18b830c1`:

@@ -1047,7 +1047,6 @@ fn run_driver_case(
         dry_reference_height_m: candidate_dry_reference_height_m(manifest, profile)?,
         deposition: flexpart_gpu::simulation::ForwardDepositionOperators::default(),
         langevin_vertical_substeps: profile.langevin.vertical_substeps_per_timestep,
-        langevin_min_height_m: profile.langevin.min_height_m,
         philox_key: key,
         initial_philox_counter: counter,
         spatial_sort: None,
@@ -1425,7 +1424,6 @@ mod tests {
             CandidatePhysicsProfile::load(&manifest.candidate_physics_profile).expect("profile");
         assert_eq!(profile.integration.dispatches_per_manifest_step, 1);
         assert_eq!(profile.langevin.vertical_substeps_per_timestep, 4);
-        assert_eq!(profile.langevin.min_height_m, 0.01);
         let forcing = forcing_for_case(&manifest, &profile);
         assert_eq!(
             forcing.rho_grad_over_rho,

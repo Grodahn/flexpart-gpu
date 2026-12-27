@@ -77,8 +77,8 @@ python3 scripts/scale/era5_dataset.py verify --declaration DECLARATION.json PREP
 [PBL diagnosis](pbl-turbulence-meteorology-migration.md#b4-proposed-additive-dataset-extension) needs. A dataset
 that is already on disk stays as it is: only the new fields are requested.
 
-**State: the small test dataset is retrieved, verified and [prepared](#evidence-of-the-small-dataset). For Europe only the dry run
-exists.** If CDS rejects a parameter or answers in another form, stop and record that in #622.
+**State: the [small test dataset](#evidence-of-the-small-dataset) and [Europe, 21 days](#evidence-of-the-europe-dataset) are
+retrieved, verified and prepared.** If CDS rejects a parameter or answers in another form, stop and record that in #622.
 
 | MARS parameter | Short name | Field, accumulated over the hour before each step |
 | --- | --- | --- |
@@ -207,7 +207,33 @@ The files are in `Prepared/ERA5/m1-scale-b-pbl-fluxes` below `FLEXPART_DATA_ROOT
 To repeat it, use the `docker run` command of the [local acceptance](#local-acceptance) with the supplement as declaration.
 This is evidence of the preparation. It admits no value scientifically.
 
-For Europe, first complete and verify base and supplement as above. Then, in the same image:
+#### Evidence of the Europe dataset
+
+On 2026-12-27 `europe-21d-pbl-fluxes` was retrieved without a failed request and verified together with its complete base. It was
+prepared once at `54e0df6301d47e3843c7b36bcde49d4ec58e04f1`, in the same image with the same `calc_etadot` and four workers, in 1 h 49 min.
+
+| Check | Result |
+| --- | --- |
+| Raw data of the supplement | 43 files, 2,056 messages, 195,496,816 bytes, as planned |
+| Raw data of the base | All 112 files valid, with the same hashes before and after the retrieval |
+| Identity of the raw data | `202625f9278c2696bbd4663605415e8f009d7b1dba25b3a84ea28f9c465c353d` |
+| Identity of the preparation | `20b0f148d42fc1d150fbb190546172ab1fd4b079ea23c1b1276a58d6a3f33220`, 171 analyses, 11,476,785,250 bytes. `verify` passed. |
+| Analyses without the fluxes | All 171 equal the prepared base, identity `2fb54718feba3f3d7728735492228e866929f6a20ec695b3bef8a067ff5e5e0b` |
+| Flux values | All agree with the `dapoly` equation within the packing of the file |
+
+Range of the prepared values over all analyses and grid points, with the sign of the provider:
+
+| Field | Minimum | Maximum |
+| --- | ---: | ---: |
+| `sshf`, W/m² | -499.2 | 222.3 |
+| `ewss`, N/m² | -5.41 | 10.66 |
+| `nsss`, N/m² | -9.64 | 6.83 |
+| `ssr`, W/m² | -7.3 | 599.3 |
+
+The extreme values were not examined further. As above, this is evidence of the preparation and admits no value scientifically.
+The files are in `Prepared/ERA5/europe-21d-pbl-fluxes` below `FLEXPART_DATA_ROOT`, the logs in `Target/issue-622/europe-21d-pbl-fluxes`.
+
+To repeat it, first complete and verify base and supplement as above. Then, in the same image:
 
 ```bash
 python3 scripts/scale/prepare_era5_dataset.py --jobs 4 fixtures/meteorology/era5-dataset-v1/europe-21d-pbl-fluxes.json CALC_ETADOT FLEX_EXTRACT_CHECKOUT

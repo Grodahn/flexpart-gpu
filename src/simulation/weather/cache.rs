@@ -20,7 +20,7 @@ use std::{collections::BTreeMap, sync::Arc};
 pub struct WeatherMemory {
     /// Values of the canonical snapshots and of the vertical geometry.
     pub host_bytes: u64,
-    /// Prepared winds and their column status.
+    /// Prepared fields and their column status.
     pub gpu_bytes: u64,
 }
 
@@ -86,7 +86,9 @@ impl PreparedWeather {
         let snapshot = self.snapshot.fields.iter();
         let snapshot = snapshot.map(|field| std::mem::size_of_val(field.values.as_slice()));
         let host = snapshot.sum::<usize>() + self.geometry.value_bytes();
+        let density = self.density.iter().flat_map(|density| density.resident());
         let buffers = self.uv.resident().into_iter().chain(self.w.resident());
+        let buffers = buffers.chain(density);
         WeatherMemory {
             host_bytes: host as u64,
             gpu_bytes: buffers.map(|buffer| buffer.read_only().size()).sum(),
@@ -112,12 +114,18 @@ impl PreparedWeather {
             && self.uv.require_reuse(ctx, self.uv.source(), target).is_ok()
             && std::ptr::eq(self.w.source().uv(), Arc::as_ptr(&self.uv))
             && self.w.vector_is_immutable()
+            && self.density.iter().all(|density| {
+                density.uses(&self.uv) && density.resident().iter().all(|b| b.is_immutable())
+            })
     }
 
-    /// Whether somebody else owns prepared winds, for example a driver those of the first analysis.
-    fn winds_are_shared(&self) -> bool {
-        // U/V belong to this analysis and to the source of its W.
-        Arc::strong_count(&self.uv) > 2 || Arc::strong_count(&self.w) > 1
+    /// Whether somebody else owns prepared fields, for example a driver those of the first analysis.
+    fn fields_are_shared(&self) -> bool {
+        // U/V belong to this analysis and to the sources of its W and of its density.
+        let owners = 2 + usize::from(self.density.is_some());
+        Arc::strong_count(&self.uv) > owners
+            || Arc::strong_count(&self.w) > 1
+            || self.density.iter().any(|d| Arc::strong_count(d) > 1)
     }
 }
 
@@ -168,7 +176,7 @@ impl WeatherCache {
         let (used, idle): (Vec<_>, Vec<_>) = self
             .entries
             .iter()
-            .partition(|(_, entry)| Arc::strong_count(entry) > 1 || entry.winds_are_shared());
+            .partition(|(_, entry)| Arc::strong_count(entry) > 1 || entry.fields_are_shared());
         for (_, entry) in used {
             kept = kept.plus(entry.memory());
             if !kept.fits(budget) {

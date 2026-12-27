@@ -70,6 +70,7 @@ capacity, N the number of columns, L the number of common heights including the 
 | `cached_winds`, `cached_column_status` | as above, for each analysis that a [cache](weather-cache.md#plan) keeps in addition | run |
 | `target_heights`, `preparation_control` | 4 L, constant allowance | run |
 | `native_uv_retained`, `native_w_retained` | 16 N L, 8 N L per analysis | run, only without `release_native_uploads` |
+| `native_density_*` | 8 (N + 1) L upload and equal staging per loading analysis | only with [air density](canonical-timeloop-meteorology.md#air-density-and-its-gradient-625), which also adds two volumes to the `*_winds` rows and one status |
 | `loading_*`, `native_*_upload`, `native_*_staging`, `column_status_readback` | one more analysis, 24 N L uploads and equal staging | preparation |
 | **Host** | | |
 | `host_particle_store` | 104 C | run |

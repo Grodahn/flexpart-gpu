@@ -88,3 +88,21 @@ Restart/fallback, global/nested/polar/ETA/ASL, requested settling (#203), wider
 precision/adaptive-PBL routes and operational provider decoding remain unsupported.
 No full FLEXPART production parity is claimed; scenario-8 trajectory precision
 remains without an approved comparison policy (#204).
+
+## Air density and its gradient (#625)
+
+Only physics that reads them asks for them. `WeatherStream::with_air_density` then prepares both fields for each
+analysis in the submission of U, V and W, and `CanonicalMeteorologyBracket::with_air_density` adds them to the bracket.
+`CanonicalMeteorologyResources::density_fields` lends them, or fails if the bracket has none. A consumer must stop then.
+
+| Identity | How it is bound |
+| --- | --- |
+| Snapshot, #30 geometry, time, grid, `SharedHeightTarget`, GPU context | The pair must come from exactly the U/V owner of the bracket, compared as an object. Equal bytes of another preparation are refused. That owner is checked against snapshot and geometry like the winds. |
+| Temperature, humidity, 2 m values, level coefficients, algorithm | digests in `CanonicalMeteorologyIdentity::density` and in the `density` part of every query |
+| Device status | Every query requires status 2 of the target and of all columns, and finite values of **both** fields |
+
+- **Without the request** a run has no further pipeline, upload, buffer or dispatch. Its identity and its plan have no new
+  key. The [tests](../tests/weather_stream.rs) count this on the device.
+- The density pair is not part of the wind verdict of #476. Transport does not read it, not even a damaged one.
+- Memory: 8 bytes per column and height and 4 bytes per column for each analysis. `MeteorologyResidency::with_air_density`
+  adds it to the [plan](cohort-planning.md).

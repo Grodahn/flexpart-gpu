@@ -2011,6 +2011,9 @@ mod mass_ledger_booking_tests;
 #[path = "bracket_identity_tests.rs"]
 mod bracket_identity_tests;
 
+#[path = "density_adoption_tests.rs"]
+mod density_adoption_tests;
+
 #[path = "wind_qualification_tests.rs"]
 mod wind_qualification_tests;
 

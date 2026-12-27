@@ -264,6 +264,9 @@ pub struct MeteorologyResidency {
     /// Whether the caller keeps the native uploads instead of calling
     /// `PreparedSharedHeightW::release_native_uploads`.
     pub native_uploads_retained: bool,
+    /// Whether each analysis also has air density and its gradient (#625).
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub air_density: bool,
 }
 
 impl MeteorologyResidency {
@@ -280,7 +283,17 @@ impl MeteorologyResidency {
             cached_analyses: 0,
             cached_host_bytes: 0,
             native_uploads_retained: false,
+            air_density: false,
         }
+    }
+
+    /// Count the fields of
+    /// [`WeatherStream::with_air_density`](crate::simulation::weather::WeatherStream::with_air_density).
+    /// Call it before [`Self::with_weather_cache`], whose entries then have them too.
+    #[must_use]
+    pub const fn with_air_density(mut self) -> Self {
+        self.air_density = true;
+        self
     }
 
     /// Add the cache of a [`WeatherStream`](crate::simulation::weather::WeatherStream) with this

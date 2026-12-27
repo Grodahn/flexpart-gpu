@@ -18,12 +18,14 @@
 use serde::{Deserialize, Serialize};
 mod interval_rates;
 pub mod resident;
+mod shared_density;
 mod shared_uv;
 mod shared_w;
 pub(crate) mod shared_wind;
 mod transport_boundary;
 pub use interval_rates::IntervalRateGrid;
 use sha2::{Digest, Sha256};
+pub use shared_density::SharedHeightDensityQueryIdentity;
 pub use shared_uv::SharedHeightQueryIdentity;
 pub use shared_w::SharedHeightWQueryIdentity;
 use thiserror::Error;
@@ -362,6 +364,9 @@ struct RuntimeColumns<'ctx> {
 struct SourceMember<'ctx> {
     prepared_w: Option<std::sync::Arc<super::shared_height_w::PreparedSharedHeightW>>,
     prepared_uv: Option<std::sync::Arc<super::shared_height::PreparedSharedHeightUv>>,
+    /// Present exactly for the density pair of #625, together with its `prepared_uv`.
+    prepared_density:
+        Option<std::sync::Arc<super::shared_height_density::PreparedSharedHeightDensity>>,
     resident_values: Option<wgpu::Buffer>,
     grid: HorizontalGrid,
     snapshot_sha256: String,
@@ -756,6 +761,7 @@ fn upload_member<'ctx>(
     Ok(SourceMember {
         prepared_w: None,
         prepared_uv: None,
+        prepared_density: None,
         resident_values: resident::upload_source_columns(
             ctx,
             &plane_values,

@@ -225,7 +225,6 @@ weak near the ground: it allowed 1 to 3 % of a typical gradient. Package A repla
 - **Input.** Temperature, humidity and level coefficients are uploaded. Heights, surface pressure and
   target come from the prepared U/V member of the same analysis. Therefore call it before
   `release_native_uploads`; afterwards it returns `NativeUploadReleased`.
-- **Not included.** Release of its own upload and adoption into a bracket belong to package B.
 - **Status.** The invocation of a column writes 2 last. 0 means that it did not run.
 
 **Rule.** [`device-registration.json`](../../fixtures/turbulence/density-gradient-625-v1/device-registration.json),
@@ -245,6 +244,23 @@ Three changed kernels (no humidity, one-sided difference, no remap) each fail in
 Missing, foreign and changed input, another device and a run without a valid target are rejected.
 Evidence level: isolated kernel stage.
 
+## Package B: adoption
+
+[`shared_density.rs`](../../src/gpu/meteorology/shared_density.rs) adopts the pair, next to U/V and W.
+[Contract](../canonical-timeloop-meteorology.md#air-density-and-its-gradient-625).
+
+- **On request only.** `WeatherStream::with_air_density` switches the preparation on. The default run is unchanged:
+  3 pipelines and 5 buffers per analysis, counted on the device, and the same transport stages and particle bytes.
+- **Rejected:** exchanged, repeated, missing and foreign members, members of another run target with equal bytes,
+  another device, a changed snapshot. An incomplete preparation releases nothing and stops the stream.
+- **Requirements.** The density reads only fields that #30 needs in every run.
+- **Memory** of one analysis: 8 bytes per column and height and 4 per column. That is 10.86 MB for stage B
+  (121 x 81 x 138), on top of 16.31 MB for the winds. While it loads, 10.8 MB of upload and equal staging come on top.
+- **Two complete analyses** of stage B (1994-10-23 15 and 18 UTC) on a GeForce MX150: all columns are complete, and all
+  values are finite. The allocator holds 10 859 664 bytes more per analysis, 156 more than the formula. This run has no
+  original for its values; the comparison with originals is the one of package A.
+  [Probe](../../src/bin/m1-scale-run/density_memory.rs), in test builds only.
+
 ## Implementation order
 
 Each package is one pull request with one claim.
@@ -252,7 +268,7 @@ Each package is one pull request with one claim.
 | | Package | Depends on |
 | --- | --- | --- |
 | A | Producer, **done** | #30, #184 (done) |
-| B | Canonical adoption and provenance | A |
+| B | Canonical adoption and provenance, **done** | A |
 | C | Resident sampling | B, #76/#171 (done) |
 | D | Handoff to the Langevin kernels | C, #113 P6 and P7 (vertical substep: #500, done) |
 | E | Remove the scalar | D on forward and backward path |
@@ -289,7 +305,7 @@ Each package is one pull request with one claim.
   and `validation/`. Validation cases with a prescribed value write it into the lane.
 - Tests: contract test that the field is gone; an absent lane ends the step.
 
-B can start now. B and C do not wait for #622-#624 or #113.
+C can start now. It does not wait for #622-#624 or #113.
 
 ## Cost and cache
 
@@ -297,7 +313,7 @@ No measurement was made for these fields.
 
 - Work: one preparation for each analysis, like U/V and W. Sampling is the only cost for each step.
 - Memory: two more fields. In the stage B setup the retained U, V and W take 16.3 MB
-  ([weather cache](../weather-cache.md)); two fields of the same size add about 11 MB for each analysis.
+  ([weather cache](../weather-cache.md)); both fields add [10.86 MB](#package-b-adoption) for each analysis.
 - An analysis stays valid for two brackets. The existing in-process retention already covers this.
 - **A persistent cache is not justified now.** The fields depend on the common heights, so the key
   needs the target identity, and a run with another first analysis cannot reuse them. The input

@@ -577,6 +577,51 @@ class ManifestTest(unittest.TestCase):
             with self.subTest(name), self.assertRaises(ValueError):
                 tool.check_manifest(self.changed(change))
 
+    def test_committed_extended_manifest_is_the_base_with_fluxes(self):
+        """Receipt of the real preparation: without the four records each file is that of the base."""
+        extended = tool.load_json(FIXTURE / "m1-scale-b-pbl-fluxes.dataset.json")
+        found, declared = tool.check_manifest(extended), supplement()
+        self.assertEqual((found.id, found.extended_requests), (declared.id, declared.extended_requests))
+        evidence = extended["evidence"]["analyses"]
+        self.assertEqual([record["without_fluxes_sha256"] for record in evidence.values()],
+                         [entry["sha256"] for entry in self.manifest["analyses"]])
+        self.assertEqual(extended["raw"][:len(self.manifest["raw"])], self.manifest["raw"])
+        for name in evidence:
+            self.assertEqual(set(evidence[name]["fluxes"]), {"146", "176", "180", "181"}, name)
+
+    def test_extended_manifest_names_base_and_all_raw_data(self):
+        """The key ``supplement`` is additive: the manifest of the base stays as it is (#623)."""
+        dataset = supplement()
+        raw = {entry["file"]: entry["sha256"] for entry in self.manifest["raw"]}
+        raw |= {name: f"{index:064x}" for index, name in enumerate(dataset.requests)}
+        preparation = self.manifest["preparation"] | {"surface_fluxes": tool.FLUX_PREPARATION}
+        members = {Path(entry["file"]).parent.name: entry for entry in self.manifest["analyses"]}
+        hybrid = self.manifest["hybrid_a_interface_pa"], self.manifest["hybrid_b_interface"]
+        base, self.manifest = self.manifest, tool.build_manifest(dataset, raw, hybrid, preparation, members, {})
+        found = tool.check_manifest(self.manifest)
+        self.assertEqual((found.id, found.base.id, found.requests), (dataset.id, "m1-scale-b", dataset.requests))
+        self.assertEqual(self.manifest["raw"][:len(base["raw"])], base["raw"])
+        self.assertEqual({key for key in self.manifest if self.manifest[key] != base.get(key)},
+                         {"dataset_sha256", "id", "preparation", "request_sha256", "raw", "supplement", "evidence"})
+        other = "0" * 64
+        for name, change in {
+            "no supplement": lambda m: m.pop("supplement"),
+            "no flux preparation": lambda m: m["preparation"].pop("surface_fluxes"),
+            "other flux preparation": lambda m: m["preparation"]["surface_fluxes"].update(sign="upward"),
+            "base": lambda m: m["supplement"]["base"].update(id=dataset.id),
+            "base requests": lambda m: m["supplement"]["base"].update(request_sha256=other),
+            "requests": lambda m: m["supplement"].update(request_sha256=other),
+            "parameters": lambda m: m["supplement"]["parameters"].pop(),
+            "raw identity": lambda m: m["supplement"].update(extended_raw_sha256=other),
+            "raw file": lambda m: m["raw"].pop(), "raw hash": lambda m: m["raw"][-1].update(sha256=other[:-1] + "9"),
+            "unknown key": lambda m: m["supplement"].update(note="x"),
+        }.items():
+            with self.subTest(name), self.assertRaises(ValueError):
+                tool.check_manifest(self.changed(change))
+        self.manifest = base
+        with self.assertRaisesRegex(ValueError, "surface fluxes"):
+            tool.check_manifest(self.changed(lambda m: m["preparation"].update(surface_fluxes=tool.FLUX_PREPARATION)))
+
     def test_adoption_needs_the_accepted_files_and_keeps_the_receipt(self):
         receipt = tool.load_json(RECEIPT)
         with TemporaryDirectory() as scratch:

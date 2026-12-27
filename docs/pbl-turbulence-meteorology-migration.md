@@ -182,7 +182,8 @@ two parameters out of 11.61 GB raw. Four additional parameters triple the foreca
 roughly **+195 MB raw (+1.7 %)**; the model-level volume is unchanged.
 
 The request side exists as a separate [supplement](era5-datasets.md#supplement-with-the-surface-flux-parameters)
-to the unchanged declaration (#622). No field was retrieved with it yet.
+to the unchanged declaration (#622). The small stage B supplement is retrieved and
+[prepared](era5-datasets.md#extended-prepared-dataset) (#623). Europe is not.
 
 Open questions that the extension must answer rather than assume are listed in
 Part E below.

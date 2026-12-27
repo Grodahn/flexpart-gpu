@@ -99,8 +99,8 @@ Microsoft Basic Render Driver, D3D12, `software_wgsl`).
   [#7](https://github.com/Grodahn/flexpart-gpu/issues/7) owns.
 - **Table range.** `gasdev1` limits the original numbers to -3 and 3 (`random_mod.f90`). Particle 8 of the default trace
   has w/sigw = 3 exactly. The candidate generator has no such limit. This matters for the distribution in #650.
-- **Reflection sign.** `Particle::new` sets `cbt` to 0; the original starts with 1.
-  [#640](https://github.com/Grodahn/flexpart-gpu/issues/640) owns this.
+- **Reflection sign.** `Particle::new` starts with 1 like the original since
+  [#640](https://github.com/Grodahn/flexpart-gpu/issues/640). The zero state is rejected for its velocities, not for its sign.
 - Not covered: release above the PBL, CTL < 0.1, the convective closure, nested or polar grids, backward runs.
 - For #630 the remaining prerequisites are the input equivalence of the PBL cases (#151) and an entry for separate local and
   outer steps. This state applies to the nine declared inputs, not to the corpus releases.

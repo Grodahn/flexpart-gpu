@@ -779,7 +779,7 @@
     "scripts/turbulence/release_state_oracle.f90",
     "fixtures/turbulence/release-state-635-v1/"
    ],
-   "sha256": "17a1331c7617635fcf777d1e705b648702b8505ec46f2430e64bc6b2773c506f",
+   "sha256": "ba8e11845705617aa4c48a172d046a8b94894f920ab319e9da20b742c29b6ba7",
    "comparison": "Exact raw bytes for regeneration and exact start records. Rules in registration.json; no production initialization and no parity verdict."
   },
   {

@@ -117,7 +117,7 @@ CHANGED_AFTER_EXECUTION = {
         "#471: The validated blend weights can be read by the sampler. No existing function changed. "
         "#599: Error scopes are guards since the wgpu upgrade. A wait names its own submission. No kernel changed."),
     "src/gpu/advection_resident.rs": (
-        "917b914450b7256002b31f6febd1fd7a21e51bb6408f95ee9b7d57735bed600e",
+        "00f67dd1e1621112fdbdd099919dd0b761ed25c72c12c6874385203c5397d94b",
         "#471: Both stages use one U/V/W sampler for the two bracketing levels. Control words, order of the stages, "
         "predictor, corrector and guard are the same. "
         "#476: The prepared winds are checked once per bracket, and each stage reads the verdict. "
@@ -126,7 +126,8 @@ CHANGED_AFTER_EXECUTION = {
         "#511: The corrector writes into the one population. The order of the passes is the same. "
         "#538: Test builds can run the two position passes alone. "
         "#548: The large intermediate buffers belong to the run. Passes and their order are the same. "
-        "#599: Error scopes are guards since the wgpu upgrade. No pass changed."),
+        "#599: Error scopes are guards since the wgpu upgrade. No pass changed. "
+        "#644: A step lends its heights and control words to the turbulence. No pass changed."),
     "src/shaders/advection_predictor_query.wgsl": (
         "ab48e41b95d08d398c945e6dfd774519d4445bd886bd1e2a24a552afdea20c08",
         "#530: It counts its finished workgroups. "
@@ -144,7 +145,7 @@ CHANGED_AFTER_EXECUTION = {
         "#530: The same counter. "
         "#511: It ends every trajectory of the one population after a failure."),
     "src/simulation/timeloop/forward/operators.rs": (
-        "8fefdcafe1a7ef6d95d22501cf91ac774cc744d035a350d98ffa7dddb572c03e",
+        "4991b52c8069232f03c6198dfff554adff5fa51b299eacca822883f7983df0c7",
         "#471: The scalar sampling kernels are no longer built in every step. "
         "#476: The step passes the verdict of its bracket and reports its submission. "
         "#510: It also passes the status of the run. "
@@ -152,7 +153,8 @@ CHANGED_AFTER_EXECUTION = {
         "#546: Dry and wet deposition take their resources from the enabled operator. Deterministic runs own none. "
         "#548: The first transport step allocates the reused buffers. "
         "#599: A step returns the index of its submission and fails if the device refuses it. No pass changed. "
-        "#641: The turbulence step has no minimum height any more. Deterministic runs do not execute it."),
+        "#641: The turbulence step has no minimum height any more. Deterministic runs do not execute it. "
+        "#644: The model top also applies after the turbulence. Deterministic runs do not execute this pass."),
     "src/gpu/shared_height.rs": (
         "a0adabaeee903c08c3fed671b4aaf33505575cc769d954efd9bb40fe2a3e05ea",
         "#476: The prepared buffers record whether a raw handle was lent. Kernel, inputs and values are the same. "

@@ -501,7 +501,7 @@ fn test_transport_kernels_never_write_a_particle_mass() {
     let render = |template| crate::gpu::render_shader_with_workgroup_size(template, 64);
     let names = |list: &[&str]| list.iter().map(|name| (*name).to_owned()).collect();
     let langevin = names(&["pos_z", "turb_u", "turb_v", "turb_w", "cbt"]);
-    let cases: [(&str, String, std::collections::BTreeSet<String>); 4] = [
+    let cases: [(&str, String, std::collections::BTreeSet<String>); 5] = [
         (
             "corrector",
             concat!(
@@ -531,6 +531,11 @@ fn test_transport_kernels_never_write_a_particle_mass() {
             "fused langevin",
             render(crate::gpu::langevin_fused::SHADER_TEMPLATE),
             langevin,
+        ),
+        (
+            "turbulence model top",
+            include_str!("../../shaders/turbulence_model_top.wgsl").into(),
+            names(&["pos_z", "flags"]),
         ),
     ];
     for (name, source, expected) in cases {

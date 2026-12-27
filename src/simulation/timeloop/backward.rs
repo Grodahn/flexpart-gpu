@@ -7,6 +7,7 @@ use crate::gpu::advection_resident::{
 };
 use crate::gpu::buffers::wait_for_submission;
 use crate::gpu::retirement_records::RetirementRecords;
+use crate::gpu::turbulence_top::TurbulenceTopKernel;
 use crate::gpu::{
     encode_decay_gpu_with_kernel, encode_dry_deposition_probability_gpu_with_kernel,
     encode_hanna_params_gpu_with_kernel, encode_pbl_diagnostics_gpu_with_kernel,
@@ -100,6 +101,7 @@ pub struct BackwardTimeLoopDriver {
     hanna_params_output: HannaParamsOutputBuffer,
     hanna_dispatch_kernel: HannaDispatchKernel,
     langevin_dispatch_kernel: LangevinDispatchKernel,
+    turbulence_top_kernel: TurbulenceTopKernel,
     dry_deposition_io: DryDepositionIoBuffers,
     dry_deposition_dispatch_kernel: DryDepositionDispatchKernel,
     wet_deposition_io: WetDepositionIoBuffers,
@@ -383,6 +385,7 @@ impl BackwardTimeLoopDriver {
         let hanna_params_output = HannaParamsOutputBuffer::new(&gpu_context, particle_capacity)?;
         let hanna_dispatch_kernel = HannaDispatchKernel::new(&gpu_context);
         let langevin_dispatch_kernel = LangevinDispatchKernel::new(&gpu_context);
+        let turbulence_top_kernel = TurbulenceTopKernel::new(&gpu_context);
 
         let zeros = vec![0.0_f32; particle_capacity];
         let zeros_species = vec![[0.0_f32; MAX_SPECIES]; particle_capacity];
@@ -425,6 +428,7 @@ impl BackwardTimeLoopDriver {
             hanna_params_output,
             hanna_dispatch_kernel,
             langevin_dispatch_kernel,
+            turbulence_top_kernel,
             dry_deposition_io,
             dry_deposition_dispatch_kernel,
             wet_deposition_io,
@@ -774,6 +778,16 @@ impl BackwardTimeLoopDriver {
                     &self.langevin_dispatch_kernel,
                     &mut encoder,
                 )?;
+
+            // The top applies to the displacement of the turbulence as to that of the wind (#644).
+            if let Some(step) = &advection {
+                self.turbulence_top_kernel.encode(
+                    &self.gpu_context,
+                    physics_particles,
+                    step,
+                    &mut encoder,
+                );
+            }
 
             if !skip_dry_deposition {
                 encode_dry_deposition_probability_gpu_with_kernel(

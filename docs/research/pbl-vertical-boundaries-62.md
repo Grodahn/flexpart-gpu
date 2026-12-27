@@ -6,7 +6,8 @@ the ground, at the mixing height and at the uppermost model level, what the cand
 kernel and gives no parity verdict.
 
 The preparation describes the candidate before #640. What a package has adopted since then stands in
-[Sign state adopted](#sign-state-adopted-640) and [Reflection adopted](#reflection-adopted-641).
+[Sign state adopted](#sign-state-adopted-640), [Reflection adopted](#reflection-adopted-641) and
+[Model top adopted](#model-top-adopted-644).
 
 - **Reference.** FLEXPART 11.2, commit `d511c8cf8877a7fd1e57c48308706d0930687a62`, environment
   `resolute-eccodes-2.34.1`, built with `eta=no`.
@@ -261,6 +262,37 @@ former uniform word. The candidate profile `candidate-forward-timeloop-v1` still
 `min_height_m`, because the case manifests and stored evidence bind this version. The loader accepts
 only the recorded 0.01 and reports the field as retired. Results of runs with turbulence are therefore
 tied to the revision of the candidate and not to the profile version alone.
+
+Software WGSL (WARP, D3D12). No concentration comparison and no parity claim.
+
+## Model top adopted (#644)
+
+Package E is in both production drivers. After all turbulent substeps of a step, one pass applies the
+frozen rule of #180/#198 to the displacement of the turbulence:
+[`turbulence_model_top.wgsl`](../../src/shaders/turbulence_model_top.wgsl). It runs before deposition and
+decay. The Langevin kernels and the advection kernels are unchanged.
+
+| Claim | Evidence | Result |
+| --- | --- | --- |
+| Forward placement as `advance_mod.f90:871-898` | `turbulence_top_tests.rs`, the pass on declared heights around `height(nz)`, against row `A model-top` | The exact stored value 9521.8427734375 m for every live particle at or above the top; no other word changes |
+| Backward with settling stops | the same, against row `A model-top-backward-settling` | The trajectory ends, its height stays beyond the top, and the record names the step |
+| One constant | the corrector of the advection and the pass on the same control buffer, with the original margin and with 1 m | Equal bits in both cases. In production the pass binds the control buffer of the advection step. |
+| The check runs in each step of the forward driver | releases 5 m below the top, `h` 200 m above it, no wind, four steps of 600 s | No particle ends a step at or above `height(nz)`, particles are placed in every step, and the mass is conserved. With `h` 1 m below the top no height exceeds `h`. |
+| The check runs in the backward driver | the same problem with deposition, two steps | With settling, particles end with reason 2, keep their mass in that step and do not change later. Without settling they are placed. |
+| An unusable height or top is an error | the pass with NaN, a target that is not ready and an infinite top | The fatal word of the run is raised and no particle changes |
+
+**When it acts.** Inside the layer the turbulence reflects at `h`, so only a run with `h > height(nz)` can
+reach the top here. The default limit of `h` is 4500 m. The tests raise the option `hmix_max_m`.
+
+**A stop is not an error of the run.** #644 asks that the stop "surfaces as a step failure". The contract
+that it adopts says the opposite: `nstop` ends one trajectory, keeps its mass and is separate from a fatal
+status ([#203](settling-stop-203.md)). The drivers follow that contract. The stop is visible in the
+retirement record, in the cleared live flag and in the particle count of the step report.
+
+**Difference.** The original checks the sum of the turbulent and the mean displacement once per iteration.
+The candidate moves with the wind first and with the turbulence after it, and checks each part. #630 owns
+the composition of the step. The diagnostic path without canonical meteorology has no `height(nz)` and
+therefore no check.
 
 Software WGSL (WARP, D3D12). No concentration comparison and no parity claim.
 

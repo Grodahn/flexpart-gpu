@@ -11,6 +11,7 @@ use crate::gpu::advection_resident::{
 };
 use crate::gpu::buffers::wait_for_submission;
 use crate::gpu::retirement_records::RetirementRecords;
+use crate::gpu::turbulence_top::TurbulenceTopKernel;
 use crate::gpu::{
     AdvectionDualWindDispatchKernel, CompactionBuffers, CompactionPipelines, DecayDispatchKernel,
     DualWindBuffers, GpuContext, HannaDispatchKernel, HannaParamsOutputBuffer,
@@ -126,6 +127,8 @@ pub struct ForwardTimeLoopDriver {
     /// Fused Hanna+Langevin dispatch kernel (production path).
     /// `None` in validation mode.
     langevin_fused_dispatch_kernel: Option<LangevinFusedDispatchKernel>,
+    /// Absent without turbulence.
+    turbulence_top_kernel: Option<TurbulenceTopKernel>,
     /// Intermediate Hanna output buffer (validation path only).
     hanna_params_output: Option<HannaParamsOutputBuffer>,
     /// Separated Hanna kernel (validation path only).
@@ -626,6 +629,9 @@ impl ForwardTimeLoopDriver {
             Some(LangevinFusedDispatchKernel::new(&gpu_context))
         };
 
+        let turbulence_top_kernel =
+            (mode == ForwardTimeLoopMode::Standard).then(|| TurbulenceTopKernel::new(&gpu_context));
+
         let (hanna_params_output, hanna_dispatch_kernel, langevin_dispatch_kernel) =
             if validation_mode {
                 (
@@ -705,6 +711,7 @@ impl ForwardTimeLoopDriver {
             device_failure: DeviceFailureLatch::default(),
             validation_mode,
             langevin_fused_dispatch_kernel,
+            turbulence_top_kernel,
             hanna_params_output,
             hanna_dispatch_kernel,
             langevin_dispatch_kernel,

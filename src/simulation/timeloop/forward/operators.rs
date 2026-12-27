@@ -258,6 +258,17 @@ impl ForwardTimeLoopDriver {
                 )?
             };
 
+            // The top applies to the displacement of the turbulence as to that of the wind (#644).
+            if let (Some(step), Some(kernel)) = (&advection, &self.turbulence_top_kernel) {
+                record!("turbulence-model-top");
+                kernel.encode(
+                    &self.gpu_context,
+                    &self.particle_buffers,
+                    step,
+                    &mut encoder,
+                );
+            }
+
             // ── Deposition (both paths) ──────────────────────────────
             if let Some(dry) = self
                 .dry_deposition

@@ -5,8 +5,9 @@ use super::{GpuContext, ParticleBuffers};
 /// One word for each particle slot: `(step + 1) << 4 | reason`, or zero for a slot that has not
 /// retired.
 ///
-/// The reasons are the stop bits of the Petterssen kernels: 1 and 2 for the top boundary of the
-/// predictor and the corrector, 4 for a horizontal exit and 8 for a polar crossing. FLEXPART stores
+/// The reasons are the stop bits of the Petterssen kernels: 1 for the top boundary of the predictor, 2
+/// for that of the corrector or of the turbulence after it, 4 for a horizontal exit and 8 for a polar
+/// crossing. FLEXPART stores
 /// the end of a trajectory in `terminate_particle` (`particle_mod.f90:357-381`) with a time only.
 /// The mass audit also needs the reason and the exact step, because one population cannot show what
 /// a slot held before. `docs/mass-ledger.md`, "Retired slots on one population", owns the invariant.

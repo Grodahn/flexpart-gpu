@@ -83,8 +83,8 @@ Line numbers are the start of the 11.2 routine. "Bound" means M1 source binding,
   Removal belongs to #132; the label should be corrected now.
 - **Vertical boundary operations (open, #62).** Inside the layer the candidate reflects as the
   original: the sign is carried (#640), and one reflection at the ground or at `h` follows the
-  `mod(delz, h)` reduction (#641). It has no above-PBL path and no model-top action in the turbulence
-  kernels, and it brings a particle above `h` back into the layer (#642, #643). Classified and measured
+  `mod(delz, h)` reduction (#641). The model top applies after the turbulence (#644). It has no
+  above-PBL path, and it brings a particle above `h` back into the layer (#642, #643). Classified and measured
   in the [#62 report](../research/pbl-vertical-boundaries-62.md); #62 owns the production change.
 - `src/io/pbl_oracle.rs` and `tests/integration/pbl_vertical_parity.rs`, named in #62 and #63, do
   not exist at this baseline.

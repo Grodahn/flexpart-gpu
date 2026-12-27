@@ -19,7 +19,8 @@ SURFACE = ROOT / "fixtures/meteorology/prepared-flex-extract-v1/1994102321.grib"
 TRUNCATION = 639
 LEVEL_VALUES = {77: (0.0, 2e-5), 130: (210.0, 60.0), 131: (5.0, 10.0), 132: (-3.0, 6.0), 133: (1e-6, 8e-3)}
 SURFACE_VALUES = {129: (0.0, 9000.0), 165: (2.0, 3.0), 166: (-1.0, 2.0), 167: (275.0, 9.0), 168: (270.0, 7.0),
-                  142: (0.0, 1e-3), 143: (0.0, 2e-3)}
+                  142: (0.0, 1e-3), 143: (0.0, 2e-3),
+                  146: (-4e5, 7e5), 180: (-4e3, 9e3), 181: (-5e3, 8e3), 176: (0.0, 1.2e6)}
 
 
 def first(path, parameter):
@@ -85,7 +86,7 @@ class Writer:
 
     def file(self, request):
         times = [datetime.fromisoformat(f"{request['date']}T{hour}:00") for hour in request["time"].split("/")]
-        parameters = [int(value) for value in request["param"].split("/")]
+        parameters = [int(value.split(".")[0]) for value in request["param"].split("/")]
         if request["type"] == "fc":
             # Hour before to hour of the step, as an accumulation.
             return [self.regular(self.rain, times[0], parameter, timeRangeIndicator=4, P1=step - 1, P2=step)
@@ -106,7 +107,7 @@ def receipt(path, request):
 
 def write(dataset, folder):
     folder.mkdir(parents=True)
-    writer = Writer(dataset)
+    writer = Writer(dataset.base)
     for name, request in dataset.requests.items():
         (folder / name).write_bytes(b"".join(writer.file(request)))
         receipt(folder / name, request)

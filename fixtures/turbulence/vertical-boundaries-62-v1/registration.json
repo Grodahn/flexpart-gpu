@@ -1,0 +1,92 @@
+{
+ "schema": "flexpart-gpu.vertical-boundary-registration.v1",
+ "issue": 62,
+ "statement": "Declared before the first candidate run. Classification of the vertical boundary operations only: no acceptance rule, no parity verdict, no approval of a deviation.",
+ "reference": {
+  "version": "11.2",
+  "commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+  "environment": "resolute-eccodes-2.34.1",
+  "build": "eta=no",
+  "routines": ["turbulence_mod::turbulence_pbl", "turbulence_mod::hanna", "turbulence_mod::hanna_short", "advance_mod::advance", "advance_mod::adv_in_pbl", "advance_mod::adv_above_pbl", "advance_mod::pushpartdown", "turbulence_mod::turbulence_above_pbl"],
+  "configuration": "turbswitch true (CTL >= 0.1), cblflag 0, ifine 4, lturbulence 1, lmesoscale_turb false, method 1, mintime 1"
+ },
+ "candidate": {
+  "revision": "dda921cbb5e51a737f89dfd530d99f1254765fb7",
+  "note": "After PR #629: turb_w holds w/sigw. The four #500 points are adopted. No turbulence formula changes in this registration."
+ },
+ "boundaries": {
+  "ground": "lower turbulence boundary of turbulence_pbl (164-167) and the lower boundary of the deterministic step (advance_mod.f90:645, 447, 762)",
+  "pbl_top": "regime boundary at h: reflection inside the substep (168-170) and escape of the deterministic step (advance_mod.f90:630-637)",
+  "model_top": "height(nz) in pushpartdown (advance_mod.f90:871-898); frozen authority #180/#198, fixtures/transport/top-boundary-v3"
+ },
+ "points": {
+  "B1": "icbt sign: the original sets icbt = -1 and multiplies the complete next substep update (memory, noise and drift) by it, across substeps and across calls; the candidate negates turb_w at once and keeps no flag",
+  "B2": "lower boundary: the original reflects at 0 (164-167); the candidate reflects at min_height_m = 0.01 m and clamps the height into [min_height_m, h]",
+  "B3": "displacement reduction: the original replaces |delz| > h by mod(delz, h) (157) and then reflects at most once per substep; the candidate reflects iteratively up to ten times and clamps afterwards",
+  "B4": "PBL top: the original lets the deterministic vertical wind carry a particle above h and completes the interval above the PBL (advance_mod.f90:630-637, 233-234); the candidate has no above-PBL path and the turbulence kernel reflects at h in every substep",
+  "B5": "state at a regime change: the original keeps part%turbvel and part%icbt unchanged while the particle is above the PBL, because adv_above_pbl uses local turbulent velocities; the candidate has no such state transition"
+ },
+ "regimes": [
+  {"id": "neutral", "ust": 0.5, "wst": 0.0, "ol": 1024.0, "h": 800.0, "oli": 0.0009765625},
+  {"id": "stable", "ust": 0.3, "wst": 0.0, "ol": 128.0, "h": 400.0, "oli": 0.0078125},
+  {"id": "unstable", "ust": 0.3, "wst": 1.5, "ol": -64.0, "h": 2000.0, "oli": -0.015625}
+ ],
+ "philox_key": [3737180555, 305419896],
+ "lane_classes": [
+  {"id": "ground-near", "purpose": "ground reflection from just above the boundary", "z_m": [0.5, 2.0, 10.0], "w_over_sigw": [-0.5, -2.0, -8.0], "icbt": 1},
+  {"id": "top-near", "purpose": "reflection at h from just below it", "z_below_h_m": [1.0, 10.0, 50.0], "w_over_sigw": [0.5, 2.0, 8.0], "icbt": 1},
+  {"id": "overshoot", "purpose": "displacement larger than h: the mod(delz, h) branch", "zeta": [0.5], "w_over_sigw": [-40.0, 40.0], "icbt": 1},
+  {"id": "carried-sign", "purpose": "icbt = -1 at the start of the call without a new reflection", "zeta": [0.5], "w_over_sigw": [-1.0, 1.0], "icbt": -1}
+ ],
+ "groups": [
+  {"id": "fine1", "purpose": "one substep: the boundary acts once per call", "substeps": 1, "steps": 2, "dt_s": 75.0, "rho_gradient_per_m": 0.0},
+  {"id": "fine4", "purpose": "step and substep count of the PBL corpus cases", "substeps": 4, "steps": 2, "dt_s": 300.0, "rho_gradient_per_m": 0.0},
+  {"id": "coarse1", "purpose": "one long substep: largest single displacement", "substeps": 1, "steps": 2, "dt_s": 300.0, "rho_gradient_per_m": 0.0}
+ ],
+ "chain_cases": [
+  {"id": "ground-wind", "purpose": "the deterministic step drives the particle below the ground inside the PBL loop", "h_m": 800.0, "z0_m": 5.0, "w_ms": -0.05, "calls": 1, "direction": 1, "settling": 0},
+  {"id": "ground-wind-backward", "purpose": "the same lower boundary with ldirect = -1", "h_m": 800.0, "z0_m": 5.0, "w_ms": 0.05, "calls": 1, "direction": -1, "settling": 0},
+  {"id": "escape", "purpose": "the deterministic step carries the particle above h; the interval is completed above the PBL", "h_m": 800.0, "z0_m": 795.0, "w_ms": 0.5, "calls": 1, "direction": 1, "settling": 0},
+  {"id": "escape-slow", "purpose": "crossing of h late in the interval", "h_m": 800.0, "z0_m": 795.0, "w_ms": 0.05, "calls": 1, "direction": 1, "settling": 0},
+  {"id": "above-start", "purpose": "a particle that already starts above h never enters the PBL path", "h_m": 800.0, "z0_m": 850.0, "w_ms": 0.0, "calls": 1, "direction": 1, "settling": 0},
+  {"id": "reentry", "purpose": "return into the PBL after an excursion above it; turbulent state across the regime change", "h_m": 800.0, "z0_m": 900.0, "w_ms": -0.5, "calls": 3, "direction": 1, "settling": 0},
+  {"id": "model-top", "purpose": "the uppermost supported height; frozen authority #180", "h_m": 800.0, "z0_m": -5.0, "w_ms": 0.5, "calls": 1, "direction": 1, "settling": 0},
+  {"id": "model-top-backward-settling", "purpose": "pushpartdown stops the trajectory for ldirect = -1 with settling", "h_m": 800.0, "z0_m": -5.0, "w_ms": -0.5, "calls": 1, "direction": -1, "settling": 1}
+ ],
+ "chain_notes": {
+  "z0_m": "A negative value is measured downward from height(nz) of the synthetic grid.",
+  "noise": "rannumb is zero everywhere, so the random start index of advance cannot change the result. The turbulent velocity then evolves by drift and memory only.",
+  "fields": "Synthetic grid of fixtures/interpolation/shared-height-v2/input.txt, as in the #180 driver. hmix, ustar, wstar and oli are prescribed directly because calcpar does not run; rho = 1 and drhodz = 0.",
+  "regime": "neutral (ust 0.5, oli 0.0009765625) for every chain case."
+ },
+ "observables": {
+  "T": ["height after the substep [m]", "w/sigw carried to the next substep", "icbt", "sigw, dsigwdz, tlw of the last substep"],
+  "A": ["height after the call [m]", "turbvel u, v, w", "icbt", "idt [s]", "nstop", "h [m]", "height(nz) [m]"]
+ },
+ "comparison": {
+  "quantities": {
+   "height": "particle height after the substep or call [m]",
+   "velocity_memory": "turbulent vertical velocity carried on [m/s]: w/sigw times the sigw that the next call of hanna would use",
+   "sign_state": "icbt, compared exactly where the candidate represents it"
+  },
+  "rule": "equal if |c-o| <= absolute or |c-o|/max(|c|,|o|) <= relative (GPU contract, generic finite comparison)",
+  "absolute_height_m": 0.001,
+  "absolute_velocity_m_s": 0.0001,
+  "relative": 0.0001,
+  "basis": "The velocity tolerance is the registered #500 value and keeps this comparison comparable with the substep evidence. The height tolerance is 1 mm, far below every observed boundary effect and above the binary32 resolution of a height near 2000 m (about 0.12 mm).",
+  "first_divergence": "For every lane the first substep whose height or velocity memory leaves the tolerance is recorded, together with the boundary operation that the original performed in that substep."
+ },
+ "classification": {
+  "EQUIVALENT": "the candidate stays inside the tolerance for every compared substep of the lane class",
+  "DIVERGENT_BOUNDARY_OPERATION": "the original and the candidate perform a different boundary operation (different reflection point, different number of reflections, different sign handling, or escape versus reflection)",
+  "NOT_REPRESENTED": "the candidate has no state or no code path for the original behaviour",
+  "OUT_OF_SCOPE_HERE": "the operation depends on a semantic owned by another issue (#630 step control, #63 CBL, #113 field sampling) and is only registered here"
+ },
+ "closure": "Every lane class and every chain case must receive exactly one class. A lane whose first divergence cannot be attributed to a named point B1-B5 falsifies the attribution and is reported as an open finding.",
+ "non_scope": [
+  "No production change of the turbulence kernels in this registration.",
+  "No adaptive timestep (#630), no turbulence formula (#500), no CBL closure (#63), no density producer (#625), no deposition (#14).",
+  "No new scientific tolerance and no acceptance margin; #64 owns the margins.",
+  "The initial turbulent velocity of a released particle is a separate discrepancy and is not measured here."
+ ]
+}

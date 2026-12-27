@@ -81,7 +81,13 @@ Line numbers are the start of the 11.2 routine. "Bound" means M1 source binding,
 - **Abandoned kernel labelled as production.** `particle_step.wgsl` (884 lines) calls itself
   the default production path. `gpu/mod.rs` records it as abandoned and no driver uses it.
   Removal belongs to #132; the label should be corrected now.
-- `src/io/pbl_oracle.rs`, named in #62 and #63, does not exist at this baseline.
+- **Vertical boundary operations (open, #62).** The candidate reflects at `min_height_m = 0.01 m`
+  instead of 0, up to ten times per substep instead of once after a `mod(delz, h)` reduction, and
+  negates `turb_w` at once instead of carrying the sign in `cbt` into the next whole update. It has
+  no above-PBL path and no model-top action in the turbulence kernels. Classified and measured in
+  the [#62 report](../research/pbl-vertical-boundaries-62.md); #62 owns the production change.
+- `src/io/pbl_oracle.rs` and `tests/integration/pbl_vertical_parity.rs`, named in #62 and #63, do
+  not exist at this baseline.
 
 ## Documentation
 

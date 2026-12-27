@@ -1,0 +1,38 @@
+{
+  "schema": "flexpart-gpu.density-gradient-device-registration.v1",
+  "issue": 625,
+  "package": "A, producer",
+  "status": "Registered before the first device value. It replaces criteria.device of registration.json, which stays unchanged because oracle.json binds it.",
+  "reason": "The generic density rule (1e-5 relative) allows about 1.2e-6 kg/m4 with a centred difference over 20 m, and 2.9e-6 kg/m4 in a one-sided first layer of 8.4 m. That is 1 to 3 percent of a typical gradient of 1e-4 kg/m4. Rounding alone cannot cause such an error, so the rule could hide a wrong formula near the ground.",
+  "heights": "Equal words. tests/density_gradient_625.rs checks on the host that the #30 heights equal every stored original height. The rules below therefore contain no height error.",
+  "unit": "epsilon = 2^-23, the largest relative error of one binary32 operation that WGSL rounds in either direction",
+  "operation_errors": {
+    "device": "add, subtract, multiply 1 epsilon; divide 2.5 epsilon (WGSL accuracy table)",
+    "original": "0.5 epsilon for each operation, no contraction (x86-64, gfortran)"
+  },
+  "bound_in_epsilon": {
+    "model_density_device": "pressure 2 + virtual temperature 2.05 + r_air*Tv 1 + quotient 2.5 = 7.6",
+    "model_density_original": 3.1,
+    "surface_density_device": "factor 1 + T2m*factor 1 + r_air*Tv 1 + quotient 2.5 + vapour pressure 4.5 = 10",
+    "surface_density_original": 2.5,
+    "vapour_pressure": "The WGSL log and pow give at most 3e-5 relative error of the vapour pressure. Its term in Tv is at most 0.018 for a dewpoint up to 305 K, so 5.4e-7 relative in the density.",
+    "remap_device": "weights and sum 3 + sum of the weights 2 + quotient 2.5 = 7.5",
+    "remap_original": 3.5,
+    "largest_sum": 23.5
+  },
+  "criteria": {
+    "density": {"relative": 2.86e-6, "origin": "24 epsilon, the largest sum rounded up. No absolute part."},
+    "gradient": {
+      "rule": "(T(rho_upper) + T(rho_lower)) / (h_upper - h_lower) + own_relative * abs(gradient), with T(rho) = density.relative * rho",
+      "own_relative": 7.2e-7,
+      "origin": "6 epsilon: two differences 2, quotient 2.5, original 1.5"
+    },
+    "effect_near_the_ground": "3.5 times tighter than before: 0.34 percent of 1e-4 kg/m4 over 20 m and 0.8 percent in a first layer of 8.4 m",
+    "failure": "A larger difference is a finding. The rule is not widened after a device run."
+  },
+  "negative_controls": {
+    "dry_density": "rejected by the density rule in 'moist'",
+    "native_gradient": "rejected by the gradient rule in 'relief'",
+    "generic_rule_gap": "a gradient that is wrong by 0.4 percent at the first level above the ground in 'dry' is rejected here and was accepted by the generic rule"
+  }
+}

@@ -1,0 +1,378 @@
+{
+  "arms": [
+    {
+      "id": "Baseline",
+      "ledger": {
+        "elapsed_s": 32400,
+        "local_steps": 108,
+        "records": 108,
+        "substeps": 432,
+        "vertical_numbers": 432
+      },
+      "local_step_s": 300,
+      "loop": {
+        "different_bits": 0,
+        "largest_share_of_rule": 0.0,
+        "outside": 0,
+        "values": 90
+      },
+      "one_step": {
+        "largest_share_of_rule": 0.2503395080566406,
+        "outside": 0,
+        "rows": 18
+      },
+      "production": {
+        "different_bits": 0,
+        "largest_share_of_rule": 0.0,
+        "outside": 0,
+        "values": 540
+      },
+      "random_word_pairs": 324,
+      "reused_number_control": null,
+      "start_records_equal": 9,
+      "substeps": 4,
+      "whole_interval_against_original": {
+        "intervals": 18,
+        "largest_height_m": 0.0013427734375,
+        "largest_velocity_m_s": 0.000025033950805664062
+      }
+    },
+    {
+      "id": "A",
+      "ledger": {
+        "elapsed_s": 32400,
+        "local_steps": 108,
+        "records": 108,
+        "substeps": 1080,
+        "vertical_numbers": 1080
+      },
+      "local_step_s": 300,
+      "loop": {
+        "different_bits": 0,
+        "largest_share_of_rule": 0.0,
+        "outside": 0,
+        "values": 90
+      },
+      "one_step": {
+        "largest_share_of_rule": 0.2503395080566406,
+        "outside": 0,
+        "rows": 18
+      },
+      "production": null,
+      "random_word_pairs": 648,
+      "reused_number_control": {
+        "outside": 18,
+        "rows": 18
+      },
+      "start_records_equal": 9,
+      "substeps": 10,
+      "whole_interval_against_original": {
+        "intervals": 18,
+        "largest_height_m": 0.002197265625,
+        "largest_velocity_m_s": 0.000025033950805664062
+      }
+    },
+    {
+      "id": "B",
+      "ledger": {
+        "elapsed_s": 32400,
+        "local_steps": 108,
+        "records": 108,
+        "substeps": 2160,
+        "vertical_numbers": 2160
+      },
+      "local_step_s": 300,
+      "loop": {
+        "different_bits": 0,
+        "largest_share_of_rule": 0.0,
+        "outside": 0,
+        "values": 90
+      },
+      "one_step": {
+        "largest_share_of_rule": 0.2503395080566406,
+        "outside": 0,
+        "rows": 18
+      },
+      "production": null,
+      "random_word_pairs": 1188,
+      "reused_number_control": {
+        "outside": 18,
+        "rows": 18
+      },
+      "start_records_equal": 9,
+      "substeps": 20,
+      "whole_interval_against_original": {
+        "intervals": 18,
+        "largest_height_m": 0.0014190673828125,
+        "largest_velocity_m_s": 0.000025033950805664062
+      }
+    },
+    {
+      "id": "C",
+      "ledger": {
+        "elapsed_s": 32400,
+        "local_steps": 540,
+        "records": 108,
+        "substeps": 2160,
+        "vertical_numbers": 2160
+      },
+      "local_step_s": 60,
+      "loop": {
+        "different_bits": 0,
+        "largest_share_of_rule": 0.0,
+        "outside": 0,
+        "values": 90
+      },
+      "one_step": {
+        "largest_share_of_rule": 0.19609928131103516,
+        "outside": 0,
+        "rows": 90
+      },
+      "production": {
+        "different_bits": 0,
+        "largest_share_of_rule": 0.0,
+        "outside": 0,
+        "values": 540
+      },
+      "random_word_pairs": 1620,
+      "reused_number_control": null,
+      "start_records_equal": 9,
+      "substeps": 4,
+      "whole_interval_against_original": {
+        "intervals": 18,
+        "largest_height_m": 0.001068115234375,
+        "largest_velocity_m_s": 0.000029027462005615234
+      }
+    },
+    {
+      "id": "D",
+      "ledger": {
+        "elapsed_s": 32400,
+        "local_steps": 1620,
+        "records": 108,
+        "substeps": 6480,
+        "vertical_numbers": 6480
+      },
+      "local_step_s": 20,
+      "loop": {
+        "different_bits": 0,
+        "largest_share_of_rule": 0.0,
+        "outside": 0,
+        "values": 90
+      },
+      "one_step": {
+        "largest_share_of_rule": 0.16450881958007812,
+        "outside": 0,
+        "rows": 270
+      },
+      "production": {
+        "different_bits": 0,
+        "largest_share_of_rule": 0.0,
+        "outside": 0,
+        "values": 540
+      },
+      "random_word_pairs": 4860,
+      "reused_number_control": null,
+      "start_records_equal": 9,
+      "substeps": 4,
+      "whole_interval_against_original": {
+        "intervals": 18,
+        "largest_height_m": 0.00130462646484375,
+        "largest_velocity_m_s": 0.0000286102294921875
+      }
+    },
+    {
+      "id": "H300",
+      "ledger": {
+        "elapsed_s": 32400,
+        "local_steps": 216,
+        "records": 108,
+        "substeps": 864,
+        "vertical_numbers": 864
+      },
+      "local_step_s": 150,
+      "loop": {
+        "different_bits": 0,
+        "largest_share_of_rule": 0.0,
+        "outside": 0,
+        "values": 90
+      },
+      "one_step": {
+        "largest_share_of_rule": 0.34928321838378906,
+        "outside": 0,
+        "rows": 36
+      },
+      "production": {
+        "different_bits": 0,
+        "largest_share_of_rule": 0.0,
+        "outside": 0,
+        "values": 540
+      },
+      "random_word_pairs": 648,
+      "reused_number_control": null,
+      "start_records_equal": 9,
+      "substeps": 4,
+      "whole_interval_against_original": {
+        "intervals": 18,
+        "largest_height_m": 0.001708984375,
+        "largest_velocity_m_s": 0.000021576881408691406
+      }
+    },
+    {
+      "id": "H60",
+      "ledger": {
+        "elapsed_s": 32400,
+        "local_steps": 1080,
+        "records": 108,
+        "substeps": 4320,
+        "vertical_numbers": 4320
+      },
+      "local_step_s": 30,
+      "loop": {
+        "different_bits": 0,
+        "largest_share_of_rule": 0.0,
+        "outside": 0,
+        "values": 90
+      },
+      "one_step": {
+        "largest_share_of_rule": 0.20503997802734375,
+        "outside": 0,
+        "rows": 180
+      },
+      "production": {
+        "different_bits": 0,
+        "largest_share_of_rule": 0.0,
+        "outside": 0,
+        "values": 540
+      },
+      "random_word_pairs": 3240,
+      "reused_number_control": null,
+      "start_records_equal": 9,
+      "substeps": 4,
+      "whole_interval_against_original": {
+        "intervals": 18,
+        "largest_height_m": 0.001735687255859375,
+        "largest_velocity_m_s": 0.00003147125244140625
+      }
+    },
+    {
+      "id": "H20",
+      "ledger": {
+        "elapsed_s": 32400,
+        "local_steps": 3240,
+        "records": 108,
+        "substeps": 12960,
+        "vertical_numbers": 12960
+      },
+      "local_step_s": 10,
+      "loop": {
+        "different_bits": 0,
+        "largest_share_of_rule": 0.0,
+        "outside": 0,
+        "values": 90
+      },
+      "one_step": {
+        "largest_share_of_rule": 0.11622905731201172,
+        "outside": 0,
+        "rows": 540
+      },
+      "production": {
+        "different_bits": 0,
+        "largest_share_of_rule": 0.0,
+        "outside": 0,
+        "values": 540
+      },
+      "random_word_pairs": 9720,
+      "reused_number_control": null,
+      "start_records_equal": 9,
+      "substeps": 4,
+      "whole_interval_against_original": {
+        "intervals": 18,
+        "largest_height_m": 0.000762939453125,
+        "largest_velocity_m_s": 0.000028371810913085938
+      }
+    },
+    {
+      "id": "M60",
+      "ledger": {
+        "elapsed_s": 32400,
+        "local_steps": 1080,
+        "records": 108,
+        "substeps": 2160,
+        "vertical_numbers": 2160
+      },
+      "local_step_s": 30,
+      "loop": {
+        "different_bits": 0,
+        "largest_share_of_rule": 0.0,
+        "outside": 0,
+        "values": 90
+      },
+      "one_step": {
+        "largest_share_of_rule": 0.171661376953125,
+        "outside": 0,
+        "rows": 180
+      },
+      "production": {
+        "different_bits": 0,
+        "largest_share_of_rule": 0.0,
+        "outside": 0,
+        "values": 540
+      },
+      "random_word_pairs": 2160,
+      "reused_number_control": null,
+      "start_records_equal": 9,
+      "substeps": 2,
+      "whole_interval_against_original": {
+        "intervals": 18,
+        "largest_height_m": 0.0019073486328125,
+        "largest_velocity_m_s": 0.00002580881118774414
+      }
+    }
+  ],
+  "execution": {
+    "adapter": {
+      "adapter_class": "software_wgsl",
+      "backend": "dx12",
+      "device_id": 140,
+      "device_type": "cpu",
+      "driver": "10.0.26100.10248",
+      "driver_info": "",
+      "name": "Microsoft Basic Render Driver",
+      "software_fallback_requested": true,
+      "vendor_id": 5140
+    },
+    "calculation_path": "wgsl_device",
+    "failure": null,
+    "skip_reason": null,
+    "status": "passed"
+  },
+  "handoff_sha256": "57b9049d8522697c831d27c8e42fe76ed3895b055e856742038fa1ae9349226c",
+  "observation_times_s": [
+    300,
+    600,
+    900,
+    1200,
+    1500,
+    1800,
+    2100,
+    2400,
+    2700,
+    3000,
+    3300,
+    3600
+  ],
+  "original_output_sha256": "e8592c11287fb82a725ca64ed943ab93bdde936cc219ddf7d37a4358ff754960",
+  "partition_equal": true,
+  "registration_sha256": "bc1957fb510a451d781721daf1086388847f62452a8e97c8fad5ad27114695d1",
+  "remainder_steps_s": [
+    70,
+    70,
+    70,
+    70,
+    20
+  ],
+  "schema": "flexpart-gpu.timestep-route-device.v1",
+  "scope": "qualification of the diagnostic route; no comparison between arms, no parity verdict and no timestep decision",
+  "shader_sha256": "b1aaae85c1d84fffb196b78b1c00bcacd3447903336b6a651b2726aa98e8c111"
+}

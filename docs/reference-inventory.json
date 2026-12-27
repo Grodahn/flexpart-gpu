@@ -771,6 +771,18 @@
    "comparison": "Exact raw bytes for regeneration. Tolerances and classes in registration.json; no acceptance rule and no parity verdict."
   },
   {
+   "id": "PHYS-RELEASE-STATE-635",
+   "title": "Common turbulent release state: original init_particle with a prescribed and with the default Gaussian table, and device readback (#635)",
+   "kind": "direct_routine_oracle",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "scripts/turbulence/release_state_oracle.f90",
+    "fixtures/turbulence/release-state-635-v1/"
+   ],
+   "sha256": "17a1331c7617635fcf777d1e705b648702b8505ec46f2430e64bc6b2773c506f",
+   "comparison": "Exact raw bytes for regeneration and exact start records. Rules in registration.json; no production initialization and no parity verdict."
+  },
+  {
    "id": "PHYS-DENSITY-GRADIENT-625",
    "title": "Air density, vertical density gradient and their particle interpolation on FLEXPART 11.2",
    "kind": "direct_routine_oracle",

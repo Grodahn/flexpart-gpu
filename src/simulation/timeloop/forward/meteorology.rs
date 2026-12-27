@@ -136,6 +136,22 @@ impl ForwardTimeLoopDriver {
         let wind_upload_dur = t.map_or(Duration::ZERO, |t| t.elapsed());
         let wind_interp_dur = Duration::ZERO;
 
+        let use_gpu_pbl = is_gpu_pbl_enabled();
+        if let Some(canonical) = met.canonical {
+            // The operators record the canonical input on the device. No host field is read.
+            if canonical.drives_pbl(use_gpu_pbl)? {
+                return Ok(PreparedMeteorology {
+                    interpolation_alpha,
+                    use_gpu_pbl,
+                    wind_upload_dur,
+                    wind_interp_dur,
+                    surf_interp_dur: Duration::ZERO,
+                    pbl_dur: Duration::ZERO,
+                    pbl_upload_dur: Duration::ZERO,
+                });
+            }
+        }
+
         let t = profiling.then(Instant::now);
         let interpolated_surface = interpolate_surface_fields_linear(
             met.surface_t0,
@@ -147,7 +163,6 @@ impl ForwardTimeLoopDriver {
         )?;
         let surf_interp_dur = t.map_or(Duration::ZERO, |t| t.elapsed());
 
-        let use_gpu_pbl = is_gpu_pbl_enabled();
         let (pbl_dur, pbl_upload_dur) = if use_gpu_pbl {
             let t = profiling.then(Instant::now);
             self.surface_field_buffer
@@ -181,5 +196,14 @@ impl ForwardTimeLoopDriver {
             pbl_dur,
             pbl_upload_dur,
         })
+    }
+
+    /// PBL grids of the last submitted step.
+    #[cfg(test)]
+    pub(crate) async fn test_pbl_state(&self) -> crate::pbl::PblState {
+        self.pbl_buffers[1 - self.pbl_write_index]
+            .download_state(&self.gpu_context)
+            .await
+            .unwrap()
     }
 }

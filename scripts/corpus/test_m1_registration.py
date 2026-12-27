@@ -68,12 +68,13 @@ CHANGED_AFTER_EXECUTION = {
         "#473: The three components of a vector share one identity for each snapshot. "
         "#541: The metadata carry no values."),
     "src/simulation/timeloop/meteorology.rs": (
-        "03f17932d5e1b47dff82dc649a025e60929894764bc80e161b4f9f71107c637c",
+        "05430bd275e4afb413d1462cf09a5d6fc02ce86e2cee9991598f073e10aac152",
         "#473: The bracket keeps each snapshot reference together with its identity. "
         "#475: Steps resolve from the times that the bracket validated once. "
         "#476: An adopted bracket owns the device verdict on its prepared vector. "
         "#586: The bracket reuses the validation proof of each immutable snapshot and still checks U and V. "
-        "#625: A bracket can also hold air density and its gradient. Without them its identity and resources are the same."),
+        "#625: A bracket can also hold air density and its gradient. Without them its identity and resources are the same. "
+        "#113: It can also hold the surface input of the PBL diagnosis, with the same rule."),
     "src/gpu/meteorology/era5_forward_tests.rs": (
         "e2bb38e26397ee965ca6937d08fccd58afe550144a768f9e5ee6c9c27fffd679",
         "#471: The recorded shader list names the new sampler. No input admission changed. "
@@ -91,7 +92,7 @@ CHANGED_AFTER_EXECUTION = {
         "#530: It refuses a step whose passes did not all run, or whose step before has no accepted audit. "
         "#511: It checks each slot in one population, and the exits against the booked stock. Same tolerance."),
     "src/gpu/meteorology.rs": (
-        "e458c4da6ac224f83becbff31f170a90d3e2ed2392784e74c0e1645e3dbdea34",
+        "f9884a89593a0dc71dd4cf128e752d6e3d77064bc82199953e415edf38be9b93",
         "#471: One module declaration for the sampler. "
         "#475: A field keeps its validated times and selects its sources from them. "
         "#476: The scalar route reads the target heights through the read-only access. "
@@ -100,7 +101,9 @@ CHANGED_AFTER_EXECUTION = {
         "#542: Two error variants. "
         "#553: New snapshot identities are binary, and the sample metadata name the scheme. "
         "#625: Air density and its gradient are further fields, only on request. No wind path changed. "
-        "#647: One module declaration for their sampler."),
+        "#647: One module declaration for their sampler. "
+        "#113: The surface input of the PBL diagnosis is a further user of the upload, which takes the snapshot identity "
+        "from its caller. One error variant. No wind path changed."),
     "src/gpu/meteorology/resident.rs": (
         "c3ed1a8152a132ea466025e86eeb1b278b93c21df85dad9a705e7f21021a9614",
         "#471: The sample metadata has a function of its own, which the sampler shares. No dispatch changed. "
@@ -144,7 +147,7 @@ CHANGED_AFTER_EXECUTION = {
         "#530: The same counter. "
         "#511: It ends every trajectory of the one population after a failure."),
     "src/simulation/timeloop/forward/operators.rs": (
-        "8fefdcafe1a7ef6d95d22501cf91ac774cc744d035a350d98ffa7dddb572c03e",
+        "9a94ee7cfdb62ca16c942fb8314b048efbfe2e73aff5387a6408e27431dc5623",
         "#471: The scalar sampling kernels are no longer built in every step. "
         "#476: The step passes the verdict of its bracket and reports its submission. "
         "#510: It also passes the status of the run. "
@@ -152,7 +155,8 @@ CHANGED_AFTER_EXECUTION = {
         "#546: Dry and wet deposition take their resources from the enabled operator. Deterministic runs own none. "
         "#548: The first transport step allocates the reused buffers. "
         "#599: A step returns the index of its submission and fails if the device refuses it. No pass changed. "
-        "#641: The turbulence step has no minimum height any more. Deterministic runs do not execute it."),
+        "#641: The turbulence step has no minimum height any more. Deterministic runs do not execute it. "
+        "#113: The PBL diagnosis can take canonical surface fields. The registered route runs no PBL diagnosis."),
     "src/gpu/shared_height.rs": (
         "a0adabaeee903c08c3fed671b4aaf33505575cc769d954efd9bb40fe2a3e05ea",
         "#476: The prepared buffers record whether a raw handle was lent. Kernel, inputs and values are the same. "

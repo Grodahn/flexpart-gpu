@@ -89,6 +89,35 @@ precision/adaptive-PBL routes and operational provider decoding remain unsupport
 No full FLEXPART production parity is claimed; scenario-8 trajectory precision
 remains without an approved comparison policy (#204).
 
+## Surface input of the PBL diagnosis (#113)
+
+`CanonicalMeteorologyBracket::with_pbl_surface` adds the surface fields of its own two snapshots to a bracket. Only a run
+with turbulence asks for them. The forward and the backward driver then diagnose the PBL from these fields and read no
+host surface field, also if the `MetTimeBracket` has some.
+
+| Item | Rule |
+| --- | --- |
+| Fields | surface pressure, 2 m temperature, 10 m wind, both stress components, sensible heat flux, solar radiation |
+| Identity | snapshots, times and grid of the bracket. `CanonicalMeteorologyIdentity::pbl_surface` names the fields |
+| Path | #76 upload per bracket; [`pbl_surface_input.wgsl`](../src/shaders/pbl_surface_input.wgsl) forms the input cells of each analysis and the stress magnitude; the #89 kernel blends both for the time of the step; [`pbl_diagnostics.wgsl`](../src/shaders/pbl_diagnostics.wgsl), unchanged |
+| Order | blend, then derive, as on the host path. FLEXPART 11.2 derives at the time of each analysis; [P5](pbl-turbulence-meteorology-migration.md#p5-derive-the-diagnostics-at-source-times-and-interpolate-the-derived-quantities) owns the change |
+| Not provided | u\*, 1/L and mixing height: the kernel derives the first two and uses its fallback for the third, as before |
+
+The request fails before any upload if an analysis
+
+- lacks one of the fields, or a flux is not a point value;
+- has a heat flux of zero in every cell;
+- has a cell without a stress magnitude: both components zero, or so small that the sum of their squares is not a normal
+  binary32 number. The fill of such cells belongs to P5 ([Z-1](research/zero-surface-stress-649.md#handoff-to-113)).
+
+`FLEXPART_GPU_PBL_CPU=1` cannot replace this diagnosis: the step ends with an error.
+
+- **Without the request** a run has no further pipeline, upload, buffer or dispatch, and its identity has no new key.
+- Memory: 272 bytes per column for each bracket. The [plan](cohort-planning.md) does not count them yet, because no
+  weather stream asks for them. [P7](pbl-turbulence-meteorology-migration.md#p7-standard-mode-entry-on-the-native-weather-stream) must add them.
+- Evidence: [tests](../src/gpu/meteorology/pbl_surface_tests.rs) on software WGSL. Equal inputs give equal bits in all seven PBL
+  grids and in the particles of both drivers. This is no comparison with 11.2.
+
 ## Air density and its gradient (#625)
 
 Only physics that reads them asks for them. `WeatherStream::with_air_density` then prepares both fields for each

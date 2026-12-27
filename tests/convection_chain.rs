@@ -60,6 +60,9 @@ fn test_convection_chain_matrix_correctness_and_gpu_cpu_parity() {
         particle_at(1_400.0, 3.0),
         particle_at(2_700.0, 4.0),
     ];
+    // Convection of 11.2 does not touch the sign of the turbulence update (#640).
+    cpu_particles[1].cbt = -1;
+    let signs: Vec<i32> = cpu_particles.iter().map(|particle| particle.cbt).collect();
     let mut gpu_particles = cpu_particles.clone();
     apply_convective_mixing_to_particles_cpu(
         &mut cpu_particles,
@@ -80,6 +83,10 @@ fn test_convection_chain_matrix_correctness_and_gpu_cpu_parity() {
     gpu_particles = pollster::block_on(gpu_buffers.download_particles(&ctx))
         .expect("gpu particle readback should succeed");
 
+    for particles in [&cpu_particles, &gpu_particles] {
+        let after: Vec<i32> = particles.iter().map(|particle| particle.cbt).collect();
+        assert_eq!(after, signs);
+    }
     for (cpu, gpu) in cpu_particles.iter().zip(gpu_particles.iter()) {
         assert_relative_eq!(
             gpu.pos_z,

@@ -1,0 +1,173 @@
+{
+  "schema": "flexpart-gpu.zero-surface-stress-registration.v1",
+  "issue": 649,
+  "status": "Registered before the first original run.",
+  "amendments": [
+    "After the first run, input encoding only: ecCodes unpacks simple packing in binary32, so a decoded word differed by up to 1.5e-8 N/m2 from the nearest word of the registered decimal. The criterion 'encoding' demanded equality. The replay always starts from the decoded words. Cases, replay and controls are unchanged."
+  ],
+  "reference": {
+    "version": "11.2",
+    "commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "environment": "resolute-eccodes-2.34.1",
+    "routines": ["windfields_mod::gridcheck_ecmwf", "windfields_mod::readwind_ecmwf"],
+    "branch": "windfields_mod.f90:2371-2410"
+  },
+  "criteria": {
+    "regeneration": "Two independent links and runs give the same bytes. The technical gate repeats this.",
+    "encoding": "Packed: the decoded word rounds to the registered multiple of 1e-4, and it is zero exactly where the registered number is zero. IEEE and missing cells: the word equals the binary32 value of the registered number.",
+    "replay": "The documented rule, evaluated in binary32 from the decoded words, gives the word of the original for every stress magnitude. The heat flux is unchanged.",
+    "profile": "Exactly the cases with expect=profile report 'No flux data contained'. Their stress and heat flux words are equal in both cases, so the profile method does not depend on the present records.",
+    "controls": "Each wrong rule in negative_controls gives another word in its case.",
+    "wavefront": "Processing all cells with the same 2i+j together, in increasing order, gives the same words as the scan.",
+    "genuine": "Local only: the 11 stage B analyses have no zero pair, the replay gives every word of the original, and the decoded stress equals the committed digests of #624."
+  },
+  "negative_controls": {
+    "no_fill": "isolated",
+    "simultaneous_fill": "cluster",
+    "rows_first_scan": "cluster",
+    "mean_of_magnitudes": "isolated",
+    "any_component_zero": "one-component",
+    "nonzero_neighbours_only": "zero-neighbourhood",
+    "repeat_until_filled": "corner-cluster"
+  },
+  "grid": {"nx": 5, "ny": 4, "base": "fixtures/meteorology/prepared-flex-extract-v1/synthetic.grib"},
+  "unit": "Integers are 1e-4 N/m2 or W/m2. Strings are N/m2. Rows run from south to north, columns from west to east.",
+  "eastward": [[1203, -871, 640, 2117, -1489], [-933, 1571, -2206, 718, 1367], [2039, -1118, 887, -1793, 552], [-677, 1429, -1951, 1016, 2383]],
+  "northward": [[-1511, 932, 1788, -604, 851], [1277, -2093, 746, 1619, -1198], [-583, 1846, -1327, 973, 2251], [1697, -709, 1181, -2468, 1063]],
+  "heat_flux": [
+    [-200000, -210000, -220000, -230000, -240000],
+    [-201000, -211000, -221000, -231000, -241000],
+    [-202000, -212000, -222000, -232000, -242000],
+    [-203000, -213000, -223000, -233000, -243000]
+  ],
+  "cases": {
+    "no-zero": {"set": [], "purpose": "control without a zero pair"},
+    "isolated": {"set": [[2, 1, 0, 0]], "purpose": "one interior pair: mean of eight neighbours for each component, magnitude afterwards"},
+    "one-component": {"set": [[2, 1, 0, 746], [1, 2, -1118, 0], [0, 0, 0, -1511]], "purpose": "one component of zero is a valid value"},
+    "corners": {"set": [[0, 0, 0, 0], [4, 0, 0, 0], [0, 3, 0, 0], [4, 3, 0, 0]], "purpose": "three neighbours at each corner"},
+    "edges": {"set": [[0, 1, 0, 0], [4, 2, 0, 0], [2, 0, 0, 0], [2, 3, 0, 0]], "purpose": "five neighbours at each edge"},
+    "cluster": {
+      "set": [[1, 1, 0, 0], [1, 2, 0, 0], [2, 1, 0, 0], [2, 2, 0, 0]],
+      "purpose": "adjacent interior pairs: later cells use values that were filled before"
+    },
+    "corner-cluster": {"set": [[0, 0, 0, 0], [0, 1, 0, 0], [1, 0, 0, 0], [1, 1, 0, 0]], "purpose": "the first cell has only zero neighbours and stays zero"},
+    "zero-neighbourhood": {
+      "set": [[0, 0, 0, 0], [0, 1, 0, 0], [0, 2, 0, 0], [1, 0, 0, 0], [1, 1, 0, 0], [1, 2, 0, 0], [2, 0, 0, 0], [2, 1, 0, 0], [2, 2, 0, 0]],
+      "purpose": "several cells have only zero neighbours when the scan reaches them"
+    },
+    "single-source-first": {
+      "set": [
+        [0, 1, 0, 0],
+        [0, 2, 0, 0],
+        [0, 3, 0, 0],
+        [1, 0, 0, 0],
+        [1, 1, 0, 0],
+        [1, 2, 0, 0],
+        [1, 3, 0, 0],
+        [2, 0, 0, 0],
+        [2, 1, 0, 0],
+        [2, 2, 0, 0],
+        [2, 3, 0, 0],
+        [3, 0, 0, 0],
+        [3, 1, 0, 0],
+        [3, 2, 0, 0],
+        [3, 3, 0, 0],
+        [4, 0, 0, 0],
+        [4, 1, 0, 0],
+        [4, 2, 0, 0],
+        [4, 3, 0, 0]
+      ],
+      "purpose": "the only nonzero cell is first in the scan"
+    },
+    "single-source-last": {
+      "set": [
+        [0, 0, 0, 0],
+        [0, 1, 0, 0],
+        [0, 2, 0, 0],
+        [0, 3, 0, 0],
+        [1, 0, 0, 0],
+        [1, 1, 0, 0],
+        [1, 2, 0, 0],
+        [1, 3, 0, 0],
+        [2, 0, 0, 0],
+        [2, 1, 0, 0],
+        [2, 2, 0, 0],
+        [2, 3, 0, 0],
+        [3, 0, 0, 0],
+        [3, 1, 0, 0],
+        [3, 2, 0, 0],
+        [3, 3, 0, 0],
+        [4, 0, 0, 0],
+        [4, 1, 0, 0],
+        [4, 2, 0, 0]
+      ],
+      "purpose": "the only nonzero cell is last in the scan"
+    },
+    "cancelling": {
+      "set": [
+        [2, 1, 0, 0],
+        [1, 0, -871, 932],
+        [3, 2, 871, -932],
+        [3, 1, 718, 1619],
+        [1, 1, -718, -1619],
+        [2, 2, 887, -1327],
+        [2, 0, -887, 1327],
+        [1, 2, -1118, 1846],
+        [3, 0, 1118, -1846]
+      ],
+      "purpose": "nonzero neighbours whose mean is zero: the pair is processed and stays zero"
+    },
+    "eastward-only": {
+      "set": [[2, 1, 0, 0], [0, 3, 0, 0]],
+      "zero_component": "northward",
+      "purpose": "shows the eastward mean alone, because the magnitude is its absolute value"
+    },
+    "northward-only": {"set": [[2, 1, 0, 0], [0, 3, 0, 0]], "zero_component": "eastward", "purpose": "the same for the northward mean"},
+    "signed-zero": {
+      "encoding": "ieee",
+      "set": [[1, 1, "-0.0", "-0.0"], [3, 2, "0.0", "-0.0"], [3, 0, "1e-30", "0.0"]],
+      "purpose": "negative zero counts as zero; a tiny value does not, although its magnitude underflows to zero"
+    },
+    "missing-cell": {
+      "encoding": "bitmap",
+      "set": [[2, 1, "missing", 0], [4, 3, "missing", "missing"]],
+      "purpose": "the original has no test for missing cells and keeps 9999 N/m2"
+    },
+    "absent-stress": {
+      "set": [
+        [0, 0, 0, 0],
+        [0, 1, 0, 0],
+        [0, 2, 0, 0],
+        [0, 3, 0, 0],
+        [1, 0, 0, 0],
+        [1, 1, 0, 0],
+        [1, 2, 0, 0],
+        [1, 3, 0, 0],
+        [2, 0, 0, 0],
+        [2, 1, 0, 0],
+        [2, 2, 0, 0],
+        [2, 3, 0, 0],
+        [3, 0, 0, 0],
+        [3, 1, 0, 0],
+        [3, 2, 0, 0],
+        [3, 3, 0, 0],
+        [4, 0, 0, 0],
+        [4, 1, 0, 0],
+        [4, 2, 0, 0],
+        [4, 3, 0, 0]
+      ],
+      "expect": "profile",
+      "purpose": "stress of zero everywhere counts as absent: profile method, no fill"
+    },
+    "absent-heat-flux": {
+      "set": [[2, 1, 0, 0]],
+      "heat": 0,
+      "expect": "profile",
+      "purpose": "heat flux of zero everywhere: profile method, no fill, although stress is present"
+    }
+  },
+  "genuine": {
+    "dataset": "fixtures/meteorology/era5-dataset-v1/m1-scale-b-pbl-fluxes.dataset.json",
+    "digests": "fixtures/meteorology/prepared-flex-extract-v1/stage-b-fluxes.json"
+  }
+}

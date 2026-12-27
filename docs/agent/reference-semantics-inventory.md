@@ -197,8 +197,8 @@ The sections above keep the state of the baseline. Result of the slices:
 
 | Matrix rows | Disposition | Owner of the rest |
 | --- | --- | --- |
-| Turbulence, CBL | Done in #491 (A+B) | Substep done in #500; #62, #63, #64 |
-| PBL | Done in #495 (A) | #63, #113 |
+| Turbulence, CBL | Done in #491 (A+B) | Substep done in #500; #62, #64; #63 [crosswalk](../research/convective-pbl-63.md) with #668, #669 |
+| PBL | Done in #495 (A) | #113; #63 with #667 |
 | Dry and wet deposition | Done in #496 (A) | #33, #34, #36, #37 |
 | Control order, convection, sampling | Done in #497 (A) | #23 to #25, #34, #37, #39, #41 |
 | Unbound interpolation, vertical, precipitation, release, species, settling | Done in #498 (A, anchors) | None |

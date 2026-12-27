@@ -821,6 +821,19 @@
    "comparison": "Exact raw bytes for regeneration; binary32 replay in registration.json. No device result."
   },
   {
+   "id": "PHYS-CONVECTIVE-PBL-63",
+   "title": "PBL derivation, skewed convective closure and CBLFLAG semantics of FLEXPART 11.2",
+   "kind": "direct_routine_oracle",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "scripts/turbulence/convective_oracle.f90",
+    "scripts/turbulence/convective_oracle.sh",
+    "fixtures/turbulence/convective-pbl-63-v1/"
+   ],
+   "sha256": "2a1468fb4ffdcb30f3862e8c6887da6cf1a0381d733fd6d8fc3442f433fea214",
+   "comparison": "Exact raw bytes for regeneration; binary32 replay in registration.json. No device result."
+  },
+  {
    "id": "PHYS-TOP-180",
    "title": "Direct and flagged transport upper-boundary oracle on FLEXPART 11.2 (direct #180 experiment and shared run evidence)",
    "kind": "direct_routine_oracle",

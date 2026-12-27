@@ -1,0 +1,41 @@
+[
+  {
+    "case": "PBL-STABLE-004-FP112",
+    "paired_input_equivalence": "INPUT_EQUIVALENCE_NOT_DEMONSTRATED",
+    "predecessor": "PBL-STABLE-004",
+    "state": "ORIGINAL_INPUTS_PRESERVED",
+    "unresolved_fields": [
+      "meteorology.candidate_transformation",
+      "meteorology.oracle_transformation",
+      "domain_grid",
+      "vertical_coordinate",
+      "representation_differences"
+    ]
+  },
+  {
+    "case": "PBL-NEUTRAL-005-FP112",
+    "paired_input_equivalence": "INPUT_EQUIVALENCE_NOT_DEMONSTRATED",
+    "predecessor": "PBL-NEUTRAL-005",
+    "state": "ORIGINAL_INPUTS_PRESERVED",
+    "unresolved_fields": [
+      "meteorology.candidate_transformation",
+      "meteorology.oracle_transformation",
+      "domain_grid",
+      "vertical_coordinate",
+      "representation_differences"
+    ]
+  },
+  {
+    "case": "PBL-UNSTABLE-006-FP112",
+    "paired_input_equivalence": "INPUT_EQUIVALENCE_NOT_DEMONSTRATED",
+    "predecessor": "PBL-UNSTABLE-006",
+    "state": "ORIGINAL_INPUTS_PRESERVED",
+    "unresolved_fields": [
+      "meteorology.candidate_transformation",
+      "meteorology.oracle_transformation",
+      "domain_grid",
+      "vertical_coordinate",
+      "representation_differences"
+    ]
+  }
+]

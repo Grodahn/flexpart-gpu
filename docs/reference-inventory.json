@@ -746,6 +746,19 @@
    "comparison": "Exact raw bytes for regeneration. Tolerances and classes in registration.json; no acceptance rule and no parity verdict."
   },
   {
+   "id": "PHYS-TURBULENCE-TIMESTEP-630",
+   "title": "Original Gaussian PBL timestep observations with native concentration replay controls (#630)",
+   "kind": "full_executable",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "scripts/turbulence/observe_timestep.py",
+    "scripts/turbulence/summarize_timestep.py",
+    "fixtures/turbulence/timestep-630-v1/"
+   ],
+   "sha256": "9933c100667ad761959ed776f494152d17e8d3f7288f80938c435fdd59ab5042",
+   "comparison": "Exact native concentration and repeated trace bytes, exact integer particle-time accounting, and input audit status. Original observations only."
+  },
+  {
    "id": "PHYS-TURBULENCE-BOUNDARY-062",
    "title": "Vertical boundary operations of the turbulence path: original routines and the advance chain, with device classification of five differences (#62)",
    "kind": "direct_routine_oracle",

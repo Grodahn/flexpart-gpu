@@ -67,7 +67,7 @@ composition without a test harness. F2 qualifies what that currently means in pr
 | Quantity | Candidate boundary | FLEXPART 11.2 | Note |
 | --- | --- | --- | --- |
 | Sensible heat flux | W m⁻², **positive upward** at the canonical boundary (`src/meteorology/field.rs:345`) and in the kernel | GRIB 146 is accumulated and downward-positive; `windfields_mod` negates and de-accumulates, clamps to `[-400, 200]` in the profile fallback | the sign conversion is a decoder obligation that no decoder currently performs (F6) |
-| Surface stress | two components, N m⁻² (`field.rs:359-366`); the kernel consumes the magnitude | `sfcstress = sqrt(ewss² + nsss²)` after de-accumulation, with a neighbour average filling zero pairs | the zero-pair fill has no candidate counterpart |
+| Surface stress | two components, N m⁻² (`field.rs:359-366`); the kernel consumes the magnitude | `sfcstress = sqrt(ewss² + nsss²)` after de-accumulation, with a neighbour average filling zero pairs | the zero-pair fill has no candidate counterpart yet: [contract](research/zero-surface-stress-649.md), implementation in P5 |
 | 2 m temperature, 2 m dewpoint, 10 m wind, surface pressure | K, K, m s⁻¹, Pa; cell centres | same | decoded canonically by #540 but delivered to A-1 through the legacy host struct |
 | `u*`, `1/L`, `hmix`, `w*` | m s⁻¹, m⁻¹, m, m s⁻¹; A-1 prefers provided values over its own derivation | derived in `calcpar` from `scalev`, `obukhov`, `richardson` | the candidate has no Richardson mixing height, no excess-temperature iteration and no subgrid orography excess; the differences are recorded in `pbl_diagnostics.wgsl` and in [reference-semantics-inventory](agent/reference-semantics-inventory.md) |
 | `rho`, `drho/dz` | one run-wide host scalar `rho_grad_over_rho` | per-particle bilinear + temporal + vertical interpolation | F5 |
@@ -342,7 +342,8 @@ Packages are deliberately small enough to be implemented and proven one at a tim
   same values; a fail-closed test for a missing field.
 - **Evidence level**: production-path composition with device execution evidence.
 - **Acceptance**: the dispatch consumes canonical resources with field and bracket identity; a
-  missing flux field ends the step; the outputs are bit-identical to the legacy path on equal input.
+  missing flux field ends the step; the outputs are bit-identical to the legacy path on equal input;
+  an analysis with a zero stress pair is rejected ([Z-1](research/zero-surface-stress-649.md#handoff-to-113)).
 - **Stop rule**: if #76 cannot deliver a required surface field without a new stage, stop and record
   the composition gap against #76's limitations.
 
@@ -359,7 +360,9 @@ Packages are deliberately small enough to be implemented and proven one at a tim
   provenance assertion that the derivation ran at the source times.
 - **Evidence level**: production-path composition plus a constructed order-sensitivity case.
 - **Acceptance**: the derived grids are produced per source snapshot; the interpolated result equals
-  the reference order; the previous order is no longer reachable on the production path.
+  the reference order; the previous order is no longer reachable on the production path; zero stress
+  pairs are filled by the #649 contract before the derivation, and a stress that stays zero is a value
+  ([Z-2, Z-3](research/zero-surface-stress-649.md#handoff-to-113)).
 - **Stop rule**: if a source snapshot is unavailable for a required derivation, fail closed instead
   of extrapolating.
 
@@ -457,7 +460,7 @@ Packages are deliberately small enough to be implemented and proven one at a tim
 | ID | Decision | Owner candidate | Blocks |
 | --- | --- | --- | --- |
 | E-1 | Temporal kind of the de-accumulated fluxes: instantaneous point values from the `dapoly` interpolation, or interval means with an explicit interval. #120 defined the eligibility rule for instantaneous surface fluxes; the de-accumulated prepared values must be classified against it. **Decided** (#624): point values, `Instantaneous`. Edge records of `deacc_fluxes` are excluded by the preparation ([rule](prepared-flex-extract-decoder.md#surface-fluxes)). | #120 / #32 | P3 |
-| E-2 | Whether the neighbour-average fill for zero stress pairs in `windfields_mod` is part of the canonical decoding or of the diagnosis. **Open.** The decoder of #624 does not fill and counts the pairs in its provenance; stage B has none. | #8 | P3/P4 |
+| E-2 | Whether the neighbour-average fill for zero stress pairs in `windfields_mod` is part of the canonical decoding or of the diagnosis. **Decided** (#649): neither. It is the first step of the PBL derivation for each source analysis (P5), on the GPU. The decoder keeps the raw zeros and counts them; until P5 has the step, P4 rejects such an analysis. [Contract, originals and handoff](research/zero-surface-stress-649.md). Stage B has no pair. | #649 (decision), #113 | P4 (refusal), P5 (fill) |
 | E-3 | Interpolation rule for the derived diagnostics on particle lanes: bilinear for `u*`, `w*`, `oli` with `ol = 1/interpolated(oli)`, and for `hmix` either bilinear or the stencil maximum, as 11.2 selects by `interpolhmix`. The candidate currently has neither. | #8 / #63 | P6 |
 | E-4 | Whether `air_density` and `density_gradient` become canonical derived fields (a #30-style runtime derivation) or stay a forcing input. Until then the Langevin drift uses one run-wide scalar, which cannot represent the reference. **Decided**: canonical derived fields from a separate GPU producer on the #184 common heights, [#625 contract](research/air-density-gradient-625.md). | #625 (decision part), #30 | per-particle drift |
 | E-5 | Whether the mixing height stays the configured fallback or acquires the Richardson and excess-temperature treatment, and what happens to the subgrid orography excess. | #63 | PBL parity |

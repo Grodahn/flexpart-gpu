@@ -2014,6 +2014,9 @@ mod bracket_identity_tests;
 #[path = "density_adoption_tests.rs"]
 mod density_adoption_tests;
 
+#[path = "pbl_surface_tests.rs"]
+mod pbl_surface_tests;
+
 #[path = "wind_qualification_tests.rs"]
 mod wind_qualification_tests;
 

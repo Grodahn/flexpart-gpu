@@ -19,7 +19,7 @@ use crate::simulation::timeloop::config::ForwardTimeLoopMode;
 use crate::simulation::timeloop::error::TimeLoopError;
 use crate::simulation::timeloop::forcing::ForwardStepForcing;
 use crate::simulation::timeloop::meteorology::{
-    CanonicalMeteorologyResources, CanonicalMeteorologyStepTimes,
+    encode_pbl_input, CanonicalMeteorologyResources, CanonicalMeteorologyStepTimes,
 };
 use std::time::{Duration, Instant};
 
@@ -144,9 +144,16 @@ impl ForwardTimeLoopDriver {
             // ── PBL diagnostics (both paths) ────────────────────────
             if standard && use_gpu_pbl {
                 record!("pbl-diagnostics");
+                let surface = encode_pbl_input(
+                    &self.gpu_context,
+                    canonical,
+                    times,
+                    &self.surface_field_buffer,
+                    &mut encoder,
+                )?;
                 encode_pbl_diagnostics_gpu_with_kernel(
                     &self.gpu_context,
-                    &self.surface_field_buffer,
+                    surface,
                     &self.pbl_buffers[self.pbl_write_index],
                     &self.config.pbl_options,
                     &self.pbl_dispatch_kernel,

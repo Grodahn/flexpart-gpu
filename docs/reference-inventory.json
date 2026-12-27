@@ -848,14 +848,15 @@
   },
   {
    "id": "EUROPE-CAMPAIGN-613",
-   "title": "Frozen workload, limits and interpretation rules of the Europe 48 h / 50M campaign (#613)",
+   "title": "Frozen workload, limits, rules and receipts of the Europe 48 h / 50M campaign (#613)",
    "kind": "benchmark",
    "basis": "project",
    "paths": [
-    "fixtures/scale/europe-48h-50m-613-v1.json"
+    "fixtures/scale/europe-48h-50m-613-v1.json",
+    "fixtures/scale/europe-48h-50m-613-v1/"
    ],
-   "sha256": "849b0fdb80e4d6a488f425bbc90a37f74ef372115699291ad10db42af56ef484",
-   "comparison": "Input declaration of a deterministic engineering run. It holds no result; no FLEXPART comparison."
+   "sha256": "8acfaf285e6dbcdb1d1a556a124b786ce9beafd27e3c3f2f4937f3cb6304bc24",
+   "comparison": "Input declaration, receipts and timing of a deterministic engineering run; no FLEXPART comparison."
   },
   {
    "id": "DATASET-SIMULATIONS-612",

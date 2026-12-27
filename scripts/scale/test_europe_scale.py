@@ -4,6 +4,7 @@ import copy
 import hashlib
 import json
 import unittest
+import zipfile
 
 import europe_scale as europe
 
@@ -50,6 +51,17 @@ def evaluate(raw, steps):
 
 
 class CampaignTest(unittest.TestCase):
+    def test_retained_runs_give_the_retained_report(self):
+        folder = europe.CAMPAIGN.with_suffix("")
+        report = json.loads((folder / "report.json").read_bytes())
+        with zipfile.ZipFile(folder / "runs.zip") as runs:
+            files = [(runs.read(f"{name}/receipt.json"), runs.read(f"{name}/ledger.json")) for name in ("uncached-1", "uncached-2")]
+        processes = [europe.evaluate(CAMPAIGN, report["dataset_sha256"], json.loads(receipt), book) for receipt, book in files]
+        self.assertEqual(report["receipt_sha256"], [hashlib.sha256(receipt).hexdigest() for receipt, _ in files])
+        self.assertEqual(report["campaign_sha256"], hashlib.sha256(europe.CAMPAIGN.read_bytes()).hexdigest())
+        self.assertEqual(report["processes"], json.loads(json.dumps(processes)))
+        self.assertEqual(report["comparison"], europe.compare(CAMPAIGN, processes))
+
     def test_frozen_file_is_the_target_workload(self):
         facts = europe.check(CAMPAIGN)
         self.assertEqual((facts["intervals"], facts["analyses_per_pass"], facts["grid"]), (192, 17, [281, 169]))

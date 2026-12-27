@@ -1,11 +1,158 @@
-# Europe, 48 hours, 50 million particles: protocol (#613)
+# Europe, 48 hours, 50 million particles (#613)
 
-**Status: prepared, not run.** There is no measurement in this file. The run needs the dataset of
-[#611](https://github.com/Grodahn/flexpart-gpu/issues/611) and the runner of
-[#612](https://github.com/Grodahn/flexpart-gpu/issues/612). All choices below were fixed before the first run.
+**Status: complete.** The run without a weather cache finished twice and both processes were accepted. The run with the
+cache does not fit on this graphics card and has no result.
 
 This is a deterministic engineering run on one laptop. The ledger proves the mass balance, not single
 trajectories. It is no parity claim and no acceptance of #116, #154 or #163.
+
+## Result
+
+| 50,000,000 particles, 48 h, no cache | Process 1 | Process 2 |
+| --- | ---: | ---: |
+| **Complete process** | **2,474.4 s (41.2 min)** | **2,475.3 s** |
+| Model time | 2,473.7 s | 2,474.0 s |
+| Transport with ledger readback | 1,298.9 s (53 %) | 1,296.1 s (52 %) |
+| Weather preparation, 493 analyses | 1,140.4 s (46 %) | 1,145.6 s (46 %) |
+| Adoption, allocation, confirmation, other | 34.4 s (1 %) | 32.3 s (1 %) |
+
+- **The ledgers of both processes are equal byte for byte** (`adc4cc70...`). All 193 boundaries close for every particle, without a tolerance.
+- 29 batches of at most 1,756,555 particles, one after the other. The first estimate was 58 to 69 min. It used 5.1 s for an
+  analysis, measured are 2.3 s.
+- Download (#611) and flex_extract (5,050 s for all 171 analyses) are not part of these times.
+
+### Particles
+
+| Hours | 0 | 6 | 12 | 18 | 24 | 30 | 36 | 42 | 48 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Living, million | 50.0 | 50.0 | 49.9 | 48.7 | 46.5 | 43.5 | 40.1 | 37.0 | 34.1 |
+
+- 34,114,836 particles stay, 15,885,164 leave over the sides. The first ones leave in the step that starts after 8.25 h.
+- Active particle-steps: 8.60 of 9.60 billion (90 %). **The load was sustained** (limit 50 %).
+
+### Throughput against stage B
+
+| | Stage B, 1 million, 24 h ([#572](weather-cache-572.md), [#589](wind-sampling-589.md)) | Europe, 50 million, 48 h |
+| --- | ---: | ---: |
+| Transport for each dispatched particle-step | 105 ns | 135 ns |
+| Transport for each active particle-step | 153 ns | 151 ns |
+| Wind sampling for each active particle-step, device | 115 ns | 131 ns (one batch) |
+| One weather preparation | about 1.0 s | 2.3 s, for 4.8 times the columns |
+| Dispatched particle-steps for each transport second | 9.6 million | 7.4 million |
+
+The dispatched value of stage B is lower because more of its slots were empty (69 % active). For a living particle the cost is about the same.
+
+### Where the time goes
+
+| Weather preparation, process 1 | Seconds | Share |
+| --- | ---: | ---: |
+| Read, verify, decode GRIB | 560.2 | 49 % |
+| Upload, encode, submit | 211.9 | 19 % |
+| Identity | 176.2 | 15 % |
+| Geometry | 152.1 | 13 % |
+| Wait for the device | 39.3 | 3 % |
+
+476 of the 493 preparations repeat an analysis that an earlier batch has already prepared.
+
+Device time of the first batch size (1,756,555 particles, 48 h) in one separate process with the timestamp probe. It is no campaign time:
+
+| Pass | ms | Share |
+| --- | ---: | ---: |
+| **Wind sampling, both stages** | **39,546** | **86 %** |
+| Predictor | 2,253 | 5 % |
+| Particle query | 1,697 | 4 % |
+| Corrector | 1,575 | 3 % |
+| Mass audit, three passes | 731 | 2 % |
+| Other passes and copies | 332 | 1 % |
+| **Device time** | **46,134** | |
+
+- **Synchronisation and readback are no bottleneck.** The transport stage is 0.5 s (1 %) longer than the device time. A batch reads 193
+  ledger records of 1,568 bytes; the campaign made 5,597 ledger readbacks. The probe counted 423 host waits and 6.8 MB of readbacks for its one batch, with the weather.
+- The graphics card was busy in about half of the samples. While the host prepares an analysis, the device has almost no work.
+
+### Memory
+
+| | Bytes, largest value | Kind |
+| --- | ---: | --- |
+| Plan, device | 1,717,986,784 | requested, calculated |
+| Allocator, in use / reserved | 620,949,456 / 1,023,410,176 | 464 samples, one for each bracket |
+| Process, dedicated / shared | 1,407,598,592 / 189,050,880 | sampled every 15 s from outside |
+| Plan, host | 2,146,891,062 | calculated |
+| Process, working set | 1,638,055,936 | exact peak |
+
+Short peaks can be missed. The plan adds up the buffers of the release (509 MB for a full batch) and those of a weather preparation (393 MB).
+Whether both exist at the same time was not examined.
+
+### The arm with the cache
+
+**Failed: out of device memory** in the first batch, after 12 of 9,456 brackets and 36 s. The process had 1.78 GB of dedicated memory, and the
+allocator takes blocks of up to 256 MiB. The next block no longer fits on the 2 GiB card. A diagnosis with 169,434 particles in two batches
+fails after the same bracket. As fixed before the run, the budget was not raised.
+
+Smaller caches fit into the plan, but they take the memory from the particles. The batches come from the runner's plan mode, the
+preparations are calculated:
+
+| Analyses in the cache | 0 | 1 | 4 | 8 | 12 | 17 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Batches | 29 | 31 | 41 | 69 | 235 | 591 |
+| Preparations | **493** | 497 | 537 | 629 | 1,187 | 17 |
+
+So on this card no partial cache saves a preparation. The comparison of the ledgers with and without cache exists only
+for stage B ([#612](../dataset-simulations.md#evidence)).
+
+The program panicked and left no `failure.json`. The driver script saw the exit code. The runner should report such a failure itself.
+
+## Bottlenecks and recommendation
+
+The first two are about equally large:
+
+1. **Weather preparation**, 46 % of the model time, almost only repeated work. Transport and preparation alternate.
+2. **Wind sampling**, about 45 % of the model time (86 % of the transport, transferred from the one-batch probe).
+   [#618](https://github.com/Grodahn/flexpart-gpu/issues/618) sorts the particles by cell. In stage B this saved 17 % of the
+   transport and took 256 MiB more reserved memory. The effect on Europe is not known.
+3. **Nothing else** reaches 20 % of the model time.
+
+| Question | Answer |
+| --- | --- |
+| [#573](https://github.com/Grodahn/flexpart-gpu/issues/573), asynchronous preparation, before #614? | **Yes.** A bracket has 2.3 s of preparation and 2.8 s of transport. Both could overlap, and the plan already contains the memory of one loading analysis. The upper limit of the gain is the 19 min of preparation (46 %). It will be less, because the upload uses the device too. |
+| [#167](https://github.com/Grodahn/flexpart-gpu/issues/167), persistent cache, before #614? | **No.** Reading and decoding is 49 % of the preparation. The condition fixed before the run (most of it) is just not met, and upload and device work would stay. Decide again after #573. |
+| Cache of #572 for #614? | **No**, not on a card with 2 GiB. |
+| Can #614 run now? | **Yes, but it is long:** about 4 to 6.5 h, see below. The recommended order is #573, then #614. |
+
+**Estimate for 21 days, calculated, not measured:** 169 analyses in 29 batches are 4,901 preparations, or 3.1 h. The transport takes 0.9 to
+3.1 h: the lower value if no particle were left after 48 h, the upper value if no further particle left. Only the weather part is
+nearly certain. The time limit of 4 h for a process must therefore change in the declaration of #614.
+
+**Load in #614:** a third of the particles has left after 48 h, and nothing replaces them. The 21 days will probably have a small active share. The issue
+keeps the release of this campaign, so it tests duration, weather and stability. A sustained load needs a separate stress case.
+
+**Worth a check before #614:** if release and weather buffers never coincide, the plan could use larger batches. Each batch less saves
+17 preparations (39 s) here.
+
+## Limits of this result
+
+- One laptop, one period, one release, two processes. Two processes give a range, no statistics.
+- Pass times, transfers and the memory error come from single diagnostic processes.
+- It is not known whether the operating system had the weather files in memory.
+- No turbulence, deposition or concentration output.
+
+## Evidence
+
+[`fixtures/scale/europe-48h-50m-613-v1`](../../fixtures/scale/europe-48h-50m-613-v1/):
+
+| File | Content |
+| --- | --- |
+| `runs.zip` | Complete receipts and ledgers of both processes: plan, batches, step times, adapter, weather identities |
+| `report.json` | Evaluation of these files by `europe_scale.py`. A test repeats it. |
+| `diagnosis.json` | Dataset, program and machine identity, samples from outside, failed cache arm, cache plans, pass times |
+
+Dataset `europe-21d`, SHA-256 `2fb54718feba3f3d7728735492228e866929f6a20ec695b3bef8a067ff5e5e0b`. All 171 files were verified before the start.
+Program `5c02ceb8...`, built from `b3d106ea` for #612; its runner and library sources equal the merge `e60531d3`.
+The lock was held during all runs, on mains power, and no sample saw a compiler. The analyses, planning and probe ran outside of the timed processes.
+
+# Protocol
+
+All choices below were fixed before the first run.
 
 ## Workload
 
@@ -78,7 +225,7 @@ python scripts/scale/europe_scale.py workload uncached <workload.json> --dataset
 python scripts/scale/europe_scale.py report <report.json> <run folder>... --dataset-sha256 <identity of #611>
 ```
 
-The command of the runner itself belongs to #612.
+The runner is `m1-scale-run plan` and `simulate` with `WGPU_BACKEND=vulkan` ([commands](../dataset-simulations.md#commands)).
 
 ## Acceptance of a process
 

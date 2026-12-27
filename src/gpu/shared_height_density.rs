@@ -417,7 +417,7 @@ impl PreparedSharedHeightDensity {
 
     /// Prepared U/V member whose heights and run target these fields use.
     #[must_use]
-    pub fn uv(&self) -> &PreparedSharedHeightUv {
+    pub fn uv(&self) -> &Arc<PreparedSharedHeightUv> {
         &self.source.0.uv
     }
 

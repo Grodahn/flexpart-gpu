@@ -255,6 +255,49 @@ fn test_dataset_run_equals_the_ordinary_driver_for_every_partition_and_cache() {
     assert!(identities.iter().all(|identity| *identity == identities[0]));
 }
 
+/// A lookahead gives the files of the synchronous run, and its receipt says what overlapped (#573).
+#[test]
+fn test_dataset_run_with_lookahead_equals_the_synchronous_run() {
+    let dataset = dataset();
+    let run = |lookahead: Value, partition: &Value| {
+        let mut workload = workload(dataset.path());
+        workload["resources"]["partition"] = partition.clone();
+        workload["resources"]["weather_lookahead"] = lookahead;
+        workload["output"] = json!("final_particles");
+        start(dataset.path(), &workload, false)
+    };
+    let partition = json!({"max_cohort_particles": 1300, "max_resident_cohorts": 1});
+    for (partition, batches) in [(&Value::Null, 1), (&partition, 3)] {
+        let synchronous = run(Value::Null, partition);
+        let expected = synchronous.receipt();
+        assert!(expected.get("weather_lookahead").is_none());
+        let ahead = run(json!({"host_bytes": 60_000_000}), partition);
+        let receipt = ahead.receipt();
+        for file in ["particles.bin", "ledger.json"] {
+            let bytes = [&synchronous, &ahead].map(|run| fs::read(run.path(file)).expect(file));
+            assert!(bytes[0] == bytes[1], "{file}");
+        }
+        for part in ["plan", "population", "cohort_execution"] {
+            assert_eq!(receipt[part], expected[part], "{part}");
+        }
+        let name = "simulation_sha256";
+        assert_eq!(receipt["workload"][name], expected["workload"][name]);
+        let identities = |receipt: &Value| -> Vec<Value> {
+            let records = receipt["weather"]["records"].as_array().expect("records");
+            let names = ["epoch_s", "snapshot_sha256", "native_motion_sha256"];
+            let identity = |record: &Value| json!(names.map(|name| record[name].clone()));
+            records.iter().map(identity).collect()
+        };
+        assert_eq!(identities(&receipt), identities(&expected));
+        let state = &receipt["weather_lookahead"]["statistics"];
+        assert_eq!(state["started"], batches);
+        assert_eq!(state["taken"], batches);
+        assert!(receipt["weather_lookahead"]["worker_ms"].as_f64() > Some(0.0));
+    }
+    let refused = run(json!({"host_bytes": 1}), &Value::Null);
+    assert!(refused.failure().contains("the lookahead needs"));
+}
+
 /// `plan` checks the complete declaration and reads no weather.
 #[test]
 fn test_dataset_run_plan_reads_no_weather() {

@@ -12,14 +12,19 @@ use flexpart_gpu::{
     meteorology::{vertical::GeometryWorkers, FieldId},
     simulation::cohort_plan::MeteorologyResidency,
     simulation::weather::{
-        WeatherBracket, WeatherError, WeatherInput, WeatherMemory, WeatherReadError, WeatherSource,
-        WeatherStream, WeatherTimeline,
+        WeatherBracket, WeatherError, WeatherInput, WeatherMemory, WeatherReadError, WeatherRecord,
+        WeatherSource, WeatherStream, WeatherTimeline,
     },
 };
 use pollster::block_on;
-use std::sync::Arc;
+use std::{
+    sync::{mpsc, Arc},
+    time::Duration,
+};
 
 const HOUR: i64 = 3600;
+/// Bound for a test that waits for another thread. No passing test needs it.
+const PATIENCE: Duration = Duration::from_secs(60);
 
 /// Hourly analyses from memory. An absent one stands for a file that cannot be read.
 struct Memory {
@@ -28,6 +33,8 @@ struct Memory {
     reads: Vec<usize>,
     /// Number of reads after which every file is damaged.
     readable: usize,
+    /// Called with the position of each analysis before it is read.
+    before_read: Box<dyn FnMut(usize) + Send>,
 }
 
 impl WeatherSource for Memory {
@@ -36,6 +43,7 @@ impl WeatherSource for Memory {
     }
 
     fn read(&mut self, index: usize) -> Result<WeatherInput, WeatherReadError> {
+        (self.before_read)(index);
         if self.reads.len() == self.readable {
             return Err("damaged later".into());
         }
@@ -64,6 +72,7 @@ fn source(count: usize) -> Memory {
         analyses: (0..count).map(|index| Some(analysis(index))).collect(),
         reads: Vec::new(),
         readable: usize::MAX,
+        before_read: Box::new(|_| {}),
     }
 }
 
@@ -408,22 +417,32 @@ fn test_weather_cache_frees_device_memory_after_eviction_and_failure() {
     assert_eq!(settled(), empty, "the failed stream still holds buffers");
 }
 
-/// Break the third of four analyses. The run gets its first bracket and never a complete one.
+/// Break the third of four analyses. The run gets its first bracket and never a complete one. A
+/// lookahead finds the failure earlier and reports the same one at the same request (#573).
 fn assert_failure_ends_the_stream(
-    change: impl FnOnce(&mut Option<WeatherInput>),
-    expected: impl FnOnce(&WeatherError) -> bool,
+    change: impl Fn(&mut Option<WeatherInput>),
+    expected: impl Fn(&WeatherError) -> bool,
 ) {
-    let mut source = source(4);
-    change(&mut source.analyses[2]);
-    let mut stream = stream(source, 0, 3 * HOUR).unwrap();
-    drop(next(&mut stream).unwrap().expect("first bracket"));
-    let error = next(&mut stream).err().expect("broken analysis");
-    assert!(expected(&error), "{error}");
-    assert!(matches!(next(&mut stream), Err(WeatherError::Failed)));
-    assert!(matches!(stream.restart(), Err(WeatherError::Failed)));
-    let complete = stream.require_complete();
-    assert!(matches!(complete, Err(WeatherError::Failed)));
-    assert_eq!(stream.records().len(), 2);
+    let errors = [false, true].map(|ahead| {
+        let mut source = source(4);
+        change(&mut source.analyses[2]);
+        let mut stream = stream(source, 0, 3 * HOUR).unwrap();
+        if ahead {
+            stream = stream.with_host_lookahead(u64::MAX);
+        }
+        drop(next(&mut stream).unwrap().expect("first bracket"));
+        let error = next(&mut stream).err().expect("broken analysis");
+        assert!(expected(&error), "{error}");
+        assert!(matches!(next(&mut stream), Err(WeatherError::Failed)));
+        assert!(matches!(stream.restart(), Err(WeatherError::Failed)));
+        let complete = stream.require_complete();
+        assert!(matches!(complete, Err(WeatherError::Failed)));
+        assert_eq!(stream.records().len(), 2);
+        let taken = stream.lookahead_statistics().map(|state| state.taken);
+        assert_eq!(taken, ahead.then_some(1));
+        error.to_string()
+    });
+    assert_eq!(errors[0], errors[1]);
 }
 
 #[test]
@@ -637,4 +656,170 @@ fn test_density_needs_no_field_beyond_those_of_the_geometry() {
             assert!(matches!(next(&mut stream), Err(WeatherError::Failed)));
         }
     }
+}
+
+/// Everything of the records that does not measure time.
+fn identities(stream: &WeatherStream<Memory>) -> Vec<(i64, String, String, usize)> {
+    let records = stream.records().iter();
+    let identity = |record: &WeatherRecord| {
+        (
+            record.epoch_s,
+            record.snapshot_sha256.clone(),
+            record.native_motion_sha256.clone(),
+            record.snapshot_value_bytes,
+        )
+    };
+    records.map(identity).collect()
+}
+
+/// Two passes over four of six analyses: equal content, order and reads with and without a
+/// lookahead, for every cache, and for a budget that is one byte too small (#573).
+#[test]
+fn test_weather_lookahead_equals_the_synchronous_stream() {
+    let context = context();
+    let one = room_for(&context, 1).host_bytes;
+    let run = |lookahead: Option<u64>, cached: u64| {
+        let stream = WeatherStream::new(Arc::clone(&context), source(6), HOUR + 60, 4 * HOUR);
+        let mut stream = block_on(stream).unwrap();
+        stream.set_cache_budget(room_for(&context, cached)).unwrap();
+        if let Some(budget) = lookahead {
+            stream = stream.with_host_lookahead(budget);
+        }
+        let first = pass(&context, &mut stream);
+        stream.restart().unwrap();
+        let passes = [first, pass(&context, &mut stream)];
+        (passes, stream)
+    };
+    // Analyses of both passes that a worker prepares. The first bracket of a pass needs two at once.
+    for (cached, ahead) in [(0, 4), (2, 4), (3, 3), (4, 2)] {
+        let (expected, synchronous) = run(None, cached);
+        assert!(synchronous.lookahead_statistics().is_none());
+        assert!(synchronous.records().iter().all(|r| r.lookahead.is_none()));
+        for (budget, started, over_budget) in [(one, ahead, 0), (one - 1, 0, ahead)] {
+            let label = format!("{cached} cached, budget {budget}");
+            let (found, stream) = run(Some(budget), cached);
+            assert!(found == expected, "{label}: content");
+            assert_eq!(identities(&stream), identities(&synchronous), "{label}");
+            assert_eq!(stream.source().reads, synchronous.source().reads, "{label}");
+            assert_eq!(stream.cache_statistics(), synchronous.cache_statistics());
+            let state = stream.lookahead_statistics().expect("lookahead");
+            assert_eq!((state.started, state.taken), (started, started), "{label}");
+            assert_eq!((state.over_budget, state.cancelled), (over_budget, 0));
+            let peak = if started > 0 { one } else { 0 };
+            assert_eq!(state.peak_host_bytes, peak, "{label}");
+            let ran_ahead = stream.records().iter().filter_map(|r| r.lookahead);
+            assert_eq!(ran_ahead.count() as u64, started, "{label}");
+        }
+    }
+}
+
+/// A stream whose reader of the third analysis waits. The first end reports that it has started,
+/// the second one lets it go on. Later reads of this analysis do not wait.
+fn gated_stream(
+    context: &Arc<GpuContext>,
+    count: usize,
+) -> (WeatherStream<Memory>, mpsc::Receiver<()>, mpsc::Sender<()>) {
+    let (entered, started) = mpsc::channel();
+    let (open, gate) = mpsc::channel();
+    let mut gate = Some(gate);
+    let mut source = source(count);
+    source.before_read = Box::new(move |index| {
+        if index != 2 {
+            return;
+        }
+        if let Some(gate) = gate.take() {
+            entered.send(()).expect("waiting test");
+            gate.recv_timeout(PATIENCE).expect("open gate");
+        }
+    });
+    let end = i64::try_from(count - 1).unwrap() * HOUR;
+    let stream = block_on(WeatherStream::new(Arc::clone(context), source, 0, end)).unwrap();
+    (stream.with_host_lookahead(u64::MAX), started, open)
+}
+
+/// The caller has its bracket while the next analysis is still read, and no other one follows it.
+#[test]
+fn test_weather_lookahead_overlaps_the_bracket_with_one_analysis() {
+    let (mut stream, started, open) = gated_stream(&context(), 5);
+    let bracket = next(&mut stream).unwrap().expect("bracket");
+    started.recv_timeout(PATIENCE).expect("reader");
+    // The reader stands still, so this bracket was delivered without the third analysis.
+    bracket.canonical().expect("usable bracket");
+    open.send(()).unwrap();
+    // This waits for the end of the read.
+    assert_eq!(stream.source().reads, [0, 1, 2]);
+
+    // The finished analysis waits until its bracket is due. A refused request changes nothing.
+    let refused = next(&mut stream);
+    assert!(matches!(refused, Err(WeatherError::StillInUse(0))));
+    std::thread::sleep(Duration::from_millis(100));
+    assert_eq!(stream.source().reads, [0, 1, 2]);
+    let state = stream.lookahead_statistics().unwrap();
+    assert_eq!((state.started, state.taken, state.cancelled), (1, 0, 0));
+    assert_eq!(stream.records().len(), 2);
+
+    drop(bracket);
+    let bracket = next(&mut stream).unwrap().expect("bracket");
+    assert_eq!(epochs(&bracket), [HOUR, 2 * HOUR]);
+    let state = stream.lookahead_statistics().unwrap();
+    assert_eq!((state.started, state.taken, state.cancelled), (2, 1, 0));
+}
+
+/// Whoever drops the stream or restarts it early waits for the reader and leaves nothing behind.
+#[test]
+fn test_weather_lookahead_cancellation_ends_its_worker() {
+    let context = context();
+    let open_later = |open: mpsc::Sender<()>| {
+        std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(100));
+            open.send(()).unwrap();
+        })
+    };
+    let (mut stream, started, open) = gated_stream(&context, 4);
+    drop(next(&mut stream).unwrap().expect("bracket"));
+    started.recv_timeout(PATIENCE).expect("reader");
+    let opener = open_later(open);
+    drop(stream);
+    // The source owned the other end, so it and its thread are gone.
+    let gone = started.try_recv();
+    assert_eq!(gone, Err(mpsc::TryRecvError::Disconnected));
+    opener.join().unwrap();
+
+    let (mut stream, started, open) = gated_stream(&context, 4);
+    let bracket = next(&mut stream).unwrap().expect("bracket");
+    started.recv_timeout(PATIENCE).expect("reader");
+    // A refused restart leaves the worker alone.
+    assert!(matches!(stream.restart(), Err(WeatherError::StillInUse(0))));
+    assert_eq!(stream.lookahead_statistics().unwrap().cancelled, 0);
+    drop(bracket);
+    let opener = open_later(open);
+    stream.restart().unwrap();
+    opener.join().unwrap();
+    let state = stream.lookahead_statistics().unwrap();
+    assert_eq!((state.started, state.taken, state.cancelled), (1, 0, 1));
+    let expected = WeatherStream::new(Arc::clone(&context), source(4), 0, 3 * HOUR);
+    let expected = pass(&context, &mut block_on(expected).unwrap());
+    assert!(pass(&context, &mut stream) == expected);
+    assert_eq!(stream.source().reads, [0, 1, 2, 0, 1, 2, 3]);
+}
+
+/// A worker that cannot deliver ends the stream with its reason.
+#[test]
+fn test_weather_lookahead_worker_failure_invalidates_the_run() {
+    let mut source = source(4);
+    source.before_read = Box::new(|index| assert!(index != 2, "reader of the test"));
+    let stream = stream(source, 0, 3 * HOUR).unwrap();
+    let mut stream = stream.with_host_lookahead(u64::MAX);
+    drop(next(&mut stream).unwrap().expect("first bracket"));
+    let error = next(&mut stream).err().expect("panic of the worker");
+    assert!(
+        matches!(&error, WeatherError::Lookahead { epoch, reason }
+            if *epoch == 2 * HOUR && reason.contains("reader of the test")),
+        "{error}"
+    );
+    assert!(matches!(next(&mut stream), Err(WeatherError::Failed)));
+    assert!(matches!(
+        stream.require_complete(),
+        Err(WeatherError::Failed)
+    ));
 }

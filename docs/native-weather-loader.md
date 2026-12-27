@@ -36,6 +36,7 @@ No parity with FLEXPART is claimed and no provider is admitted.
 | `with_geometry_workers(workers)` | Threads of the vertical geometry of one analysis. No result depends on it ([#588](benchmarks/geometry-workers-588-v1.md)) |
 | `restart()` | Back to the first bracket, for the next batch of cohorts |
 | `set_cache_budget(budget)`, `cache_statistics()` | Keep prepared analyses for the next pass. Off by default ([contract](weather-cache.md)) |
+| `with_host_lookahead(host_budget_bytes)`, `lookahead_statistics()` | Prepare the host part of the coming analysis during the transport. Off by default ([contract](weather-lookahead.md)) |
 | `require_complete()` | Fails unless every bracket was delivered and nothing failed. Call it before a result is published. |
 | `records()`, `PreparedDatasetSource::provenance()` | Identities, times and bytes of each loaded analysis; lineage of each file |
 | `WeatherSource` | One analysis by position. The native files and the bundles of `m1-scale-run` implement it. |
@@ -69,6 +70,7 @@ No parity with FLEXPART is claimed and no provider is admitted.
   they exist for this one only.
 - Each driver keeps the U and V of the first analysis until its end, because they carry the height target. This is
   unchanged, and cohorts of one stream share the same buffers.
+- With a [lookahead](weather-lookahead.md#memory) the host has a third analysis during the transport. The device has none.
 
 Calculated with the [volume model](../scripts/scale/met_volume_model.py), for two analyses, without particles and
 without the retained first U and V (two thirds of the prepared winds of one analysis):

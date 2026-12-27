@@ -252,7 +252,8 @@ pub struct MeteorologyResidency {
     pub levels: u32,
     /// Shared or replicated preparation.
     pub ownership: MeteorologyOwnership,
-    /// Analyses that stay prepared: two for a bracket. A lookahead adds its own.
+    /// Analyses that stay prepared: two for a bracket. A lookahead on the device would add its own.
+    /// The one of the weather stream (#573) works on the host and adds none.
     pub resident_analyses: u32,
     /// Analyses that are loaded while all resident ones still exist. One is the safe value for a
     /// change of bracket, because the device frees a dropped analysis only after its last step.

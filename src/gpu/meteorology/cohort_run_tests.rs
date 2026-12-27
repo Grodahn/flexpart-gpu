@@ -17,7 +17,7 @@ use crate::simulation::cohorts::{
 };
 use crate::simulation::timeloop::{LedgerFault, MASS_WORD};
 use crate::simulation::weather::{
-    WeatherCacheCounts, WeatherInput, WeatherMemory, WeatherReadError, WeatherSource,
+    WeatherCacheCounts, WeatherError, WeatherInput, WeatherMemory, WeatherReadError, WeatherSource,
     WeatherStream, WeatherTimeline,
 };
 use crate::simulation::{ForwardTimeLoopMode, TimeLoopError};
@@ -38,7 +38,8 @@ const BOX: &str = "START=20240101000000,END=20240101000000,LON_MIN=7.6,LON_MAX=7
 const TIMED_BOX: &str = "START=20240101000000,END=20240101000005,LON_MIN=7.6,LON_MAX=7.749,\
                          LAT_MIN=50.2,LAT_MAX=50.3,Z1=50,Z2=150";
 
-struct Memory(WeatherTimeline);
+/// The timeline, and the position of an analysis that cannot be read.
+struct Memory(WeatherTimeline, Option<usize>);
 
 impl WeatherSource for Memory {
     fn timeline(&self) -> &WeatherTimeline {
@@ -46,6 +47,9 @@ impl WeatherSource for Memory {
     }
 
     fn read(&mut self, index: usize) -> Result<WeatherInput, WeatherReadError> {
+        if self.1 == Some(index) {
+            return Err("damaged file".into());
+        }
         let epoch = self.0.epochs()[index];
         let mut snapshot = analytic_snapshot(epoch, true);
         // The stream wants one validity time for all fields, also for the static ones.
@@ -61,8 +65,13 @@ impl WeatherSource for Memory {
 }
 
 fn weather(ctx: &Arc<GpuContext>) -> WeatherStream<Memory> {
+    damaged_weather(ctx, None)
+}
+
+fn damaged_weather(ctx: &Arc<GpuContext>, damaged: Option<usize>) -> WeatherStream<Memory> {
     let epochs = [0, 1, 2].map(|index| START_SECONDS + index * CADENCE);
-    let source = Memory(WeatherTimeline::new(epochs.to_vec(), CADENCE).unwrap());
+    let timeline = WeatherTimeline::new(epochs.to_vec(), CADENCE).unwrap();
+    let source = Memory(timeline, damaged);
     let end = START_SECONDS + 2 * CADENCE;
     block_on(WeatherStream::new(
         Arc::clone(ctx),
@@ -169,14 +178,21 @@ fn run_cohorts(ctx: &Arc<GpuContext>, run: CohortRun) -> (CohortRunResult, usize
 /// The run with a budget for prepared analyses, and what the weather stream did for each batch.
 fn run_cached_cohorts(
     ctx: &Arc<GpuContext>,
-    mut run: CohortRun,
+    run: CohortRun,
     budget: WeatherMemory,
 ) -> (CohortRunResult, Vec<WeatherCacheCounts>) {
     let mut weather = weather(ctx);
     weather.set_cache_budget(budget).unwrap();
+    run_all_batches(run, &mut weather)
+}
+
+fn run_all_batches(
+    mut run: CohortRun,
+    weather: &mut WeatherStream<Memory>,
+) -> (CohortRunResult, Vec<WeatherCacheCounts>) {
     let mut passes = Vec::new();
     while let Some(mut batch) = block_on(run.next_batch()).unwrap() {
-        drive(&mut batch, &mut weather, |_| {}).unwrap();
+        drive(&mut batch, weather, |_| {}).unwrap();
         weather.require_complete().unwrap();
         passes.push(weather.cache_statistics().pass);
         block_on(run.complete(batch)).unwrap();
@@ -352,6 +368,95 @@ fn test_cohort_run_with_weather_cache_equals_the_uncached_run() {
             assert!(adopted.all(|brackets| brackets == 2), "{label}");
         }
     }
+}
+
+/// Reading the coming analysis during the transport changes neither particles nor ledgers nor the
+/// order of the analyses, for every release and partition and with a cache (#573). The synchronous
+/// run is compared with the ordinary driver above.
+#[test]
+fn test_cohort_run_with_weather_lookahead_equals_the_synchronous_run() {
+    if unsupported_process() {
+        return;
+    }
+    let ctx = context();
+    let one = {
+        let bracket = block_on(weather(&ctx).next_bracket()).unwrap().unwrap();
+        bracket.analyses()[0].memory()
+    };
+    for (release, seed, capacity, resident, batches) in [
+        (BOX, None, 40, 1, 3),
+        (TIMED_BOX, Some(77), 37, 2, 2),
+        (POINT, None, PARTICLES, 1, 1),
+    ] {
+        let setup = setup(release, seed);
+        let run = || admit(&ctx, &setup, plan(&ctx, capacity, resident));
+        let order = |weather: &WeatherStream<Memory>| -> Vec<_> {
+            let records = weather.records().iter();
+            records
+                .map(|r| (r.epoch_s, r.snapshot_sha256.clone()))
+                .collect()
+        };
+        // The cache of the second run serves the first analysis of every later batch.
+        for cache in [WeatherMemory::NONE, one] {
+            let label = format!("capacity {capacity}, cache {cache:?}");
+            let mut synchronous = weather(&ctx);
+            synchronous.set_cache_budget(cache).unwrap();
+            let (expected, expected_passes) = run_all_batches(run(), &mut synchronous);
+            let mut ahead = weather(&ctx).with_host_lookahead(one.host_bytes);
+            ahead.set_cache_budget(cache).unwrap();
+            let (result, passes) = run_all_batches(run(), &mut ahead);
+            assert!(
+                bytemuck::cast_slice::<_, u8>(&result.particles)
+                    == bytemuck::cast_slice::<_, u8>(&expected.particles),
+                "{label}: particles"
+            );
+            let [found, reference] =
+                [&result, &expected].map(|run| format!("{:?} {:?}", run.ledger, run.balances));
+            assert_eq!(found, reference, "{label}: ledger and balances");
+            assert_eq!(order(&ahead), order(&synchronous), "{label}: order");
+            assert_eq!(passes, expected_passes, "{label}");
+            // Each batch has three analyses, of which the last one is read during the transport.
+            let state = ahead.lookahead_statistics().unwrap();
+            assert_eq!((state.started, state.taken), (batches, batches), "{label}");
+            assert_eq!((state.cancelled, state.over_budget), (0, 0), "{label}");
+            assert_eq!(state.peak_host_bytes, one.host_bytes, "{label}");
+        }
+    }
+}
+
+/// A coming analysis that cannot be read ends the run only after the steps before it, as without a
+/// lookahead, and leaves no result.
+#[test]
+fn test_cohort_run_with_damaged_lookahead_has_no_result() {
+    if unsupported_process() {
+        return;
+    }
+    let ctx = context();
+    let mut run = admit(&ctx, &setup(BOX, None), plan(&ctx, 40, 3));
+    let mut batch = block_on(run.next_batch()).unwrap().unwrap();
+    let mut weather = damaged_weather(&ctx, Some(2)).with_host_lookahead(u64::MAX);
+    let bracket = block_on(weather.next_bracket()).unwrap().unwrap();
+    let mut slot = CanonicalMeteorologySlot::default();
+    let canonical = bracket.canonical().unwrap();
+    let owners = batch
+        .prepare_canonical_meteorology(&canonical, &mut slot)
+        .unwrap();
+    for _ in 0..CADENCE {
+        block_on(batch.run_timestep(&owners, &ForwardStepForcing::default())).unwrap();
+    }
+    drop((owners, canonical, slot));
+    drop(bracket);
+    let error = block_on(weather.next_bracket()).err().expect("no analysis");
+    assert!(
+        matches!(error, WeatherError::Read { epoch, .. } if epoch == START_SECONDS + 2 * CADENCE),
+        "{error}"
+    );
+    assert!(matches!(
+        weather.require_complete(),
+        Err(WeatherError::Failed)
+    ));
+    assert!(block_on(run.complete(batch)).is_err(), "half of the steps");
+    assert!(run.finish().is_err());
 }
 
 /// The first fault of any cohort ends the run, also after a completed batch.

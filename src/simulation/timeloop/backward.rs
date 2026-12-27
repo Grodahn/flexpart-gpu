@@ -752,7 +752,6 @@ impl BackwardTimeLoopDriver {
                 dt_seconds,
                 rho_grad_over_rho: forcing.rho_grad_over_rho,
                 n_substeps: 4,
-                min_height_m: 0.01,
             };
 
             encode_hanna_params_gpu_with_kernel(

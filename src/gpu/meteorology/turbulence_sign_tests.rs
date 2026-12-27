@@ -1,16 +1,17 @@
-//! The sign of the vertical turbulence update in the production forward driver (#640).
+//! The reflection of the vertical turbulence in the production forward driver (#640, #641).
 //!
 //! The kernel against FLEXPART 11.2 is in `tests/turbulence_boundaries_62.rs`. These tests cover
-//! what the driver adds: the release of the sign and its way from one step to the next. Required
-//! adapter.
+//! what the driver adds: the release of the sign, its way from one step to the next, and the
+//! heights at the ground and at the mixing height. Required adapter.
 use super::mass_ledger_scale_tests::alive;
 use super::*;
 use crate::particles::Particle;
 use crate::simulation::timeloop::{LedgerFault, TEST_LEDGER_FAULT};
 use crate::simulation::ForwardTimeLoopMode;
+use crate::validation::mass_ledger::MASS_LEDGER_RELATIVE_TOLERANCE;
 
 const PARTICLES: usize = 48;
-/// Steps of 60 s with transport. The source emits during the first two minutes.
+/// Steps with transport.
 const STEPS: usize = 5;
 /// Word of `cbt` in a particle record.
 const SIGN_WORD: usize = 22;
@@ -25,26 +26,51 @@ struct Replaced {
     sign: i32,
 }
 
-/// The particles after each step of one run.
+/// What the two test problems declare differently.
+struct Problem {
+    releases: String,
+    particles: usize,
+    step_seconds: i64,
+    substeps: u32,
+    friction_velocity_m_s: f32,
+}
+
+/// The particles after each step of one run with the sign problem. The source emits during the
+/// first two minutes.
 fn run(mode: ForwardTimeLoopMode, replaced: Option<Replaced>) -> Vec<Vec<Particle>> {
+    let problem = Problem {
+        releases: format!(
+            "ID=s640,START=20240101000000,END=20240101000200,LON=6.8,LAT=50.25,Z1=5,Z2=145,\
+             VERTICAL_REF=agl,PARTICLES={PARTICLES},MASS_SPECIES='48'"
+        ),
+        particles: PARTICLES,
+        step_seconds: 60,
+        // One substep, so that a step applies the sign once and to one complete update.
+        substeps: 1,
+        friction_velocity_m_s: 0.5,
+    };
+    run_problem(&problem, mode, replaced)
+}
+
+fn run_problem(
+    problem: &Problem,
+    mode: ForwardTimeLoopMode,
+    replaced: Option<Replaced>,
+) -> Vec<Vec<Particle>> {
     let mut transport = gas_settling(1);
     transport.species[0].particle_density_kg_m3 = None;
     let species = transport.species.clone();
-    let input = format!(
-        "ID=s640,START=20240101000000,END=20240101000200,LON=6.8,LAT=50.25,Z1=5,Z2=145,\
-         VERTICAL_REF=agl,PARTICLES={PARTICLES},MASS_SPECIES='48'"
-    );
     let path = std::path::Path::new("s640/RELEASES");
-    let declarations = crate::config::ReleaseConfig::parse_many(&input, path).unwrap();
+    let declarations = crate::config::ReleaseConfig::parse_many(&problem.releases, path).unwrap();
     let releases =
         crate::config::ReleaseConfig::normalize_forward_mass(&declarations, &species).unwrap();
+    let span = problem.step_seconds * STEPS as i64;
     let config = ForwardTimeLoopConfig {
         transport_settling: Some(transport),
         start_timestamp: "20240101000000".into(),
-        end_timestamp: format!("2024010100{STEPS:02}00"),
-        timestep_seconds: 60,
-        // One substep, so that a step applies the sign once and to one complete update.
-        langevin_vertical_substeps: 1,
+        end_timestamp: format!("2024010100{:02}{:02}", span / 60, span % 60),
+        timestep_seconds: problem.step_seconds,
+        langevin_vertical_substeps: problem.substeps,
         // No horizontal motion: every particle stays in the domain.
         velocity_to_grid_scale: crate::physics::VelocityToGridScale {
             x_grid_per_meter: 0.0,
@@ -64,10 +90,14 @@ fn run(mode: ForwardTimeLoopMode, replaced: Option<Replaced>) -> Vec<Vec<Particl
         ny: 4,
     };
     let mut driver = pollster::block_on(ForwardTimeLoopDriver::new_with_mode(
-        config, &releases, &species, grid, PARTICLES, mode,
+        config,
+        &releases,
+        &species,
+        grid,
+        problem.particles,
+        mode,
     ))
     .expect("required forward WGSL adapter");
-    let span = 60 * STEPS as i64;
     let snapshots = [0, span].map(|offset| analytic_snapshot(START_SECONDS + offset, false));
     let runtimes = snapshots
         .each_ref()
@@ -90,7 +120,9 @@ fn run(mode: ForwardTimeLoopMode, replaced: Option<Replaced>) -> Vec<Vec<Particl
     surface.surface_pressure_pa.fill(101_325.0);
     surface.temperature_2m_k.fill(290.0);
     surface.dewpoint_2m_k.fill(285.0);
-    surface.friction_velocity_ms.fill(0.5);
+    surface
+        .friction_velocity_ms
+        .fill(problem.friction_velocity_m_s);
     surface.mixing_height_m.fill(MIXING_HEIGHT_M);
     let met = MetTimeBracket {
         canonical: Some(&owners),
@@ -201,4 +233,56 @@ fn test_turbulence_sign_after_a_step_is_consumed_by_the_next() {
             }
         }
     }
+}
+
+/// Particles at both ends of the layer, in calm air, with four substeps per step (#641).
+///
+/// Before #641 no height was below 0.01 m and the clamp could place a particle exactly there.
+#[test]
+fn test_turbulence_reflection_in_the_driver_is_at_the_ground_and_at_the_mixing_height() {
+    const FORMER_MINIMUM_M: f32 = 0.01;
+    const PER_RELEASE: usize = 512;
+    let release = |id: &str, height: f32| {
+        format!(
+            "ID={id},START=20240101000000,END=20240101000000,LON=6.8,LAT=50.25,Z1={height},\
+             Z2={height},VERTICAL_REF=agl,PARTICLES={PER_RELEASE},MASS_SPECIES='{PER_RELEASE}'"
+        )
+    };
+    let problem = Problem {
+        releases: [
+            release("ground", 0.5),
+            release("top", MIXING_HEIGHT_M - 0.5),
+        ]
+        .join("\n"),
+        particles: 2 * PER_RELEASE,
+        step_seconds: 20,
+        substeps: 4,
+        friction_velocity_m_s: 0.1,
+    };
+    let states = run_problem(&problem, ForwardTimeLoopMode::Standard, None);
+    let (mut below, mut at_ground, mut at_top) = (0, 0, 0);
+    for (step, particles) in states.iter().enumerate() {
+        let airborne: Vec<_> = particles.iter().filter(|p| alive(p)).collect();
+        assert_eq!(airborne.len(), 2 * PER_RELEASE, "step {step}");
+        for particle in &airborne {
+            let z = particle.pos_z;
+            assert!((0.0..=MIXING_HEIGHT_M).contains(&z), "step {step}: {z} m");
+            assert_ne!(z.to_bits(), FORMER_MINIMUM_M.to_bits(), "step {step}");
+            below += usize::from(z < FORMER_MINIMUM_M);
+            let reflected = particle.cbt == -1;
+            at_ground += usize::from(reflected && z < 0.5 * MIXING_HEIGHT_M);
+            at_top += usize::from(reflected && z > 0.5 * MIXING_HEIGHT_M);
+        }
+        let mass: f64 = airborne.iter().map(|p| f64::from(p.mass[0])).sum();
+        let released = 2.0 * PER_RELEASE as f64;
+        assert!(
+            (mass - released).abs() <= MASS_LEDGER_RELATIVE_TOLERANCE * released,
+            "step {step}: {mass} kg"
+        );
+    }
+    println!(
+        "TURBULENCE-REFLECTION-641: below_former_minimum={below} last_substep_reflected_at_ground={at_ground} at_top={at_top}"
+    );
+    // The run reached both boundaries and used the heights that the former minimum excluded.
+    assert!(below > 0 && at_ground > 0 && at_top > 0);
 }

@@ -11,8 +11,11 @@
 //          This is the branch `turbswitch`, used when CTL >= 0.1.
 //   r of the w substeps is fixed before the loop (85). TLw itself is updated.
 //   Each w substep runs in this order: update w/sigw, displace z by w/sigw sigw dt, reflect at
-//   0 and h, and, except after the last substep, `hanna_short` at the height before the
+//   0 or h, and, except after the last substep, `hanna_short` at the height before the
 //   displacement (176-180). The kernels follow this order (#500).
+//   A displacement with |dz| > h is first reduced to mod(dz, h) (159). It is then reflected at
+//   most once, at the ground or at h (164-174). No minimum height exists, and the original does
+//   not clamp (#641).
 //   A reflection does not change w. It leaves the sign `icbt` = -1, a substep without one leaves
 //   +1 (164-174). The sign multiplies the complete next update: memory, noise and drift (92,
 //   136-146). It is particle state, so it also reaches the next call (90, 183), and it starts at
@@ -21,13 +24,14 @@
 // `turb_w` is w/sigw and has no unit. `turb_u` and `turb_v` are velocities in m/s.
 //
 // Candidate differences, in the functions below and in the substep loops of the kernels:
-//   - Reflection is at `min_height_m` and h, up to ten times. The original first reduces
-//     |dz| > h by mod(dz, h) and reflects once at 0 and h (159-174). Owner: #641.
+//   - The original never enters this routine above h (`advance_mod.f90:208`). The candidate has no
+//     transport above the boundary layer yet and brings such a particle back into the layer, see
+//     `return_into_layer`. Owners: #642, #643.
 //   - The mode without substeps has no displacement and therefore neither reads nor writes `cbt`.
 //     No driver uses it.
 //   - A step has a fixed number of substeps (at most 4) instead of the adaptive `idt`.
 //   - The convective closure `cbl` (CBL option and -h/L > 5) is not composed. Owner: #63.
-// None of these is qualified against 11.2. Owner of the other boundaries: #62.
+// None of these is qualified against 11.2. Owner of the vertical boundaries: #62.
 //
 // Requires `hanna_profiles.wgsl`. Has no entry point; see there.
 
@@ -89,4 +93,45 @@ fn update_vertical_component(
         return next;
     }
     return 0.0;
+}
+
+// Height [m] after one vertical displacement, and the sign of the next vertical update.
+struct LayerPosition {
+    height_m: f32,
+    sign: i32,
+}
+
+// Candidate-only treatment of a particle that starts a substep above h: up to ten reflections and a
+// clamp. The original has no such case, see the differences at the top of this file.
+fn return_into_layer(height_m: f32, h: f32) -> LayerPosition {
+    var position = LayerPosition(height_m, 1);
+    for (var bounce = 0; bounce < 10; bounce = bounce + 1) {
+        if (position.height_m < 0.0) {
+            position = LayerPosition(-position.height_m, -1);
+        } else if (position.height_m > h) {
+            position = LayerPosition(2.0 * h - position.height_m, -1);
+        } else {
+            break;
+        }
+    }
+    position.height_m = clamp(position.height_m, 0.0, h);
+    return position;
+}
+
+// One displacement in the layer between the ground and h > 0. A start in [0, h] ends in [0, h].
+fn displace_in_layer(z: f32, displacement: f32, h: f32) -> LayerPosition {
+    if (z > h) {
+        return return_into_layer(z + displacement, h);
+    }
+    var delz = displacement;
+    if (abs(delz) > h) {
+        delz = delz % h;
+    }
+    if (delz < -z) {
+        return LayerPosition(-z - delz, -1);
+    }
+    if (delz > h - z) {
+        return LayerPosition(-z - delz + 2.0 * h, -1);
+    }
+    return LayerPosition(z + delz, 1);
 }

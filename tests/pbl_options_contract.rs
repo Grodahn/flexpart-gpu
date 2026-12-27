@@ -49,6 +49,24 @@ fn test_pbl_options_defaults_preserve_all_eight_bits() {
     );
 }
 
+/// The reflection height is no option of the driver any more (#641). The profile still records it.
+#[test]
+fn test_pbl_options_driver_has_no_reflection_height() {
+    let forward = format!("{:?}", ForwardTimeLoopConfig::default());
+    let backward = format!("{:?}", BackwardTimeLoopConfig::default());
+    assert!(forward.contains("langevin_vertical_substeps: 4"));
+    for config in [forward, backward] {
+        assert!(!config.contains("min_height"), "{config}");
+    }
+    let profile = CandidatePhysicsProfile::load(&CandidatePhysicsProfileRef::canonical())
+        .expect("frozen canonical profile");
+    assert_eq!(profile.version, 1);
+    assert_eq!(
+        profile.langevin.retired_min_height_m.to_bits(),
+        0.01_f32.to_bits()
+    );
+}
+
 #[test]
 fn test_pbl_options_public_paths_are_interchangeable_with_existing_consumers() {
     assert_eq!(

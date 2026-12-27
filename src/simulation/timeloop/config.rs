@@ -93,8 +93,6 @@ pub struct ForwardTimeLoopConfig {
     pub deposition: ForwardDepositionOperators,
     /// Vertical Langevin turbulence substeps per simulation timestep.
     pub langevin_vertical_substeps: u32,
-    /// Minimum reflected particle height [m] used by Langevin PBL reflection.
-    pub langevin_min_height_m: f32,
     /// Deterministic Philox RNG key for the Langevin update.
     pub philox_key: PhiloxKey,
     /// Initial Philox counter for the first timestep.
@@ -134,7 +132,6 @@ impl Default for ForwardTimeLoopConfig {
             dry_reference_height_m: 15.0,
             deposition: ForwardDepositionOperators::default(),
             langevin_vertical_substeps: 4,
-            langevin_min_height_m: 0.01,
             philox_key: [0xDECA_FBAD, 0x1234_5678],
             initial_philox_counter: [0, 0, 0, 0],
             spatial_sort: None,
@@ -336,11 +333,6 @@ pub(super) fn validate_config(config: &ForwardTimeLoopConfig) -> Result<(i64, i6
     if !(1..=4).contains(&config.langevin_vertical_substeps) {
         return Err(TimeLoopError::InvalidLangevinSubsteps {
             value: config.langevin_vertical_substeps,
-        });
-    }
-    if !config.langevin_min_height_m.is_finite() || config.langevin_min_height_m <= 0.0 {
-        return Err(TimeLoopError::InvalidLangevinMinHeight {
-            value: config.langevin_min_height_m,
         });
     }
     if let Some(spatial_sort) = config.spatial_sort {

@@ -105,12 +105,21 @@ impl Snapshot {
 
     /// The part of [`Self::validate`] that depends on the consumer. It reads no values.
     pub(super) fn require_fields(&self, requirements: &Requirements) -> Result<(), ContractError> {
-        for id in &requirements.required_fields {
-            if !self.fields.iter().any(|field| field.id == *id) {
-                return Err(ContractError::MissingRequiredField(*id));
-            }
+        match self.missing_fields(requirements).first() {
+            Some(id) => Err(ContractError::MissingRequiredField(*id)),
+            None => Ok(()),
         }
-        Ok(())
+    }
+
+    /// Fields that a consumer requires and this snapshot does not have. Reads no values.
+    ///
+    /// Decoded weather alone never satisfies a set with derived fields, such as
+    /// [`Requirements::pbl_turbulence`]. This tells which input or diagnosis is still absent.
+    #[must_use]
+    pub fn missing_fields(&self, requirements: &Requirements) -> BTreeSet<FieldId> {
+        let present = |id: &&FieldId| self.fields.iter().any(|field| field.id == **id);
+        let required = requirements.required_fields.iter();
+        required.filter(|id| !present(id)).copied().collect()
     }
 
     /// Identifies the schema declared by this snapshot for evidence consumers.

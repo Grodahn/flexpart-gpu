@@ -10,10 +10,14 @@
 use eccodes::{CodesFile, FallibleIterator, KeyWrite, ProductKind};
 use flexpart_gpu::io::prepared_flex_extract::{
     decode_prepared_analysis, DecodedAnalysis, PreparedAnalysis, PreparedAnalysisError as Error,
-    Preprocessor, RecordTarget, CALC_ETADOT_SHA256, DECODER_ID, FLEX_EXTRACT_COMMIT,
+    Preprocessor, RecordTarget, SurfaceFluxes, CALC_ETADOT_SHA256, DECODER_ID, FLEX_EXTRACT_COMMIT,
+    FLUX_DECODER_ID,
 };
 use flexpart_gpu::meteorology::vertical::{NativeVerticalMotionSign, NativeVerticalMotionUnit};
-use flexpart_gpu::meteorology::{ContractError, FieldId, HorizontalGrid, TemporalKind};
+use flexpart_gpu::meteorology::{
+    ContractError, FieldId, HorizontalGrid, Requirements, SignConvention, TemporalKind, Unit,
+};
+use flexpart_gpu::simulation::weather::PreparedDatasetSource;
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
@@ -57,6 +61,7 @@ impl Expected {
             grid: self.grid.clone(),
             hybrid_a_interface_pa: self.hybrid_a_interface_pa.clone(),
             hybrid_b_interface: self.hybrid_b_interface.clone(),
+            surface_fluxes: SurfaceFluxes::Absent,
         }
     }
 }
@@ -673,6 +678,7 @@ impl Dataset {
             grid: self.grid.clone(),
             hybrid_a_interface_pa: self.hybrid_a_interface_pa.clone(),
             hybrid_b_interface: self.hybrid_b_interface.clone(),
+            surface_fluxes: SurfaceFluxes::Absent,
         }
     }
 }
@@ -726,5 +732,436 @@ fn test_prepared_dataset_of_the_configurable_preparation_decodes() {
         member.extend_from_slice(&decoded.interface_motion.values);
         let bundle = std::fs::read(path.with_file_name("member.f32")).expect("member.f32");
         assert_eq!(bytemuck::cast_slice::<f32, u8>(&member), bundle);
+    }
+    let mut extended = folder.into_os_string();
+    extended.push("-pbl-fluxes");
+    assert_extended_dataset_adds_only_fluxes(&dataset, &files, Path::new(&extended));
+}
+
+/// The dataset of #623 decodes to the same analyses with four more fields.
+fn assert_extended_dataset_adds_only_fluxes(base: &Dataset, files: &[PathBuf], folder: &Path) {
+    let mut extended = Dataset::read(&folder.join("dataset.json"));
+    extended.preprocessor = qualified_preprocessor();
+    assert_eq!(extended.analyses.len(), files.len());
+    for ((path, analysis), other) in files.iter().zip(&base.analyses).zip(&extended.analyses) {
+        let plain = decode_prepared_analysis(path, &base.declaration(analysis)).expect("base");
+        let declaration = PreparedAnalysis {
+            surface_fluxes: SurfaceFluxes::PointValues,
+            ..extended.declaration(other)
+        };
+        let decoded = decode_prepared_analysis(&folder.join(&other.file), &declaration)
+            .unwrap_or_else(|error| panic!("{}: {error}", other.file.display()));
+        assert_eq!(decoded.snapshot.fields[..10], plain.snapshot.fields[..]);
+        assert_eq!(decoded.interface_motion, plain.interface_motion);
+        let ids: Vec<_> = decoded.snapshot.fields[10..].iter().map(|f| f.id).collect();
+        assert_eq!(ids, FLUX_FIELDS);
+    }
+}
+
+const FLUX_FIELDS: [FieldId; 4] = [
+    FieldId::SensibleHeatFlux,
+    FieldId::SurfaceSolarRadiation,
+    FieldId::SurfaceStressEastward,
+    FieldId::SurfaceStressNorthward,
+];
+/// Order of the original flux records: heat flux, both stresses, solar radiation.
+const HEAT: usize = 0;
+const EASTWARD: usize = 1;
+const NORTHWARD: usize = 2;
+const SOLAR: usize = 3;
+const SUNRISE: &str = "1994102406";
+const NOON: &str = "1994102412";
+
+/// Digests of the independent decode of all stage B analyses with fluxes.
+#[derive(Deserialize)]
+struct FluxDigests {
+    dataset_sha256: String,
+    grid: HorizontalGrid,
+    analyses: BTreeMap<String, FluxExpectation>,
+}
+
+#[derive(Deserialize)]
+struct FluxExpectation {
+    clipped_solar_radiation_cells: usize,
+    unfilled_zero_stress_cells: usize,
+    f32_le_sha256: BTreeMap<String, String>,
+    maximum: BTreeMap<String, f32>,
+    mean: BTreeMap<String, f64>,
+}
+
+impl FluxDigests {
+    fn read() -> Self {
+        let bytes = std::fs::read(Path::new(FIXTURE).join("stage-b-fluxes.json"));
+        serde_json::from_slice(&bytes.expect("flux digests")).expect("flux digests")
+    }
+}
+
+fn assert_flux_values(decoded: &DecodedAnalysis, expected: &FluxExpectation) {
+    for id in FLUX_FIELDS {
+        let name = serde_json::to_value(id).expect("field name");
+        let name = name.as_str().expect("text");
+        let digest = f32_sha256(values(decoded, id));
+        assert_eq!(digest, expected.f32_le_sha256[name], "{name}");
+    }
+    let fluxes = decoded.provenance.surface_fluxes.as_ref().expect("lineage");
+    assert_eq!(
+        (
+            fluxes.clipped_solar_radiation_cells,
+            fluxes.unfilled_zero_stress_cells
+        ),
+        (
+            expected.clipped_solar_radiation_cells,
+            expected.unfilled_zero_stress_cells
+        )
+    );
+}
+
+/// The genuine flux messages of one stage B analysis inside the synthetic file, which moves to
+/// their grid and time. Only the flux values are weather.
+struct FluxFile {
+    messages: Vec<Vec<u8>>,
+    declaration: PreparedAnalysis,
+}
+
+const FIRST_FLUX: usize = FIRST_RAIN + 2;
+
+impl FluxFile {
+    fn new(stamp: &str) -> Self {
+        let grid = FluxDigests::read().grid;
+        let cells = grid.nx * grid.ny;
+        let date: i64 = stamp[..8].parse().expect("date");
+        let hour: i64 = stamp[8..].parse().expect("hour");
+        let mut messages: Vec<_> = synthetic_messages()
+            .iter()
+            .enumerate()
+            .map(|(position, message)| {
+                let unit = if position < FIRST_RAIN { 1000 } else { 1 };
+                edit(message, |message| {
+                    for (key, value) in [
+                        ("Ni", 121),
+                        ("Nj", 81),
+                        ("latitudeOfFirstGridPoint", 60_000 * unit),
+                        ("latitudeOfLastGridPoint", 40_000 * unit),
+                        ("longitudeOfFirstGridPoint", 350_000 * unit),
+                        ("longitudeOfLastGridPoint", 20_000 * unit),
+                        ("iDirectionIncrement", 250 * unit),
+                        ("jDirectionIncrement", 250 * unit),
+                        ("dataDate", date),
+                        ("dataTime", hour * 100),
+                    ] {
+                        message.write_key_unchecked(key, value).expect(key);
+                    }
+                    let samples = vec![0.5; cells];
+                    message
+                        .write_key_unchecked("values", samples.as_slice())
+                        .expect("values");
+                })
+            })
+            .collect();
+        let fluxes = Path::new(FIXTURE).join(format!("fluxes-{stamp}.grib"));
+        let fluxes = split(&std::fs::read(fluxes).expect("genuine flux messages"));
+        assert_eq!(fluxes.len(), FLUX_FIELDS.len());
+        messages.splice(FIRST_FLUX..FIRST_FLUX, fluxes);
+        let analysis = &Dataset::read(Path::new(FLUX_MANIFEST)).analyses;
+        let member = format!("members/{stamp}/complete.grib");
+        let analysis = analysis.iter().find(|a| a.file == Path::new(&member));
+        Self {
+            messages,
+            declaration: PreparedAnalysis {
+                grid,
+                valid_time_epoch_seconds: analysis.expect("analysis").valid_time_epoch_seconds,
+                surface_fluxes: SurfaceFluxes::PointValues,
+                ..fixture("synthetic").1.declaration()
+            },
+        }
+    }
+
+    fn decode(&self) -> Result<DecodedAnalysis, Error> {
+        decode(&self.messages.concat(), self.declaration.clone())
+    }
+
+    fn edit(&mut self, flux: usize, change: impl FnOnce(&mut eccodes::BufMessage)) {
+        let message = &mut self.messages[FIRST_FLUX + flux];
+        let changed = edit(message, change);
+        assert_ne!(&changed, message, "the mutation must change bytes");
+        *message = changed;
+    }
+
+    fn set_values(&mut self, flux: usize, samples: &[f64]) {
+        self.edit(flux, |message| {
+            message
+                .write_key_unchecked("values", samples)
+                .expect("values");
+        });
+    }
+
+    fn cells(&self) -> usize {
+        self.declaration.grid.nx * self.declaration.grid.ny
+    }
+}
+
+const FLUX_MANIFEST: &str =
+    "fixtures/meteorology/era5-dataset-v1/m1-scale-b-pbl-fluxes.dataset.json";
+
+#[test]
+fn test_prepared_fluxes_of_genuine_records_match_independent_decode() {
+    let digests = FluxDigests::read();
+    for stamp in [SUNRISE, NOON] {
+        let file = FluxFile::new(stamp);
+        let decoded = file.decode().unwrap_or_else(|e| panic!("{stamp}: {e}"));
+        assert_flux_values(&decoded, &digests.analyses[stamp]);
+    }
+    assert!(digests.analyses[SUNRISE].clipped_solar_radiation_cells > 0);
+}
+
+/// At noon the land heats the air, so the canonical flux is mostly upward and positive. At midnight
+/// the air heats the ground. The provider has the opposite sign.
+#[test]
+fn test_prepared_fluxes_have_canonical_sign_unit_and_point_time() {
+    let file = FluxFile::new(NOON);
+    let decoded = file.decode().expect("fluxes");
+    let digests = FluxDigests::read();
+    let heat = values(&decoded, FieldId::SensibleHeatFlux);
+    let largest = heat.iter().copied().fold(f32::MIN, f32::max);
+    assert_eq!(
+        largest,
+        digests.analyses[NOON].maximum["sensible_heat_flux"]
+    );
+    assert!(largest > 200.0, "{largest} W/m2");
+    assert!(digests.analyses[NOON].mean["sensible_heat_flux"] > 30.0);
+    assert!(digests.analyses["1994102400"].mean["sensible_heat_flux"] < -5.0);
+    for (id, unit, sign) in [
+        (
+            FieldId::SensibleHeatFlux,
+            Unit::WattPerSquareMeter,
+            SignConvention::PositiveUpwardFlux,
+        ),
+        (
+            FieldId::SurfaceSolarRadiation,
+            Unit::WattPerSquareMeter,
+            SignConvention::NonNegative,
+        ),
+        (
+            FieldId::SurfaceStressEastward,
+            Unit::NewtonPerSquareMeter,
+            SignConvention::PositiveEastward,
+        ),
+        (
+            FieldId::SurfaceStressNorthward,
+            Unit::NewtonPerSquareMeter,
+            SignConvention::PositiveNorthward,
+        ),
+    ] {
+        let mut fields = decoded.snapshot.fields.iter();
+        let field = fields.find(|field| field.id == id).expect("flux");
+        assert_eq!((field.unit, field.sign), (unit, sign));
+        let time = &field.time;
+        assert_eq!(time.kind, TemporalKind::Instantaneous, "{id:?}");
+        assert_eq!(
+            time.valid_time_epoch_seconds,
+            file.declaration.valid_time_epoch_seconds
+        );
+        assert!(time.interval_start_epoch_seconds.is_none() && time.accumulation.is_none());
+    }
+}
+
+#[test]
+fn test_prepared_flux_provenance_names_version_and_conversions() {
+    let decoded = FluxFile::new(SUNRISE).decode().expect("fluxes");
+    let json = serde_json::to_value(&decoded.provenance).expect("machine-readable provenance");
+    assert_eq!(json["decoder_id"], FLUX_DECODER_ID);
+    assert_ne!(FLUX_DECODER_ID, DECODER_ID);
+    let clipped = FluxDigests::read().analyses[SUNRISE].clipped_solar_radiation_cells;
+    assert_eq!(
+        json["surface_fluxes"],
+        serde_json::json!({"declared": "point_values", "support_start_offset_seconds": -7200,
+            "support_end_offset_seconds": 7200, "sensible_heat_flux_negated": true,
+            "clipped_solar_radiation_cells": clipped, "unfilled_zero_stress_cells": 0})
+    );
+    let records = json["records"].as_array().expect("records");
+    assert_eq!(records.len(), 17);
+    assert_eq!(records[13]["parameter"], 146);
+    assert_eq!(records[13]["block"], "surface_fluxes");
+    assert_eq!(records[13]["grib_unit"], "J m**-2");
+    assert_eq!(records[13]["target"]["field"], "sensible_heat_flux");
+
+    let (path, expected) = fixture("synthetic");
+    let plain = decode_prepared_analysis(&path, &expected.declaration()).expect("analysis");
+    let json = serde_json::to_value(&plain.provenance).expect("provenance");
+    assert!(json.get("surface_fluxes").is_none(), "unchanged lineage");
+}
+
+/// Decoded weather with fluxes lacks only the diagnosed fields of the PBL set. Without fluxes
+/// it stays valid for transport, but the set names the absent fluxes.
+#[test]
+fn test_prepared_fluxes_satisfy_the_input_part_of_the_pbl_requirements() {
+    let derived_or_static = |id: &FieldId| {
+        !FLUX_FIELDS.contains(id) && {
+            let (path, expected) = fixture("synthetic");
+            let plain = decode_prepared_analysis(&path, &expected.declaration()).expect("plain");
+            plain.snapshot.fields.iter().all(|field| field.id != *id)
+        }
+    };
+    let pbl = Requirements::pbl_turbulence();
+    let with_fluxes = FluxFile::new(NOON).decode().expect("fluxes").snapshot;
+    let missing = with_fluxes.missing_fields(&pbl);
+    assert!(missing.iter().all(derived_or_static), "{missing:?}");
+    for id in [
+        FieldId::FrictionVelocity,
+        FieldId::InverseObukhovLength,
+        FieldId::MixingHeight,
+    ] {
+        assert!(missing.contains(&id), "decoding diagnoses nothing: {id:?}");
+    }
+
+    let (path, expected) = fixture("synthetic");
+    let plain = decode_prepared_analysis(&path, &expected.declaration()).expect("analysis");
+    let plain = plain.snapshot;
+    let transport = Requirements::real_data_native_levels();
+    plain.validate(&transport).expect("valid without fluxes");
+    let absent = plain.missing_fields(&pbl);
+    let fluxes: Vec<_> = absent.difference(&missing).copied().collect();
+    assert_eq!(
+        fluxes,
+        [
+            FieldId::SensibleHeatFlux,
+            FieldId::SurfaceStressEastward,
+            FieldId::SurfaceStressNorthward
+        ]
+    );
+    assert!(matches!(
+        plain.validate(&pbl),
+        Err(ContractError::MissingRequiredField(_))
+    ));
+    let dry = Requirements::dry_deposition();
+    assert!(plain
+        .missing_fields(&dry)
+        .contains(&FieldId::SurfaceSolarRadiation));
+    assert!(!with_fluxes
+        .missing_fields(&dry)
+        .contains(&FieldId::SurfaceSolarRadiation));
+}
+
+/// The declaration decides whether a file has fluxes. A file that disagrees is an error.
+#[test]
+fn test_prepared_fluxes_that_contradict_the_declaration_are_rejected() {
+    let mut undeclared = FluxFile::new(NOON);
+    undeclared.declaration.surface_fluxes = SurfaceFluxes::Absent;
+    let error = undeclared.decode().expect_err("undeclared fluxes");
+    assert!(
+        matches!(error, Error::UnknownRecord { parameter: 146, .. }),
+        "{error}"
+    );
+    for (flux, parameter) in [(HEAT, 146), (EASTWARD, 180), (NORTHWARD, 181), (SOLAR, 176)] {
+        let mut file = FluxFile::new(NOON);
+        let removed = file.messages.remove(FIRST_FLUX + flux);
+        let error = file.decode().expect_err("missing flux");
+        assert!(
+            matches!(error, Error::MissingRecord { parameter: found, .. } if found == parameter),
+            "{error}"
+        );
+        file.messages.insert(FIRST_FLUX, removed.clone());
+        file.messages.insert(FIRST_FLUX, removed);
+        let error = file.decode().expect_err("repeated flux");
+        assert!(matches!(error, Error::DuplicateRecord { .. }), "{error}");
+    }
+    let mut early = FluxFile::new(NOON);
+    let flux = early.messages.remove(FIRST_FLUX);
+    early.messages.insert(FIRST_RAIN, flux);
+    let error = early.decode().expect_err("flux before rain");
+    assert!(matches!(error, Error::RecordOrder { .. }), "{error}");
+}
+
+#[test]
+fn test_prepared_fluxes_with_wrong_headers_are_rejected() {
+    for (key, value, reported) in [
+        ("dataTime", 900, "data time"),
+        ("Ni", 120, "Ni"),
+        (
+            "longitudeOfFirstGridPoint",
+            351_000,
+            "longitudeOfFirstGridPoint",
+        ),
+        ("P2", 1, "endStep"),
+        // An instantaneous field of the archive is no prepared accumulation.
+        ("timeRangeIndicator", 0, "stepType"),
+    ] {
+        for flux in [HEAT, NORTHWARD, SOLAR] {
+            let mut file = FluxFile::new(NOON);
+            file.edit(flux, set_long(key, value));
+            let error = file.decode().expect_err(key);
+            assert_key(&error, FIRST_FLUX + flux, reported);
+        }
+    }
+    let mut file = FluxFile::new(NOON);
+    file.edit(EASTWARD, set_text("marsType", "an"));
+    let error = file.decode().expect_err("analysis type");
+    assert_key(&error, FIRST_FLUX + EASTWARD, "marsType");
+    // Latent heat has the same unit and is no sensible heat.
+    let mut file = FluxFile::new(NOON);
+    file.edit(HEAT, set_long("indicatorOfParameter", 147));
+    let error = file.decode().expect_err("latent heat");
+    assert!(
+        matches!(error, Error::UnknownRecord { parameter: 147, .. }),
+        "{error}"
+    );
+}
+
+/// Cells without stress stay zero and are counted. A flux of zero everywhere is an absent one.
+#[test]
+fn test_prepared_fluxes_of_zero_are_counted_or_rejected_but_never_invented() {
+    let mut file = FluxFile::new(NOON);
+    let mut samples = vec![0.25; file.cells()];
+    samples[..3].fill(0.0);
+    file.set_values(EASTWARD, &samples);
+    samples[2] = -0.5;
+    file.set_values(NORTHWARD, &samples);
+    let decoded = file.decode().expect("two cells without stress");
+    let fluxes = decoded.provenance.surface_fluxes.as_ref().expect("lineage");
+    assert_eq!(fluxes.unfilled_zero_stress_cells, 2);
+    let eastward = values(&decoded, FieldId::SurfaceStressEastward);
+    // The first source row is the northern one, which is the last canonical row.
+    let north = eastward.len() - file.declaration.grid.nx;
+    assert_eq!(eastward[north..north + 4], [0.0, 0.0, 0.0, 0.25]);
+
+    let zeros = vec![0.0; file.cells()];
+    file.set_values(EASTWARD, &zeros);
+    file.decode().expect("one component may be zero");
+    file.set_values(NORTHWARD, &zeros);
+    let error = file.decode().expect_err("no stress");
+    assert!(matches!(error, Error::AbsentFlux(180)), "{error}");
+    let mut file = FluxFile::new(NOON);
+    file.set_values(HEAT, &zeros);
+    let error = file.decode().expect_err("no heat flux");
+    assert!(matches!(error, Error::AbsentFlux(146)), "{error}");
+}
+
+/// All eleven real files of #623: the fluxes equal the independent decode, and everything else
+/// equals the accepted bundles of stage B.
+#[test]
+#[ignore = "needs the prepared stage B with fluxes: FLEXPART_GPU_624_PREPARED"]
+fn test_prepared_fluxes_of_all_stage_b_analyses_match_independent_decode() {
+    const RECEIPT: &str = "fixtures/scale/m1-scale-b-466-v1/preparation.json";
+    let folder = std::env::var_os("FLEXPART_GPU_624_PREPARED").expect("prepared folder");
+    let receipt = std::fs::read(RECEIPT).expect("stage B receipt");
+    let receipt: serde_json::Value = serde_json::from_slice(&receipt).expect("receipt");
+    let source = PreparedDatasetSource::open(&Path::new(&folder).join("dataset.json"));
+    let source = source.expect("published dataset");
+    let digests = FluxDigests::read();
+    let identity = source.identity().expect("identity");
+    assert_eq!(identity.dataset_sha256, digests.dataset_sha256);
+    assert_eq!(source.analyses().len(), 11);
+    for (analysis, (stamp, expected)) in source.analyses().iter().zip(&digests.analyses) {
+        let decoded = decode_prepared_analysis(&analysis.path, &analysis.declaration)
+            .unwrap_or_else(|error| panic!("{stamp}: {error}"));
+        assert_flux_values(&decoded, expected);
+        let mut member = Vec::new();
+        for field in &decoded.snapshot.fields[..10] {
+            member.extend_from_slice(&field.values);
+        }
+        member.extend_from_slice(&decoded.interface_motion.values);
+        let accepted = &receipt["members"][stamp]["sha256"]["member.f32"];
+        assert_eq!(accepted, &f32_sha256(&member), "{stamp}");
+        println!("{stamp} PASS");
     }
 }

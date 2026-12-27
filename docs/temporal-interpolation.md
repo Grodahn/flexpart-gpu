@@ -129,7 +129,9 @@ endpoint, coverage, duplicate, calendar and non-finite rules apply. `IntervalMea
 metadata fail with `AmbiguousInstantaneousMetadata`.
 
 Provider handoff (#32): adapters must negate SSHF and keep the SSR clip. They
-must apply the stress fill per snapshot before canonicalization. Only interior
+must not hide zero stress pairs: who owns the fill of the original is open since
+the migration inventory ([E-2](pbl-turbulence-meteorology-migration.md#part-e--open-scientific-decisions), #8).
+The [prepared decoder](prepared-flex-extract-decoder.md#surface-fluxes) (#624) counts them and does not fill. Only interior
 `dapoly` reconstructions may be labeled `Instantaneous`. flex_extract's
 period-edge records are an interval mean (first) or a reused reconstruction
 (last two) (`EcFlexpart.py:1193-1250`). They must be labeled `IntervalMean` or

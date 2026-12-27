@@ -173,6 +173,299 @@ def read_original(path):
     return original
 
 
+def rms(values):
+    return math.sqrt(sum(value * value for value in values) / len(values)) if values else None
+
+
+def differs(candidate, original, absolute, relative):
+    error = abs(candidate - original)
+    return error > absolute and error > relative * max(abs(candidate), abs(original))
+
+
+def original_operation(group, original, lane, step, substep, start, h):
+    """The boundary operation that the original performed in this substep, from its own rows."""
+    name, dtf = group["id"], group["dt_s"] / group["substeps"]
+    key = (name, str(step + 1), str(lane + 1))
+    if substep > 0:
+        before = original["T"][(*key, str(substep))][0]
+    elif step > 0:
+        # The call starts where the last substep of the previous call ended.
+        before = original["T"][(name, str(step), str(lane + 1), str(group["substeps"]))][0]
+    else:
+        before = start
+    z, wp, icbt, sigw = original["T"][(*key, str(substep + 1))][:4]
+    delz = wp * sigw * dtf
+    reduced = math.fmod(delz, h) if abs(delz) > h else delz
+    if reduced < -before:
+        operation = "ground"
+    elif reduced > h - before:
+        operation = "pbl_top"
+    else:
+        operation = "none"
+    return {"operation": operation, "mod_applied": abs(delz) > h, "icbt": int(icbt),
+            "z_before_m": before, "z_after_m": z, "delz_m": delz}
+
+
+def traced_rows(registration, original, device, variant):
+    """Compared rows of one traced variant: candidate and original per substep."""
+    rows, lane_rows = [], lanes(registration)
+    for group in registration["groups"]:
+        name = group["id"]
+        for step in range(group["steps"]):
+            for index, lane in enumerate(lane_rows):
+                regime = registration["regimes"][lane["regime"]]
+                sigw_next = original["E"][(name, str(step + 1), str(index + 1))][0]
+                for substep in range(group["substeps"]):
+                    values = device["trace"][variant][name][step][index][substep]
+                    expected = original["T"][(name, str(step + 1), str(index + 1), str(substep + 1))]
+                    rows.append({
+                        "group": name, "step": step, "lane": index, "substep": substep,
+                        "class": lane["class"], "regime": regime["id"],
+                        "candidate": {"z_m": values[0], "velocity_m_s": values[1] * sigw_next,
+                                      "cbt": int(values[2]), "reflections": int(values[3]),
+                                      "sigw": values[4]},
+                        "original": {"z_m": expected[0], "velocity_m_s": expected[1] * sigw_next,
+                                     "cbt": int(expected[2]), "sigw": expected[3]},
+                        "operation": original_operation(group, original, index, step, substep,
+                                                        lane["z"], regime["h"])})
+    return rows
+
+
+def outside(rule, row, other=None):
+    """Whether height or velocity of a row leaves the registered tolerance."""
+    reference = row["original"] if other is None else other["candidate"]
+    return (differs(row["candidate"]["z_m"], reference["z_m"],
+                    rule["absolute_height_m"], rule["relative"])
+            or differs(row["candidate"]["velocity_m_s"], reference["velocity_m_s"],
+                       rule["absolute_velocity_m_s"], rule["relative"]))
+
+
+def summarize(rule, rows, others=None):
+    """Per lane class: compared rows, largest differences and the first divergence.
+
+    ``others`` holds the rows of the variant a point is measured against, in the same order.
+    """
+    result, pairs_all = {}, list(zip(rows, others if others is not None else [None] * len(rows)))
+    for name in sorted({row["class"] for row in rows}):
+        pairs = [pair for pair in pairs_all if pair[0]["class"] == name]
+        selected = [row for row, _ in pairs]
+        heights, velocities, first = [], [], None
+        for row, other in pairs:
+            reference = row["original"] if other is None else other["candidate"]
+            heights.append(row["candidate"]["z_m"] - reference["z_m"])
+            velocities.append(row["candidate"]["velocity_m_s"] - reference["velocity_m_s"])
+            if first is None and outside(rule, row, other):
+                first = {key: row[key] for key in ("group", "step", "lane", "substep", "regime")}
+                first["operation"] = row["operation"]
+                first["candidate"] = row["candidate"]
+                first["reference"] = reference
+        result[name] = {
+            "rows": len(selected), "max_height_m": max(map(abs, heights)),
+            "max_velocity_m_s": max(map(abs, velocities)), "rms_height_m": rms(heights),
+            "rms_velocity_m_s": rms(velocities),
+            "outside_tolerance": sum(outside(rule, row, other) for row, other in pairs),
+            "first_divergence": first}
+    return result
+
+
+def final_rows(registration, original, device, variant):
+    """Compared rows after the whole call, for the unchanged production and separated kernels."""
+    rows, lane_rows = [], lanes(registration)
+    for group in registration["groups"]:
+        name = group["id"]
+        for step in range(group["steps"]):
+            for index, lane in enumerate(lane_rows):
+                regime = registration["regimes"][lane["regime"]]
+                sigw_next = original["E"][(name, str(step + 1), str(index + 1))][0]
+                values = device["final"][variant][name][step][index]
+                expected = original["T"][(name, str(step + 1), str(index + 1),
+                                          str(group["substeps"]))]
+                rows.append({
+                    "group": name, "step": step, "lane": index, "substep": group["substeps"] - 1,
+                    "class": lane["class"], "regime": regime["id"],
+                    "candidate": {"z_m": values[0], "velocity_m_s": values[1] * sigw_next,
+                                  "cbt": int(values[2]), "reflections": int(values[3]),
+                                  "sigw": values[4]},
+                    "original": {"z_m": expected[0], "velocity_m_s": expected[1] * sigw_next,
+                                 "cbt": int(expected[2]), "sigw": expected[3]},
+                    "operation": original_operation(group, original, index, step,
+                                                    group["substeps"] - 1, lane["z"],
+                                                    regime["h"])})
+    return rows
+
+
+def coverage(registration, original):
+    """What the original did, per group: reflections, mod reductions and sign states."""
+    result, lane_rows = {}, lanes(registration)
+    for group in registration["groups"]:
+        counts = {"rows": 0, "ground": 0, "pbl_top": 0, "none": 0, "mod_applied": 0,
+                  "icbt_minus_one": 0}
+        for step in range(group["steps"]):
+            for index, lane in enumerate(lane_rows):
+                h = registration["regimes"][lane["regime"]]["h"]
+                for substep in range(group["substeps"]):
+                    row = original_operation(group, original, index, step, substep, lane["z"], h)
+                    counts["rows"] += 1
+                    counts[row["operation"]] += 1
+                    counts["mod_applied"] += int(row["mod_applied"])
+                    counts["icbt_minus_one"] += int(row["icbt"] == -1)
+        result[group["id"]] = counts
+    return result
+
+
+def chain(registration, original):
+    """The advance-level observations of the original, as facts for the decision matrix."""
+    fields = ("itime_s", "z_m", "turb_u_m_s", "turb_v_m_s", "turb_w_over_sigw", "icbt", "idt_s",
+              "nstop", "h_m")
+    result = {}
+    for case in registration["chain_cases"]:
+        calls = []
+        for call in range(1, case["calls"] + 1):
+            key = (case["id"], str(call))
+            if key not in original["A"]:
+                break
+            values = original["A"][key]
+            row = dict(zip(fields, values))
+            row = {name: (value == "T" if name == "nstop" else float(value))
+                   for name, value in row.items()}
+            row["above_pbl_after_call"] = row["z_m"] > row["h_m"]
+            calls.append(row)
+        result[case["id"]] = {"purpose": case["purpose"], "calls": calls}
+    grid = original["G"][()]
+    result["grid"] = {"height_nz_m": grid[0], "height_2_m": grid[1], "nmixz": int(grid[2])}
+    return result
+
+
+def cancellation_scale(row):
+    """The magnitudes that produced the height: the start height and the displacement."""
+    return abs(row["operation"]["z_before_m"]) + abs(row["operation"]["delz_m"])
+
+
+def classify(rule, variants, v7_rows):
+    """One class per registered point, from the measured variants and the source trace.
+
+    The closure holds when the three adopted points reproduce the original: every sign state equal
+    and every remaining difference an amplified last digit, with a sigw inside the tolerance.
+    """
+    def any_outside(name):
+        return any(entry["outside_tolerance"] for entry in variants[name].values())
+
+    signs = all(row["candidate"]["cbt"] == row["original"]["cbt"] for row in v7_rows)
+    velocities = all(not differs(row["candidate"]["velocity_m_s"], row["original"]["velocity_m_s"],
+                                 rule["absolute_velocity_m_s"], rule["relative"])
+                     for row in v7_rows)
+    remaining = [row for row in v7_rows
+                 if differs(row["candidate"]["z_m"], row["original"]["z_m"],
+                            rule["absolute_height_m"], rule["relative"])]
+    # A height may only differ where the result is a small difference of much larger numbers. The
+    # registered relative tolerance, applied to the magnitudes the subtraction consumed, bounds how
+    # far their last binary32 digits can carry.
+    cancellation = all(abs(row["candidate"]["z_m"] - row["original"]["z_m"])
+                       <= rule["relative"] * cancellation_scale(row) for row in remaining)
+    return {
+        "B1": {"class": "DIVERGENT_BOUNDARY_OPERATION" if any_outside("v1_vs_production")
+               else "EQUIVALENT",
+               "evidence": "device, diagnostic variant v1 against the unchanged geometry"},
+        "B2": {"class": "DIVERGENT_BOUNDARY_OPERATION" if any_outside("v2_vs_production")
+               else "EQUIVALENT",
+               "evidence": "device, diagnostic variant v2 against the unchanged geometry"},
+        "B3": {"class": "DIVERGENT_BOUNDARY_OPERATION" if any_outside("v4_vs_production")
+               else "EQUIVALENT",
+               "evidence": "device, diagnostic variant v4 against the unchanged geometry"},
+        "B4": {"class": "NOT_REPRESENTED",
+               "evidence": "original source trace and the chain rows escape, escape-slow and "
+                           "above-start; the candidate has no above-PBL path"},
+        "B5": {"class": "NOT_REPRESENTED",
+               "evidence": "original source trace and the chain rows above-start and reentry; "
+                           "the candidate has no regime transition that could carry a state"},
+        "closure": signs and velocities and cancellation,
+        "sign_states_equal": signs,
+        "velocity_memory_within_tolerance": velocities,
+        "heights_outside_tolerance": [
+            {**{key: row[key] for key in ("group", "step", "lane", "substep", "regime", "class")},
+             "operation": row["operation"]["operation"],
+             "mod_applied": row["operation"]["mod_applied"],
+             "candidate_z_m": row["candidate"]["z_m"], "original_z_m": row["original"]["z_m"],
+             "sigw_within_tolerance": not differs(row["candidate"]["sigw"],
+                                                  row["original"]["sigw"], 0.0, rule["relative"]),
+             "cancellation_scale_m": cancellation_scale(row),
+             "cancellation_bound_m": rule["relative"] * cancellation_scale(row)}
+            for row in remaining]}
+
+
+def compare_device(registration, original, device):
+    """The classification report for one device file; no file is read here."""
+    rule = registration["comparison"]
+    traced = {name: traced_rows(registration, original, device, name)
+              for name in ("prescribed", "v1", "v2", "v4", "v7")}
+    variants = {f"{name}_vs_original": summarize(rule, rows) for name, rows in traced.items()}
+    for name in ("v1", "v2", "v4"):
+        variants[f"{name}_vs_production"] = summarize(rule, traced[name], traced["prescribed"])
+    for name in ("production", "separated"):
+        variants[f"{name}_vs_original"] = summarize(
+            rule, final_rows(registration, original, device, name))
+    result = {
+        "schema": SCHEMA, "adapter": device["adapter"], "min_height_m": device["min_height_m"],
+        "original_coverage": coverage(registration, original),
+        "candidate_multiple_reflections": sum(
+            row["candidate"]["reflections"] > 1 for row in traced["prescribed"]),
+        "variants": variants,
+        "points": classify(rule, variants, traced["v7"]),
+        "chain": chain(registration, original)}
+    return result
+
+
+def compare(device_path):
+    result = compare_device(load(FIXTURE / "registration.json"),
+                            read_original(FIXTURE / "output.txt"), load(device_path))
+    result["inputs_sha256"] = {name: sha256(FIXTURE / name) for name in (
+        "registration.json", "turbulence-input.txt", "chain-input.txt", "output.txt")}
+    result["device_sha256"] = sha256(device_path)
+    return result
+
+
+def rounded(value):
+    """Six digits: the report is a derived summary, the raw values stay in the device file."""
+    if isinstance(value, dict):
+        return {key: rounded(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [rounded(item) for item in value]
+    return float(f"{value:.6g}") if isinstance(value, float) else value
+
+
+def matches(committed, fresh):
+    """Equal up to the last digit, because libm rounds differently between platforms."""
+    if isinstance(committed, dict) and isinstance(fresh, dict):
+        return committed.keys() == fresh.keys() and all(matches(committed[key], fresh[key])
+                                                        for key in committed)
+    if isinstance(committed, list) and isinstance(fresh, list):
+        return len(committed) == len(fresh) and all(map(matches, committed, fresh))
+    if isinstance(committed, float) and isinstance(fresh, (int, float)):
+        return math.isclose(committed, fresh, rel_tol=1e-4, abs_tol=1e-9)
+    return committed == fresh
+
+
+def check():
+    registration = load(FIXTURE / "registration.json")
+    require((FIXTURE / "turbulence-input.txt").read_bytes()
+            == turbulence_input_text(registration).encode(), "turbulence-input.txt is stale")
+    require((FIXTURE / "chain-input.txt").read_bytes()
+            == chain_input_text(registration).encode(), "chain-input.txt is stale")
+    receipt = load(FIXTURE / "oracle.json")
+    for name, digest in receipt["sha256"].items():
+        require(sha256(ROOT / name) == digest, f"{name} changed after the original run")
+    reference = receipt["view"]["reference"]
+    require(reference["pinned_commit"] == registration["reference"]["commit"],
+            "original of another commit")
+    probe.require_committed_build(receipt["view"], reference["environment"])
+    devices = sorted(FIXTURE.glob("device-*.json"))
+    require(devices, "no device evidence")
+    for device in devices:
+        committed = load(device.with_name(device.name.replace("device-", "report-", 1)))
+        require(matches(committed, rounded(compare(device))), f"report of {device.name} is stale")
+    print(f"vertical boundary classification: {len(devices)} device reports reproduce")
+
+
 def record(view_path, runs):
     """Keep the output of two independent links and runs with the identity of the linked objects."""
     outputs = {sha256(run / "output.txt") for run in runs}
@@ -182,8 +475,10 @@ def record(view_path, runs):
     compiler = (runs[0] / "compiler.txt").read_text(encoding="utf-8").strip()
     probe.require_compiler(compiler, receipt)
     (FIXTURE / "output.txt").write_bytes((runs[0] / "output.txt").read_bytes())
+    # The driver, its link script and the consumed inputs determine the output; the classification
+    # script does not, and `check` verifies the inputs against the registration separately.
     sources = [ROOT / "scripts/turbulence" / name
-               for name in ("boundary_oracle.f90", "boundary_oracle.sh", "vertical_boundaries.py")]
+               for name in ("boundary_oracle.f90", "boundary_oracle.sh")]
     probe.write_json(FIXTURE / "oracle.json", {
         "schema": "flexpart-gpu.vertical-boundary-oracle.v1",
         "claim": "Output of unmodified routines with prescribed state and random numbers. No model run.",
@@ -200,12 +495,21 @@ def main():
     action = sub.add_parser("record")
     action.add_argument("--view", type=Path, required=True)
     action.add_argument("runs", type=Path, nargs="+")
+    action = sub.add_parser("compare")
+    action.add_argument("--device", type=Path, required=True)
+    action.add_argument("--output", type=Path, required=True)
+    sub.add_parser("check")
     args = parser.parse_args()
     try:
         if args.action == "inputs":
             write_inputs(load(FIXTURE / "registration.json"))
-        else:
+        elif args.action == "record":
             record(args.view, args.runs)
+        elif args.action == "compare":
+            args.output.write_bytes(
+                (json.dumps(rounded(compare(args.device)), indent=1) + "\n").encode())
+        else:
+            check()
     except (ValueError, KeyError, OSError) as error:
         sys.exit(f"vertical boundary classification failed: {error}")
 

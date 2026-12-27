@@ -1,0 +1,288 @@
+# Vertical boundaries of the turbulence path (#62)
+
+Preparation and reference phase. This document says what the pinned FLEXPART 11.2 original does at
+the ground, at the mixing height and at the uppermost model level, what the candidate does after
+#500, and which of the differences belong to which production package. It changes no production
+kernel and gives no parity verdict.
+
+- **Reference.** FLEXPART 11.2, commit `d511c8cf8877a7fd1e57c48308706d0930687a62`, environment
+  `resolute-eccodes-2.34.1`, built with `eta=no`.
+- **Candidate.** Revision `dda921cb` (after PR #629), production kernels unchanged.
+- **Registration.** [`fixtures/turbulence/vertical-boundaries-62-v1/registration.json`](../../fixtures/turbulence/vertical-boundaries-62-v1/registration.json),
+  committed in `bbec76fe` before the first candidate run.
+- **Evidence.** Original: [`output.txt`](../../fixtures/turbulence/vertical-boundaries-62-v1/output.txt)
+  with [receipt](../../fixtures/turbulence/vertical-boundaries-62-v1/oracle.json). Device:
+  [raw values](../../fixtures/turbulence/vertical-boundaries-62-v1/device-geforce-mx150.json),
+  [report](../../fixtures/turbulence/vertical-boundaries-62-v1/report-geforce-mx150.json).
+
+Not covered here: the CBL closure and `hanna1` (#63), adaptive step control (#630), the turbulence
+formulas themselves (#500), the initial turbulent velocity of a released particle, density fields
+(#625), deposition (#14) and ensemble parity (#64).
+
+## Source crosswalk
+
+| Question | Original | What it does |
+| --- | --- | --- |
+| Ground as a turbulence boundary | `turbulence_mod.f90:165-167` | Inside a substep: `delz < -zts` reflects at **0**, `z = -zts - delz`, and sets `icbt = -1`. No minimum height exists. |
+| Ground below the deterministic step | `advance_mod.f90:645`, `:762` | After the vertical wind: `zts < 0` sets `z = min(h - 1e-9, -z)`. The same line stands in `petterssen_corr:762` and in `adv_above_pbl:447`. |
+| Minimum allowed turbulence height | none | 11.2 has no floor inside the turbulence. The only floors are the release clamps `initialise_mod.f90:406-407` (`z <= height(nz) - 0.5`) and the reflections above. |
+| Crossing the mixing layer inside a substep | `turbulence_mod.f90:168-170` | `delz > h - zts` reflects at `h`, `z = -zts - delz + 2h`, `icbt = -1`. |
+| Crossing the mixing layer by the mean wind | `advance_mod.f90:630-637` | After `update_z` and `pushpartdown`: if `zts > h` the routine **returns**, and sets `abovePBL` when the interval is not finished. The particle leaves the PBL; `h` is not a wall for the deterministic step. |
+| Transport already above the mixing layer | `advance_mod.f90:208, 233`, `turbulence_mod.f90:187-227` | `zeta = z/h > 1` skips `adv_in_pbl` entirely. `adv_above_pbl` does one step of `abs(lsynctime - itimec + itime)` with `turbulence_above_pbl`: below the tropopause `wp = 0`, in a 1000 m band above it a mixture, in the stratosphere `sqrt(2*d_strat/dt)` noise (`d_trop = 50`, `d_strat = 0.1`, `par_mod.f90:83`). |
+| Return into the mixing layer | `advance_mod.f90:199, 208` | Nothing special. The next call of `advance` recomputes `h` and `zeta`; `zeta <= 1` puts the particle back on the PBL path. |
+| Crossing the model top | `advance_mod.f90:871-898` | `pushpartdown`: `z >= height(nz)` becomes `height(nz) - 100*eps`, `eps = nxmax/3e5`, unless `ldirect == -1` **and** `lsettling`, which sets `nstop`. Called at `:284` after the horizontal update, at `:625` in every PBL iteration and at `:772` after the Petterssen correction. `adv_in_pbl:621` is the ETA-only variant. |
+| Invalid or unsupported vertical state | `advance_mod.f90:862-866`, `turbulence_mod.f90:111,127` | Only the horizontal domain exit sets `nstop` in `update_xy`. A non-finite vertical velocity is caught inside the CBL branch of `turbulence_pbl` only; the Gaussian branch has no such guard. |
+
+Three boundaries, with different characters:
+
+- **Ground** is a physical turbulence boundary: a reflection that also flips the sign state.
+- **The PBL top** is a regime boundary. Inside a substep it reflects; for the deterministic step it
+  is permeable, and the particle finishes the interval in another turbulence regime.
+- **`height(nz)`** is the uppermost supported meteorological level, a numerical limit of the
+  interpolation. Its semantics are frozen by #180/#198 and
+  [`fixtures/transport/top-boundary-v3`](../../fixtures/transport/top-boundary-v3).
+
+### Order of operations in one call of `advance`
+
+1. `:198` `interpol_htropo_hmix` — `h` is the **maximum** `hmix` over the four corners and both
+   memory times (`interpol_mod.f90:1134-1147`), not an interpolated value.
+2. `:199` `zeta = z/h`, `:208` regime decision.
+3. In the PBL, per iteration of `pbl_loop` (`:499`):
+   `idt` from the previous iteration → interpolation (`:521` once, `:528` `interpol_pbl_misslev`
+   afterwards) → `:545` `interpol_pbl_short` → `:552` `turbulence_pbl` → `:558-575` the next `idt`
+   → `:583-601` settling → `:609-612` horizontal accumulation → `:624` `update_z` → `:625`
+   `pushpartdown` → `:630` escape test → `:641` deposition probability → `:645` ground reflection
+   → `:648` end-of-interval test.
+4. Inside `turbulence_pbl`, per substep `i = 1..ifine`:
+   `:92` `icbt_r = real(icbt)` → `:136-146` the whole update multiplied by `icbt_r`, `delz` from the
+   new `wp` → `:159` `mod` reduction → `:165-173` exactly one reflection and the new `icbt` →
+   `:177-178` `hanna_short` at the height **before** the displacement → `:181` new `zts`.
+   `:182-183` store `wp` and `icbt`.
+5. Above the PBL, `:233` `adv_above_pbl` — `ux`, `vy` and `wp` are **local** to that routine, so
+   `part%turbvel` and `part%icbt` survive the excursion untouched.
+6. `:273-279` `windalign` and `update_xy` (horizontal exit sets `nstop`), `:284` `pushpartdown`,
+   `:299-334` `petterssen_corr` with its own `update_z`, ground reflection and `pushpartdown`.
+
+`petterssen_corr` runs only when `idt == abs(lsynctime)` (`:299`). With turbulence active in the
+PBL the CTL rule almost always chooses a shorter `idt`, so the Petterssen correction is in practice
+skipped there and applies to the above-PBL and no-turbulence paths.
+
+### What `icbt` is
+
+`icbt` is not a counter and not a CBL marker. It is the deferred sign of a forbidden state: a
+reflection sets it to `-1`, and the **next** substep multiplies its complete Langevin update by it
+— memory term, noise term and drift term alike (`turbulence_mod.f90:136-146`). The flag survives
+between substeps, between the `pbl_loop` iterations and between calls of `advance`, including an
+excursion above the PBL. A released particle starts at `icbt = 1` (`initialise_mod.f90:705`).
+
+### The candidate after #500
+
+`src/shaders/langevin_fused.wgsl` and `src/shaders/langevin.wgsl` share one substep loop:
+
+- the displacement is `turb_w * sigw * dt_sub`, as in the original (`turb_w` holds `w/sigw` since
+  PR #629);
+- the lower reflection point is `params.min_height_m`, `0.01 m` by default
+  (`src/simulation/timeloop/config.rs:137`);
+- a loop reflects up to ten times between `min_height_m` and `h` and negates `turb_w` **at once**
+  on each reflection, then clamps the height into `[min_height_m, h]`;
+- `cbt` is flipped with every reflection but never read back into the update;
+- there is no above-PBL path and no model-top action in the turbulence kernels. The model top is
+  owned by the advection kernels (`advection_corrector.wgsl:121`, `placed_z = top - top_margin_m`).
+
+Two documentation defects were found on the way and are not repaired here, because the files are
+bound by registered content hashes: `src/particles/mod.rs:131-133` still calls `turb_w` a velocity
+in m/s, which PR #629 made wrong, and `src/shaders/convective_mixing.wgsl:116` writes a level index
+into the same `cbt` word that the turbulence loop uses as a sign state. #62's mandatory-reading
+list also names `src/io/pbl_oracle.rs` and `tests/integration/pbl_vertical_parity.rs`, which do not
+exist at this baseline.
+
+## Method
+
+Two observation levels, both of unmodified original routines
+([`scripts/turbulence/boundary_oracle.f90`](../../scripts/turbulence/boundary_oracle.f90)):
+
+- **T rows** — `turbulence_pbl` with prescribed `ust`, `wst`, `ol`, `h`, `zeta`, prescribed
+  `rannumb` and prescribed `icbt`. 66 lanes in four classes (`ground-near`, `top-near`,
+  `overshoot`, `carried-sign`) over three Gaussian regimes, in three groups (`fine1` 75 s/1 substep,
+  `fine4` 300 s/4, `coarse1` 300 s/1), two steps each. `turbulence_pbl` returns only its last
+  substep, so substep *k* is observed by a call with `ifine = k` and `dt = k*dtf` from the same
+  start state — the method of the #500 driver.
+- **A rows** — `advance` on the synthetic three-layer grid of
+  [`fixtures/interpolation/shared-height-v2`](../../fixtures/interpolation/shared-height-v2/input.txt)
+  with `lturbulence = 1`, `rannumb = 0`, no horizontal wind and a prescribed vertical wind. Eight
+  chain cases cover the ground below the deterministic step, the escape above `h`, a start above
+  the PBL, the return into it and both model-top routes.
+
+The committed output is the byte-equal result of two independent links and runs against the
+verified objects; the gate group `turbulence-boundary` reproduces it on every run.
+
+The device side ([`tests/turbulence_boundaries_62.rs`](../../tests/turbulence_boundaries_62.rs))
+dispatches the unchanged production kernels and five diagnostic variants of the fused kernel. The
+variants read the registered random numbers from the unused mass lanes, count reflections and
+return the `sigw` of the last substep; `v1`, `v2` and `v4` adopt one registered point each and `v7`
+adopts all three. Each variant is traced per substep with the same `ifine = k` method.
+
+The registered tolerance is 1 mm of height, 1e-4 m/s of velocity memory or 1e-4 relative.
+
+## Results
+
+### What the original did
+
+Over the 792 compared substeps the original reflected at the ground in 101 and at `h` in 76, and
+reduced `|delz| > h` by `mod` in 11. The 177 reflections are exactly the 177 substeps that leave
+`icbt = -1`, which is an independent check of the branch reconstruction.
+
+### Candidate today against the original
+
+Unchanged fused and separated kernels agree bit for bit. Against the original, over the 396
+compared calls:
+
+| Lane class | Rows | Outside tolerance | Largest height difference | Largest velocity difference |
+| --- | --- | --- | --- | --- |
+| `ground-near` | 162 | 88 | 411 m | 5.1 m/s |
+| `top-near` | 162 | 109 | 1154 m | 12.6 m/s |
+| `overshoot` | 36 | 33 | 1797 m | 60.2 m/s |
+| `carried-sign` | 36 | 36 | 1303 m | 3.4 m/s |
+
+These are not rounding differences. The first divergence of each class names the mechanism:
+
+- `carried-sign`, `fine1` step 1 lane 61: the original moves from 400 m to **348.489 m**, the
+  candidate to **451.511 m**. The particle entered with `icbt = -1`; the original reverses the whole
+  update, the candidate ignores the flag and moves the opposite way. This is **B1**.
+- `ground-near`, `fine1` step 1 lane 3: 50.7563 m against 50.7762 m — exactly `2 * 0.01 m` higher.
+  Every ground reflection of the candidate lifts the particle by two minimum heights. This is **B2**.
+- `overshoot`, `fine1` step 1 lane 55: `delz = -1022.34 m` with `h = 800 m`. The original reduces it
+  to `mod(delz, h) = -222.34 m` and lands at **177.659 m**; the candidate reflects the unreduced
+  displacement and lands at **622.361 m**. This is **B3**.
+- `top-near`, `fine1` step 1 lane 28: **733.990 m** in both. The reflection at `h` itself is
+  identical as long as `icbt = 1` and `|delz| <= h`; that class diverges later, through B1 and B2.
+
+The candidate reflected more than once within a substep in 34 of the 792 traced substeps. The
+original never does: after the `mod` reduction one reflection always lands inside the layer.
+
+### Attribution
+
+Each variant adopts one registered point and is traced per substep. Rows outside the tolerance, out
+of 792:
+
+| Variant | `ground-near` | `top-near` | `overshoot` | `carried-sign` |
+| --- | --- | --- | --- | --- |
+| Candidate today | 188 | 236 | 69 | 72 |
+| B1 adopted | 149 | 5 | 53 | 1 |
+| B2 adopted | 188 | 236 | 69 | 72 |
+| B3 adopted | 188 | 236 | 60 | 72 |
+| B1 + B2 + B3 | 1 | 0 | 1 | 0 |
+
+B1 is the dominant point and removes the `top-near` and `carried-sign` divergence almost completely.
+B2 alone changes nothing measurable against the original, because B1 still reverses the sign of the
+following update; against the unchanged candidate it is a 0.02 m bias at every ground reflection and
+up to 2.85 m after it has propagated. B3 alone only repairs the `overshoot` class. Together the
+three points reproduce the original for every traced substep: the sign state agrees everywhere, the
+velocity memory to 4.5e-5 m/s and the height to 5.4e-3 m.
+
+Two rows of the unstable regime stay outside the 1 mm height tolerance (`coarse1` step 2, lanes 23
+and 60; 2.0e-3 m and 5.0e-3 m). Both are small differences of much larger numbers: lane 23 is
+`56.561 m - 50.135 m = 6.426 m`, lane 60 is `1346.540 m - 1388.886 m = 42.346 m` after a ground
+reflection. The registered relative tolerance applied to the magnitudes the subtraction consumed
+bounds both at 1.07e-2 m and 2.74e-1 m, and `sigw`, the velocity memory and the sign state all stay
+inside the tolerance. The registered 1 mm bound was derived from the f32 resolution of an absolute
+height and does not account for this cancellation. The bound is not changed here; the closure rule
+states the cancellation explicitly, and a successor issue should register the displacement rather
+than the absolute height.
+
+There is no sixth difference in the substep boundary of this configuration.
+
+### The chain around the substep
+
+The A rows of the original, neutral regime, `h = 800 m`, `height(nz) = 9521.84375 m`:
+
+| Case | Result | What it shows |
+| --- | --- | --- |
+| `ground-wind` | 10.769 m after 300 s from 5 m with `w = -0.05 m/s` | The deterministic step drives the particle below 0; `:645` reflects it. |
+| `ground-wind-backward` | 10.769 m, identical | `ldirect = -1` with the mirrored wind gives the same trajectory; the lower boundary is direction-symmetric. |
+| `escape` | **942.638 m**, `nstop = false` | The mean wind carries the particle above `h` and the interval is completed above the PBL. The PBL top is permeable. |
+| `escape-slow` | **807.638 m** | The same with a late crossing; the particle still ends above `h`. |
+| `above-start` | 850 m, `turbvel = 0`, `idt = 300 s` | A particle that starts above `h` never enters `adv_in_pbl`; below the tropopause `wp = 0`. |
+| `reentry` | 900 → 750 → 597.595 → 444.479 m | After the excursion the particle re-enters the PBL with its turbulent state unchanged (`turb_w = 0`, `icbt = 1`), and the PBL path resumes. |
+| `model-top` | **9521.8427734375 m**, `nstop = false` | `pushpartdown` places the forward particle at `height(nz) - 100*eps`; the f32 result is one ulp below the top. |
+| `model-top-backward-settling` | 9669.17 m, **`nstop = true`** | Backward with settling the trajectory stops instead; the height is left beyond the top. |
+
+The model-top rows reproduce the frozen #180/#198 authority from a second, independent driver.
+
+## Interface to #630
+
+Which boundary operation runs at which cadence, and what adaptive step control changes about it:
+
+| Operation | Cadence | Dependence on the step size |
+| --- | --- | --- |
+| `mod(delz, h)` reduction | every substep | None in form. `delz` grows with `dtf = idt*fine`, so a larger `idt` makes the branch more frequent. |
+| Reflection at 0 and at `h`, new `icbt` | every substep | None in form. Incidence scales with `dtf`. |
+| `hanna_short` at the pre-displacement height | every substep except the last | None. The last substep of a call deliberately keeps the profile of the call. |
+| `icbt` multiplication of the next update | every substep, across calls | None. The flag is state, not a step quantity. |
+| Ground reflection after the mean wind (`:645`) | every `pbl_loop` iteration | Runs once per particle-local step, so its frequency is the adaptive step count. |
+| Escape test `zts > h` (`:630`) | every `pbl_loop` iteration | **Direct.** The CTL rule caps `idt` at `h/max(2*abs(w*sigw), 1e-5) * ctl` (`:560`), which exists precisely to keep one step from crossing the layer. Whether the particle escapes, and when, is a function of the adaptive step. |
+| `pushpartdown` in the loop (`:625`) | every `pbl_loop` iteration | Frequency only. |
+| `abovePBL` completion (`:233`) | once per synchronization interval | **Direct.** `adv_above_pbl` uses `abs(lsynctime - itimec + itime)` (`:382`), the remaining time of the interval, which only adaptive control produces. |
+| `pushpartdown` after `update_xy` (`:284`) and in `petterssen_corr` (`:772`) | once per interval | `petterssen_corr` runs only when `idt == abs(lsynctime)` (`:299`), that is only when the control chose the full step. |
+| `mintime` floor (`:575`) | every iteration | The floor itself is step control (#630), but it bounds how small a boundary-limited step can become. |
+
+So: the substep boundary operations can be validated independently of #630 — the #62 evidence above
+does exactly that with prescribed `ifine` and `dt`. The escape above `h`, the above-PBL completion
+and the Petterssen route cannot. They are registered as dependent, not simplified. #630 owns the
+step rule and its `h/(2|w*sigw|)` term; #62 owns what happens once a boundary is reached.
+
+## Interface to #63
+
+`icbt` is also the flag that the CBL closure reads (`turbulence_mod.f90:99-134`, `cbl_mod.f90`),
+and `reinit_particle` resets a particle whose state becomes invalid. The sign semantics adopted for
+the Gaussian path must therefore not be re-invented by #63; the CBL branch adds the
+`flagrein`/NaN route on top of the same flag. `hanna1`, used when `turbswitch` is false
+(`CTL < 0.1`), carries the boundary in units of m/s instead of `w/sigw` and is out of scope here.
+
+## Production packages
+
+One claim each, derived from the decision matrix. Package A is the largest effect and the
+prerequisite of the rest; D is independent of A–C.
+
+| Package | Claim | Surface | Reference | Depends on |
+| --- | --- | --- | --- | --- |
+| **A** — sign state | The candidate carries the forbidden-state sign in `cbt` and multiplies the complete next vertical update by it, across substeps and calls. | `langevin_update.wgsl`, the substep loop of `langevin_fused.wgsl` and `langevin.wgsl`, release initialisation of `cbt = 1`, the `cbt` collision with `convective_mixing.wgsl` | B1 rows of this fixture, `v1` and `v7` | — |
+| **B** — reflection point and count | The candidate reflects at 0, reduces `|delz| > h` by `mod(delz, h)` and reflects at most once per substep, without a clamp. | the same substep loop, `min_height_m` in `config.rs` and the candidate profile | B2 and B3 rows, `v2`, `v4`, `v7` | A (the sign enters the same expression) |
+| **C** — permeable PBL top | A particle that the mean wind carries above `h` leaves the PBL regime instead of being reflected, and the rest of the interval is integrated above it. | the forward driver's regime decision, a new above-PBL step | A rows `escape`, `escape-slow` | A, B; registers a #630 dependency for the escape time |
+| **D** — above-PBL transport and state | Above the PBL the candidate performs the `turbulence_above_pbl` step (`wp = 0` below the tropopause, transition band, stratosphere) and leaves `turbvel` and `cbt` untouched. | a new above-PBL kernel, driver composition | A rows `above-start`, `reentry`; `turbulence_mod.f90:187-227` | C |
+| **E** — model top in the turbulence path | The turbulence path applies the same `pushpartdown` semantics as the advection path, including the backward-with-settling stop. | the turbulence step of the forward and backward driver | A rows `model-top`, `model-top-backward-settling`; `fixtures/transport/top-boundary-v3` | — |
+
+Each package needs, beyond its fixture rows: a device test on the production kernel, proof of
+actual device execution per `docs/GPU_CONTRACT.md`, and a `ForwardTimeLoopDriver` case, because the
+evidence here is isolated-kernel level and does not cover the production driver. Each package stops
+and registers a dependency rather than inventing semantics if it discovers a physics-relevant
+behaviour that this document does not name — in particular the CBL closure (#63), the step rule
+(#630) and the initial turbulent velocity of a released particle.
+
+## Limits
+
+- The evidence is **isolated-kernel level** for the candidate and **original-routine level** for the
+  reference. No production driver ran; no parity is claimed.
+- One hardware adapter (GeForce MX150, Vulkan), one software run not stored.
+- The T rows prescribe `ust`, `wst`, `ol` and `h`; no field sampling, no `hmix` gradient, no
+  horizontal motion. The A rows use a synthetic constant column.
+- Only the Gaussian PBL with `turbswitch` true is covered. `CTL < 0.1`, `hanna1` and the CBL closure
+  are not.
+- The existing production cases pin `hmix` to a constant and never let a particle leave the PBL.
+  That is a property of those cases, not a scientific contract: nothing in them establishes that the
+  PBL top is a wall.
+
+## Reproduce
+
+```sh
+python scripts/turbulence/vertical_boundaries.py check          # stored evidence, no GPU
+python scripts/gate_oracle.py --help                            # group turbulence-boundary
+cargo test --test turbulence_boundaries_62 -- --nocapture       # hold gpu-measurement.lock
+```
+
+```sh
+FLEXPART_GPU_VERTICAL_BOUNDARY_REPORT=device.json cargo test --test turbulence_boundaries_62
+python scripts/turbulence/vertical_boundaries.py compare --device device.json --output report.json
+```
+
+The device test runs locally; CI checks the stored evidence offline.

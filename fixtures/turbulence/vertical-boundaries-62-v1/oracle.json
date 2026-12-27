@@ -10,8 +10,7 @@
     "fixtures/turbulence/vertical-boundaries-62-v1/registration.json": "b2484af149d03cc23bf1345db35bce322108f47fe5e8461d9ef8ffb2819dcb1a",
     "fixtures/turbulence/vertical-boundaries-62-v1/turbulence-input.txt": "d00d1292bcf41fdb47ec21da0511e5214ecccde7b32d8d4330bf7bc7af922d30",
     "scripts/turbulence/boundary_oracle.f90": "7a69a104a63ae7e17947d48bd686676b5b1b7b4ef706a9ca109e528e8b5517d9",
-    "scripts/turbulence/boundary_oracle.sh": "4314cce6dc03d98f7148cc4058eac07e72b2deab3840ef504b21e15ec2b605ea",
-    "scripts/turbulence/vertical_boundaries.py": "044ec071364e1c3bf74d378f1f9d72e7cf22f1e804f92a4043f1d3c0d676b06d"
+    "scripts/turbulence/boundary_oracle.sh": "4314cce6dc03d98f7148cc4058eac07e72b2deab3840ef504b21e15ec2b605ea"
   },
   "view": {
     "build": {

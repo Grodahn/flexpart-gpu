@@ -746,6 +746,18 @@
    "comparison": "Exact raw bytes for regeneration. Tolerances and classes in registration.json; no acceptance rule and no parity verdict."
   },
   {
+   "id": "PHYS-TURBULENCE-BOUNDARY-062",
+   "title": "Vertical boundary operations of the turbulence path: original routines and the advance chain, with device classification of five differences (#62)",
+   "kind": "direct_routine_oracle",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "scripts/turbulence/boundary_oracle.f90",
+    "fixtures/turbulence/vertical-boundaries-62-v1/"
+   ],
+   "sha256": "8680e221d48dd4f3e4bc2d92ccd00a12be2025b797112f4efd44a5507c7a82e8",
+   "comparison": "Exact raw bytes for regeneration. Tolerances and classes in registration.json; no acceptance rule and no parity verdict."
+  },
+  {
    "id": "PHYS-DENSITY-GRADIENT-625",
    "title": "Air density, vertical density gradient and their particle interpolation on FLEXPART 11.2",
    "kind": "direct_routine_oracle",

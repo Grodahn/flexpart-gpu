@@ -286,3 +286,14 @@ per-particle synchronization coverage and derives criterion and lane-work
 counts from the logged source operands. Full logs and native outputs remain
 under the output directory. Analytical padding, including the group widths,
 is documented in the registration.
+
+The ZIP archives contain every observer row from the retained original runs.
+Each extracted trace has the SHA-256 recorded in the
+[summary](../../fixtures/turbulence/timestep-630-v1/summary.json), which also
+binds the independently reproduced trace with identical bytes.
+
+| Corpus fixture | Original trace archive |
+| --- | --- |
+| PBL-STABLE-004 | [PBL-STABLE-004-original-trace.zip](../../fixtures/turbulence/timestep-630-v1/PBL-STABLE-004-original-trace.zip) |
+| PBL-NEUTRAL-005 | [PBL-NEUTRAL-005-original-trace.zip](../../fixtures/turbulence/timestep-630-v1/PBL-NEUTRAL-005-original-trace.zip) |
+| PBL-UNSTABLE-006 | [PBL-UNSTABLE-006-original-trace.zip](../../fixtures/turbulence/timestep-630-v1/PBL-UNSTABLE-006-original-trace.zip) |

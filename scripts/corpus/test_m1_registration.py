@@ -45,6 +45,11 @@ CHANGED_AFTER_EXECUTION = {
         "95e75d12f63e486e2485d1bf4081a16b14388f5901ec5731c2dfe10c90a502d2",
         "#565: A release fraction that rounds to 1.0 becomes the start of the next cell. Every other position keeps "
         "its bits."),
+    "src/particles/mod.rs": (
+        "782d35c00236950bdbbed395f0b450564f1e6d4b1777c735307310d49d178799",
+        "#640: A new particle starts with the reflection sign 1 instead of 0, as in 11.2. Only the turbulence kernels "
+        "read this word, and the registered route runs none. Layout, position and mass are the same. "
+        "Two comments now describe `turb_w` and the sign correctly."),
     "scripts/corpus/input_equivalence.py": (
         "1d983e399cdfdc571d5c854615bd72265a3b23ee20e0835abae4b90f4c9c4411",
         "#457: The compact retained comparison verifies its producer inputs and validator context. "

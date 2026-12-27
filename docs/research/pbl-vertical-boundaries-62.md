@@ -5,6 +5,9 @@ the ground, at the mixing height and at the uppermost model level, what the cand
 #500, and which of the differences belong to which production package. It changes no production
 kernel and gives no parity verdict.
 
+The preparation describes the candidate before #640. What a package has adopted since then stands in
+[Sign state adopted](#sign-state-adopted-640).
+
 - **Reference.** FLEXPART 11.2, commit `d511c8cf8877a7fd1e57c48308706d0930687a62`, environment
   `resolute-eccodes-2.34.1`, built with `eta=no`.
 - **Candidate.** Revision `dda921cb` (after PR #629), production kernels unchanged.
@@ -89,8 +92,7 @@ excursion above the PBL. A released particle starts at `icbt = 1` (`initialise_m
 - there is no above-PBL path and no model-top action in the turbulence kernels. The model top is
   owned by the advection kernels (`advection_corrector.wgsl:121`, `placed_z = top - top_margin_m`).
 
-Two documentation defects were found on the way and are not repaired here, because the files are
-bound by registered content hashes: `src/particles/mod.rs:131-133` still calls `turb_w` a velocity
+Two defects were found on the way and are not repaired here (both are since #640): `src/particles/mod.rs:131-133` still calls `turb_w` a velocity
 in m/s, which PR #629 made wrong, and `src/shaders/convective_mixing.wgsl:116` writes a level index
 into the same `cbt` word that the turbulence loop uses as a sign state. #62's mandatory-reading
 list also names `src/io/pbl_oracle.rs` and `tests/integration/pbl_vertical_parity.rs`, which do not
@@ -209,6 +211,29 @@ The A rows of the original, neutral regime, `h = 800 m`, `height(nz) = 9521.8437
 
 The model-top rows reproduce the frozen #180/#198 authority from a second, independent driver.
 
+## Sign state adopted (#640)
+
+Package A is in the production kernels. A reflection leaves `cbt = -1`, a substep without one leaves
+`cbt = 1`, and the sign multiplies the complete next update. `turb_w` itself is no longer negated.
+
+| Claim | Evidence | Result |
+| --- | --- | --- |
+| The kernel carries the sign as `turbulence_mod.f90:89-92,136-146,164-174` | `tests/turbulence_boundaries_62.rs`, production kernel with the registered random numbers | Classes `top-near` and `carried-sign`: sign equal in all 396 traced substeps; height and velocity inside the registered tolerance in 390 |
+| The fused and the separated kernel are the same | the same test, unchanged kernels | Equal bits; the end of each call follows the same rule against the original |
+| A released particle starts at 1 (`initialise_mod.f90:705`) | `turbulence_sign_tests.rs`, forward driver without turbulence | Every released record on the device holds 1 |
+| The sign survives a time step | the same file, forward driver with turbulence over five steps | If the sign of a particle is replaced after step *n*, only the sign of its `turb_w` changes in step *n* + 1. With the observed sign every record keeps its bits. |
+| `cbt` has one meaning | `convective_mixing.wgsl` and its host counterpart no longer write a level index; no code read it | `tests/convection_chain.rs` keeps the sign |
+
+**Six rows stay open until #641**: `fine4` step 2 lanes 48 (substeps 3 and 4) and 51 (substep 2), and
+`coarse1` step 2 lanes 36, 51 and 61. Each follows a ground reflection, which the candidate still makes
+at 0.01 m, so the particle ends 0.02 m too high. The attribution above already shows them for B1 alone
+(5 and 1 rows). If the kernel also reflects at 0, both classes are completely inside the tolerance. The
+registered tolerance is not changed. The sign may differ in the class `overshoot`, where the
+`mod` reduction (B3) is missing.
+
+The classification of this document needs the kernels before #640. `vertical_boundaries.py compare`
+reads their raw values only; the test that wrote them is in the revision `18b830c1`.
+
 ## Interface to #630
 
 Which boundary operation runs at which cadence, and what adaptive step control changes about it:
@@ -277,8 +302,10 @@ behaviour that this document does not name — in particular the CBL closure (#6
 ```sh
 python scripts/turbulence/vertical_boundaries.py check          # stored evidence, no GPU
 python scripts/gate_oracle.py --help                            # group turbulence-boundary
-cargo test --test turbulence_boundaries_62 -- --nocapture       # hold gpu-measurement.lock
+cargo test --test turbulence_boundaries_62 -- --nocapture       # production kernels since #640
 ```
+
+The classification of the kernels before #640, on a checkout of `18b830c1`:
 
 ```sh
 FLEXPART_GPU_VERTICAL_BOUNDARY_REPORT=device.json cargo test --test turbulence_boundaries_62

@@ -113,6 +113,5 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(num_workgroups) 
     } else {
         particle.pos_z = z_clamped;
     }
-    particle.cbt = i32(source_level);
     particles[particle_id] = particle;
 }

@@ -99,7 +99,7 @@ analysis in the submission of U, V and W, and `CanonicalMeteorologyBracket::with
 | --- | --- |
 | Snapshot, #30 geometry, time, grid, `SharedHeightTarget`, GPU context | The pair must come from exactly the U/V owner of the bracket, compared as an object. Equal bytes of another preparation are refused. That owner is checked against snapshot and geometry like the winds. |
 | Temperature, humidity, 2 m values, level coefficients, algorithm | digests in `CanonicalMeteorologyIdentity::density` and in the `density` part of every query |
-| Device status | Every query requires status 2 of the target and of all columns, and finite values of **both** fields |
+| Device status | Every query requires status 2 of the target and of all columns. The scalar route also reads all values of **both** fields, the [particle sampler](research/air-density-gradient-625.md#sampler-of-the-bracketing-heights-647) only the nodes that it uses |
 
 - **Without the request** a run has no further pipeline, upload, buffer or dispatch. Its identity and its plan have no new
   key. The [tests](../tests/weather_stream.rs) count this on the device.

@@ -14,6 +14,18 @@ The original fills cells with zero in both stress components from their neighbou
 **Validation**: the documented rule gives every word of the original reader in 15 prescribed cases and in all 11 stage B
 analyses, which have no such pair. No device result and no parity claim.
 
+## Air density and its gradient from the bracketing heights only (#647)
+
+**Impact**: none on existing runs. No run uses the sampler yet; the Langevin drift still uses the run-wide scalar.
+**Files**: `src/shaders/shared_height_density_sample.wgsl`, `src/gpu/meteorology/shared_density_sample.rs`
+
+One dispatch samples both fields of both analyses at the particle lanes, as `interpol_mod.f90` (782-783, 798-799,
+879-880, 909-924) does: separately, with the same weights, without a quotient. Height comes before time, as in all
+samplers here. [Contract](research/air-density-gradient-625.md#sampler-of-the-bracketing-heights-647).
+
+**Validation**: equal bits with the scalar route at 4, 13 and 138 heights and for all 344 original samples of #625, on
+software WGSL (WARP). The hardware run is pending. Isolated device stage; no parity claim.
+
 ## Resident samples of air density and its gradient (#625, package C)
 
 **Impact**: none. Tests and evidence for existing sampling stages; no shader changed.

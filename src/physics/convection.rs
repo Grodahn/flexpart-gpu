@@ -463,7 +463,6 @@ pub fn apply_convective_mixing_to_particles_cpu(
         let destination_height =
             expected_destination_height_m(matrix, level_centers_m, source_level)?;
         particle.pos_z = destination_height.clamp(z_min, z_max);
-        particle.cbt = i32::try_from(source_level).unwrap_or(i32::MAX);
     }
     Ok(())
 }

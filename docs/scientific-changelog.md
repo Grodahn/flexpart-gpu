@@ -3,6 +3,24 @@
 Track physics-affecting changes to flexpart-gpu. Every PR that modifies
 shaders, physics kernels, or advection logic must add an entry here.
 
+## Reflection sign carried into the next turbulence update (#640)
+
+**Impact**: every run with turbulence inside the boundary layer changes. Runs without turbulence do not.
+**Files**: `src/shaders/{langevin_update,langevin_fused,langevin,convective_mixing}.wgsl`, `src/particles/mod.rs`,
+`src/physics/convection.rs`
+
+A reflection at the ground or at the mixing height no longer flips `turb_w` at once. It leaves the sign -1 in
+`Particle::cbt`, and the sign multiplies the complete next vertical update: memory, noise and drift
+(`turbulence_mod.f90:89-92,136-146,164-174`). The sign is particle state, so it also reaches the next time step.
+A released particle starts at +1 (`initialise_mod.f90:705`); it was 0 and unread before. The standalone convective
+mixing no longer writes a level index into the same word. Layout, bindings, dispatches and random numbers are unchanged.
+
+**Validation**: in the lane classes `top-near` and `carried-sign` the sign equals the unmodified 11.2 routine in all
+396 traced substeps. Height and velocity are inside the registered tolerance in 390; the other six follow a ground
+reflection at 0.01 m and belong to #641. A run of the production forward driver shows that the sign after a step is
+the one that the next step consumes. Software WGSL. [Evidence](research/pbl-vertical-boundaries-62.md#sign-state-adopted-640).
+No parity claim.
+
 ## Air density and its gradient from the bracketing heights only (#647)
 
 **Impact**: none on existing runs. No run uses the sampler yet; the Langevin drift still uses the run-wide scalar.

@@ -291,6 +291,8 @@ python3 scripts/scale/era5_dataset.py adopt fixtures/meteorology/era5-dataset-v1
 - **#572 (cache):** `dataset_sha256` names the dataset, `sha256` of an entry the source of one analysis. Key an analysis
   on the latter with the other parts that the [decoder](prepared-flex-extract-decoder.md#handoff) lists, not on
   the dataset. Then overlapping datasets can share entries.
+- **Surface fluxes** (#624): the loader takes them from an extended dataset if `preparation.surface_fluxes` is exactly what this
+  tool writes. The [decoder](prepared-flex-extract-decoder.md#surface-fluxes) makes the canonical fields.
 - **Rain** is in `complete.grib` and verified, but the decoder does not use it.
 
 ## Local acceptance

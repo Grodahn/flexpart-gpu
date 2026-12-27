@@ -3,7 +3,8 @@
 [#540](https://github.com/Grodahn/flexpart-gpu/issues/540) reads one prepared analysis (`complete.grib`)
 of a declared regional grid in Rust and returns the canonical `Snapshot` and the interface motion. The
 [decoder](../src/io/prepared_flex_extract.rs) needs the feature `eccodes`. It states the file class, its
-relation to `readwind_ecmwf` of FLEXPART 11.2 and all differences.
+relation to `readwind_ecmwf` of FLEXPART 11.2 and all differences. Since #624 it also reads the four
+[surface fluxes](#surface-fluxes), if the caller declares them.
 
 ## Status
 
@@ -13,6 +14,8 @@ relation to `readwind_ecmwf` of FLEXPART 11.2 and all differences.
 | Real ERA5 T, U, V and q on 137 levels, 65 x 41 cells | Equal to the retained digests of #237. The other records of that test are synthetic. |
 | Rejections | Checked for each class in the table below |
 | Genuine prepared analysis in CI | Equal to an independent ecCodes decode: 65 x 41 cells, 137 levels, 693 records ([digests](../fixtures/meteorology/prepared-flex-extract-v1/1994102321.json)) |
+| Genuine surface fluxes in CI | Sunrise and noon of stage B equal an independent ecCodes decode ([digests](../fixtures/meteorology/prepared-flex-extract-v1/stage-b-fluxes.json)). The rest of these files is synthetic. |
+| All 11 prepared stage B files with fluxes | Checked locally: fluxes equal the independent decode, everything else equals the accepted `member.f32` |
 | All 11 analyses of stage B equal `member.f32` | Equal bit for bit, with snapshot and motion of `read_bundle` ([receipt](../fixtures/meteorology/prepared-flex-extract-v1/stage-b.json)) |
 
 Genuine `calc_etadot` output of these two grids decodes bit for bit. This is decoder evidence, not transport
@@ -21,7 +24,7 @@ parity and no provider admission. The times in the receipt are no benchmark.
 ## Contract
 
 The caller builds a `PreparedAnalysis` from the preparation receipt: file SHA-256, preprocessor, analysis
-time, grid and hybrid A/B of all interfaces. The decoder infers none of them.
+time, grid, hybrid A/B of all interfaces and whether the file has surface fluxes. The decoder infers none of them.
 
 | Wrong input | Error |
 | --- | --- |
@@ -31,6 +34,9 @@ time, grid and hybrid A/B of all interfaces. The decoder infers none of them.
 | Unknown parameter or level | `UnknownRecord` |
 | Missing or second record, wrong order of the blocks | `MissingRecord`, `DuplicateRecord`, `RecordOrder` |
 | Values outside binary32 or outside the canonical domain | `Value`, `Canonical` |
+| Declared flux records that are missing | `MissingRecord` |
+| Flux records that are not declared | `UnknownRecord` |
+| Heat flux, or both stress components, zero everywhere | `AbsentFlux` |
 | Other preprocessor, global grid, angles that are no whole millidegrees | `Declaration` |
 
 - There is no tolerance. Angles are compared as the integers of the GRIB headers.
@@ -38,6 +44,38 @@ time, grid and hybrid A/B of all interfaces. The decoder infers none of them.
 - Parameter 77 in this file is Pa/s, although its GRIB unit says `s**-1`. A header check cannot tell it from raw
   eta-dot. Only the declared file hash and preprocessor do. Parameter 135 is rejected.
 - The provenance holds file hashes only. Snapshot identities stay with their owner (#553).
+
+## Surface fluxes
+
+| Record | Canonical field | Conversion |
+| --- | --- | --- |
+| 146 SSHF | `sensible_heat_flux`, W/m², positive upward | Sign changed, because the provider counts downward as positive |
+| 180 EWSS | `surface_stress_eastward`, N/m² | None |
+| 181 NSSS | `surface_stress_northward`, N/m² | None |
+| 176 SSR | `surface_solar_radiation`, W/m², not negative | Negative values become zero, as `windfields_mod.f90:2190` does |
+
+**Time: point value at the analysis time** (`Instantaneous`, no interval). The GRIB header still says `accum`, J/m² and
+N s/m², so it cannot decide this. The rule of [#120](temporal-interpolation.md#surface-flux-eligibility-120) does: `dapoly`
+of flex_extract makes the value at the analysis time from the four hourly means around it. That is no mean over an interval.
+The plain hourly means that `deacc_fluxes` writes at the edges of a period are no point values. The
+[preparation](era5-datasets.md#what-the-prepared-values-are) checks every value against the `dapoly` equation, so they cannot enter.
+
+**Declaration:** `SurfaceFluxes::PointValues`. The loader sets it only if the dataset manifest has exactly the description
+that this preparation writes. Any other description is an error. `SurfaceFluxes::Absent` is the normal case for transport.
+
+**Identity:** a file with fluxes has `decoder_id` `…decoder.v2`. Files without them keep `v1` and their lineage. The entry
+`surface_fluxes` of the provenance names the time support (2 h before to 2 h after), the sign change, the number of cells
+where negative radiation became zero, and the number of cells where both stress components are zero.
+
+**Zero stress stays zero.** FLEXPART replaces a pair of zeros by the mean of its neighbours (`windfields_mod.f90:2371-2410`).
+Whether decoder or diagnosis owns this is open ([E-2](pbl-turbulence-meteorology-migration.md#part-e--open-scientific-decisions), #8).
+Until then a consumer must look at the count. It is zero in all stage B analyses.
+
+**Requirements:** with fluxes, `Snapshot::missing_fields` for `Requirements::pbl_turbulence()` no longer names the heat flux
+and the stresses. It still names the fields that a diagnosis must make, such as `friction_velocity`. A file without
+fluxes stays valid for transport, but the PBL set names them as missing. Nothing replaces a missing flux.
+
+**Cost:** four more fields in host memory, only for files that have them. Only the fields that a consumer selects go to the GPU.
 
 ## Local acceptance
 
@@ -70,6 +108,17 @@ existing file, so a repetition needs another output path:
 
 ```bash
 FLEXPART_GPU_540_PREPARED="$PREPARED_STAGE_B" FLEXPART_GPU_540_OUTPUT="$PWD/fixtures/meteorology/prepared-flex-extract-v1/stage-b.json" cargo test --release --locked --features eccodes --bin m1-scale-run -- --ignored --exact --nocapture prepared_decoder::test_prepared_decoder_equals_all_stage_b_bundles
+```
+
+Compare the fluxes of all stage B files of #623, `Prepared/ERA5/m1-scale-b-pbl-fluxes` below `FLEXPART_DATA_ROOT`.
+The second command writes the committed digests again, so it must leave no difference:
+
+```bash
+FLEXPART_GPU_624_PREPARED="$FLEXPART_DATA_ROOT/Prepared/ERA5/m1-scale-b-pbl-fluxes" cargo test --locked --features eccodes --test prepared_flex_extract -- --ignored --exact --nocapture test_prepared_fluxes_of_all_stage_b_analyses_match_independent_decode
+```
+
+```bash
+/usr/bin/python3 -I scripts/fixtures/prepared_flex_extract.py fluxes "$FLEXPART_DATA_ROOT/Prepared/ERA5/m1-scale-b-pbl-fluxes"
 ```
 
 Add the new files to the index and renew the family hash of the reference inventory, otherwise the offline suites fail:

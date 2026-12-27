@@ -144,14 +144,15 @@ CHANGED_AFTER_EXECUTION = {
         "#530: The same counter. "
         "#511: It ends every trajectory of the one population after a failure."),
     "src/simulation/timeloop/forward/operators.rs": (
-        "aa5b6dd5869181ef02af371ade57524506fe982716b51a62b13841f39ae6bde7",
+        "8fefdcafe1a7ef6d95d22501cf91ac774cc744d035a350d98ffa7dddb572c03e",
         "#471: The scalar sampling kernels are no longer built in every step. "
         "#476: The step passes the verdict of its bracket and reports its submission. "
         "#510: It also passes the status of the run. "
         "#511: Every operator works on the one population. "
         "#546: Dry and wet deposition take their resources from the enabled operator. Deterministic runs own none. "
         "#548: The first transport step allocates the reused buffers. "
-        "#599: A step returns the index of its submission and fails if the device refuses it. No pass changed."),
+        "#599: A step returns the index of its submission and fails if the device refuses it. No pass changed. "
+        "#641: The turbulence step has no minimum height any more. Deterministic runs do not execute it."),
     "src/gpu/shared_height.rs": (
         "a0adabaeee903c08c3fed671b4aaf33505575cc769d954efd9bb40fe2a3e05ea",
         "#476: The prepared buffers record whether a raw handle was lent. Kernel, inputs and values are the same. "

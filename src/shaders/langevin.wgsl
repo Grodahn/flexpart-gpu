@@ -10,7 +10,7 @@
 //
 // When n_substeps >= 1, vertical turbulence is sub-stepped (original `ifine`):
 //   for each sub-step: update turb_w with dt_sub, apply vertical displacement
-//   (pos_z += turb_w * sigw * dt_sub), and PBL reflection at min_height_m and h.
+//   (turb_w * sigw * dt_sub) with the reflection at the ground or at h.
 // When n_substeps == 0, turb_w is updated without displacement (legacy mode).
 //
 // The mapping uses ceil((2 + max(n_substeps,1)) / 4) Philox blocks per slot.
@@ -64,7 +64,7 @@ struct LangevinDispatchParams {
     n_substeps: u32,
     dt_seconds: f32,
     rho_grad_over_rho: f32,
-    min_height_m: f32,
+    _pad0: u32,
     logical_population: u32,
 };
 
@@ -220,7 +220,6 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(num_workgroups) 
         let dt_sub = params.dt_seconds / f32(params.n_substeps);
         let dt_over_tlw = dt_sub / hanna.tlw;
         let h = hanna.h;
-        let z_min = params.min_height_m;
 
         for (var sub = 0u; sub < params.n_substeps; sub = sub + 1u) {
             let eta = select_eta_w(sub,
@@ -232,27 +231,10 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(num_workgroups) 
                 particle.turb_w, hanna, dt_sub,
                 dt_over_tlw, params.rho_grad_over_rho, eta);
 
-            // Apply vertical displacement
             let z_before = particle.pos_z;
-            particle.pos_z = z_before + particle.turb_w * hanna.sigw * dt_sub;
-
-            // PBL reflection
-            particle.cbt = 1;
-            if (h > z_min) {
-                var z = particle.pos_z;
-                for (var bounce = 0; bounce < 10; bounce = bounce + 1) {
-                    if (z < z_min) {
-                        z = 2.0 * z_min - z;
-                        particle.cbt = -1;
-                    } else if (z > h) {
-                        z = 2.0 * h - z;
-                        particle.cbt = -1;
-                    } else {
-                        break;
-                    }
-                }
-                particle.pos_z = clamp(z, z_min, h);
-            }
+            let position = displace_in_layer(z_before, particle.turb_w * hanna.sigw * dt_sub, h);
+            particle.pos_z = position.height_m;
+            particle.cbt = position.sign;
 
             // At the height before the displacement. Skipped after the last sub-step, as in the original.
             if (sub < params.n_substeps - 1u) {

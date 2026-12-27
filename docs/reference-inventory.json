@@ -565,7 +565,7 @@
    "paths": [
     "fixtures/meteorology/prepared-flex-extract-v1/"
    ],
-   "sha256": "21ad78fd4ee383704c1ac6e6baf46eddc364307b115514e38c1bc0d494b30948",
+   "sha256": "25f87e721174c22c3250794793895091da9e41ae24962978834212dba3d695df",
    "comparison": "Exact value digests from the ecCodes Python binding; no numerical tolerance."
   },
   {
@@ -576,7 +576,7 @@
    "paths": [
     "fixtures/meteorology/era5-dataset-v1/"
    ],
-   "sha256": "d0150d1b8f2845f3df38367eb6f66c871068ad5c93987e2495e1193a07d53340"
+   "sha256": "c28a714cec0543042156a86ca8b10e5a02de31c4daf1b46e31d52fe0c6377593"
   },
   {
    "id": "ICON-AUDIT-230",
@@ -759,6 +759,18 @@
    "comparison": "Exact native concentration and repeated trace bytes, exact integer particle-time accounting, and input audit status. Original observations only."
   },
   {
+   "id": "PHYS-TURBULENCE-BOUNDARY-062",
+   "title": "Vertical boundary operations of the turbulence path: original routines and the advance chain, with device classification of five differences (#62)",
+   "kind": "direct_routine_oracle",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "scripts/turbulence/boundary_oracle.f90",
+    "fixtures/turbulence/vertical-boundaries-62-v1/"
+   ],
+   "sha256": "658d0c572e0c7de95fc728269e332035dcf04ee3809f32055608b5aacb6bb0ff",
+   "comparison": "Exact raw bytes for regeneration. Tolerances and classes in registration.json; no acceptance rule and no parity verdict."
+  },
+  {
    "id": "PHYS-DENSITY-GRADIENT-625",
    "title": "Air density, vertical density gradient and their particle interpolation on FLEXPART 11.2",
    "kind": "direct_routine_oracle",
@@ -768,7 +780,7 @@
     "scripts/turbulence/density_gradient_oracle.sh",
     "fixtures/turbulence/density-gradient-625-v1/"
    ],
-   "sha256": "3d1b22b86814a4ed0a481bcce0e4b5f23df86224ac79ab20871761f464534169",
+   "sha256": "e361e54d67e68727c5f41f031e7502cd05e60d2ce2f371877dba87962fc754a1",
    "comparison": "Exact raw bytes for regeneration; binary32 replay in registration.json. Device rules are registered for the later producer; no device result."
   },
   {

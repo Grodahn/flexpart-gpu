@@ -5,10 +5,10 @@
 //! This reader checks the identity of the manifest and takes only what the decoder and the stream need.
 
 use super::prepared_dataset::{DeclaredAnalysis, PreparedDatasetError};
-use crate::io::prepared_flex_extract::{PreparedAnalysis, Preprocessor};
+use crate::io::prepared_flex_extract::{PreparedAnalysis, Preprocessor, SurfaceFluxes};
 use crate::meteorology::HorizontalGrid;
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
+use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use std::path::{Component, Path, PathBuf};
 
@@ -69,6 +69,7 @@ pub(super) fn read(path: &Path) -> Result<DeclaredDataset, PreparedDatasetError>
     if content["dataset_sha256"] != dataset_sha256.as_str() {
         return Err(invalid("dataset_sha256 does not fit the content".into()));
     }
+    let surface_fluxes = surface_fluxes(&content).map_err(invalid)?;
     let manifest: Manifest =
         serde_json::from_value(content).map_err(|error| invalid(error.to_string()))?;
     let folder = path.parent().unwrap_or(Path::new(""));
@@ -88,6 +89,7 @@ pub(super) fn read(path: &Path) -> Result<DeclaredDataset, PreparedDatasetError>
                 grid: manifest.grid.clone(),
                 hybrid_a_interface_pa: manifest.hybrid_a_interface_pa.clone(),
                 hybrid_b_interface: manifest.hybrid_b_interface.clone(),
+                surface_fluxes,
             },
         });
     }
@@ -99,6 +101,26 @@ pub(super) fn read(path: &Path) -> Result<DeclaredDataset, PreparedDatasetError>
         cadence_seconds: manifest.coverage.analysis_interval_seconds,
         analyses,
     })
+}
+
+/// The surface fluxes that a manifest declares (#623). The preparation proved their equation, so
+/// only its exact description admits them as point values.
+fn surface_fluxes(manifest: &Value) -> Result<SurfaceFluxes, String> {
+    let prepared = json!({
+        "og_acc_sl": "LSP/CP/SSHF/EWSS/NSSS/SSR",
+        "units": {"146": "W m**-2", "180": "N m**-2", "181": "N m**-2", "176": "W m**-2"},
+        "sign": "unchanged from the provider",
+        "value": "dapoly of the four hourly means that end 1 h before to 2 h after the analysis",
+        "headers": "analysis time with step 0, but the stepType and unit of the provider accumulation"
+    });
+    match (
+        manifest["preparation"].get("surface_fluxes"),
+        manifest.get("supplement"),
+    ) {
+        (None, None) => Ok(SurfaceFluxes::Absent),
+        (Some(declared), Some(_)) if *declared == prepared => Ok(SurfaceFluxes::PointValues),
+        _ => Err("unknown preparation of the surface fluxes".into()),
+    }
 }
 
 /// Identity of a manifest: SHA-256 of its canonical JSON without the identity itself and `evidence`.

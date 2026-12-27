@@ -5,7 +5,8 @@
 //! the qualified preprocessor and the hash of the file
 //! ([decoder](crate::io::prepared_flex_extract)).
 //!
-//! Only the deterministic transport is supported. Rain is verified, but not decoded.
+//! Only the deterministic transport is supported. Rain is verified, but not decoded. Surface fluxes
+//! are decoded if the manifest declares them (#624). The transport does not upload them.
 
 use super::{
     dataset_manifest::{self, DatasetIdentity},
@@ -101,6 +102,10 @@ impl PreparedDatasetSource {
                     "hybrid coefficient table",
                     declaration.hybrid_a_interface_pa == first.hybrid_a_interface_pa
                         && declaration.hybrid_b_interface == first.hybrid_b_interface,
+                ),
+                (
+                    "surface flux content",
+                    declaration.surface_fluxes == first.surface_fluxes,
                 ),
             ] {
                 if !equal {

@@ -5,7 +5,11 @@ use crate::gpu::meteorology::{
     validate_runtime_binding, CanonicalGpuField, MeteorologyCompositionError,
     MeteorologyTimeSelection,
 };
-use crate::gpu::{shared_height::PreparedSharedHeightUv, shared_height_w::PreparedSharedHeightW};
+use crate::gpu::{
+    shared_height::PreparedSharedHeightUv,
+    shared_height_density::{PreparedSharedHeightDensity, SharedHeightDensityIdentity},
+    shared_height_w::PreparedSharedHeightW,
+};
 use crate::gpu::{vertical_geometry_identity, GpuContext};
 use crate::meteorology::{
     temporal::{RequestedSampleTime, ValidatedTemporalSeries},
@@ -78,6 +82,9 @@ pub struct CanonicalMeteorologyIdentity {
     pub geometry_provenance: [VerticalTransformProvenance; 2],
     /// Native-to-geometric W lineage, including native input hashes.
     pub motion_provenance: [NormalizedVerticalMotionProvenance; 2],
+    /// Thermodynamic lineage of the density pair; absent unless the run asked for it (#625).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub density: Option<[SharedHeightDensityIdentity; 2]>,
 }
 
 /// Caller-owned, canonical-valid source pair and its exact derived #30 geometry.
@@ -112,6 +119,23 @@ pub struct CanonicalMeteorologyBracket<'source> {
 struct PreparedCanonicalVector {
     uv: [Arc<PreparedSharedHeightUv>; 2],
     w: [Arc<PreparedSharedHeightW>; 2],
+    density: Option<[Arc<PreparedSharedHeightDensity>; 2]>,
+}
+
+impl PreparedCanonicalVector {
+    /// Whether both hold the same owners, not only equal content.
+    fn same_owners(&self, other: &Self) -> bool {
+        fn same<T>(a: &[Arc<T>; 2], b: &[Arc<T>; 2]) -> bool {
+            a.iter().zip(b).all(|(a, b)| Arc::ptr_eq(a, b))
+        }
+        same(&self.uv, &other.uv)
+            && same(&self.w, &other.w)
+            && match (&self.density, &other.density) {
+                (Some(own), Some(other)) => same(own, other),
+                (None, None) => true,
+                _ => false,
+            }
+    }
 }
 
 /// Check the values and times of all components once, at the construction of a bracket.
@@ -182,10 +206,42 @@ impl<'source> CanonicalMeteorologyBracket<'source> {
                 geometry_identity: runtimes.map(vertical_geometry_identity),
                 geometry_provenance: runtimes.map(|r| r.provenance().clone()),
                 motion_provenance: [motions[0].clone(), motions[1].clone()],
+                density: None,
             },
-            prepared_vector: Some(PreparedCanonicalVector { uv, w }),
+            prepared_vector: Some(PreparedCanonicalVector {
+                uv,
+                w,
+                density: None,
+            }),
             sources,
         })
+    }
+
+    /// Add air density and its vertical gradient of the same two analyses (#625).
+    ///
+    /// Only physics that reads them asks for them. A bracket without them needs no further
+    /// preparation, memory or meteorology, and its identity does not change.
+    /// # Errors
+    /// Rejects a bracket without prepared winds and members that were not derived from exactly its
+    /// U/V owners, which fix snapshot, geometry, time, run target and device.
+    pub fn with_air_density(
+        mut self,
+        density: [Arc<PreparedSharedHeightDensity>; 2],
+    ) -> Result<Self, MeteorologyCompositionError> {
+        let vector = self
+            .prepared_vector
+            .as_mut()
+            .ok_or(MeteorologyCompositionError::Missing(
+                "prepared winds for the air density",
+            ))?;
+        if !density.iter().zip(&vector.uv).all(|(d, uv)| d.uses(uv)) {
+            return Err(MeteorologyCompositionError::Incompatible(
+                "air density belongs to another prepared U/V member",
+            ));
+        }
+        self.identity.density = Some(density.each_ref().map(|d| d.source_identity().clone()));
+        vector.density = Some(density);
+        Ok(self)
     }
 
     /// Validate the retained #173 native handoff for diagnostic query consumers.
@@ -267,6 +323,7 @@ impl<'source> CanonicalMeteorologyBracket<'source> {
                 geometry_identity: runtimes.map(vertical_geometry_identity),
                 geometry_provenance: runtimes.map(|r| r.provenance().clone()),
                 motion_provenance: [motions[0].clone(), motions[1].clone()],
+                density: None,
             },
             sources,
         })
@@ -334,6 +391,7 @@ pub struct CanonicalMeteorologyStepTimes {
 pub struct CanonicalMeteorologyResources<'source> {
     bracket: CanonicalMeteorologyBracket<'source>,
     fields: [CanonicalGpuField<'source>; 3],
+    density: Option<[CanonicalGpuField<'source>; 2]>,
     /// Device verdict of the prepared vector; the native diagnostic pair has none (#476).
     qualification: Option<SharedWindQualification>,
 }
@@ -378,6 +436,19 @@ impl<'source> CanonicalMeteorologyResources<'source> {
     #[must_use]
     pub fn fields(&self) -> &[CanonicalGpuField<'source>; 3] {
         &self.fields
+    }
+
+    /// Air density and its vertical gradient, in this order (#625).
+    /// # Errors
+    /// The bracket was built without them. A consumer must stop and not substitute a value.
+    pub fn density_fields(
+        &self,
+    ) -> Result<&[CanonicalGpuField<'source>; 2], MeteorologyCompositionError> {
+        self.density
+            .as_ref()
+            .ok_or(MeteorologyCompositionError::Missing(
+                "prepared air density and its gradient",
+            ))
     }
 
     /// Borrow source/time/geometry metadata and resolve subsequent step selections.
@@ -479,10 +550,7 @@ impl<'source> CanonicalMeteorologySlot<'source> {
             }
             let same_preparations =
                 match (&previous.bracket.prepared_vector, &bracket.prepared_vector) {
-                    (Some(old), Some(new)) => {
-                        old.uv.iter().zip(&new.uv).all(|(a, b)| Arc::ptr_eq(a, b))
-                            && old.w.iter().zip(&new.w).all(|(a, b)| Arc::ptr_eq(a, b))
-                    }
+                    (Some(old), Some(new)) => old.same_owners(new),
                     (None, None) => true,
                     _ => false,
                 };
@@ -522,6 +590,20 @@ impl<'source> CanonicalMeteorologySlot<'source> {
                 CanonicalGpuField::upload(context, FieldId::VerticalVelocity, snapshots, runtimes)?,
             ]
         };
+        let density = match &bracket.prepared_vector {
+            Some(PreparedCanonicalVector {
+                uv,
+                density: Some(density),
+                ..
+            }) => Some(CanonicalGpuField::from_shared_height_density(
+                context,
+                &bracket.sources,
+                &bracket.runtimes,
+                uv,
+                density,
+            )?),
+            _ => None,
+        };
         let qualification = bracket
             .prepared_vector
             .is_some()
@@ -530,9 +612,14 @@ impl<'source> CanonicalMeteorologySlot<'source> {
         let resources = Arc::new(CanonicalMeteorologyResources {
             bracket,
             fields,
+            density,
             qualification,
         });
-        for field in &resources.fields {
+        for field in resources
+            .fields
+            .iter()
+            .chain(resources.density.iter().flatten())
+        {
             field.validate_resident_source()?;
         }
         resources.bracket.retain_run_target(run_target)?;

@@ -6,7 +6,8 @@
 //! 1. the GRIB2 output `fort.15` of `calc_etadot`: T, U, V, q and the interface motion on all
 //!    hybrid levels, and the surface pressure;
 //! 2. the two GRIB1 rain members of `deacc_fluxes`;
-//! 3. the five GRIB1 surface fields of the same ERA5 analysis.
+//! 3. only if the caller declares it, the four GRIB1 surface fluxes of `deacc_fluxes` (#624);
+//! 4. the five GRIB1 surface fields of the same ERA5 analysis.
 //!
 //! The FLEXPART 11.2 reader of this file is `readwind_ecmwf` (`windfields_mod.f90:1784-2463`).
 //! It converts every value to binary32, reverses the latitude rows, stores the levels from
@@ -22,6 +23,24 @@
 //! Parameter 77 keeps its GRIB unit `s**-1` in this file although the pinned configuration
 //! (`META=1`, `MDPDETA=1`) wrote Pa/s. The header cannot show this. Therefore the caller
 //! declares the preprocessor and the file hash, and the decoder accepts only the qualified one.
+//!
+//! # Surface fluxes
+//!
+//! `deacc_fluxes` divides the hourly accumulations by 3600 s and `dapoly` (`disaggregation.py:62-103`)
+//! makes a value at the analysis time from the four hourly means around it. The headers still
+//! say `accum`, J/m² and N s/m². By the rule of #120 such an interior value is `Instantaneous`.
+//! The caller declares it with [`SurfaceFluxes::PointValues`], because no header shows it.
+//!
+//! The original (`windfields_mod.f90:2175-2213`, `2371-2410`) and this decoder:
+//!
+//! - The original keeps the heat flux positive downward. The canonical field is positive upward,
+//!   so the sign changes here.
+//! - Both set negative solar radiation to zero. `dapoly` undershoots at sunrise and sunset.
+//! - The original treats a heat flux, or both stress components, of zero everywhere as absent and
+//!   estimates them from profiles. Here that is an error.
+//! - Where both stress components are zero, the original takes the mean of the neighbours.
+//!   **This decoder does not.** It counts these cells in the provenance. The owner of the fill
+//!   is an open decision (#8, E-2 in `docs/pbl-turbulence-meteorology-migration.md`).
 
 use super::eccodes_access;
 use crate::content_digest::sha256_hex;
@@ -44,6 +63,8 @@ use thiserror::Error;
 
 /// Version of the mapping from records to canonical data. Change it with every change of values.
 pub const DECODER_ID: &str = "flexpart-gpu.prepared-flex-extract-decoder.v1";
+/// Version of the mapping with surface fluxes. Files without them keep the mapping of v1.
+pub const FLUX_DECODER_ID: &str = "flexpart-gpu.prepared-flex-extract-decoder.v2";
 /// The `flex_extract` revision of `reference/flex-extract.json`.
 pub const FLEX_EXTRACT_COMMIT: &str = "e0005c99ac81d12faa45a8ff799debbd592b0dc0";
 /// The `calc_etadot` executable qualified in `resolute-eccodes-2.34.1` (#359).
@@ -58,6 +79,7 @@ const GRAVITY_M_S2: f64 = 9.81;
 const MILLIDEGREES_PER_DEGREE: f64 = 1000.0;
 const MICRODEGREES_PER_MILLIDEGREE: i64 = 1000;
 const FULL_CIRCLE_MILLIDEGREES: i64 = 360_000;
+const SECONDS_PER_HOUR: i64 = 3600;
 
 /// Failures at the boundary of a prepared analysis. No snapshot exists after any of them.
 #[derive(Debug, Error)]
@@ -91,12 +113,14 @@ pub enum PreparedAnalysisError {
         parameter: i64,
         level: i64,
     },
-    #[error("message {message}: model, rain and surface records are not in this order")]
+    #[error("message {message}: model, rain, flux and surface records are not in this order")]
     RecordOrder { message: usize },
     #[error("missing record with parameter {parameter}, level {level}")]
     MissingRecord { parameter: i64, level: i64 },
     #[error("message {message}: value of source cell {cell} is not a finite binary32 number")]
     Value { message: usize, cell: usize },
+    #[error("parameter {0} is zero everywhere, which FLEXPART reads as an absent flux")]
+    AbsentFlux(i64),
     #[error("invalid canonical meteorology: {0}")]
     Canonical(#[from] ContractError),
 }
@@ -106,6 +130,17 @@ pub enum PreparedAnalysisError {
 pub struct Preprocessor {
     pub flex_extract_commit: String,
     pub calc_etadot_sha256: String,
+}
+
+/// Surface fluxes of a file, as its producer declares them. The headers cannot show their meaning.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SurfaceFluxes {
+    /// The file has no flux records. It is complete for transport, but not for PBL diagnosis.
+    Absent,
+    /// Provider sign, W/m² and N/m², at the analysis time, from `dapoly` with all four hourly
+    /// means around it. The edge values of `deacc_fluxes` are means and must not be declared so.
+    PointValues,
 }
 
 /// What the caller knows about one file. The decoder checks all of it and infers nothing.
@@ -121,6 +156,7 @@ pub struct PreparedAnalysis {
     pub hybrid_a_interface_pa: Vec<f64>,
     /// Hybrid B of the same interfaces.
     pub hybrid_b_interface: Vec<f64>,
+    pub surface_fluxes: SurfaceFluxes,
 }
 
 impl PreparedAnalysis {
@@ -136,7 +172,7 @@ impl PreparedAnalysis {
 /// Canonical data of one analysis with their lineage.
 #[derive(Debug, Clone, PartialEq)]
 pub struct DecodedAnalysis {
-    /// Six surface fields, T, q, U and V.
+    /// Six surface fields, T, q, U and V. Then the four surface fluxes, if the file has them.
     pub snapshot: Snapshot,
     /// Pressure velocity on all interfaces, zero at the model top.
     pub interface_motion: NativeVerticalMotion,
@@ -157,6 +193,24 @@ pub struct PreparedAnalysisProvenance {
     pub preprocessor: Preprocessor,
     /// Every record of the file, also those without a canonical target.
     pub records: Vec<RecordSource>,
+    /// Only for files with surface fluxes, so the record of all others stays as it was.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub surface_fluxes: Option<SurfaceFluxProvenance>,
+}
+
+/// What the headers do not tell about the decoded surface fluxes.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct SurfaceFluxProvenance {
+    pub declared: SurfaceFluxes,
+    /// Hourly means that `dapoly` combined: their period around the analysis time \[s\].
+    pub support_start_offset_seconds: i64,
+    pub support_end_offset_seconds: i64,
+    /// The provider heat flux is positive downward, the canonical one upward.
+    pub sensible_heat_flux_negated: bool,
+    /// Cells whose negative solar radiation became zero, as in the original reader.
+    pub clipped_solar_radiation_cells: usize,
+    /// Cells with zero in both stress components. The original fills them, this decoder does not.
+    pub unfilled_zero_stress_cells: usize,
 }
 
 /// Blocks of the file in their required order.
@@ -165,6 +219,7 @@ pub struct PreparedAnalysisProvenance {
 pub enum RecordBlock {
     CalcEtadot,
     Rain,
+    SurfaceFluxes,
     Surface,
 }
 
@@ -213,6 +268,13 @@ impl RecordSource {
         }
     }
 
+    const fn flux(parameter: i64, grib_unit: &'static str, target: FieldId) -> Self {
+        Self {
+            block: RecordBlock::SurfaceFluxes,
+            ..Self::surface(parameter, grib_unit, target)
+        }
+    }
+
     const fn hybrid(
         parameter: i64,
         grib_unit: &'static str,
@@ -232,10 +294,30 @@ impl RecordSource {
     }
 }
 
-/// The complete record inventory for `levels` model levels, in canonical field order.
-fn inventory(levels: i64) -> [RecordSource; 13] {
-    use RecordTarget::{Field, InterfaceMotion};
+const SENSIBLE_HEAT_FLUX: i64 = 146;
+const SOLAR_RADIATION: i64 = 176;
+const STRESS_EASTWARD: i64 = 180;
+const STRESS_NORTHWARD: i64 = 181;
+
+/// The surface fluxes in canonical field order. The units are those of the headers, which
+/// `deacc_fluxes` does not change. The values are in W/m² and N/m².
+fn flux_inventory() -> [RecordSource; 4] {
     [
+        RecordSource::flux(SENSIBLE_HEAT_FLUX, "J m**-2", FieldId::SensibleHeatFlux),
+        RecordSource::flux(SOLAR_RADIATION, "J m**-2", FieldId::SurfaceSolarRadiation),
+        RecordSource::flux(STRESS_EASTWARD, "N m**-2 s", FieldId::SurfaceStressEastward),
+        RecordSource::flux(
+            STRESS_NORTHWARD,
+            "N m**-2 s",
+            FieldId::SurfaceStressNorthward,
+        ),
+    ]
+}
+
+/// The complete record inventory for `levels` model levels, in canonical field order.
+fn inventory(levels: i64, fluxes: SurfaceFluxes) -> Vec<RecordSource> {
+    use RecordTarget::{Field, InterfaceMotion};
+    let mut records = vec![
         RecordSource {
             type_of_level: "surface",
             ..RecordSource::hybrid(134, "Pa", 1, Field(FieldId::SurfacePressure))
@@ -252,7 +334,55 @@ fn inventory(levels: i64) -> [RecordSource; 13] {
         RecordSource::hybrid(77, "s**-1", levels, InterfaceMotion),
         RecordSource::rain(142),
         RecordSource::rain(143),
-    ]
+    ];
+    if fluxes == SurfaceFluxes::PointValues {
+        records.extend(flux_inventory());
+    }
+    records
+}
+
+/// Change prepared fluxes from the convention of the provider to the canonical one.
+fn canonical_fluxes(volumes: &mut Volumes) -> Result<SurfaceFluxProvenance, PreparedAnalysisError> {
+    let missing = |parameter| PreparedAnalysisError::MissingRecord {
+        parameter,
+        level: 0,
+    };
+    let is_zero = |value: &f32| *value == 0.0;
+    let heat = volumes
+        .get_mut(&SENSIBLE_HEAT_FLUX)
+        .ok_or(missing(SENSIBLE_HEAT_FLUX))?;
+    if heat.iter().all(is_zero) {
+        return Err(PreparedAnalysisError::AbsentFlux(SENSIBLE_HEAT_FLUX));
+    }
+    for value in heat {
+        *value = 0.0 - *value; // No negative zero.
+    }
+    let solar = volumes
+        .get_mut(&SOLAR_RADIATION)
+        .ok_or(missing(SOLAR_RADIATION))?;
+    let mut clipped_solar_radiation_cells = 0;
+    for value in solar.iter_mut().filter(|value| **value < 0.0) {
+        *value = 0.0;
+        clipped_solar_radiation_cells += 1;
+    }
+    let stress = |parameter| volumes.get(&parameter).ok_or(missing(parameter));
+    let (eastward, northward) = (stress(STRESS_EASTWARD)?, stress(STRESS_NORTHWARD)?);
+    let unfilled_zero_stress_cells = eastward
+        .iter()
+        .zip(northward)
+        .filter(|(eastward, northward)| is_zero(eastward) && is_zero(northward))
+        .count();
+    if unfilled_zero_stress_cells == eastward.len() {
+        return Err(PreparedAnalysisError::AbsentFlux(STRESS_EASTWARD));
+    }
+    Ok(SurfaceFluxProvenance {
+        declared: SurfaceFluxes::PointValues,
+        support_start_offset_seconds: -2 * SECONDS_PER_HOUR,
+        support_end_offset_seconds: 2 * SECONDS_PER_HOUR,
+        sensible_heat_flux_negated: true,
+        clipped_solar_radiation_cells,
+        unfilled_zero_stress_cells,
+    })
 }
 
 /// Decode one prepared analysis.
@@ -274,8 +404,11 @@ pub fn decode_prepared_analysis(
     }
     let frames = frames(&bytes)?;
     let model_bytes = frames.iter().take_while(|frame| frame.edition == 2).last();
-    let provenance = PreparedAnalysisProvenance {
-        decoder_id: DECODER_ID,
+    let mut provenance = PreparedAnalysisProvenance {
+        decoder_id: match analysis.surface_fluxes {
+            SurfaceFluxes::Absent => DECODER_ID,
+            SurfaceFluxes::PointValues => FLUX_DECODER_ID,
+        },
         crate_version: env!("CARGO_PKG_VERSION"),
         // SAFETY: the function takes no arguments and returns the library version by value.
         eccodes_api_version: unsafe { eccodes_sys::codes_get_api_version() },
@@ -284,9 +417,13 @@ pub fn decode_prepared_analysis(
         file_bytes: bytes.len(),
         fort15_sha256: sha256_hex(&bytes[..model_bytes.map_or(0, |frame| frame.end)]),
         preprocessor: analysis.preprocessor.clone(),
-        records: expected.records.to_vec(),
+        records: expected.records.clone(),
+        surface_fluxes: None,
     };
-    let volumes = expected.decode(bytes, frames.len())?;
+    let mut volumes = expected.decode(bytes, frames.len())?;
+    if analysis.surface_fluxes == SurfaceFluxes::PointValues {
+        provenance.surface_fluxes = Some(canonical_fluxes(&mut volumes)?);
+    }
     expected.assemble(analysis, volumes, provenance)
 }
 
@@ -414,7 +551,7 @@ struct Expected {
     grid: CodedGrid,
     epoch: i64,
     hybrid: Vec<f64>,
-    records: [RecordSource; 13],
+    records: Vec<RecordSource>,
 }
 
 impl Expected {
@@ -439,7 +576,7 @@ impl Expected {
             grid: CodedGrid::new(&analysis.grid)?,
             epoch: analysis.valid_time_epoch_seconds,
             hybrid: [a.as_slice(), b.as_slice()].concat(),
-            records: inventory(levels),
+            records: inventory(levels, analysis.surface_fluxes),
         })
     }
 
@@ -507,10 +644,9 @@ impl Expected {
         header: &Header,
         record: &RecordSource,
     ) -> Result<(), PreparedAnalysisError> {
-        let (mars_type, step_type) = if record.block == RecordBlock::Rain {
-            ("fc", "accum")
-        } else {
-            ("an", "instant")
+        let (mars_type, step_type) = match record.block {
+            RecordBlock::Rain | RecordBlock::SurfaceFluxes => ("fc", "accum"),
+            RecordBlock::CalcEtadot | RecordBlock::Surface => ("an", "instant"),
         };
         for (key, expected) in [
             ("centre", "ecmf"),

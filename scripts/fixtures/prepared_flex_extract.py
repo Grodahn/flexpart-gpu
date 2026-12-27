@@ -5,7 +5,10 @@
   and the rejections. It is no output of ``calc_etadot``.
 * ``install FILE`` admits the genuine prepared analysis 1994-10-23 21 UTC of the 65 x 41 M1
   grid. Its hashes are those that the original FLEXPART 11.2 reader run recorded (#320).
-* ``check`` decodes both files again and compares the committed digests. A missing file fails.
+* ``fluxes FOLDER`` reads the prepared stage B with surface fluxes (#623), whose hashes the
+  committed manifest declares. It writes the digests of the canonical fluxes of all analyses
+  (#624) and keeps the genuine flux messages of two of them.
+* ``check`` decodes the committed files again and compares the digests. A missing file fails.
 """
 import argparse
 from datetime import datetime, timezone
@@ -25,6 +28,12 @@ EVIDENCE = {
     "synthetic": "synthetic values, no calc_etadot output",
     GENUINE: "genuine calc_etadot and deacc_fluxes output of ERA5, read by the original in #320",
 }
+EXTENDED = ROOT / "fixtures/meteorology/era5-dataset-v1/m1-scale-b-pbl-fluxes.dataset.json"
+FLUX_DIGESTS = FIXTURE / "stage-b-fluxes.json"
+FLUXES = {146: "sensible_heat_flux", 176: "surface_solar_radiation",
+          180: "surface_stress_eastward", 181: "surface_stress_northward"}
+# Sunrise with negative prepared solar radiation, and noon with an upward heat flux over land.
+FLUX_SAMPLES = ("1994102406", "1994102412")
 GRAVITY = 9.81  # m/s2, par_mod.f90
 # Order of member.f32 (prepare_m1_scale.py): parameter and canonical name.
 SURFACE = ((134, "surface_pressure"), (129, "orography"), (167, "temperature2m"),
@@ -93,6 +102,57 @@ def digests(data, evidence):
         "hybrid_a_interface_pa": table[0].tolist(), "hybrid_b_interface": table[1].tolist(),
         "f32_le_sha256": {name: sha256(values) for name, values in encoded.items()},
         "member_f32_sha256": sha256(b"".join(encoded.values()))}
+
+
+def flux_digests(data):
+    """The flux messages of a file, and what the canonical fields must be.
+
+    The conversion is stated here again on purpose: heat flux positive upward, no negative solar radiation.
+    """
+    records, fields = b"", {}
+    for _, handle in messages(data):
+        parameter = ec.codes_get(handle, "paramId")
+        if parameter in FLUXES:
+            require(parameter not in fields, f"duplicate flux record: {parameter}")
+            records += ec.codes_get_message(handle)
+            shape = ec.codes_get(handle, "Nj"), ec.codes_get(handle, "Ni")
+            fields[parameter] = ec.codes_get_values(handle).reshape(shape)[::-1].astype("<f4")
+    require(fields.keys() == FLUXES.keys(), f"incomplete flux records: {sorted(fields)}")
+    negative = fields[176] < 0
+    stress_free = (fields[180] == 0) & (fields[181] == 0)
+    fields[146], fields[176] = np.float32(0) - fields[146], np.where(negative, np.float32(0), fields[176])
+    canonical = {name: fields[parameter] for parameter, name in FLUXES.items()}
+    return records, {
+        "records_sha256": sha256(records), "clipped_solar_radiation_cells": int(negative.sum()),
+        "unfilled_zero_stress_cells": int(stress_free.sum()),
+        "f32_le_sha256": {name: sha256(values.astype("<f4").tobytes()) for name, values in canonical.items()},
+        "minimum": {name: float(values.min()) for name, values in canonical.items()},
+        "maximum": {name: float(values.max()) for name, values in canonical.items()},
+        "mean": {name: float(values.mean(dtype=np.float64)) for name, values in canonical.items()}}
+
+
+def install_fluxes(folder):
+    manifest = json.loads(EXTENDED.read_text(encoding="utf-8"))
+    analyses = {}
+    for entry in manifest["analyses"]:
+        name, data = Path(entry["file"]).parent.name, (folder / entry["file"]).read_bytes()
+        require(sha256(data) == entry["sha256"], f"not the file of the committed manifest: {entry['file']}")
+        records, analyses[name] = flux_digests(data)
+        if name in FLUX_SAMPLES:
+            (FIXTURE / f"fluxes-{name}.grib").write_bytes(records)
+    FLUX_DIGESTS.write_text(json.dumps({
+        "evidence": "genuine deacc_fluxes output of ERA5 (#623), decoded with the ecCodes Python bindings",
+        "dataset_sha256": manifest["dataset_sha256"], "grid": manifest["grid"], "analyses": analyses},
+        indent=1) + "\n", encoding="utf-8", newline="\n")
+    print(f"{FLUX_DIGESTS.relative_to(ROOT)}: {len(analyses)} analyses")
+
+
+def check_fluxes():
+    recorded = json.loads(FLUX_DIGESTS.read_text(encoding="utf-8"))["analyses"]
+    for name in FLUX_SAMPLES:
+        data = (FIXTURE / f"fluxes-{name}.grib").read_bytes()
+        require(flux_digests(data) == (data, recorded[name]), f"digests differ from the independent decode: {name}")
+    print(f"fluxes: PASS, {len(FLUX_SAMPLES)} analyses, genuine deacc_fluxes output")
 
 
 def synthetic_value(parameter, level, column, northward_row):
@@ -169,7 +229,8 @@ def main():
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("synthetic")
     commands.add_parser("install").add_argument("file", type=Path)
-    commands.add_parser("check").add_argument("name", nargs="*", default=list(EVIDENCE))
+    commands.add_parser("fluxes").add_argument("folder", type=Path)
+    commands.add_parser("check").add_argument("name", nargs="*", default=[*EVIDENCE, "fluxes"])
     args = parser.parse_args()
     if args.command == "synthetic":
         write("synthetic", synthetic())
@@ -177,11 +238,13 @@ def main():
         data = args.file.read_bytes()
         require(sha256(data) == genuine_receipt()["complete.grib"], f"not the prepared analysis {GENUINE}: {args.file}")
         write(GENUINE, data)
+    elif args.command == "fluxes":
+        install_fluxes(args.folder)
     else:
         failures = []
         for name in args.name:
             try:
-                check(name)
+                check_fluxes() if name == "fluxes" else check(name)
             except (OSError, ValueError) as error:
                 failures.append(f"{name}: FAIL, {error}")
         print("\n".join(failures), end="\n" if failures else "")

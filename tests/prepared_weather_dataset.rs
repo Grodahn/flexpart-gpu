@@ -6,7 +6,7 @@
 
 use flexpart_gpu::{
     io::prepared_flex_extract::{
-        PreparedAnalysis, PreparedAnalysisError, Preprocessor, CALC_ETADOT_SHA256,
+        PreparedAnalysis, PreparedAnalysisError, Preprocessor, SurfaceFluxes, CALC_ETADOT_SHA256,
         FLEX_EXTRACT_COMMIT,
     },
     simulation::weather::{
@@ -38,6 +38,7 @@ fn dataset(count: i64) -> Vec<DeclaredAnalysis> {
             grid: serde_json::from_value(digests["grid"].clone()).expect("grid"),
             hybrid_a_interface_pa: table("hybrid_a_interface_pa"),
             hybrid_b_interface: table("hybrid_b_interface"),
+            surface_fluxes: SurfaceFluxes::Absent,
         },
     };
     (0..count).map(declared).collect()
@@ -81,13 +82,16 @@ fn test_prepared_dataset_rejects_missing_and_misplaced_analyses() {
 #[test]
 fn test_prepared_dataset_rejects_analyses_that_do_not_fit_together() {
     type Change = fn(&mut PreparedAnalysis);
-    let changes: [(&str, Change); 4] = [
+    let changes: [(&str, Change); 5] = [
         ("horizontal grid", |d| d.grid.xlon0_deg += 0.5),
         ("hybrid coefficient table", |d| {
             d.hybrid_a_interface_pa[1] += 1.0;
         }),
         ("hybrid coefficient table", |d| {
             d.hybrid_b_interface.pop();
+        }),
+        ("surface flux content", |d| {
+            d.surface_fluxes = SurfaceFluxes::PointValues;
         }),
         ("preprocessor", |d| {
             d.preprocessor.calc_etadot_sha256 = "0".repeat(64);
@@ -205,6 +209,42 @@ fn test_prepared_dataset_rejects_unusable_manifests() {
         open(missing.path()).err().expect("no manifest"),
         Error::Manifest { .. }
     ));
+}
+
+const FLUX_MANIFEST: &str =
+    "fixtures/meteorology/era5-dataset-v1/m1-scale-b-pbl-fluxes.dataset.json";
+
+/// Only the exact description of the qualified preparation declares fluxes (#624).
+#[test]
+fn test_prepared_dataset_takes_the_flux_declaration_from_the_manifest() {
+    let declared = |source: PreparedDatasetSource, fluxes| {
+        let analyses = source.analyses().iter();
+        assert!(analyses
+            .map(|a| a.declaration.surface_fluxes)
+            .all(|f| f == fluxes));
+    };
+    let base = open(published(&manifest()).path()).expect("stage B");
+    declared(base, SurfaceFluxes::Absent);
+    let bytes = std::fs::read(FLUX_MANIFEST).expect("manifest");
+    let extended: Value = serde_json::from_slice(&bytes).expect("manifest");
+    let source = open(published(&extended).path()).expect("stage B with fluxes");
+    assert_eq!(
+        source.identity().expect("identity").id,
+        "m1-scale-b-pbl-fluxes"
+    );
+    declared(source, SurfaceFluxes::PointValues);
+    let changes: [fn(&mut Value); 3] = [
+        |m| m["preparation"]["surface_fluxes"]["sign"] = json!("positive upward"),
+        |m| m["preparation"]["surface_fluxes"]["value"] = json!("hourly mean"),
+        |m| drop(m.as_object_mut().expect("manifest").remove("supplement")),
+    ];
+    for change in changes {
+        let mut manifest = extended.clone();
+        change(&mut manifest);
+        manifest["dataset_sha256"] = json!(dataset_sha256(&manifest));
+        let error = open(published(&manifest).path()).err();
+        assert!(matches!(error, Some(Error::Manifest { .. })));
+    }
 }
 
 /// `evidence` is no part of the identity, as #578 defines.

@@ -34,6 +34,9 @@ use crate::gpu::{
         PreparedSharedHeightUv, SharedHeightInitialization, SharedHeightPreparer,
         SharedHeightSource, SharedHeightTarget,
     },
+    shared_height_density::{
+        PreparedSharedHeightDensity, SharedHeightDensityPreparer, SharedHeightDensitySource,
+    },
     shared_height_w::{PreparedSharedHeightW, SharedHeightWPreparer, SharedHeightWSource},
     GpuBufferError, GpuContext,
 };
@@ -100,6 +103,9 @@ pub enum WeatherError {
     /// A consumer still owns an analysis that the next bracket does not need.
     #[error("the analysis at {0} s is still in use, release its bracket and its drivers first")]
     StillInUse(i64),
+    /// Every analysis of a run has the same fields, so the request comes before the first one.
+    #[error("air density must be requested before the first analysis is prepared")]
+    LateDensityRequest,
     /// An earlier failure has ended the stream.
     #[error("the weather stream has failed before")]
     Failed,
@@ -184,6 +190,14 @@ pub struct PreparedWeather {
     geometry: VerticalTransformResult,
     uv: Arc<PreparedSharedHeightUv>,
     w: Arc<PreparedSharedHeightW>,
+    density: Option<Arc<PreparedSharedHeightDensity>>,
+}
+
+/// Device resources of one analysis. All of them belong to the same `uv`.
+struct Preparations {
+    uv: Arc<PreparedSharedHeightUv>,
+    w: Arc<PreparedSharedHeightW>,
+    density: Option<Arc<PreparedSharedHeightDensity>>,
 }
 
 impl PreparedWeather {
@@ -209,6 +223,13 @@ impl PreparedWeather {
     #[must_use]
     pub fn w(&self) -> &Arc<PreparedSharedHeightW> {
         &self.w
+    }
+
+    /// Air density and its gradient, if the stream was asked for them
+    /// ([`WeatherStream::with_air_density`]).
+    #[must_use]
+    pub fn density(&self) -> Option<&Arc<PreparedSharedHeightDensity>> {
+        self.density.as_ref()
     }
 }
 
@@ -236,7 +257,7 @@ impl WeatherBracket {
         &self,
     ) -> Result<CanonicalMeteorologyBracket<'_>, MeteorologyCompositionError> {
         let [lower, upper] = self.analyses();
-        CanonicalMeteorologyBracket::from_shared_height_vector(
+        let bracket = CanonicalMeteorologyBracket::from_shared_height_vector(
             [&lower.snapshot, &upper.snapshot],
             [
                 lower.geometry.runtime_view()?,
@@ -244,7 +265,16 @@ impl WeatherBracket {
             ],
             [Arc::clone(&lower.uv), Arc::clone(&upper.uv)],
             [Arc::clone(&lower.w), Arc::clone(&upper.w)],
-        )
+        )?;
+        match (&lower.density, &upper.density) {
+            (None, None) => Ok(bracket),
+            (Some(lower), Some(upper)) => {
+                bracket.with_air_density([Arc::clone(lower), Arc::clone(upper)])
+            }
+            _ => Err(MeteorologyCompositionError::Missing(
+                "air density of one analysis",
+            )),
+        }
     }
 }
 
@@ -269,6 +299,8 @@ pub struct WeatherStream<S> {
     source: S,
     uv: SharedHeightPreparer,
     w: SharedHeightWPreparer,
+    /// Present only if the physics of the run reads the density.
+    density: Option<SharedHeightDensityPreparer>,
     geometry_workers: GeometryWorkers,
     target: Option<SharedHeightTarget>,
     /// Grid and coordinate of the first analysis, which all others must have.
@@ -309,6 +341,7 @@ impl<S: WeatherSource> WeatherStream<S> {
             source,
             uv,
             w,
+            density: None,
             geometry_workers: GeometryWorkers::recommended(),
             target: None,
             space: None,
@@ -330,6 +363,24 @@ impl<S: WeatherSource> WeatherStream<S> {
     pub fn with_geometry_workers(mut self, workers: GeometryWorkers) -> Self {
         self.geometry_workers = workers;
         self
+    }
+
+    /// Also prepare air density and its vertical gradient for each analysis (#625).
+    ///
+    /// Only turbulence with a density drift reads them. Without this call the stream creates no
+    /// pipeline, upload, buffer or dispatch for them and requires nothing more of the analyses. The
+    /// plan of the cohorts must contain them, see
+    /// [`MeteorologyResidency::with_air_density`](super::cohort_plan::MeteorologyResidency::with_air_density).
+    ///
+    /// # Errors
+    /// Rejects a stream that has already prepared an analysis, and an unusable device.
+    pub async fn with_air_density(mut self) -> Result<Self, WeatherError> {
+        if !self.records.is_empty() || self.failed {
+            return Err(WeatherError::LateDensityRequest);
+        }
+        let density = SharedHeightDensityPreparer::new(&self.context).await;
+        self.density = Some(density.map_err(WeatherError::Device)?);
+        Ok(self)
     }
 
     /// The allowed threads of the vertical geometry.
@@ -487,10 +538,12 @@ impl<S: WeatherSource> WeatherStream<S> {
         let mut records = self.records.iter().rev();
         let record = records.find(|record| record.epoch_s == epoch);
         let (context, target) = (&self.context, self.target.as_ref());
+        let has_density = self.density.is_some();
         let cached = self.cache.get(index, |analysis| {
-            target
-                .zip(record)
-                .is_some_and(|(target, record)| analysis.is_reusable(context, target, record))
+            analysis.density.is_some() == has_density
+                && target
+                    .zip(record)
+                    .is_some_and(|(target, record)| analysis.is_reusable(context, target, record))
         });
         if let Some(analysis) = cached {
             return Ok(analysis);
@@ -527,7 +580,7 @@ impl<S: WeatherSource> WeatherStream<S> {
 
         let preparation_error = |source| WeatherError::Preparation { epoch, source };
         let timer = Instant::now();
-        let (uv, w) = self
+        let Preparations { uv, w, density } = self
             .submit_preparation(&snapshot, &geometry)
             .map_err(preparation_error)?;
         let upload_encode_submit_ms = milliseconds(timer);
@@ -536,6 +589,12 @@ impl<S: WeatherSource> WeatherStream<S> {
         w.release_native_uploads(&self.context)
             .await
             .map_err(preparation_error)?;
+        if let Some(density) = &density {
+            density
+                .release_native_uploads(&self.context)
+                .await
+                .map_err(preparation_error)?;
+        }
 
         self.records.push(WeatherRecord {
             epoch_s: epoch,
@@ -563,18 +622,16 @@ impl<S: WeatherSource> WeatherStream<S> {
             geometry,
             uv,
             w,
+            density,
         }))
     }
 
-    /// Prepare U, V and W against the height target. The first analysis of the run defines it.
+    /// Prepare the fields of the run against the height target, in one submission. The first analysis of the run defines it.
     fn submit_preparation(
         &mut self,
         snapshot: &IdentifiedSnapshot,
         geometry: &VerticalTransformResult,
-    ) -> Result<
-        (Arc<PreparedSharedHeightUv>, Arc<PreparedSharedHeightW>),
-        MeteorologyCompositionError,
-    > {
+    ) -> Result<Preparations, MeteorologyCompositionError> {
         let context = &self.context;
         let view = geometry.runtime_view()?;
         let source = SharedHeightSource::upload(context, snapshot, view)?;
@@ -594,8 +651,20 @@ impl<S: WeatherSource> WeatherStream<S> {
         let uv = Arc::new(self.uv.prepare(context, &source, target, &mut encoder)?);
         let motion = SharedHeightWSource::upload(context, snapshot, view, Arc::clone(&uv))?;
         let w = Arc::new(self.w.prepare(context, &motion, &mut encoder)?);
+        let density = match &self.density {
+            Some(preparer) => {
+                let owner = Arc::clone(&uv);
+                let source = SharedHeightDensitySource::upload(context, snapshot, view, owner)?;
+                Some(Arc::new(preparer.prepare(
+                    context,
+                    &source,
+                    &mut encoder,
+                )?))
+            }
+            None => None,
+        };
         context.submit(encoder.finish())?;
-        Ok((uv, w))
+        Ok(Preparations { uv, w, density })
     }
 
     fn require_consistent(&mut self, epoch: i64, snapshot: &Snapshot) -> Result<(), WeatherError> {

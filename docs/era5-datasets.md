@@ -77,8 +77,8 @@ python3 scripts/scale/era5_dataset.py verify --declaration DECLARATION.json PREP
 [PBL diagnosis](pbl-turbulence-meteorology-migration.md#b4-proposed-additive-dataset-extension) needs. A dataset
 that is already on disk stays as it is: only the new fields are requested.
 
-**State: tooling only, checked offline. No field was requested from CDS, so it is not proven that the provider serves
-them in this form.** If CDS rejects a parameter or answers in another form, stop and record that in #622.
+**State: the small test dataset is retrieved, verified and [prepared](#evidence-of-the-small-dataset). For Europe only the dry run
+exists.** If CDS rejects a parameter or answers in another form, stop and record that in #622.
 
 | MARS parameter | Short name | Field, accumulated over the hour before each step |
 | --- | --- | --- |
@@ -99,7 +99,7 @@ names a declared dataset as its base. Region, period and steps come from the bas
 | `base.request_sha256` | `request_sha256` from the `plan` of the base |
 | `parameters` | Exactly `146.128`, `180.128`, `181.128`, `176.128`, the order of flex_extract 7.1.2 |
 | `raw_directory` | Folder of the new files below `ERA5`, separate from both folders of the base |
-| `prepared_directory` | Reserved for the extended prepared dataset of #623, separate from the base |
+| `prepared_directory` | Folder of the [extended prepared dataset](#extended-prepared-dataset), separate from the base |
 
 Any change of the base declaration breaks the binding and is an error. The committed supplements:
 
@@ -152,19 +152,68 @@ With the base complete, this gives the identity of the extended raw data:
 python scripts/scale/era5_dataset.py verify-raw fixtures/meteorology/era5-dataset-v1/europe-21d-pbl-fluxes.json
 ```
 
-### Handoff to #623
+### Extended prepared dataset
 
-- **Input:** `load_declaration(path)` returns a `Supplement`. `base` is the unchanged `Dataset` with grid, analyses and forecast runs.
-  `raw` is the folder of the flux files and `base.raw` that of all others. `requests` holds the flux requests and
-  `extended_requests` all of them.
-- **Gate:** start only if `verify_extended(supplement)` succeeds. Bind the result `extended_raw_sha256`.
-- **Order of messages:** the header check does not fix it. Select by parameter and step.
-- **Output:** `prepared_directory` of the supplement. The prepared dataset of the base stays valid and is not replaced.
-- **Until then** `prepare_era5_dataset.py`, `adopt` and `verify` reject a supplement, so fluxes cannot be dropped silently.
-- **Open in #623:** the `OG_acc_SL` group, the join of rain and flux files for `deacc_fluxes`, and how the prepared
-  manifest names the supplement. `check_manifest` derives the requests from the base alone and must learn the extended ones.
-  `synthetic_era5_raw.py` does not write flux files yet.
-- Units, sign and temporal kind of the values belong to #624.
+[#623](https://github.com/Grodahn/flexpart-gpu/issues/623) prepares base and supplement together. The command is the one of a
+dataset, with the supplement as declaration. It starts only if all files of both are complete (`verify_extended`).
+
+- `deacc_fluxes` of the pinned flex_extract reads the rain and the flux files in one run, with its own parameter group
+  `LSP/CP/SSHF/EWSS/NSSS/SSR` and `RRINT=0`. No value is changed afterwards.
+- `complete.grib` holds the four fields between rain and surface fields. **Without them it is byte for byte the analysis of the base.**
+  `without_fluxes_sha256` in `evidence` is the hash to compare.
+- The result lies in the `prepared_directory` of the supplement. The folders of the base are only read. A deterministic run keeps
+  using the base dataset and has no additional work or memory.
+- `--bundle` and `adopt` are not available for a supplement.
+
+The manifest keeps its schema. A manifest without fluxes has none of these additions:
+
+| Key | Content |
+| --- | --- |
+| `id`, `request_sha256`, `raw` | Name of the supplement, and all requests and files of base and supplement |
+| `supplement` | Name and requests of the base, own requests, parameters, and `extended_raw_sha256` of `verify-raw` |
+| `preparation.surface_fluxes` | Parameter group, units, sign and meaning of the prepared values |
+
+#### What the prepared values are
+
+| Property | Prepared value | GRIB header |
+| --- | --- | --- |
+| Unit of 146 and 176 | W/m² | `J m**-2`, unchanged from the provider |
+| Unit of 180 and 181 | N/m² | `N m**-2 s`, unchanged from the provider |
+| Sign | As the provider: heat flux and radiation are positive downward | cannot show it |
+| Time | The analysis time, step 0 | `stepType` is still `accum` |
+| Meaning | `dapoly`: (-a + 7b + 7c - d) / 12 of the four hourly means that end 1 h before to 2 h after the analysis | cannot show it |
+
+As for parameter 77, the header is not enough. The preprocessor and the manifest declare the meaning. `deacc_fluxes` also writes
+plain hourly means at the start of its period. None of them is an analysis here: the preparation compares every
+value with the equation above, within the packing of the file, and stops if it differs.
+
+`dapoly` is not monotonic. Around sunrise and sunset the solar radiation can be slightly negative, down to -5.4 W/m² in the
+test dataset. The prepared file keeps that. The FLEXPART reader sets it to zero (`windfields_mod.f90:2190`).
+
+#### Evidence of the small dataset
+
+On 2026-12-27 `m1-scale-b-pbl-fluxes` was verified (4 files, 136 messages, 2,680,560 bytes) and prepared twice in the locked image
+with the qualified `calc_etadot`. This proves that CDS serves the four parameters in the requested form.
+
+| Check | Result |
+| --- | --- |
+| Identity of the raw data | `b003bca47fe8788c8c2a37ce928199d9de7235444cdc92337ce9fab2c6498c9e` |
+| Identity of both preparations | `e3fd201b16a20b62452e1b8561ceb28df5dbb7fe1f6882f266a33c1921aa57b2`, [manifest](../fixtures/meteorology/era5-dataset-v1/m1-scale-b-pbl-fluxes.dataset.json) |
+| Analyses without the fluxes | All 11 equal the accepted stage B hashes |
+| Prepared fields | 44 records in the [listing of `grib_ls`](../fixtures/meteorology/era5-dataset-v1/m1-scale-b-pbl-fluxes.inventory.txt) |
+| Grid points with zero stress in both components | None |
+
+The files are in `Prepared/ERA5/m1-scale-b-pbl-fluxes` below `FLEXPART_DATA_ROOT`, the logs in `Target/issue-623`.
+To repeat it, use the `docker run` command of the [local acceptance](#local-acceptance) with the supplement as declaration.
+This is evidence of the preparation. It admits no value scientifically.
+
+For Europe, first complete and verify base and supplement as above. Then, in the same image:
+
+```bash
+python3 scripts/scale/prepare_era5_dataset.py --jobs 4 fixtures/meteorology/era5-dataset-v1/europe-21d-pbl-fluxes.json CALC_ETADOT FLEX_EXTRACT_CHECKOUT
+```
+
+It needs about 11.5 GB for the result, as much as the base.
 
 ## Failures and continuation
 
@@ -242,6 +291,8 @@ python3 scripts/scale/era5_dataset.py adopt fixtures/meteorology/era5-dataset-v1
 - **#572 (cache):** `dataset_sha256` names the dataset, `sha256` of an entry the source of one analysis. Key an analysis
   on the latter with the other parts that the [decoder](prepared-flex-extract-decoder.md#handoff) lists, not on
   the dataset. Then overlapping datasets can share entries.
+- **Surface fluxes** (#624): the loader takes them from an extended dataset if `preparation.surface_fluxes` is exactly what this
+  tool writes. The [decoder](prepared-flex-extract-decoder.md#surface-fluxes) makes the canonical fields.
 - **Rain** is in `complete.grib` and verified, but the decoder does not use it.
 
 ## Local acceptance

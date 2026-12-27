@@ -8,6 +8,9 @@ accepted tools check both. This file adds only the order of work for long period
 * one UTC day at a time, so that memory and scratch space do not grow with the period;
 * a finished analysis survives an interruption and is used again if its inputs are the same;
 * the output directory appears in one rename, with every analysis and ``dataset.json``.
+
+The declaration can be a supplement (#623). Then ``deacc_fluxes`` also reads the surface flux
+files, and every analysis holds the four fields after its rain. The base dataset is only read.
 """
 import argparse
 from concurrent.futures import ThreadPoolExecutor
@@ -49,9 +52,9 @@ def needed_forecasts(dataset, day):
     return selected
 
 
-def prepare_day(dataset, domain, raw, tools, staging, day, jobs, bundle, inputs):
+def prepare_day(dataset, domain, folders, tools, staging, day, jobs, bundle, inputs):
     """Write the members and receipts of the analyses of one UTC day that are not finished."""
-    binary, classes = tools
+    (raw, flux_raw), (binary, classes) = folders, tools
     work = staging / "work"
     fields = original.analysis_fields(domain, raw, f"{day[0]:%Y-%m-%d}")
     require(sorted(fields) == day, f"the raw files of {day[0]:%Y-%m-%d} hold other analyses: {sorted(fields)}")
@@ -59,7 +62,8 @@ def prepare_day(dataset, domain, raw, tools, staging, day, jobs, bundle, inputs)
     rain_folder = work / f"rain-{day[0]:%Y%m%d}"
     rain_folder.mkdir()
     with (rain_folder / "deacc_fluxes.log").open("w", encoding="utf-8") as log, redirect_stdout(log):
-        rain = original.run_deacc_fluxes(domain, raw, classes, rain_folder, pending, needed_forecasts(dataset, day))
+        checks = original.run_deacc_fluxes(
+            domain, raw, classes, rain_folder, pending, needed_forecasts(dataset.base, day), flux_raw)
     for time in pending:
         (work / contract.stamp(time)).mkdir()
     with ThreadPoolExecutor(max_workers=jobs) as pool:
@@ -68,7 +72,9 @@ def prepare_day(dataset, domain, raw, tools, staging, day, jobs, bundle, inputs)
     for time in pending:
         name = contract.stamp(time)
         folder = work / name
-        record, hybrid = original.assemble(domain, time, folder, rain_folder / f"flux{name}", bundle)
+        member = rain_folder / f"flux{name}"
+        parts = [member.with_name(f"{member.name}.{part}") for part in ("rain", "fluxes")] if flux_raw else [member]
+        record, hybrid = original.assemble(domain, time, folder, parts[0], bundle, *parts[1:])
         receipt, member = paths(staging, time)
         member.parent.mkdir(parents=True, exist_ok=True)
         files = ["complete.grib"] + bundle * ["member.f32"]
@@ -78,8 +84,8 @@ def prepare_day(dataset, domain, raw, tools, staging, day, jobs, bundle, inputs)
         contract.write_json(receipt, {
             "inputs_sha256": inputs, "files": {file: record["sha256"][file] for file in files},
             "bytes": record["bytes"], "hybrid": hybrid.tolist(),
-            "evidence": {"w_recurrence": record["w_recurrence"], "fort15_sha256": record["sha256"]["fort.15"],
-                         "rain": rain[name]}})
+            "evidence": {"w_recurrence": record["w_recurrence"], "fort15_sha256": record["sha256"]["fort.15"]}
+            | {key: record[key] for key in ("without_fluxes_sha256",) if key in record} | checks[name]})
         shutil.rmtree(folder)
         print(f"{name} PASS", file=sys.stderr, flush=True)
     shutil.rmtree(rain_folder)
@@ -92,19 +98,25 @@ def paths(staging, time):
 
 def prepare(dataset, binary, checkout, jobs=1, bundle=False, take_over=False):
     root = contract.data_root()
-    raw, target = root / dataset.raw, root / dataset.prepared
+    supplement, target = isinstance(dataset, contract.Supplement), root / dataset.prepared
+    folders = root / dataset.base.raw, root / dataset.raw if supplement else None
     if target.exists():
         return contract.verify_manifest(target / contract.MANIFEST_NAME, dataset)
     require(jobs >= 1, "--jobs must be positive")
+    require(not (supplement and bundle), "a supplement has no prepared bundle")
     require(ec.codes_get_api_version() == contract.ECCODES_VERSION, f"need ecCodes {contract.ECCODES_VERSION}")
     require(original.digest(binary) == contract.CALC_ETADOT_SHA256, "unqualified calc_etadot executable")
-    raw_sha256 = contract.verify_raw(dataset)
+    raw_sha256 = contract.verify_inputs(dataset)
     staging = target.with_name(target.name + ".staging")
-    contract.require_space(target.parent, sum(contract.estimate(dataset, bundle)[0][name] for name in (
-        "prepared_bytes", "preparation_scratch_bytes")) - sum(
-            path.stat().st_size for path in staging.glob("members/*/*")))
+    needed = sum(contract.estimate(dataset.base, bundle)[0][name] for name in (
+        "prepared_bytes", "preparation_scratch_bytes"))
+    if supplement:
+        needed += len(dataset.analyses) * len(original.FLUX_UNITS) * (
+            2 * dataset.nx * dataset.ny + contract.SURFACE_MESSAGE)
+    contract.require_space(target.parent, needed - sum(
+        path.stat().st_size for path in staging.glob("members/*/*")))
     with contract.single_writer(staging, take_over):
-        manifest = prepare_staged(dataset, binary, checkout, jobs, bundle, raw, raw_sha256, staging)
+        manifest = prepare_staged(dataset, binary, checkout, jobs, bundle, folders, raw_sha256, staging)
         for name in ("work", "receipts"):
             shutil.rmtree(staging / name)
         contract.write_json(staging / contract.MANIFEST_NAME, manifest)
@@ -115,8 +127,8 @@ def prepare(dataset, binary, checkout, jobs=1, bundle=False, take_over=False):
     return manifest
 
 
-def prepare_staged(dataset, binary, checkout, jobs, bundle, raw, raw_sha256, staging):
-    domain = original.Domain(dataset.id, dataset.spec)
+def prepare_staged(dataset, binary, checkout, jobs, bundle, folders, raw_sha256, staging):
+    domain = original.Domain(dataset.id, dataset.base.spec)
     require((domain.nx, domain.ny, domain.analyses()) == (dataset.nx, dataset.ny, dataset.analyses), "grid or time differs")
     work = staging / "work"
     if work.exists():  # Only scratch data of an interrupted run.
@@ -124,15 +136,15 @@ def prepare_staged(dataset, binary, checkout, jobs, bundle, raw, raw_sha256, sta
     work.mkdir()
     (staging / "receipts").mkdir(exist_ok=True)
     sources, classes = original.load_deacc_fluxes(checkout, work / "source")
-    preparation = contract.preparation_identity(sources, domain.namelist())
-    inputs = contract.canonical_sha256({"requests": dataset.requests, "raw": raw_sha256, "preparation": preparation,
+    preparation = contract.preparation_identity(sources, domain.namelist(), surface_fluxes=folders[1] is not None)
+    inputs = contract.canonical_sha256({"requests": dataset.extended_requests, "raw": raw_sha256, "preparation": preparation,
                                         "calc_etadot": contract.CALC_ETADOT_SHA256, "bundle": bundle})
     days = {}
     for time in dataset.analyses:
         days.setdefault(time.date(), []).append(time)
     for day in days.values():
         if any(finished(*paths(staging, time), inputs) is None for time in day):
-            prepare_day(dataset, domain, raw, (binary, classes), staging, day, jobs, bundle, inputs)
+            prepare_day(dataset, domain, folders, (binary, classes), staging, day, jobs, bundle, inputs)
     members, evidence, hybrid = {}, {}, None
     for time in dataset.analyses:
         name = contract.stamp(time)
@@ -157,7 +169,7 @@ def main(argv=None):
     parser.add_argument("--take-over", action="store_true", help="the former writer has stopped; continue its work")
     args = parser.parse_args(argv)
     try:
-        manifest = prepare(contract.Dataset(contract.load_json(args.declaration)), args.calc_etadot.resolve(),
+        manifest = prepare(contract.load_declaration(args.declaration), args.calc_etadot.resolve(),
                            args.flex_extract.resolve(), args.jobs, args.bundle, args.take_over)
     except (ValueError, OSError, original.subprocess.CalledProcessError) as error:
         parser.exit(1, f"FAILED {error}\n")

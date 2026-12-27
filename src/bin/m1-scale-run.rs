@@ -1378,6 +1378,11 @@ mod preparation_cost;
 #[path = "m1-scale-run/geometry_workers.rs"]
 mod geometry_workers;
 
+// Air density on complete analyses and its memory (#625). Test builds only.
+#[cfg(test)]
+#[path = "m1-scale-run/density_memory.rs"]
+mod density_memory;
+
 #[cfg(all(test, feature = "eccodes"))]
 #[path = "m1-scale-run/native_weather_tests.rs"]
 mod native_weather_tests;

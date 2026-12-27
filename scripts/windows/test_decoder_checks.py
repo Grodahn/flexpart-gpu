@@ -37,7 +37,9 @@ class Evidence(unittest.TestCase):
         steps = {name: (arguments, active, ignored) for name, arguments, active, ignored in tool.steps()}
         self.assertEqual(steps["genuine"][1], {tool.GENUINE})
         self.assertNotIn(tool.GENUINE, steps["decoder"][1])
-        self.assertEqual(steps["decoder"][2], {"test_prepared_dataset_of_the_configurable_preparation_decodes"})
+        self.assertEqual(steps["decoder"][2], {
+            "test_prepared_dataset_of_the_configurable_preparation_decodes",
+            "test_prepared_fluxes_of_all_stage_b_analyses_match_independent_decode"})
         self.assertGreaterEqual(len(steps["decoder"][1]), 14)
         self.assertGreaterEqual(len(steps["dataset"][1]), 7)
         self.assertIn("test_eccodes_binding_loads_the_pinned_windows_libraries", steps["binding"][1])

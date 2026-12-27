@@ -7,7 +7,7 @@
 use super::Preparation;
 use anyhow::{ensure, Context, Result};
 use flexpart_gpu::{
-    io::prepared_flex_extract::{PreparedAnalysis, Preprocessor},
+    io::prepared_flex_extract::{PreparedAnalysis, Preprocessor, SurfaceFluxes},
     meteorology::{HorizontalGrid, LongitudeDomain},
     simulation::weather::PreparedDatasetSource,
 };
@@ -39,6 +39,7 @@ pub(super) fn declaration(
         },
         hybrid_a_interface_pa: preparation.hybrid_a_interface_pa.clone(),
         hybrid_b_interface: preparation.hybrid_b_interface.clone(),
+        surface_fluxes: SurfaceFluxes::Absent,
     })
 }
 

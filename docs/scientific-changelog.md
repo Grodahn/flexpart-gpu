@@ -3,6 +3,20 @@
 Track physics-affecting changes to flexpart-gpu. Every PR that modifies
 shaders, physics kernels, or advection logic must add an entry here.
 
+## Surface fluxes of prepared ERA5 analyses (#624)
+
+**Impact**: none on existing runs. No consumer reads the new fields, and files without fluxes decode as before.
+**Files**: `src/io/prepared_flex_extract.rs`, `src/simulation/weather/dataset_manifest.rs`
+
+Sensible heat flux, both surface stress components and solar radiation become canonical point values. As in
+`windfields_mod.f90` (2175-2213), negative solar radiation is zero. The heat flux is positive upward here.
+
+**Deviation**: the original fills zero stress pairs from their neighbours (2371-2410). The decoder does not and
+counts them, because the owner is undecided (#8).
+
+**Validation**: all 11 stage B analyses equal an independent ecCodes decode bit for bit, two of them in CI.
+Decoder evidence only. [Rules](prepared-flex-extract-decoder.md#surface-fluxes).
+
 ## Air density and vertical density gradient on the device (#625, package A)
 
 **Impact**: none on existing runs. No consumer reads the new fields; the Langevin drift still uses the run-wide scalar.

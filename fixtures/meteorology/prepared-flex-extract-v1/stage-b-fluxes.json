@@ -1,0 +1,334 @@
+{
+ "evidence": "genuine deacc_fluxes output of ERA5 (#623), decoded with the ecCodes Python bindings",
+ "dataset_sha256": "e3fd201b16a20b62452e1b8561ceb28df5dbb7fe1f6882f266a33c1921aa57b2",
+ "grid": {
+  "nx": 121,
+  "ny": 81,
+  "xlon0_deg": -10.0,
+  "ylat0_deg": 40.0,
+  "dx_deg": 0.25,
+  "dy_deg": 0.25,
+  "longitude_domain": "minus180_to180"
+ },
+ "analyses": {
+  "1994102315": {
+   "records_sha256": "56e584e44d5e7abec0425f079df7ba9a7265297a3a59dabac6c95f40479b2111",
+   "clipped_solar_radiation_cells": 0,
+   "unfilled_zero_stress_cells": 0,
+   "f32_le_sha256": {
+    "sensible_heat_flux": "5260f71ebc4c1398c863b1bc238645e341b47b2af80de5ce6af2b04c1ee77b62",
+    "surface_solar_radiation": "3de74657816b949b6341540a127244d8547ce48aed67789c8c3993fba6845c8d",
+    "surface_stress_eastward": "7209b2a5c4ed39963793bc1f6a8541d368e63b8d2ad0bca2e003717710104d7e",
+    "surface_stress_northward": "41d614a1d772c629351b848e009f77f58650a330564afb5cab3ce378f3f49f1f"
+   },
+   "minimum": {
+    "sensible_heat_flux": -70.00859069824219,
+    "surface_solar_radiation": 0.6628593802452087,
+    "surface_stress_eastward": -1.6034927368164062,
+    "surface_stress_northward": -0.747931182384491
+   },
+   "maximum": {
+    "sensible_heat_flux": 77.54609680175781,
+    "surface_solar_radiation": 334.1238098144531,
+    "surface_stress_eastward": 1.6000595092773438,
+    "surface_stress_northward": 1.2274715900421143
+   },
+   "mean": {
+    "sensible_heat_flux": -3.7197214980330253,
+    "surface_solar_radiation": 94.89201967160491,
+    "surface_stress_eastward": 0.17667081124708855,
+    "surface_stress_northward": 0.13625367420472098
+   }
+  },
+  "1994102318": {
+   "records_sha256": "c5a9060d8657598721bd9070a21d1479b3df2a91df1899b17a8b0e79f7fb8fb3",
+   "clipped_solar_radiation_cells": 6949,
+   "unfilled_zero_stress_cells": 0,
+   "f32_le_sha256": {
+    "sensible_heat_flux": "415d28bf25bcc34098f325bfea8e17d9429252d1984c4de13e6d246b892ebad8",
+    "surface_solar_radiation": "0aa6dcacb2699ea5a65df590109501fd9431c3fe3072bc0fa2bfc7cd6b01e984",
+    "surface_stress_eastward": "eed3f40e262dd384d77ac176a40044c09b8681f63658558407e6b295a811f61d",
+    "surface_stress_northward": "eb383dc93eb69e35680477fc94bd2b4925e4129353c190d278ead029cf98c5f1"
+   },
+   "minimum": {
+    "sensible_heat_flux": -104.50701904296875,
+    "surface_solar_radiation": 0.0,
+    "surface_stress_eastward": -1.3805971145629883,
+    "surface_stress_northward": -0.6614794135093689
+   },
+   "maximum": {
+    "sensible_heat_flux": 58.92266845703125,
+    "surface_solar_radiation": 4.5342912673950195,
+    "surface_stress_eastward": 1.5895566940307617,
+    "surface_stress_northward": 1.4779248237609863
+   },
+   "mean": {
+    "sensible_heat_flux": -13.318963854084963,
+    "surface_solar_radiation": 0.004669272355942833,
+    "surface_stress_eastward": 0.1434074749619167,
+    "surface_stress_northward": 0.11307429294296216
+   }
+  },
+  "1994102321": {
+   "records_sha256": "0839f383ca545a76d6c90f55e29dcade986b16abad511c0efeead02bc33422ec",
+   "clipped_solar_radiation_cells": 0,
+   "unfilled_zero_stress_cells": 0,
+   "f32_le_sha256": {
+    "sensible_heat_flux": "3a00d7398564a30bd47f50559810c37f29d0d978d76861bf2996cdf07fb295fc",
+    "surface_solar_radiation": "59feb9b36c45b811d87a2497fe640ae8d4f60a66e222224258902e17536a4185",
+    "surface_stress_eastward": "5a165062dc4ff794eaab2102d5727042aca53fd188679cfd1d7efffa1f9fd6e1",
+    "surface_stress_northward": "becfeb04ce73877084a25f12580f78148e5cb188f60cb08032d8b98bb91236b9"
+   },
+   "minimum": {
+    "sensible_heat_flux": -74.93171691894531,
+    "surface_solar_radiation": 9.999998977483753e-16,
+    "surface_stress_eastward": -1.4365272521972656,
+    "surface_stress_northward": -0.6123870015144348
+   },
+   "maximum": {
+    "sensible_heat_flux": 58.44328308105469,
+    "surface_solar_radiation": 9.999998977483753e-16,
+    "surface_stress_eastward": 1.5553550720214844,
+    "surface_stress_northward": 1.85556960105896
+   },
+   "mean": {
+    "sensible_heat_flux": -10.453139318445363,
+    "surface_solar_radiation": 9.999998977483753e-16,
+    "surface_stress_eastward": 0.14080717407699847,
+    "surface_stress_northward": 0.1005256812908907
+   }
+  },
+  "1994102400": {
+   "records_sha256": "73d59be89455c5ea2b07346ca7c50b7f05ce718f3d808710ef51cf9bfd9bf79a",
+   "clipped_solar_radiation_cells": 0,
+   "unfilled_zero_stress_cells": 0,
+   "f32_le_sha256": {
+    "sensible_heat_flux": "faf2aa711df8b53cb93e929ded61385234ef03b6f7c88be3ebf5de5b086dea68",
+    "surface_solar_radiation": "59feb9b36c45b811d87a2497fe640ae8d4f60a66e222224258902e17536a4185",
+    "surface_stress_eastward": "b082d4298da61d09cffc61a401cfbbc3689b666d410aad7b36df682ea63cb43e",
+    "surface_stress_northward": "7dd863d8547a829d3884d3a17c9bde44d1d83d837e2e732219228f169fc35d25"
+   },
+   "minimum": {
+    "sensible_heat_flux": -79.78913879394531,
+    "surface_solar_radiation": 9.999998977483753e-16,
+    "surface_stress_eastward": -1.3430471420288086,
+    "surface_stress_northward": -0.7230143547058105
+   },
+   "maximum": {
+    "sensible_heat_flux": 59.80070495605469,
+    "surface_solar_radiation": 9.999998977483753e-16,
+    "surface_stress_eastward": 1.5412912368774414,
+    "surface_stress_northward": 2.2118611335754395
+   },
+   "mean": {
+    "sensible_heat_flux": -7.5483669658155295,
+    "surface_solar_radiation": 9.999998977483753e-16,
+    "surface_stress_eastward": 0.13709472955556418,
+    "surface_stress_northward": 0.09886652649014523
+   }
+  },
+  "1994102403": {
+   "records_sha256": "573f8a97c39d1c721e05322bd632bf164c00a1a1fb96ee4109c40ed0aa968418",
+   "clipped_solar_radiation_cells": 0,
+   "unfilled_zero_stress_cells": 0,
+   "f32_le_sha256": {
+    "sensible_heat_flux": "a68c9a4bd7ca0f0dd7217589a73f838a76081fa9f87c0b63657cfc2a69587c2e",
+    "surface_solar_radiation": "59feb9b36c45b811d87a2497fe640ae8d4f60a66e222224258902e17536a4185",
+    "surface_stress_eastward": "5923056c2434f0ae456d87c23422bfbd970f96736e64b742d058f33e8d287169",
+    "surface_stress_northward": "e802edd887786e58ab10a137a20cab83619c0256747c645ebffbb63e84b9f08c"
+   },
+   "minimum": {
+    "sensible_heat_flux": -66.55885314941406,
+    "surface_solar_radiation": 9.999998977483753e-16,
+    "surface_stress_eastward": -0.968457043170929,
+    "surface_stress_northward": -0.8310394287109375
+   },
+   "maximum": {
+    "sensible_heat_flux": 61.36497497558594,
+    "surface_solar_radiation": 9.999998977483753e-16,
+    "surface_stress_eastward": 1.3596069812774658,
+    "surface_stress_northward": 2.0813751220703125
+   },
+   "mean": {
+    "sensible_heat_flux": -4.577296938631999,
+    "surface_solar_radiation": 9.999998977483753e-16,
+    "surface_stress_eastward": 0.13305432341461484,
+    "surface_stress_northward": 0.0933233221603065
+   }
+  },
+  "1994102406": {
+   "records_sha256": "fe0d9ba06ceb0e68b5ffd2cb09bc5cc4c1f57e4d61f226a1e62201f7452991e5",
+   "clipped_solar_radiation_cells": 5074,
+   "unfilled_zero_stress_cells": 0,
+   "f32_le_sha256": {
+    "sensible_heat_flux": "e4205c0dc8a422b205f9587899e0c0f78b7efaa983a45e6ddb59d522471137a7",
+    "surface_solar_radiation": "a34f8c5d1eee4396c6c9462ad8647a3fcd21642583496a7eb4453207766e1c0d",
+    "surface_stress_eastward": "dae4685c23708a2240f50020d8bc05a57990e70de82648211aa6751dcb4df2f1",
+    "surface_stress_northward": "11383f6cdeab77a446aab24f9de2c18cdf54e84fa409eaa3b2ac456670b30901"
+   },
+   "minimum": {
+    "sensible_heat_flux": -76.37835693359375,
+    "surface_solar_radiation": 0.0,
+    "surface_stress_eastward": -0.7396956086158752,
+    "surface_stress_northward": -0.9382833242416382
+   },
+   "maximum": {
+    "sensible_heat_flux": 69.32476806640625,
+    "surface_solar_radiation": 88.85426330566406,
+    "surface_stress_eastward": 1.4553117752075195,
+    "surface_stress_northward": 1.8167215585708618
+   },
+   "mean": {
+    "sensible_heat_flux": -2.138604612402035,
+    "surface_solar_radiation": 6.731014893135481,
+    "surface_stress_eastward": 0.12148724270285349,
+    "surface_stress_northward": 0.08946888988789899
+   }
+  },
+  "1994102409": {
+   "records_sha256": "0652f7e0db22fcb26f3f99b92a940344aa5866fa4f792d25df3cbd2dd2d21db2",
+   "clipped_solar_radiation_cells": 0,
+   "unfilled_zero_stress_cells": 0,
+   "f32_le_sha256": {
+    "sensible_heat_flux": "04fa2244736b10547f6903a442313806c15f6e3d9fc70cec1980d7ff6a8a2413",
+    "surface_solar_radiation": "8a95ab9ee71190d957dfb7410de9d9fd42b39e40359f0d89c95997670de7d71c",
+    "surface_stress_eastward": "591d500a5e0a8a37126373e6f61272f4642287023910753aa50a9add94b9cb6d",
+    "surface_stress_northward": "99d571d1d4ef9ac6af13a9317324bca68123c66f025875faed59b0f8b18d7f0f"
+   },
+   "minimum": {
+    "sensible_heat_flux": -41.84210205078125,
+    "surface_solar_radiation": 8.467012405395508,
+    "surface_stress_eastward": -0.7169264554977417,
+    "surface_stress_northward": -1.055241584777832
+   },
+   "maximum": {
+    "sensible_heat_flux": 123.66180419921875,
+    "surface_solar_radiation": 480.9123229980469,
+    "surface_stress_eastward": 2.3898239135742188,
+    "surface_stress_northward": 2.227351188659668
+   },
+   "mean": {
+    "sensible_heat_flux": 24.032749287730127,
+    "surface_solar_radiation": 180.00276262975933,
+    "surface_stress_eastward": 0.14714164420568557,
+    "surface_stress_northward": 0.11691800308110775
+   }
+  },
+  "1994102412": {
+   "records_sha256": "15afc00d40d9209c361590707bd5fc0046a38ecc56430be1c4ca0bd7c0cb1995",
+   "clipped_solar_radiation_cells": 0,
+   "unfilled_zero_stress_cells": 0,
+   "f32_le_sha256": {
+    "sensible_heat_flux": "a8056b82a1c7cc06ea9a02de33f1cb6740f2d89a5f7668622edb76f9713390fb",
+    "surface_solar_radiation": "b32553f570727c0c15463db6774b1055b20aab854000ea92fe4cbd451b8fbd3e",
+    "surface_stress_eastward": "07630a1a29a63bab315ad50bd26af0c2d03bc71813c46daf21c61f7b655712df",
+    "surface_stress_northward": "671aea9a900aa965af7b06b6b14efd4161dde87a4304ae003ba75924395dd0e9"
+   },
+   "minimum": {
+    "sensible_heat_flux": -25.687332153320312,
+    "surface_solar_radiation": 7.919027328491211,
+    "surface_stress_eastward": -0.6837503910064697,
+    "surface_stress_northward": -1.4411277770996094
+   },
+   "maximum": {
+    "sensible_heat_flux": 242.2189178466797,
+    "surface_solar_radiation": 579.2002563476562,
+    "surface_stress_eastward": 3.3158223628997803,
+    "surface_stress_northward": 1.9997901916503906
+   },
+   "mean": {
+    "sensible_heat_flux": 33.26563023572162,
+    "surface_solar_radiation": 261.8942981021719,
+    "surface_stress_eastward": 0.2000844930096702,
+    "surface_stress_northward": 0.13018044723854807
+   }
+  },
+  "1994102415": {
+   "records_sha256": "5a3e671fa5719067c2f29fe9046fcaccafcd9e63d7da2cfc8149627eee465c2a",
+   "clipped_solar_radiation_cells": 0,
+   "unfilled_zero_stress_cells": 0,
+   "f32_le_sha256": {
+    "sensible_heat_flux": "256da8f3bf93fbf14e7e96148792c4bb818d9f11d1a5927744c3682fb5fbe869",
+    "surface_solar_radiation": "f47b6c7322ad9bbb6c5735297e05fc2aed981bed27cfedfd07ed60022f40ea59",
+    "surface_stress_eastward": "2037020aa6ea43eabc0afdcd8044002c5a199b72bac88118f85332db7bb4bfe9",
+    "surface_stress_northward": "7ec9ac6490e29373033dbb7d7a640b3552eadc9c4949d96483f7b79c16b06e8e"
+   },
+   "minimum": {
+    "sensible_heat_flux": -55.11878967285156,
+    "surface_solar_radiation": 1.9870061874389648,
+    "surface_stress_eastward": -0.6663207411766052,
+    "surface_stress_northward": -1.398838996887207
+   },
+   "maximum": {
+    "sensible_heat_flux": 79.08824157714844,
+    "surface_solar_radiation": 301.80731201171875,
+    "surface_stress_eastward": 2.75628662109375,
+    "surface_stress_northward": 1.797816276550293
+   },
+   "mean": {
+    "sensible_heat_flux": 2.0405220364127983,
+    "surface_solar_radiation": 99.12693946218748,
+    "surface_stress_eastward": 0.17093460352587928,
+    "surface_stress_northward": 0.09618443647777167
+   }
+  },
+  "1994102418": {
+   "records_sha256": "fcd08ed433e2af600ce69d6b41d46faf1363c2b7c25280b484e57540c9d3f19e",
+   "clipped_solar_radiation_cells": 6843,
+   "unfilled_zero_stress_cells": 0,
+   "f32_le_sha256": {
+    "sensible_heat_flux": "a47a44748c6aa78a9531eaba80ca27474e29b7a3d35a72d28e3f1cac61b1c427",
+    "surface_solar_radiation": "a0d4b22cd03edfa40276cbb83833ffdc5604efd605f4d241d6dd8600cc213271",
+    "surface_stress_eastward": "240cb56bd38d2ece10966ecf28529029527c08a20aad4f859b995ea2b0eaf49a",
+    "surface_stress_northward": "c218ddd98d2b794b840227bcdac784241f4de0f14641b76ec2de48256f4a85a9"
+   },
+   "minimum": {
+    "sensible_heat_flux": -71.27644348144531,
+    "surface_solar_radiation": 0.0,
+    "surface_stress_eastward": -0.3324468731880188,
+    "surface_stress_northward": -1.4042682647705078
+   },
+   "maximum": {
+    "sensible_heat_flux": 48.11613464355469,
+    "surface_solar_radiation": 1.2283000946044922,
+    "surface_stress_eastward": 1.742931604385376,
+    "surface_stress_northward": 1.5173015594482422
+   },
+   "mean": {
+    "sensible_heat_flux": -6.657987974673044,
+    "surface_solar_radiation": 0.0008217891665480961,
+    "surface_stress_eastward": 0.12271070164109404,
+    "surface_stress_northward": 0.08308207610470582
+   }
+  },
+  "1994102421": {
+   "records_sha256": "8cfe9980fa8a986720fce226fb06f6ff6ca1fdcdfcc76304474dab43798b1c25",
+   "clipped_solar_radiation_cells": 0,
+   "unfilled_zero_stress_cells": 0,
+   "f32_le_sha256": {
+    "sensible_heat_flux": "6e9f3483cbf168807e25ae945699a878b406d6b805cdedf3e25d727ed39108b7",
+    "surface_solar_radiation": "59feb9b36c45b811d87a2497fe640ae8d4f60a66e222224258902e17536a4185",
+    "surface_stress_eastward": "7b6bc814185eb5972d1f19618f8d3cb0deca55f3a9479d56d4ad83ea26fb6699",
+    "surface_stress_northward": "47d715944480ab25f3d763528dd43034f537b11d814231ca3702b7ace11bf5e6"
+   },
+   "minimum": {
+    "sensible_heat_flux": -66.916259765625,
+    "surface_solar_radiation": 9.999998977483753e-16,
+    "surface_stress_eastward": -0.4583534598350525,
+    "surface_stress_northward": -1.1272716522216797
+   },
+   "maximum": {
+    "sensible_heat_flux": 62.927490234375,
+    "surface_solar_radiation": 9.999998977483753e-16,
+    "surface_stress_eastward": 1.7426352500915527,
+    "surface_stress_northward": 1.8929920196533203
+   },
+   "mean": {
+    "sensible_heat_flux": -5.3124274876686695,
+    "surface_solar_radiation": 9.999998977483753e-16,
+    "surface_stress_eastward": 0.12478958769192952,
+    "surface_stress_northward": 0.08687268134441051
+   }
+  }
+ }
+}

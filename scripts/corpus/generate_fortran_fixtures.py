@@ -61,6 +61,10 @@ ORACLE_EXECUTION_PROFILE_PATH = "reference/flexpart-11.1.json"
 SYNTHETIC_ORACLE_METEOROLOGY_PROFILE_ID = "flexpart-synthetic-grib-v1"
 SYNTHETIC_ORACLE_METEOROLOGY_PROFILE_VERSION = 1
 SYNTHETIC_ORACLE_METEOROLOGY_PROFILE_PATH = "reference/oracle-meteorology/synthetic-grib-v1.json"
+# Corrected PBL weather (#151): only for the cases with a column in the profile.
+PBL_ORACLE_METEOROLOGY_PROFILE_ID = "flexpart-synthetic-grib-v2"
+PBL_ORACLE_METEOROLOGY_PROFILE_VERSION = 2
+PBL_ORACLE_METEOROLOGY_PROFILE_PATH = "reference/oracle-meteorology/synthetic-grib-v2.json"
 REAL_WEATHER_ORACLE_METEOROLOGY_PROFILE_ID = "real-weather-manifest-v1"
 REAL_WEATHER_ORACLE_METEOROLOGY_PROFILE_VERSION = 1
 REAL_WEATHER_ORACLE_METEOROLOGY_PROFILE_PATH = "reference/oracle-meteorology/real-weather-manifest-v1.json"
@@ -1554,6 +1558,12 @@ def _required_oracle_meteorology_profile(case_id: str, case: dict) -> dict:
             REAL_WEATHER_ORACLE_METEOROLOGY_PROFILE_VERSION,
             REAL_WEATHER_ORACLE_METEOROLOGY_PROFILE_PATH,
         )
+    elif ref.get("id") == PBL_ORACLE_METEOROLOGY_PROFILE_ID:
+        expected = (
+            PBL_ORACLE_METEOROLOGY_PROFILE_ID,
+            PBL_ORACLE_METEOROLOGY_PROFILE_VERSION,
+            PBL_ORACLE_METEOROLOGY_PROFILE_PATH,
+        )
     else:
         expected = (
             SYNTHETIC_ORACLE_METEOROLOGY_PROFILE_ID,
@@ -1577,7 +1587,39 @@ def _required_oracle_meteorology_profile(case_id: str, case: dict) -> dict:
         raise SystemExit(
             f"{case_id}: oracle meteorology profile file identity does not match case reference"
         )
+    if expected[0] == PBL_ORACLE_METEOROLOGY_PROFILE_ID and (
+        wind["profile"] != "uniform" or case_id not in profile["upper_air_profile"]["columns"]
+    ):
+        raise SystemExit(f"{case_id}: {expected[0]} has no column for this case or the wind is not uniform")
     return profile
+
+
+def pbl_meteo_args(case_id: str, case: dict, hours: int) -> str:
+    """Flags of ``scripts/generate_pbl_grib.py``: every surface field that the original reads.
+
+    The four derived values (friction velocity, inverse Obukhov length, convective velocity scale and
+    mixing height) are absent on purpose: the ECMWF branch of the original derives them.
+    """
+    wind, surface = case["wind"], case["surface"]
+    if not isinstance(surface, dict):
+        raise SystemExit(f"{case_id}: {PBL_ORACLE_METEOROLOGY_PROFILE_ID} requires explicit surface fields")
+
+    def number(block, name, key):
+        return _finite_number(block.get(key), case_id, f"{name}.{key}")
+
+    values = {"u-wind": number(wind, "wind", "u_m_s"), "v-wind": number(wind, "wind", "v_m_s"),
+              "w-wind": number(wind, "wind", "w_m_s"),
+              **{flag: number(surface, "surface", key) for flag, key in (
+                  ("u10", "u10_m_s"), ("v10", "v10_m_s"), ("surface-pressure", "surface_pressure_pa"),
+                  ("t2m", "temperature_2m_k"), ("td2m", "dewpoint_2m_k"),
+                  ("upward-heat-flux", "sensible_heat_flux_w_m2"), ("surface-stress", "surface_stress_n_m2"),
+                  ("solar-radiation", "solar_radiation_w_m2"), ("lsp", "precip_large_scale_mm_h"),
+                  ("cp", "precip_convective_mm_h"))}}
+    if values["upward-heat-flux"] == 0.0 or values["surface-stress"] <= 0.0:
+        raise SystemExit(f"{case_id}: the original discards a heat flux and stress of which one is zero everywhere")
+    return (f"--profile {PBL_ORACLE_METEOROLOGY_PROFILE_PATH} --column {case_id} "
+            + " ".join(f"--{flag} {value}" for flag, value in values.items())
+            + f" --start-date {case['integration']['start'][:8]} --hours {hours}")
 
 
 def meteo_args(case_id: str, case: dict) -> str:
@@ -1659,6 +1701,8 @@ def meteo_args(case_id: str, case: dict) -> str:
     total_s = int(integration["total_s"])
     coverage_s = ((total_s + cadence_s - 1) // cadence_s) * cadence_s
     hours = coverage_s // 3600
+    if oracle_meteo["id"] == PBL_ORACLE_METEOROLOGY_PROFILE_ID:
+        return pbl_meteo_args(case_id, case, hours)
     ref_path = case["oracle_meteorology_profile"]["manifest_path"]
     return (
         f"--profile {ref_path} "
@@ -2032,6 +2076,10 @@ def validate_and_normalize_case_for_generation(
     elif species_profile == "species_024_inert_v1" and specnum == 24:
         if tracer is None or not tracer.is_file():
             raise SystemExit(f"{case_id}: upstream tracer species not found: {tracer}")
+        if oracle_meteorology["id"] == PBL_ORACLE_METEOROLOGY_PROFILE_ID:
+            # Revised cases keep the retained inert input (flexpart-11.2-sources-v2.json); the gate checks its bytes.
+            contract = json.loads((REPO / case["release"]["species"]["physics_contract"]["path"]).read_text(encoding="utf-8"))
+            tracer = REPO / contract["checked_in_fixture"]["path"]
         species_text = tracer.read_text(encoding="utf-8")
         species_provenance = None
         species_source = str(tracer)
@@ -2048,7 +2096,7 @@ def validate_and_normalize_case_for_generation(
     else:
         meteo_args_txt = meteo_args_line + "\n"
         meteo_txt = (
-            "python3 scripts/generate_synthetic_grib.py "
+            f"python3 {oracle_meteorology['generator_path']} "
             f"--output-dir target/corpus/meteo/{case_id} {meteo_args_line}\n"
         )
 
@@ -2171,6 +2219,8 @@ def write_case_fixtures(normalized: dict, out_root: Path = None) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--flexpart-dir", default=str(REPO.parent / "flexpart"))
+    parser.add_argument("--case", action="append",
+                        help="write only this case (repeatable); the revised PBL cases are written only by name")
     args = parser.parse_args()
     flexpart = Path(args.flexpart_dir)
     tracer = flexpart / "examples" / "Tracer" / "SPECIES" / "SPECIES_024"
@@ -2189,6 +2239,8 @@ def main() -> None:
         "WET-008",
         "RESTART-010",
     ]
+    if args.case:
+        desired = args.case
 
     # Preflight every case before the first write: one malformed schema-v2
     # case aborts the whole run with all fixture directories untouched.

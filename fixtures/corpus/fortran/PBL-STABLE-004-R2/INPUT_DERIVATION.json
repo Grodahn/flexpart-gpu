@@ -1,0 +1,37 @@
+{
+  "case_file": "fixtures/corpus/cases/PBL-STABLE-004-R2.json",
+  "release_lon_deg": 10.0,
+  "release_lat_deg": 10.0,
+  "release_z_m": 50.0,
+  "particle_count": 1000,
+  "candidate_mass_kg": 1.0,
+  "mass_conversion": "MASS_kg = mass_kg (forward mass mode)",
+  "oracle_mass_kg": 1.0,
+  "oracle_meteorology_profile": {
+    "id": "flexpart-synthetic-grib-v2",
+    "version": 2,
+    "manifest_path": "reference/oracle-meteorology/synthetic-grib-v2.json"
+  },
+  "output_grid": {
+    "xlon0_deg": 9.5,
+    "ylat0_deg": 8.5,
+    "nx": 32,
+    "ny": 32,
+    "nz": 10,
+    "dx_deg": 0.1,
+    "dy_deg": 0.1,
+    "heights_m": [
+      100,
+      250,
+      500,
+      750,
+      1000,
+      1500,
+      2000,
+      2500,
+      3000,
+      5000
+    ],
+    "heights_ref": "agl"
+  }
+}

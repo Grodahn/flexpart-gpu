@@ -13,16 +13,21 @@
 //   Each w substep runs in this order: update w/sigw, displace z by w/sigw sigw dt, reflect at
 //   0 and h, and, except after the last substep, `hanna_short` at the height before the
 //   displacement (176-180). The kernels follow this order (#500).
+//   A reflection does not change w. It leaves the sign `icbt` = -1, a substep without one leaves
+//   +1 (164-174). The sign multiplies the complete next update: memory, noise and drift (92,
+//   136-146). It is particle state, so it also reaches the next call (90, 183), and it starts at
+//   +1 (`initialise_mod.f90:705`). Here it is the particle word `cbt` (#640).
 //
 // `turb_w` is w/sigw and has no unit. `turb_u` and `turb_v` are velocities in m/s.
 //
 // Candidate differences, in the functions below and in the substep loops of the kernels:
-//   - Reflection is at `min_height_m` and h, up to ten times, and flips turb_w at once. The
-//     original first reduces |dz| > h by mod(dz, h), reflects once at 0 and h, and applies the
-//     sign in the next update (159-174).
+//   - Reflection is at `min_height_m` and h, up to ten times. The original first reduces
+//     |dz| > h by mod(dz, h) and reflects once at 0 and h (159-174). Owner: #641.
+//   - The mode without substeps has no displacement and therefore neither reads nor writes `cbt`.
+//     No driver uses it.
 //   - A step has a fixed number of substeps (at most 4) instead of the adaptive `idt`.
 //   - The convective closure `cbl` (CBL option and -h/L > 5) is not composed. Owner: #63.
-// None of these is qualified against 11.2. Owner of the boundary: #62.
+// None of these is qualified against 11.2. Owner of the other boundaries: #62.
 //
 // Requires `hanna_profiles.wgsl`. Has no entry point; see there.
 

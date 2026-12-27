@@ -287,8 +287,8 @@ fn prescribed_source() -> String {
     let source = replace(
         &source,
         2,
-        "cbt = -cbt;",
-        "cbt = -cbt; particle.vel_u = particle.vel_u + 1.0;",
+        "particle.cbt = -1;",
+        "particle.cbt = -1; particle.vel_u = particle.vel_u + 1.0;",
     );
     replace(
         &source,

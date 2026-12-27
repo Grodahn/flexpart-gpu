@@ -45,10 +45,6 @@ pub enum TimeLoopError {
     InvalidDryReferenceHeight { value: f32 },
     #[error("invalid config langevin_vertical_substeps: {value} (must be in 1..=4)")]
     InvalidLangevinSubsteps { value: u32 },
-    #[error(
-        "invalid config langevin_min_height_m: {value} (must be finite and strictly positive)"
-    )]
-    InvalidLangevinMinHeight { value: f32 },
     #[error("forward time-loop has reached end time; no remaining steps")]
     SimulationComplete,
     /// The selected inputs request work outside deterministic forward transport.

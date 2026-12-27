@@ -37,11 +37,20 @@ pub enum CandidateTimeBoundsBehavior {
 pub struct CandidateIntegrationPolicy {
     pub dispatches_per_manifest_step: u32,
 }
+/// The reflection height that version 1 of the profile records [m].
+const RETIRED_MIN_HEIGHT_M: f32 = 0.01;
+
 #[derive(Debug, Clone, Copy, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CandidateLangevinPolicy {
     pub vertical_substeps_per_timestep: u32,
-    pub min_height_m: f32,
+    /// Retired in #641: a particle is reflected at the ground, as in FLEXPART 11.2.
+    ///
+    /// Version 1 of the profile keeps the field, because the case manifests and the stored evidence
+    /// bind this version by identity and hash. No calculation reads it, and only the recorded value
+    /// loads. A later version of the profile must leave it out.
+    #[serde(rename = "min_height_m")]
+    pub retired_min_height_m: f32,
     pub rho_grad_over_rho: f32,
 }
 #[derive(Debug, Clone, Copy, Deserialize)]
@@ -150,11 +159,12 @@ impl CandidatePhysicsProfile {
                 ),
             });
         }
-        if !l.min_height_m.is_finite() || l.min_height_m <= 0.0 {
+        if l.retired_min_height_m.to_bits() != RETIRED_MIN_HEIGHT_M.to_bits() {
             return Err(CandidatePhysicsProfileError::Invalid {
                 message: format!(
-                    "langevin.min_height_m must be finite and > 0, got {}",
-                    l.min_height_m
+                    "langevin.min_height_m is retired since #641 and has no effect; version 1 \
+                     records {RETIRED_MIN_HEIGHT_M}, got {}",
+                    l.retired_min_height_m
                 ),
             });
         }
@@ -257,9 +267,36 @@ mod tests {
         assert_eq!(profile.synthetic_meteorology.temperature_k, 285.0);
         assert_eq!(profile.integration.dispatches_per_manifest_step, 1);
         assert_eq!(profile.langevin.vertical_substeps_per_timestep, 4);
-        assert_eq!(profile.langevin.min_height_m, 0.01);
         assert_eq!(profile.langevin.rho_grad_over_rho, 0.0);
         assert_eq!(profile.inactive_dry_reference_height_m, 15.0);
         assert_eq!(profile.time_bounds_behavior(), TimeBoundsBehavior::Clamp);
+    }
+
+    /// The reflection height of version 1 stays readable, but it cannot be used as a setting.
+    #[test]
+    fn retired_reflection_height_is_bound_to_profile_version_one() {
+        let reference = CandidatePhysicsProfileRef::canonical();
+        assert_eq!(reference.version, 1);
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join(&reference.manifest_path);
+        let text = std::fs::read_to_string(path).expect("canonical profile");
+        let recorded: serde_json::Value = serde_json::from_str(&text).expect("profile document");
+        let load = |document: serde_json::Value| -> Result<(), String> {
+            let profile: CandidatePhysicsProfile =
+                serde_json::from_value(document).map_err(|error| error.to_string())?;
+            let checked = profile.validate(&reference);
+            checked.map_err(|error| error.to_string())
+        };
+        load(recorded.clone()).expect("recorded value");
+
+        let mut changed = recorded.clone();
+        changed["langevin"]["min_height_m"] = serde_json::json!(0.02);
+        let error = load(changed).expect_err("a retired setting must not be changed");
+        assert!(error.contains("retired since #641"), "{error}");
+
+        let mut missing = recorded;
+        let langevin = missing["langevin"].as_object_mut().expect("langevin");
+        langevin.remove("min_height_m");
+        let error = load(missing).expect_err("version 1 contains the field");
+        assert!(error.contains("min_height_m"), "{error}");
     }
 }

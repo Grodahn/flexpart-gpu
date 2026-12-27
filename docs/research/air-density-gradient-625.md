@@ -167,9 +167,10 @@ target from different snapshots, grids or contexts; no column with ps > 100000 P
 samples height before time, the original time before height. On common heights both are the same
 bilinear form; only rounding differs. The existing rules cover rounding.
 
-**Handoff.** With CBL off, one `f32` for each particle is enough: the quotient. With CBL on, density
-and gradient are both needed. The [split](../../src/gpu/cbl.rs) CBL kernel must therefore not
-receive only the quotient.
+**Handoff.** With CBL off, one `f32` for each particle is enough: the quotient. With CBL on, the
+formula also depends only on the quotient, but the binary32 proof is not complete
+([#63 evidence](convective-pbl-63.md#density-lane-d3-of-625)). Until #669 decides, the [split](../../src/gpu/cbl.rs) CBL
+kernel must not receive only the quotient.
 
 ## Originals
 
@@ -398,7 +399,7 @@ The run time of these fields was not measured.
 | --- | --- | --- | --- |
 | D1 | Decided: Tv is computed on the device from T and q | #625 A | - |
 | D2 | Decided: rounding bound instead of the generic rule | #625 A | - |
-| D3 | Second lane or fail closed when CBL is active | #625 D with #63 | D for CBL |
+| D3 | Second lane or fail closed when CBL is active. [Evidence of #63](convective-pbl-63.md#density-lane-d3-of-625): the formula needs only the quotient, the binary32 proof is not complete. Fail closed until #669 | #625 D with #63 | D for CBL |
 | D4 | First column when no ps > 100000 Pa | #184 | high-altitude domains only |
 | B1 | PBL values on particle lanes (P6) and standard mode on native weather (P7) | #113 | D, E |
 | B3 | Done: a sampler that reads only the eight nodes of a particle | [#647](#sampler-of-the-bracketing-heights-647) | - |

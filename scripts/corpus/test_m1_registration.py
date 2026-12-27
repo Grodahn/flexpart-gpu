@@ -147,7 +147,7 @@ CHANGED_AFTER_EXECUTION = {
         "#530: The same counter. "
         "#511: It ends every trajectory of the one population after a failure."),
     "src/simulation/timeloop/forward/operators.rs": (
-        "9ea39ce458ba801a5543ceaf85d93ea3e38040103d315458545ee5db30fdcb2c",
+        "9a94ee7cfdb62ca16c942fb8314b048efbfe2e73aff5387a6408e27431dc5623",
         "#471: The scalar sampling kernels are no longer built in every step. "
         "#476: The step passes the verdict of its bracket and reports its submission. "
         "#510: It also passes the status of the run. "
@@ -155,6 +155,7 @@ CHANGED_AFTER_EXECUTION = {
         "#546: Dry and wet deposition take their resources from the enabled operator. Deterministic runs own none. "
         "#548: The first transport step allocates the reused buffers. "
         "#599: A step returns the index of its submission and fails if the device refuses it. No pass changed. "
+        "#641: The turbulence step has no minimum height any more. Deterministic runs do not execute it. "
         "#113: The PBL diagnosis can take canonical surface fields. The registered route runs no PBL diagnosis."),
     "src/gpu/shared_height.rs": (
         "a0adabaeee903c08c3fed671b4aaf33505575cc769d954efd9bb40fe2a3e05ea",

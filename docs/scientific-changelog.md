@@ -16,6 +16,36 @@ derive) are unchanged; 11.2 derives first (P5). An analysis with a missing flux 
 **Validation**: equal inputs give equal bits in all seven PBL grids and in the particles of both drivers, compared with the
 host path on software WGSL (WARP). No comparison with 11.2 and no parity claim.
 
+## Originals of the unstable and convective boundary layer (#63)
+
+**Impact**: none. Crosswalk and original results only; no shader or driver changes.
+**Files**: `docs/research/convective-pbl-63.md`, `scripts/turbulence/convective_pbl.py`
+
+The crosswalk separates what the supported `CBLFLAG=0` path still lacks (#667, #668) from the skewed closure of `CBLFLAG=1` (#669).
+Just above `-h/L = 5` the original gives NaN velocities, and its binary32 drift is badly conditioned far from both plumes.
+
+**Validation**: the documented rules give the unmodified 11.2 routines in 1392 prescribed rows. One registered expectation about the
+density quotient is not met and stays recorded. No device result and no parity claim.
+
+## One reflection at the ground or at the mixing height (#641)
+
+**Impact**: every run with turbulence inside the boundary layer changes. Runs without turbulence do not.
+**Files**: `src/shaders/{langevin_update,langevin_fused,langevin}.wgsl`, `src/simulation/timeloop/config.rs`,
+`src/physics/langevin.rs`, `src/validation/candidate_physics.rs`
+
+A turbulent displacement larger than the mixing height h is first reduced to `mod(delz, h)`. The particle is then
+reflected at most once, at 0 or at h, and not clamped (`turbulence_mod.f90:159-174`). Before, it was reflected up to
+ten times between 0.01 m and h, which lifted it by 0.02 m at every ground reflection. The option
+`langevin_min_height_m` is removed. Version 1 of the candidate profile records its value as retired.
+
+**Deviation**: a particle that starts a substep above h is still brought back into the layer, because the transport
+above the boundary layer is missing (#642, #643). The original does not enter this routine there.
+
+**Validation**: against the unmodified 11.2 routine the sign and the velocity memory of all 792 traced substeps are
+inside the registered tolerance, and the height in 790. The other two are the registered cancellations. A run of the
+production forward driver stays in the layer and conserves mass. Software WGSL.
+[Evidence](research/pbl-vertical-boundaries-62.md#reflection-adopted-641). No parity claim.
+
 ## Reflection sign carried into the next turbulence update (#640)
 
 **Impact**: every run with turbulence inside the boundary layer changes. Runs without turbulence do not.

@@ -244,7 +244,6 @@ fn test_turbulence_hanna_short_profile_matches_original() {
         dt_seconds: 1.0,
         rho_grad_over_rho: 0.0,
         n_substeps: 1,
-        min_height_m: 0.01,
     };
     let points: Vec<Particle> = (0..cases.regimes.len())
         .flat_map(|regime| {
@@ -284,17 +283,17 @@ fn prescribed_source() -> String {
         "let eta = select_eta_w(sub,\n                eta_w01.x, eta_w01.y, eta_w23.x, eta_w23.y);",
         "let eta = select_eta_w(sub,\n                particle.mass[0], particle.mass[1], particle.mass[2], particle.mass[3]);",
     );
+    // Every reflection of the shared source writes the sign -1 into its result.
+    let source = replace(&source, 4, ", -1);", ", counted_reflection());");
     let source = replace(
-        &source,
-        2,
-        "particle.cbt = -1;",
-        "particle.cbt = -1; particle.vel_u = particle.vel_u + 1.0;",
-    );
-    replace(
         &source,
         1,
         "particles[particle_id].cbt = particle.cbt;",
-        "particles[particle_id].cbt = particle.cbt; particles[particle_id].vel_u = particle.vel_u;",
+        "particles[particle_id].cbt = particle.cbt; particles[particle_id].vel_u = reflections;",
+    );
+    format!(
+        "{source}\nvar<private> reflections: f32 = 0.0;\n\
+         fn counted_reflection() -> i32 {{ reflections = reflections + 1.0; return -1; }}\n"
     )
 }
 
@@ -339,7 +338,6 @@ fn run_group(
         dt_seconds: group.dt_seconds,
         rho_grad_over_rho: group.rho_gradient,
         n_substeps: u32::try_from(group.substeps).unwrap(),
-        min_height_m: 0.01,
     };
     (0..group.noise.len())
         .map(|step| {

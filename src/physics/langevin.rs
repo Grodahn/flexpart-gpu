@@ -44,9 +44,6 @@ pub struct LangevinStep {
     ///
     /// Fortran default is `ifine = 4`.
     pub n_substeps: u32,
-    /// Minimum height [m] for PBL ground reflection (typically 0.01 m).
-    /// Only used when `n_substeps >= 1`.
-    pub min_height_m: f32,
 }
 
 impl LangevinStep {
@@ -57,7 +54,6 @@ impl LangevinStep {
             dt_seconds,
             rho_grad_over_rho,
             n_substeps: 0,
-            min_height_m: 0.01,
         }
     }
 }

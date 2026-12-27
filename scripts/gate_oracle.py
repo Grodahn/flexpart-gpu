@@ -80,6 +80,7 @@ ROUTINE_OUTPUTS = {
     "release-state": [("fixtures/turbulence/release-state-635-v1/output.txt", "output.txt")],
     "turbulence-boundary": [("fixtures/turbulence/vertical-boundaries-62-v1/output.txt", "output.txt")],
     "zero-surface-stress": [("fixtures/turbulence/zero-surface-stress-649-v1/output", "output")],
+    "convective-pbl": [(f"fixtures/turbulence/convective-pbl-63-v1/{name}", name) for name in ("output.txt", "failure.txt")],
 }
 
 RAIN_RECIPE = f"""set -euo pipefail
@@ -220,11 +221,15 @@ def run_zero_surface_stress(work, _checkout):
     routine_probe(work, "zero-surface-stress", ["bash", f"{SCRIPTS}/turbulence/zero_stress_oracle.sh"])
 
 
+def run_convective_pbl(work, _checkout):
+    routine_probe(work, "convective-pbl", ["bash", f"{SCRIPTS}/turbulence/convective_oracle.sh"])
+
+
 GROUPS = {"met-a": run_met_a, "met-b": run_met_b, "met-c": run_met_c, "darain": run_darain,
           "settling": run_settling, "top-boundary": run_top_boundary,
           "turbulence-substep": run_turbulence_substep, "density-gradient": run_density_gradient,
           "release-state": run_release_state, "turbulence-boundary": run_turbulence_boundary,
-          "zero-surface-stress": run_zero_surface_stress}
+          "zero-surface-stress": run_zero_surface_stress, "convective-pbl": run_convective_pbl}
 
 
 def run_groups(work, status_path, checkout):

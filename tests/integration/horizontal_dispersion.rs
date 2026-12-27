@@ -83,7 +83,6 @@ fn two_step_variance(context: &GpuContext, hanna: HannaParams, wind_u_grid_per_s
         dt_seconds: DT_SECONDS,
         rho_grad_over_rho: 0.0,
         n_substeps: 0,
-        min_height_m: 0.0,
     };
     let mut counter = [0_u32, 0_u32, 0_u32, 0_u32];
     for _ in 0..2 {

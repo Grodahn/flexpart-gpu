@@ -182,9 +182,10 @@ two parameters out of 11.61 GB raw. Four additional parameters triple the foreca
 roughly **+195 MB raw (+1.7 %)**; the model-level volume is unchanged.
 
 The request side exists as a separate [supplement](era5-datasets.md#supplement-with-the-surface-flux-parameters)
-to the unchanged declaration (#622). The small stage B supplement is retrieved and
-[prepared](era5-datasets.md#extended-prepared-dataset) (#623), and the decoder gives
-[canonical fluxes](prepared-flex-extract-decoder.md#surface-fluxes) (#624). Europe is not retrieved.
+to the unchanged declaration (#622). The supplements of stage B and of `europe-21d` are retrieved and
+[prepared](era5-datasets.md#extended-prepared-dataset) (#623), with evidence for
+[stage B](era5-datasets.md#evidence-of-the-small-dataset) and [Europe](era5-datasets.md#evidence-of-the-europe-dataset).
+The decoder gives [canonical fluxes](prepared-flex-extract-decoder.md#surface-fluxes) (#624). Decoding the Europe files is not part of this evidence.
 
 Open questions that the extension must answer rather than assume are listed in
 Part E below.

@@ -1,0 +1,210 @@
+{
+ "schema": "flexpart-gpu.common-release-state.v1",
+ "scope": "validation only; not a production initialization",
+ "origin": {
+  "policy": "original init_particle with the prescribed table",
+  "reference": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+  "environment": "resolute-eccodes-2.34.1",
+  "output_sha256": "bfdda495233cd187b694ef211aaceaee5ba7f4e3a45ea20e1e31e180ae1e8068"
+ },
+ "injection": {
+  "original": "part%turbvel and part%icbt on return of init_particle (timemanager_mod.f90:475), before the first advance and adv_in_pbl; the prescribed table is written to com_mod::rannumb before the call",
+  "candidate": "turb_u, turb_v, turb_w (w/sigw) and cbt of Particle in the particle buffer, before the first turbulence dispatch"
+ },
+ "horizontal_frame": "along and across the mean wind; the mean wind points to +x, so they are the x and y directions",
+ "mean_wind_m_s": [
+  5.0,
+  0.0
+ ],
+ "units": {
+  "release_time": "s",
+  "height_agl": "m",
+  "turb_u": "m/s",
+  "turb_v": "m/s",
+  "w_over_sigw": "1",
+  "sigma_w": "m/s",
+  "reflection_sign": "1",
+  "w_physical": "m/s",
+  "first_proposal": "s"
+ },
+ "profiles": {
+  "stable": {
+   "ust": 0.300000012,
+   "wst": 0.0,
+   "ol": 128.0,
+   "h": 400.0
+  },
+  "neutral": {
+   "ust": 0.5,
+   "wst": 0.0,
+   "ol": 1024.0,
+   "h": 800.0
+  },
+  "unstable": {
+   "ust": 0.300000012,
+   "wst": 1.5,
+   "ol": -64.0,
+   "h": 2000.0
+  }
+ },
+ "particles": [
+  {
+   "logical_id": 1,
+   "profile": "stable",
+   "release_time": 0,
+   "height_agl": 80.0,
+   "turb_u": 0.455602467,
+   "turb_v": -0.335542291,
+   "w_over_sigw": 1.14711893,
+   "sigma_w": 0.321999997,
+   "reflection_sign": 1
+  },
+  {
+   "logical_id": 2,
+   "profile": "stable",
+   "release_time": 0,
+   "height_agl": 200.0,
+   "turb_u": -0.632871985,
+   "turb_v": -0.00718453107,
+   "w_over_sigw": -1.40325844,
+   "sigma_w": 0.205000013,
+   "reflection_sign": 1
+  },
+  {
+   "logical_id": 3,
+   "profile": "stable",
+   "release_time": 0,
+   "height_agl": 320.0,
+   "turb_u": 0.112892479,
+   "turb_v": -0.00769515662,
+   "w_over_sigw": 0.0787692517,
+   "sigma_w": 0.0879999995,
+   "reflection_sign": 1
+  },
+  {
+   "logical_id": 4,
+   "profile": "neutral",
+   "release_time": 0,
+   "height_agl": 160.0,
+   "turb_u": -1.76603091,
+   "turb_v": -1.01340604,
+   "w_over_sigw": -0.844720542,
+   "sigma_w": 0.619703233,
+   "reflection_sign": 1
+  },
+  {
+   "logical_id": 5,
+   "profile": "neutral",
+   "release_time": 0,
+   "height_agl": 400.0,
+   "turb_u": -0.427210003,
+   "turb_v": -0.091662541,
+   "w_over_sigw": 1.13652778,
+   "sigma_w": 0.563893437,
+   "reflection_sign": 1
+  },
+  {
+   "logical_id": 6,
+   "profile": "neutral",
+   "release_time": 0,
+   "height_agl": 640.0,
+   "turb_u": -0.342095494,
+   "turb_v": -0.173760787,
+   "w_over_sigw": 1.54864192,
+   "sigma_w": 0.513192236,
+   "reflection_sign": 1
+  },
+  {
+   "logical_id": 7,
+   "profile": "unstable",
+   "release_time": 0,
+   "height_agl": 400.0,
+   "turb_u": -0.638050914,
+   "turb_v": 1.03438067,
+   "w_over_sigw": 1.02282035,
+   "sigma_w": 0.955508053,
+   "reflection_sign": 1
+  },
+  {
+   "logical_id": 8,
+   "profile": "unstable",
+   "release_time": 0,
+   "height_agl": 1000.0,
+   "turb_u": -0.225624993,
+   "turb_v": -1.76298809,
+   "w_over_sigw": -1.63530862,
+   "sigma_w": 1.02710164,
+   "reflection_sign": 1
+  },
+  {
+   "logical_id": 9,
+   "profile": "unstable",
+   "release_time": 0,
+   "height_agl": 1600.0,
+   "turb_u": -0.31890586,
+   "turb_v": -2.08998656,
+   "w_over_sigw": 0.535821319,
+   "sigma_w": 0.854216874,
+   "reflection_sign": 1
+  }
+ ],
+ "expected": [
+  {
+   "logical_id": 1,
+   "w_physical": 0.369372278,
+   "first_proposal": 6
+  },
+  {
+   "logical_id": 2,
+   "w_physical": -0.28766799,
+   "first_proposal": 22
+  },
+  {
+   "logical_id": 3,
+   "w_physical": 0.00693169422,
+   "first_proposal": 76
+  },
+  {
+   "logical_id": 4,
+   "w_physical": -0.523476064,
+   "first_proposal": 17
+  },
+  {
+   "logical_id": 5,
+   "w_physical": 0.640880525,
+   "first_proposal": 32
+  },
+  {
+   "logical_id": 6,
+   "w_physical": 0.794750988,
+   "first_proposal": 42
+  },
+  {
+   "logical_id": 7,
+   "w_physical": 0.977313101,
+   "first_proposal": 39
+  },
+  {
+   "logical_id": 8,
+   "w_physical": -1.67962813,
+   "first_proposal": 53
+  },
+  {
+   "logical_id": 9,
+   "w_physical": 0.457707614,
+   "first_proposal": 68
+  }
+ ],
+ "canonical_format": "logical ID, release time, binary32 bits of height, u, v and w/sigw, reflection sign",
+ "canonical": [
+  "1 0 42a00000 3ee944ba beabcc33 3f92d4cb 1",
+  "2 0 43480000 bf2203e6 bbeb6c37 bfb39df9 1",
+  "3 0 43a00000 3de7342c bbfc27a7 3da151c6 1",
+  "4 0 43200000 bfe20d4d bf81b74a bf583f9b 1",
+  "5 0 43c80000 bedabb45 bdbbb992 3f9179be 1",
+  "6 0 44200000 beaf2724 be31ee59 3fc639e6 1",
+  "7 0 43c80000 bf23574e 3f846696 3f82ebc7 1",
+  "8 0 447a0000 be670a3d bfe1a998 bfd151cb 1",
+  "9 0 44c80000 bea347a1 c005c257 3f092b96 1"
+ ]
+}

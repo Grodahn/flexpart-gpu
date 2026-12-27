@@ -1,0 +1,50 @@
+{
+ "schema": "flexpart-gpu.release-state-registration.v1",
+ "issue": 635,
+ "statement": "Declared before the first original and candidate run. Validation-only start state for the #630 timestep comparison. No production initialization, no ensemble, no parity verdict.",
+ "reference": {
+  "version": "11.2",
+  "commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+  "environment": "resolute-eccodes-2.34.1",
+  "routines": ["initialise_mod::init_particle", "turbulence_mod::hanna", "advance_mod::advance", "turbulence_mod::windalign"],
+  "configuration": "turbswitch true (CTL 5), CBLFLAG 0, eta=no, one thread, forward"
+ },
+ "profiles_from": "fixtures/turbulence/substep-500-v1/registration.json",
+ "profiles": ["stable", "neutral", "unstable"],
+ "release_zeta": [0.2, 0.5, 0.8],
+ "release_time_s": 0,
+ "mean_wind_m_s": [5.0, 0.0],
+ "gaussian_tables": {
+  "prescribed": "The noise of one group of the #500 driver input in file order, repeated over the complete original table rannumb.",
+  "prescribed_from": "fixtures/turbulence/substep-500-v1/input.txt",
+  "prescribed_group": "corpus",
+  "default": "The table of the original start, FLEXPART.f90:191,227-234: gasdev1 with the seed -320."
+ },
+ "common_state": {
+  "origin": "original init_particle with the prescribed table",
+  "accepted_table": "prescribed",
+  "separate_control": "default"
+ },
+ "schedules": [
+  {"id": "Baseline", "local_step_s": 300, "substeps": 4},
+  {"id": "M60", "local_step_s": 30, "substeps": 2}
+ ],
+ "schedule_use": {
+  "original": "LSYNCTIME = local_step_s and IFINE = substeps. Each particle is initialized and then advanced once, in the order of timemanager_mod.f90:455-519.",
+  "candidate": "The production turbulence kernel runs 300 s with this step and substep number, after the start state was read back from the same particle buffer."
+ },
+ "rules": {
+  "start_record": "Equal binary32 bits of release height, u, v and w/sigw, and equal logical ID, release time and reflection sign. No tolerance.",
+  "source_crosswalk": "u = eta1*sigu and v = eta2*sigv in binary32, w/sigw = eta3; equal bits.",
+  "profile": {
+   "original": "The Hanna values of init_particle equal the #500 rows H of the same profile and height; no tolerance.",
+   "candidate": "sigu, sigv and sigw of the device within the registered #500 profile rule.",
+   "relative": 0.0001,
+   "absolute": 1e-09
+  },
+  "physical_vertical_velocity": {"rule": "registered #500 velocity rule", "relative": 0.0001, "absolute_m_s": 0.0001},
+  "default_table_control": "The first nine w/sigw of the default trace equal the records 630:I of the first nine particles in all three original #630 model runs.",
+  "schedule_control": "The state after the schedule must differ from the start state and between the schedules for every logical ID. Otherwise the schedule was not active.",
+  "negative_control": "The release state of Particle::new, read back from the device, must be rejected for every logical ID whose declared state is not zero."
+ }
+}

@@ -429,7 +429,7 @@ fn native_source(_: &[u8], _: &Preparation, _: &Path) -> Result<StageSource<'sta
 
 /// Identity of every loaded analysis, and the lineage of the native files.
 fn native_weather_report(weather: &Weather<'_>) -> Value {
-    let (dataset, provenance) = match weather.source() {
+    let (dataset, provenance) = match &*weather.source() {
         StageSource::Bundle(_) => (Value::Null, Value::Null),
         #[cfg(feature = "eccodes")]
         StageSource::Native(source) => (json!(source.identity()), json!(source.provenance())),

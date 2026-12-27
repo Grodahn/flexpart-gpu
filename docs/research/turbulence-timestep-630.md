@@ -236,7 +236,9 @@ spatial locality, net time and peak VRAM together. See
    normalized paired inputs must demonstrate the same executed Hanna regime,
    AGL geometry, sampled local profiles and declared release state.
    [#635](https://github.com/Grodahn/flexpart-gpu/issues/635) owns the
-   independent qualification of the common turbulent release state.
+   independent qualification of the common turbulent release state. It is
+   done for nine profile and height inputs
+   ([handoff](common-release-state-635.md)), not for the corpus releases.
    #62 and #63 own production boundary and CBL semantics, and #625 owns the
    per-particle density handoff.
 2. **Finish this research comparison.** Supply a validation-only path for

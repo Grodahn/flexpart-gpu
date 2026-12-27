@@ -9,6 +9,7 @@ It is a declaration, a memory policy and a receipt around existing components, n
 | Weather, brackets | [native weather loader](native-weather-loader.md) (#579) |
 | Cohorts and batches, ledger, confirmation | [plan](cohort-planning.md) (#575) and [scheduler](cohort-scheduler.md) (#577) |
 | Reuse between batches | [weather cache](weather-cache.md) (#572), off unless declared |
+| Reading ahead during the transport | [weather lookahead](weather-lookahead.md) (#573), off unless declared |
 | Declaration, receipt | [`dataset_run.rs`](../src/bin/m1-scale-run/dataset_run.rs); the batch loop is the one of the mode `cohorts` |
 
 **Scope:** deterministic forward transport of one neutral species from one release. No concentration output, no other
@@ -61,6 +62,7 @@ Schema `flexpart-gpu.deterministic-workload.v1`. Example: the
 | **`resources`** | **Memory. No result depends on it.** |
 | `host_budget_bytes`, `host_reserve_bytes`, `gpu_budget_bytes`, `gpu_reserve_bytes` | Budgets and the part of them that the plan must leave free |
 | `weather_cache` | `null`, or `host_bytes` and `gpu_bytes` |
+| `weather_lookahead` | Optional. `null`, or `host_bytes` for the one analysis that waits. Not less than one analysis; the plan does not change. |
 | `partition` | `null` for the automatic plan. For diagnosis `max_cohort_particles` and `max_resident_cohorts`. |
 | **`output`** | `ledger_only` or `final_particles` |
 
@@ -110,6 +112,7 @@ A process that was killed leaves none of the three reports. Without `receipt.jso
 | `batches` | Times of each batch and step, and its cache counters |
 | `ledger` | Digest, number of boundaries, terminal balance |
 | `weather` | Preparations, cache counters, one record per preparation, lineage of each file, heights |
+| `weather_lookahead` | Only with a lookahead: its counters, `worker_ms`, `wait_ms` and `overlapped_ms`. The parts of the weather in `timing` then overlap the transport. |
 | `timing` | `model_wall_ms` from the admission of the population to the audited ledger, stages, parts of the weather, startup |
 | `memory` | Peak resident memory of the process, allocator peak, planned peaks |
 | `unmeasured` | Name and reason of each metric that this program cannot give |
@@ -127,6 +130,7 @@ A process that was killed leaves none of the three reports. Without `receipt.jso
 | --- | --- |
 | Automatic plan, partition, cache off, partial and complete give the particles and the ledger of the ordinary driver; `ledger_only` gives the same ledger and no particle | `test_dataset_run_equals_the_ordinary_driver_for_every_partition_and_cache`, production path, 3,000 particles with exits |
 | Another dataset, missing coverage, other physics, a settling species, a release outside, budgets that are too small or do not exist have no result | `test_dataset_run_refuses_what_it_cannot_run` |
+| A lookahead gives the same files and the same plan, for one and three batches | `test_dataset_run_with_lookahead_equals_the_synchronous_run` |
 | `plan` reads no weather, and a damaged file ends the run without a receipt | `test_dataset_run_plan_reads_no_weather` |
 | Strict declaration, budgets, partitions and counts | the tests in `dataset_run.rs` |
 | Established results of stage B on hardware | below |

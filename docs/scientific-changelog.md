@@ -40,6 +40,17 @@ reflection at 0.01 m and belong to #641. A run of the production forward driver 
 the one that the next step consumes. Software WGSL. [Evidence](research/pbl-vertical-boundaries-62.md#sign-state-adopted-640).
 No parity claim.
 
+## Owner of the zero stress fill (#649)
+
+**Impact**: none. Contract and originals only; no consumer reads the fluxes yet.
+**Files**: `docs/research/zero-surface-stress-649.md`, `scripts/turbulence/zero_stress.py`
+
+The original fills cells with zero in both stress components from their neighbours, in place and in scan order
+(`windfields_mod.f90:2371-2410`). The PBL derivation for each source analysis will own this step (#113 P5). The decoder stays unchanged.
+
+**Validation**: the documented rule gives every word of the original reader in 15 prescribed cases and in all 11 stage B
+analyses, which have no such pair. No device result and no parity claim.
+
 ## Air density and its gradient from the bracketing heights only (#647)
 
 **Impact**: none on existing runs. No run uses the sampler yet; the Langevin drift still uses the run-wide scalar.
@@ -70,7 +81,7 @@ Sensible heat flux, both surface stress components and solar radiation become ca
 `windfields_mod.f90` (2175-2213), negative solar radiation is zero. The heat flux is positive upward here.
 
 **Deviation**: the original fills zero stress pairs from their neighbours (2371-2410). The decoder does not and
-counts them, because the owner is undecided (#8).
+counts them. The owner was decided later (#649).
 
 **Validation**: all 11 stage B analyses equal an independent ecCodes decode bit for bit, two of them in CI.
 Decoder evidence only. [Rules](prepared-flex-extract-decoder.md#surface-fluxes).

@@ -1,0 +1,179 @@
+{
+  "cases": {
+    "absent-heat-flux": {
+      "profile_method": true,
+      "zero_pairs": 1
+    },
+    "absent-stress": {
+      "profile_method": true,
+      "zero_pairs": 20
+    },
+    "cancelling": {
+      "cells_changed": 0,
+      "cells_rejecting": {
+        "mean_of_magnitudes": 1
+      },
+      "profile_method": false,
+      "stress_zero_after": 1,
+      "zero_pairs": 1
+    },
+    "cluster": {
+      "cells_changed": 4,
+      "cells_rejecting": {
+        "mean_of_magnitudes": 4,
+        "no_fill": 4,
+        "nonzero_neighbours_only": 4,
+        "rows_first_scan": 3,
+        "simultaneous_fill": 3
+      },
+      "profile_method": false,
+      "stress_zero_after": 0,
+      "zero_pairs": 4
+    },
+    "corner-cluster": {
+      "cells_changed": 3,
+      "cells_rejecting": {
+        "mean_of_magnitudes": 3,
+        "no_fill": 3,
+        "nonzero_neighbours_only": 3,
+        "repeat_until_filled": 1,
+        "rows_first_scan": 3,
+        "simultaneous_fill": 2
+      },
+      "profile_method": false,
+      "stress_zero_after": 1,
+      "zero_pairs": 4
+    },
+    "corners": {
+      "cells_changed": 4,
+      "cells_rejecting": {
+        "mean_of_magnitudes": 4,
+        "no_fill": 4
+      },
+      "profile_method": false,
+      "stress_zero_after": 0,
+      "zero_pairs": 4
+    },
+    "eastward-only": {
+      "cells_changed": 2,
+      "cells_rejecting": {
+        "any_component_zero": 20,
+        "mean_of_magnitudes": 2,
+        "no_fill": 2
+      },
+      "profile_method": false,
+      "stress_zero_after": 0,
+      "zero_pairs": 2
+    },
+    "edges": {
+      "cells_changed": 4,
+      "cells_rejecting": {
+        "mean_of_magnitudes": 4,
+        "no_fill": 4
+      },
+      "profile_method": false,
+      "stress_zero_after": 0,
+      "zero_pairs": 4
+    },
+    "isolated": {
+      "cells_changed": 1,
+      "cells_rejecting": {
+        "mean_of_magnitudes": 1,
+        "no_fill": 1
+      },
+      "profile_method": false,
+      "stress_zero_after": 0,
+      "zero_pairs": 1
+    },
+    "missing-cell": {
+      "cells_changed": 0,
+      "cells_rejecting": {
+        "any_component_zero": 1
+      },
+      "profile_method": false,
+      "stress_zero_after": 0,
+      "zero_pairs": 0
+    },
+    "no-zero": {
+      "cells_changed": 0,
+      "cells_rejecting": {},
+      "profile_method": false,
+      "stress_zero_after": 0,
+      "zero_pairs": 0
+    },
+    "northward-only": {
+      "cells_changed": 2,
+      "cells_rejecting": {
+        "any_component_zero": 20,
+        "mean_of_magnitudes": 2,
+        "no_fill": 2
+      },
+      "profile_method": false,
+      "stress_zero_after": 0,
+      "zero_pairs": 2
+    },
+    "one-component": {
+      "cells_changed": 0,
+      "cells_rejecting": {
+        "any_component_zero": 3
+      },
+      "profile_method": false,
+      "stress_zero_after": 0,
+      "zero_pairs": 0
+    },
+    "signed-zero": {
+      "cells_changed": 2,
+      "cells_rejecting": {
+        "any_component_zero": 1,
+        "mean_of_magnitudes": 3,
+        "no_fill": 2
+      },
+      "profile_method": false,
+      "stress_zero_after": 1,
+      "zero_pairs": 2
+    },
+    "single-source-first": {
+      "cells_changed": 19,
+      "cells_rejecting": {
+        "mean_of_magnitudes": 10,
+        "no_fill": 19,
+        "nonzero_neighbours_only": 19,
+        "rows_first_scan": 18,
+        "simultaneous_fill": 18
+      },
+      "profile_method": false,
+      "stress_zero_after": 0,
+      "zero_pairs": 19
+    },
+    "single-source-last": {
+      "cells_changed": 4,
+      "cells_rejecting": {
+        "mean_of_magnitudes": 2,
+        "no_fill": 4,
+        "nonzero_neighbours_only": 4,
+        "repeat_until_filled": 15,
+        "rows_first_scan": 4,
+        "simultaneous_fill": 3
+      },
+      "profile_method": false,
+      "stress_zero_after": 15,
+      "zero_pairs": 19
+    },
+    "zero-neighbourhood": {
+      "cells_changed": 6,
+      "cells_rejecting": {
+        "mean_of_magnitudes": 6,
+        "no_fill": 6,
+        "nonzero_neighbours_only": 6,
+        "repeat_until_filled": 3,
+        "rows_first_scan": 6,
+        "simultaneous_fill": 5
+      },
+      "profile_method": false,
+      "stress_zero_after": 3,
+      "zero_pairs": 9
+    }
+  },
+  "schema": "flexpart-gpu.zero-surface-stress-report.v1",
+  "verdict": "The documented rule gives every word of the original. No device result."
+}

@@ -161,7 +161,8 @@ treats each 3 h difference as a 1 h mean, three times too large.
 
 The #233 interval-mean clip of `ASOB_S` stays a rule of the `IntervalMean`
 representation only. The FLEXPART zero-pair stress fill (`:2543-2578`) stays a
-per-snapshot adapter step, as #120 requires.
+per-snapshot step. Since [#649](zero-surface-stress-649.md) the PBL derivation owns it, not the adapter.
+Whether it applies to ICON-EU is not qualified.
 
 ### Is the ICON input the input `dapoly` was made for?
 

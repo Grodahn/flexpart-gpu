@@ -19,6 +19,7 @@ use serde::{Deserialize, Serialize};
 mod interval_rates;
 pub mod resident;
 mod shared_density;
+pub mod shared_density_sample;
 mod shared_uv;
 mod shared_w;
 pub(crate) mod shared_wind;

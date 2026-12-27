@@ -264,7 +264,7 @@ fn read(ctx: &GpuContext, buffer: &wgpu::Buffer) -> Vec<u32> {
 
 fn scalar_route(
     ctx: &GpuContext,
-    fields: &[CanonicalGpuField<'_>; 3],
+    fields: &[CanonicalGpuField<'_>],
     snapshot: &Snapshot,
     lanes: &[ResidentQueryLane],
     active: u32,
@@ -734,3 +734,6 @@ fn test_wind_qualification_scans_every_step_once_a_raw_buffer_was_lent() {
         });
     }
 }
+
+#[path = "shared_density_sample_tests.rs"]
+mod shared_density_sample_tests;

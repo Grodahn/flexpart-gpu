@@ -1,16 +1,22 @@
-//! #625 package C: both fields sampled on the device at the original positions and times.
+//! #625 package C and #647: both fields sampled on the device at the original positions and times.
 //!
-//! The rule is in `sampling-registration.json`, committed before the first device sample.
+//! Two routes: the scalar `ResidentQueryBatch` samples of each field (#625), and the sampler that
+//! reads only the bracketing heights (#647). Both obey the rule in `sampling-registration.json`,
+//! committed before the first device sample, and the second repeats the bits of the first.
 use super::{gpu_context, original, prepare, quotient_ends, Rule};
 use flexpart_gpu::gpu::{
     download_buffer_typed,
     meteorology::{
         resident::{ResidentQueryBatch, ResidentQueryKernels},
+        shared_density_sample::{
+            SharedDensitySampler, SharedDensitySamples, DENSITY_SAMPLE_SHADER,
+        },
         CanonicalGpuField, MeteorologyCompositionKernels, MeteorologyTimeSelection,
     },
     shared_height::SharedHeightPreparer,
     shared_height_density::SharedHeightDensityPreparer,
-    GpuContext, ParticleBuffers,
+    vertical::sha256_hex,
+    GpuAdapterEvidence, GpuCalculationPath, GpuContext, ParticleBuffers,
 };
 use flexpart_gpu::meteorology::{
     temporal::RequestedSampleTime, vertical::reconstruct_vertical_geometry, Calendar,
@@ -167,33 +173,50 @@ fn main(@builtin(global_invocation_id) id:vec3<u32>) {
  if(density_status[lane+1u]!=2u||gradient_status[lane+1u]!=2u){return;}
  output[lane]=vec4<f32>(density[lane],gradient[lane],gradient[lane]/density[lane],1.0);
 }";
+/// The same consumer for the pair of #647, which has one status for both fields.
+const PAIR_CONSUMER: &str = r"
+@group(0) @binding(0) var<storage,read> samples:array<vec2<f32>>;
+@group(0) @binding(1) var<storage,read> status:array<u32>;
+@group(0) @binding(2) var<storage,read_write> output:array<vec4<f32>>;
+@compute @workgroup_size(1)
+fn main(@builtin(global_invocation_id) id:vec3<u32>) {
+ let lane=id.x;
+ if(status[0]!=0u||status[lane+1u]!=2u){return;}
+ let pair=samples[lane];
+ output[lane]=vec4<f32>(pair,pair.y/pair.x,1.0);
+}";
 const UNTOUCHED: [f32; 4] = [-999.0; 4];
 
 struct Sampler<'a> {
     ctx: &'a GpuContext,
     kernels: MeteorologyCompositionKernels<'a>,
     resident: ResidentQueryKernels<'a>,
+    direct: SharedDensitySampler,
     consumer: wgpu::ComputePipeline,
+    pair_consumer: wgpu::ComputePipeline,
 }
 
 impl<'a> Sampler<'a> {
     fn new(ctx: &'a GpuContext) -> Self {
-        let module = ctx.load_shader("#625 consumer of both samples", CONSUMER);
-        let consumer = ctx
-            .device
-            .create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
-                label: None,
-                layout: None,
-                module: &module,
-                entry_point: Some("main"),
-                compilation_options: Default::default(),
-                cache: None,
-            });
+        let consumer = |source| {
+            let module = ctx.load_shader("consumer of both samples", source);
+            ctx.device
+                .create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
+                    label: None,
+                    layout: None,
+                    module: &module,
+                    entry_point: Some("main"),
+                    compilation_options: Default::default(),
+                    cache: None,
+                })
+        };
         Self {
             ctx,
             kernels: MeteorologyCompositionKernels::new(ctx).unwrap(),
             resident: ResidentQueryKernels::new(ctx).unwrap(),
-            consumer,
+            direct: SharedDensitySampler::new(ctx).unwrap(),
+            consumer: consumer(CONSUMER),
+            pair_consumer: consumer(PAIR_CONSUMER),
         }
     }
 
@@ -223,7 +246,55 @@ impl<'a> Sampler<'a> {
                 .unwrap();
             buffers.push([sample.values.clone(), sample.status.clone()]);
         }
-        let contents = vec![UNTOUCHED; particles.len()];
+        let [density, gradient] = [&buffers[0], &buffers[1]];
+        let bound = [&density[0], &gradient[0], &density[1], &gradient[1]];
+        let output = self.consume(encoder, &self.consumer, &bound, capacity);
+        let status = [density, gradient].map(|b| self.status(&b[1], particles.len()));
+        (output, status)
+    }
+
+    /// Sample the pair at one time with the sampler of #647, in the same single submission.
+    fn run_direct(
+        &self,
+        (fields, grid): (&[CanonicalGpuField<'_>; 2], &HorizontalGrid),
+        particles: &[Particle],
+        active: u32,
+        time: i64,
+    ) -> (Vec<[f32; 4]>, Vec<u32>) {
+        let ctx = self.ctx;
+        let capacity = u32::try_from(particles.len()).unwrap();
+        let mut input = ParticleBuffers::from_particles(ctx, particles);
+        input.set_dispatch_count(active as usize);
+        let mut encoder = ctx.device.create_command_encoder(&Default::default());
+        let batch = self.batch(grid, capacity, active);
+        let samples = SharedDensitySamples::new(ctx, capacity).unwrap();
+        batch
+            .encode_particles(ctx, &input, &self.resident, &mut encoder)
+            .unwrap();
+        let encoded = self
+            .direct
+            .encode(ctx, fields, at(time), &batch, &samples, &mut encoder)
+            .unwrap();
+        let bound = [encoded.values, encoded.status];
+        let output = self.consume(encoder, &self.pair_consumer, &bound, capacity);
+        (output, self.status(encoded.status, particles.len()))
+    }
+
+    fn status(&self, buffer: &wgpu::Buffer, lanes: usize) -> Vec<u32> {
+        let words = download_buffer_typed(self.ctx, buffer, lanes + 1, "sample status");
+        pollster::block_on(words).unwrap()
+    }
+
+    /// Append the consumer to the encoder of the samples, submit once and read its output.
+    fn consume(
+        &self,
+        mut encoder: wgpu::CommandEncoder,
+        consumer: &wgpu::ComputePipeline,
+        samples: &[&wgpu::Buffer],
+        capacity: u32,
+    ) -> Vec<[f32; 4]> {
+        let ctx = self.ctx;
+        let contents = vec![UNTOUCHED; capacity as usize];
         let output = ctx
             .device
             .create_buffer_init(&wgpu::util::BufferInitDescriptor {
@@ -231,16 +302,8 @@ impl<'a> Sampler<'a> {
                 contents: bytemuck::cast_slice(&contents),
                 usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_SRC,
             });
-        let [density, gradient] = [&buffers[0], &buffers[1]];
-        let bound = [
-            &density[0],
-            &gradient[0],
-            &density[1],
-            &gradient[1],
-            &output,
-        ];
         let entries: Vec<_> = (0..)
-            .zip(bound)
+            .zip(samples.iter().copied().chain([&output]))
             .map(|(binding, buffer)| wgpu::BindGroupEntry {
                 binding,
                 resource: buffer.as_entire_binding(),
@@ -248,26 +311,17 @@ impl<'a> Sampler<'a> {
             .collect();
         let group = ctx.device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: None,
-            layout: &self.consumer.get_bind_group_layout(0),
+            layout: &consumer.get_bind_group_layout(0),
             entries: &entries,
         });
         let mut pass = encoder.begin_compute_pass(&Default::default());
-        pass.set_pipeline(&self.consumer);
+        pass.set_pipeline(consumer);
         pass.set_bind_group(0, &group, &[]);
         pass.dispatch_workgroups(capacity, 1, 1);
         drop(pass);
         ctx.submit(encoder.finish()).unwrap();
-        let read = |buffer, count| {
-            pollster::block_on(download_buffer_typed::<u32>(
-                ctx,
-                buffer,
-                count,
-                "#625 status",
-            ))
-        };
-        let status = [density, gradient].map(|b| read(&b[1], particles.len() + 1).unwrap());
-        let output = download_buffer_typed(ctx, &output, particles.len(), "#625 samples");
-        (pollster::block_on(output).unwrap(), status)
+        let output = download_buffer_typed(ctx, &output, contents.len(), "consumed samples");
+        pollster::block_on(output).unwrap()
     }
 }
 
@@ -338,9 +392,20 @@ fn test_resident_samples_match_every_original_sample() {
                 particles.insert(1, inactive());
                 let active = u32::try_from(particles.len()).unwrap();
                 particles.push(particle(0.0, 0.0, 10.0));
+                let time = samples[0].time;
                 let (mut output, status) =
-                    sampler.run((fields, grid), &particles, active, [samples[0].time; 2]);
-                for status in status {
+                    sampler.run((fields, grid), &particles, active, [time; 2]);
+                let (direct, direct_status) =
+                    sampler.run_direct((fields, grid), &particles, active, time);
+                let bits = |samples: &[[f32; 4]]| {
+                    samples
+                        .concat()
+                        .iter()
+                        .map(|v| v.to_bits())
+                        .collect::<Vec<_>>()
+                };
+                assert_eq!(bits(&direct), bits(&output), "{name}: the sampler of #647");
+                for status in status.into_iter().chain([direct_status]) {
                     let mut expected = vec![2; particles.len() + 1];
                     (expected[0], expected[2], expected[particles.len()]) = (0, 0, 0);
                     assert_eq!(status, expected, "{name}");
@@ -371,14 +436,27 @@ fn test_resident_samples_match_every_original_sample() {
     assert!(pollster::block_on(scope.pop()).is_none());
     let directory = std::path::Path::new("target/ci-gate/density-gradient-gpu");
     std::fs::create_dir_all(directory).unwrap();
-    let document = json!({"scope": "resident sampling of both fields; test consumer, no Langevin step",
+    let mut document = json!({"scope": "resident sampling of both fields; test consumer, no Langevin step",
         "adapter": ctx.device_name(), "software": ctx.is_software_adapter(),
         "revision": original::revision(), "cases": report, "failures": failures});
-    std::fs::write(
-        directory.join("sampling.json"),
-        serde_json::to_vec_pretty(&document).unwrap(),
-    )
-    .unwrap();
+    let write = |name: &str, document: &Value| {
+        let text = serde_json::to_vec_pretty(document).unwrap();
+        std::fs::write(directory.join(name), text).unwrap();
+    };
+    write("sampling.json", &document);
+    // Every sample above has the bits of the sampler of #647, so its shares are the same.
+    let registration = std::fs::read(original::path("sampling-registration.json")).unwrap();
+    document["issue"] = json!(647);
+    document["scope"] =
+        json!("sampler of the bracketing heights; isolated device stage with a test consumer");
+    document["equal_bits_with"] = json!("ResidentQueryBatch");
+    // Hash of the committed text, independent of the line endings of the checkout.
+    let shader = DENSITY_SAMPLE_SHADER.replace("\r\n", "\n");
+    document["shader_sha256"] = json!(sha256_hex(shader.as_bytes()));
+    document["registration_sha256"] = json!(sha256_hex(&registration));
+    document["execution"] = json!({"calculation_path": GpuCalculationPath::WgslDevice,
+        "adapter": GpuAdapterEvidence::from_context(&ctx)});
+    write("density-sampler.json", &document);
     println!("DENSITY-625 sampling adapter={}", ctx.device_name());
     assert!(failures.is_empty(), "{failures:#?}");
 }
@@ -426,6 +504,9 @@ fn test_unusable_queries_and_foreign_grids_publish_nothing() {
             let (output, status) = sampler.run((fields, grid), &particles, 2, [0; 2]);
             assert_eq!(output, [UNTOUCHED; 2]);
             assert_eq!(status, [[1, 2, reason]; 2].map(Vec::from));
+            let (output, status) = sampler.run_direct((fields, grid), &particles, 2, 0);
+            assert_eq!(output, [UNTOUCHED; 2]);
+            assert_eq!(status, [1, 2, reason]);
         }
         let mut shifted = grid.clone();
         shifted.xlon0_deg += 0.25;

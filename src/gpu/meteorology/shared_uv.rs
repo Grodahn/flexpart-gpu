@@ -36,6 +36,9 @@ pub struct SharedHeightQueryIdentity {
     /// Exact corrected-interface lineage for a complete prepared vector, in source order.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub corrected_w: Vec<super::shared_w::SharedHeightWQueryIdentity>,
+    /// Thermodynamic lineage of a density or gradient query, in source order (#625).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub density: Vec<super::shared_density::SharedHeightDensityQueryIdentity>,
 }
 
 /// Everything that a query reads of a prepared field: its metadata, without the source values.
@@ -128,6 +131,7 @@ impl CanonicalGpuField<'_> {
             members.push(SourceMember {
                 prepared_w: None,
                 prepared_uv: Some(Arc::clone(resource)),
+                prepared_density: None,
                 resident_values: None,
                 grid: identity.grid.clone(),
                 snapshot_sha256: hash.to_string(),
@@ -163,7 +167,9 @@ impl CanonicalGpuField<'_> {
     ) -> Option<SharedHeightQueryIdentity> {
         let first = self.members[*indices.first()?].prepared_uv.as_ref()?;
         Some(SharedHeightQueryIdentity {
-            preparation: if self.members[0].prepared_w.is_some() {
+            preparation: if self.members[0].prepared_density.is_some() {
+                "shared_height_density_625"
+            } else if self.members[0].prepared_w.is_some() {
                 "shared_height_uvw_190"
             } else {
                 "shared_height_uv_184"
@@ -177,6 +183,10 @@ impl CanonicalGpuField<'_> {
                         .as_ref()
                         .map(|w| super::shared_w::SharedHeightWQueryIdentity::from_prepared(w))
                 })
+                .collect(),
+            density: indices
+                .iter()
+                .filter_map(|i| self.members[*i].density_query_identity())
                 .collect(),
             target_identity_sha256: first.target().identity().identity_sha256.clone(),
             target_height_sha256: first.target().identity().height_sha256.clone(),
@@ -198,6 +208,9 @@ impl CanonicalGpuField<'_> {
 
 impl SourceMember<'_> {
     pub(super) fn prepared_values(&self) -> Option<&wgpu::Buffer> {
+        if let Some(values) = self.density_values() {
+            return Some(values);
+        }
         if self.field.id == FieldId::VerticalVelocity {
             return self
                 .prepared_w
@@ -387,7 +400,10 @@ impl PreparationStatusKernel {
             .expect("#184 validated column count fits u32");
             let [u, v, uv_status] = prepared.resident().map(PreparedBuffer::read_only);
             let [_, target_status] = prepared.target().resident().map(PreparedBuffer::read_only);
-            let dependencies = if let Some(w) = &member.prepared_w {
+            let dependencies = if let Some(density) = &member.prepared_density {
+                let [density, gradient, status] = density.resident().map(PreparedBuffer::read_only);
+                vec![(density, status), (gradient, status)]
+            } else if let Some(w) = &member.prepared_w {
                 let [w, w_status] = w.resident().map(PreparedBuffer::read_only);
                 vec![(u, uv_status), (v, uv_status), (w, w_status)]
             } else {
@@ -398,7 +414,8 @@ impl PreparationStatusKernel {
                     uv_status,
                 )]
             };
-            // Every component of a complete vector requires all three dependencies.
+            // Every component of a complete vector requires all three dependencies, and either
+            // field of the density pair requires both.
             for (values, preparation) in dependencies {
                 self.0.encode(
                     ctx,

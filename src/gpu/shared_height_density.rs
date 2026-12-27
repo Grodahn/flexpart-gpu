@@ -38,6 +38,7 @@ pub const DENSITY_SHADER: &str = include_str!("../shaders/shared_height_density.
 pub const DENSITY_ALGORITHM_ID: &str = "flexpart11_moist_density_common_height_gradient_v1";
 const STORAGE_BUFFERS: u32 = 8;
 const WORKGROUP_SIZE: u32 = 64;
+const STATUS_COMPLETE: u32 = 2;
 
 const INPUT_FIELDS: [FieldId; 5] = [
     FieldId::Temperature,
@@ -418,6 +419,41 @@ impl PreparedSharedHeightDensity {
     #[must_use]
     pub fn uv(&self) -> &PreparedSharedHeightUv {
         &self.source.0.uv
+    }
+
+    /// Density, gradient and their column status for library kernels that bind them read-only.
+    pub(crate) fn resident(&self) -> [&PreparedBuffer; 3] {
+        [&self.density, &self.gradient, &self.status]
+    }
+
+    /// Thermodynamic input and algorithm with the identity of the prepared member.
+    #[must_use]
+    pub fn source_identity(&self) -> &SharedHeightDensityIdentity {
+        self.source.identity()
+    }
+
+    /// Whether these fields were derived from exactly this U/V owner, not from one with equal bytes.
+    pub(crate) fn uses(&self, uv: &Arc<PreparedSharedHeightUv>) -> bool {
+        Arc::ptr_eq(&self.source.0.uv, uv)
+    }
+
+    /// Wait for this preparation, require its success and release temperature, humidity and
+    /// coefficients: 8 bytes per column and level.
+    ///
+    /// Call it once after the submission, like
+    /// [`PreparedSharedHeightW::release_native_uploads`](super::shared_height_w::PreparedSharedHeightW::release_native_uploads).
+    /// Both are independent of each other. Fields and identity stay as they are.
+    /// # Errors
+    /// Without the complete status of every column nothing is released: the preparation was not
+    /// submitted, it failed, or the device or the readback failed.
+    pub async fn release_native_uploads(&self, ctx: &GpuContext) -> Result<(), Error> {
+        let status = self.read_status(ctx).await?;
+        if !status.iter().all(|word| *word == STATUS_COMPLETE) {
+            return Err(Error::IncompletePreparation("air density"));
+        }
+        self.source.0.thermodynamics.release();
+        self.source.0.coefficients.release();
+        Ok(())
     }
 
     /// Explicit readback of density \[kg/m3\] and gradient \[kg/m4\] for validation.

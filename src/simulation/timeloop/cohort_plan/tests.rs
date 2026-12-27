@@ -699,3 +699,30 @@ fn test_cohort_plan_stage_b_example_is_the_documented_one() {
     assert_eq!(plan.gpu.batch_peak_bytes, 729_975_388);
     assert_eq!(plan.host.batch_peak_bytes, 561_549_088);
 }
+
+/// A run without density has the plan of before; stage B sizes of both fields (#625).
+#[test]
+fn test_cohort_plan_counts_air_density_only_on_request() {
+    let plan = |meteorology| {
+        let mut request = request(1_000_000);
+        request.meteorology = meteorology;
+        CohortPlan::new(&request).expect("plan")
+    };
+    let without = serde_json::to_value(plan(STAGE_B)).expect("JSON");
+    assert!(!without.to_string().contains("density"));
+    let nodes = 121 * 81 * 138_u64;
+    let columns = 121 * 81_u64;
+    let density = plan(STAGE_B.with_air_density());
+    let bytes = |plan: &CohortPlan, name: &str| {
+        let mut resources = plan.resources.iter();
+        let resource = resources.find(|resource| resource.name == name);
+        resource.map_or(0, |r| r.buffers * r.bytes_per_buffer)
+    };
+    let added = |name| bytes(&density, name) - bytes(&plan(STAGE_B), name);
+    assert_eq!(added("prepared_winds"), 2 * 2 * 4 * nodes);
+    assert_eq!(added("loading_winds"), 2 * 4 * nodes);
+    assert_eq!(added("wind_column_status"), 2 * 4 * columns);
+    assert_eq!(added("native_density_upload"), 8 * (nodes + 138));
+    assert_eq!(added("native_density_staging"), 8 * (nodes + 138));
+    assert_eq!(added("native_density_retained"), 0);
+}

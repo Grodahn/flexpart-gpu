@@ -295,6 +295,31 @@ pub struct TemporalBracketBuffers {
 }
 
 impl TemporalBracketBuffers {
+    /// Blend grids that a device pass writes for the lower and the upper analysis (#113).
+    ///
+    /// # Errors
+    /// Rejects empty, too small or reversed input.
+    pub(crate) fn from_device_buffers(
+        [lower_buffer, upper_buffer]: [wgpu::Buffer; 2],
+        element_count: usize,
+        [lower_epoch_seconds, upper_epoch_seconds]: [i64; 2],
+    ) -> Result<Self, GpuTemporalError> {
+        require_capacity(&lower_buffer, element_count)?;
+        require_capacity(&upper_buffer, element_count)?;
+        if lower_epoch_seconds >= upper_epoch_seconds {
+            return Err(GpuTemporalError::InvalidBracketMetadata {
+                message: "lower bracket timestamp must precede upper bracket timestamp",
+            });
+        }
+        Ok(Self {
+            lower_buffer,
+            upper_buffer,
+            element_count,
+            lower_epoch_seconds,
+            upper_epoch_seconds,
+        })
+    }
+
     /// Number of field elements in each bracket buffer.
     #[must_use]
     pub const fn element_count(&self) -> usize {
@@ -329,6 +354,21 @@ pub struct TemporalBlendUniforms {
 }
 
 impl TemporalBlendOutput {
+    /// Blend into a grid that its consumer owns (#113).
+    ///
+    /// # Errors
+    /// Rejects an empty or too small buffer.
+    pub(crate) fn from_device_buffer(
+        buffer: wgpu::Buffer,
+        element_count: usize,
+    ) -> Result<Self, GpuTemporalError> {
+        require_capacity(&buffer, element_count)?;
+        Ok(Self {
+            buffer,
+            element_count,
+        })
+    }
+
     /// Number of field elements in the output buffer.
     #[must_use]
     pub const fn element_count(&self) -> usize {
@@ -345,6 +385,19 @@ fn checked_byte_len(len: usize, field: &'static str) -> Result<u64, GpuTemporalE
         .checked_mul(size_of::<f32>())
         .ok_or(GpuTemporalError::SizeOverflow { field })?;
     u64::try_from(bytes).map_err(|_| GpuTemporalError::SizeOverflow { field })
+}
+
+fn require_capacity(buffer: &wgpu::Buffer, element_count: usize) -> Result<(), GpuTemporalError> {
+    if element_count == 0 {
+        return Err(GpuTemporalError::EmptyField);
+    }
+    if buffer.size() < checked_byte_len(element_count, "temporal_device_grid")? {
+        return Err(GpuTemporalError::MismatchedElementCount {
+            bracket: element_count,
+            resource: usize::try_from(buffer.size()).unwrap_or(usize::MAX) / size_of::<f32>(),
+        });
+    }
+    Ok(())
 }
 
 fn validate_finite_values(values: &[f32]) -> Result<(), GpuTemporalError> {

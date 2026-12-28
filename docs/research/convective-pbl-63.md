@@ -163,7 +163,7 @@ So a second density lane is **not needed by the formula**, contrary to the note 
 | `PBL-UNSTABLE-006` through the production driver | open. The case has `CBLFLAG=0`, so the intended path is the Gaussian unstable one, although `-h/L` is 40 | #668 |
 | Distributions | open | #64 |
 
-Order: #113 P4 and P5, then #667; #113 P6, then #668. #669 waits for the decision; its composition also needs #625, #630 and #62.
+Order: #113 P4 and P5 (the order of derivation and interpolation is done), then #667; #113 P6, then #668. #669 waits for the decision; its composition also needs #625, #630 and #62.
 
 ## Open decisions
 

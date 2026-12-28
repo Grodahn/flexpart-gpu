@@ -1,19 +1,22 @@
-//! Canonical surface fields as the input of the PBL diagnosis (#113, package P4). Required adapter.
+//! PBL diagnosis from canonical surface fields (#113, packages P4 and P5). Required adapter.
 //!
-//! The host path is the reference: equal inputs must give equal bits. All blended values are
-//! dyadic numbers with few bits, so both forms of the linear blend are exact and a difference in
-//! rounding cannot hide or cause a difference.
+//! The reference for one analysis is the host path at the time of this analysis: equal inputs must
+//! give equal bits. All prescribed values are dyadic numbers with few bits, so a difference in
+//! rounding cannot hide or cause a difference. Between the analyses the reference is the linear
+//! interpolation of the two results, with the tolerance of the temporal contract (#74, #89).
 
 #[allow(clippy::wildcard_imports)]
 use super::*;
 use crate::gpu::{
-    dispatch_pbl_diagnostics_gpu, download_buffer_typed,
+    compare_finite_values, dispatch_pbl_diagnostics_gpu,
     meteorology::pbl_surface::{CanonicalPblSurface, ValidatedPblSurface, PBL_SURFACE_FIELDS},
-    PblBuffers, SurfaceFieldBuffer,
+    pbl::PblDiagnosis,
+    ComparisonPolicy, NumericalVerdict, PblBuffers, PblDiagnosticsDispatchKernel,
+    SurfaceFieldBuffer,
 };
 use crate::io::{interpolate_surface_fields_linear, TimeBoundsBehavior};
 use crate::meteorology::{
-    temporal::{RequestedSampleTime, TemporalError},
+    temporal::{RequestedSampleTime, TemporalError, DEFAULT_ABS_TOL, DEFAULT_REL_TOL},
     ContractError, SnapshotSource,
 };
 use crate::pbl::{PblComputationOptions, PblState};
@@ -137,10 +140,81 @@ fn bits(state: &PblState) -> Vec<Vec<u32>> {
     .into()
 }
 
-fn diagnose(ctx: &GpuContext, input: &SurfaceFieldBuffer) -> PblState {
-    let output = PblBuffers::from_state(ctx, &PblState::new(SHAPE.0, SHAPE.1)).unwrap();
-    dispatch_pbl_diagnostics_gpu(ctx, input, &output, &PblComputationOptions::default()).unwrap();
-    pollster::block_on(output.download_state(ctx)).unwrap()
+fn empty_grids(ctx: &GpuContext) -> PblBuffers {
+    PblBuffers::from_state(ctx, &PblState::new(SHAPE.0, SHAPE.1)).unwrap()
+}
+
+fn download(ctx: &GpuContext, grids: &PblBuffers) -> PblState {
+    pollster::block_on(grids.download_state(ctx)).unwrap()
+}
+
+/// The unchanged diagnosis of host values.
+fn diagnose(ctx: &GpuContext, surface: &SurfaceFields) -> PblState {
+    let input = SurfaceFieldBuffer::from_surface_fields(ctx, surface);
+    let output = empty_grids(ctx);
+    dispatch_pbl_diagnostics_gpu(ctx, &input, &output, &PblComputationOptions::default()).unwrap();
+    download(ctx, &output)
+}
+
+/// Host fields blended to one time: the input of the diagnosis in the order that P5 replaces.
+fn blended_host(host: &[SurfaceFields; 2], offset: i64) -> SurfaceFields {
+    interpolate_surface_fields_linear(
+        &host[0],
+        &host[1],
+        START_SECONDS,
+        START_SECONDS + SPAN_SECONDS,
+        START_SECONDS + offset,
+        TimeBoundsBehavior::Strict,
+    )
+    .unwrap()
+}
+
+/// Weight of the upper analysis at an offset of the span.
+fn upper_weight(offset: i64) -> f64 {
+    offset as f64 / SPAN_SECONDS as f64
+}
+
+/// Compare with the linear interpolation of the two results of the diagnosis.
+fn assert_interpolated(state: &PblState, analyses: &[PblState; 2], offset: i64) {
+    let weight = upper_weight(offset);
+    let policy = ComparisonPolicy {
+        absolute_tolerance: DEFAULT_ABS_TOL,
+        relative_tolerance: DEFAULT_REL_TOL,
+    };
+    let linear = |state: &PblState| {
+        let grids = [
+            &state.ustar,
+            &state.wstar,
+            &state.oli,
+            &state.sshf,
+            &state.ssr,
+            &state.surfstr,
+        ];
+        grids.map(|grid| grid.iter().map(|v| f64::from(*v)).collect::<Vec<_>>())
+    };
+    let [lower, upper] = analyses.each_ref().map(linear);
+    for (index, candidate) in linear(state).iter().enumerate() {
+        let expected: Vec<_> = lower[index]
+            .iter()
+            .zip(&upper[index])
+            .map(|(lower, upper)| lower * (1.0 - weight) + upper * weight)
+            .collect();
+        let report = compare_finite_values(&expected, candidate, policy).unwrap();
+        assert_eq!(
+            report.verdict,
+            NumericalVerdict::Passed,
+            "grid {index} at {offset} s: {report:?}"
+        );
+    }
+    // The height follows the larger analysis (`interpol_mod.f90:1142-1150`).
+    for ((height, lower), upper) in state
+        .hmix
+        .iter()
+        .zip(&analyses[0].hmix)
+        .zip(&analyses[1].hmix)
+    {
+        assert_eq!(height.to_bits(), lower.max(*upper).to_bits());
+    }
 }
 
 fn upload(ctx: &GpuContext, snapshots: &[Snapshot; 2]) -> CanonicalPblSurface {
@@ -149,33 +223,40 @@ fn upload(ctx: &GpuContext, snapshots: &[Snapshot; 2]) -> CanonicalPblSurface {
     CanonicalPblSurface::upload(ctx, &sources, &validated, None).unwrap()
 }
 
-/// PBL grids and input cells of the canonical path at one time.
+fn sample_time(snapshot: &Snapshot, offset: i64) -> MeteorologyTimeSelection {
+    let calendar = snapshot.fields[0].time.calendar;
+    MeteorologyTimeSelection::Instantaneous(RequestedSampleTime::new(
+        calendar,
+        START_SECONDS + offset,
+    ))
+}
+
+/// PBL grids of the canonical path at one time.
 fn canonical_state(
     ctx: &GpuContext,
     surface: &CanonicalPblSurface,
     snapshot: &Snapshot,
     offset: i64,
-) -> (PblState, Vec<f32>) {
-    let calendar = snapshot.fields[0].time.calendar;
-    let time = RequestedSampleTime::new(calendar, START_SECONDS + offset);
+) -> PblState {
+    let output = empty_grids(ctx);
+    let diagnosis = PblDiagnosis {
+        kernel: &PblDiagnosticsDispatchKernel::new(ctx),
+        options: &PblComputationOptions::default(),
+        output: &output,
+    };
     let mut encoder = ctx.device.create_command_encoder(&Default::default());
-    let input = surface
-        .encode(
-            ctx,
-            MeteorologyTimeSelection::Instantaneous(time),
-            &mut encoder,
-        )
-        .unwrap();
+    let time = sample_time(snapshot, offset);
+    surface.encode(ctx, time, diagnosis, &mut encoder).unwrap();
     ctx.submit(encoder.finish()).unwrap();
-    let cells = download_buffer_typed::<f32>(ctx, input.test_buffer(), CELLS * 12, "PBL input");
-    (diagnose(ctx, input), pollster::block_on(cells).unwrap())
+    download(ctx, &output)
 }
 
+/// The derivation belongs to the times of the analyses, and only its results are interpolated.
 #[test]
-fn test_pbl_surface_canonical_input_gives_the_bits_of_the_host_path() {
+fn test_pbl_surface_derives_at_the_source_times_and_interpolates_the_results() {
     let ctx = pollster::block_on(GpuContext::new()).expect("required WGSL adapter");
     let snapshots = [0, 1].map(pbl_snapshot);
-    let host = exact_host_surfaces(&snapshots);
+    let analyses = exact_host_surfaces(&snapshots).map(|host| diagnose(&ctx, &host));
     let surface = upload(&ctx, &snapshots);
     let ids: Vec<_> = surface
         .fields()
@@ -188,43 +269,21 @@ fn test_pbl_surface_canonical_input_gives_the_bits_of_the_host_path() {
             assert_eq!(member.snapshot_sha256, snapshot_sha256(snapshot).unwrap());
         }
     }
+    for offset in [0, TIMESTEP_SECONDS, 2048, 3072, SPAN_SECONDS] {
+        let state = canonical_state(&ctx, &surface, &snapshots[0], offset);
+        // The time of the step has no influence on the derived grids.
+        for (derived, expected) in surface.derived().iter().zip(&analyses) {
+            assert_eq!(bits(&download(&ctx, derived)), bits(expected), "{offset} s");
+        }
+        assert_interpolated(&state, &analyses, offset);
+        if offset == 0 || offset == SPAN_SECONDS {
+            let analysis = &analyses[usize::from(offset > 0)];
+            assert_eq!(bits(&state), bits(analysis), "analysis at {offset} s");
+        }
+    }
     let mut regimes = [0; 3];
-    for offset in [0, TIMESTEP_SECONDS, 2048, SPAN_SECONDS] {
-        let blended = interpolate_surface_fields_linear(
-            &host[0],
-            &host[1],
-            START_SECONDS,
-            START_SECONDS + SPAN_SECONDS,
-            START_SECONDS + offset,
-            TimeBoundsBehavior::Strict,
-        )
-        .unwrap();
-        let (state, cells) = canonical_state(&ctx, &surface, &snapshots[0], offset);
-        let mut expected = Vec::new();
-        for x in 0..SHAPE.0 {
-            for y in 0..SHAPE.1 {
-                expected.extend([
-                    blended.surface_pressure_pa[[x, y]],
-                    blended.temperature_2m_k[[x, y]],
-                    blended.u10_ms[[x, y]],
-                    blended.v10_ms[[x, y]],
-                    blended.surface_stress_n_m2[[x, y]],
-                    blended.sensible_heat_flux_w_m2[[x, y]],
-                    blended.solar_radiation_w_m2[[x, y]],
-                ]);
-                expected.extend([0.0; 5]);
-            }
-        }
-        assert_eq!(cells, expected, "input cells at {offset} s");
-        let reference = SurfaceFieldBuffer::from_surface_fields(&ctx, &blended);
-        assert_eq!(
-            bits(&state),
-            bits(&diagnose(&ctx, &reference)),
-            "{offset} s"
-        );
-        for oli in &state.oli {
-            regimes[usize::from(*oli > 0.0) + 2 * usize::from(*oli < 0.0)] += 1;
-        }
+    for oli in analyses.iter().flat_map(|state| &state.oli) {
+        regimes[usize::from(*oli > 0.0) + 2 * usize::from(*oli < 0.0)] += 1;
     }
     assert!(
         regimes.iter().all(|count| *count > 0),
@@ -234,6 +293,113 @@ fn test_pbl_surface_canonical_input_gives_the_bits_of_the_host_path() {
         "PBL-SURFACE-113: {}",
         json!(GpuAdapterEvidence::from_context(&ctx))
     );
+}
+
+/// Fluxes for which the two orders of blend and derivation give different regimes.
+///
+/// The heat flux has opposite signs, so its blend at the middle time is zero. The stress differs by
+/// a factor of 16, so the mean of its roots is 0.5 and the root of its mean is sqrt(0.34).
+fn order_sensitive_snapshot(analysis: usize) -> Snapshot {
+    let mut snapshot = pbl_snapshot(analysis);
+    let later = analysis == 1;
+    for (id, value) in [
+        (FieldId::SurfacePressure, 100_000.0),
+        (FieldId::Temperature2m, 290.0),
+        (
+            FieldId::SurfaceStressEastward,
+            if later { 0.64 } else { 0.04 },
+        ),
+        (FieldId::SurfaceStressNorthward, 0.0),
+        (
+            FieldId::SensibleHeatFlux,
+            if later { -128.0 } else { 128.0 },
+        ),
+    ] {
+        field_mut(&mut snapshot, id).values.fill(value);
+    }
+    snapshot
+}
+
+#[test]
+fn test_pbl_surface_order_of_derivation_and_interpolation_is_visible() {
+    let ctx = pollster::block_on(GpuContext::new()).expect("required WGSL adapter");
+    let snapshots = [0, 1].map(order_sensitive_snapshot);
+    let host = [0, 1].map(|analysis| {
+        let east = |snapshot: &Snapshot, cell: usize| {
+            let id = FieldId::SurfaceStressEastward;
+            let field = snapshot.fields.iter().find(|field| field.id == id);
+            field.unwrap().values[cell]
+        };
+        let snapshot = &snapshots[analysis];
+        host_surface(snapshot, |cell| east(snapshot, cell))
+    });
+    let surface = upload(&ctx, &snapshots);
+    let middle = SPAN_SECONDS / 2;
+    let derived_first = canonical_state(&ctx, &surface, &snapshots[0], middle);
+    let analyses = host.each_ref().map(|host| diagnose(&ctx, host));
+    assert_interpolated(&derived_first, &analyses, middle);
+
+    let blended_first = diagnose(&ctx, &blended_host(&host, middle));
+    // The order that P5 replaces sees a neutral column without convection.
+    assert!(blended_first.oli.iter().all(|value| *value == 0.0));
+    assert!(blended_first.wstar.iter().all(|value| *value == 0.0));
+    // The original order keeps half of the convective velocity and the unstable sign: the larger
+    // u* of the stable analysis makes its 1/L smaller by a factor of 64.
+    assert!(derived_first.wstar.iter().all(|value| *value > 0.5));
+    assert!(derived_first.oli.iter().all(|value| *value < 0.0));
+    let ratio = f64::from(derived_first.ustar[[0, 0]]) / f64::from(blended_first.ustar[[0, 0]]);
+    let expected = 0.5 / 0.34_f64.sqrt();
+    assert!(
+        (ratio - expected).abs() <= DEFAULT_REL_TOL * expected,
+        "ratio {ratio}, expected {expected}"
+    );
+    println!(
+        "PBL-SURFACE-113 order at the middle time: derive first u*={} w*={} 1/L={}; blend first \
+         u*={} w*={} 1/L={}",
+        derived_first.ustar[[0, 0]],
+        derived_first.wstar[[0, 0]],
+        derived_first.oli[[0, 0]],
+        blended_first.ustar[[0, 0]],
+        blended_first.wstar[[0, 0]],
+        blended_first.oli[[0, 0]],
+    );
+}
+
+/// Today both analyses have the fallback height, so the test prescribes different derived heights.
+#[test]
+fn test_pbl_surface_mixing_height_is_the_larger_analysis_at_every_time() {
+    let ctx = pollster::block_on(GpuContext::new()).expect("required WGSL adapter");
+    let snapshots = [0, 1].map(pbl_snapshot);
+    let surface = upload(&ctx, &snapshots);
+    let heights: [Vec<f32>; 2] = [
+        (0..CELLS).map(|cell| 100.0 + 90.0 * cell as f32).collect(),
+        (0..CELLS).map(|cell| 2900.0 - 85.0 * cell as f32).collect(),
+    ];
+    for (grids, heights) in surface.derived().iter().zip(&heights) {
+        ctx.queue
+            .write_buffer(&grids.hmix, 0, bytemuck::cast_slice(heights));
+    }
+    let expected: Vec<_> = heights[0]
+        .iter()
+        .zip(&heights[1])
+        .map(|(lower, upper)| lower.max(*upper))
+        .collect();
+    assert!(expected != heights[0] && expected != heights[1]);
+    for offset in [0, TIMESTEP_SECONDS, 3072, SPAN_SECONDS] {
+        let output = empty_grids(&ctx);
+        let mut encoder = ctx.device.create_command_encoder(&Default::default());
+        surface
+            .encode_interpolation(
+                &ctx,
+                sample_time(&snapshots[0], offset),
+                &output,
+                &mut encoder,
+            )
+            .unwrap();
+        ctx.submit(encoder.finish()).unwrap();
+        let state = download(&ctx, &output);
+        assert!(state.hmix.iter().eq(&expected), "heights at {offset} s");
+    }
 }
 
 /// WGSL does not round a square root correctly. For components without an exact magnitude the
@@ -254,14 +420,17 @@ fn test_pbl_surface_general_stress_components_keep_the_diagnosis() {
         snapshot
     });
     let surface = upload(&ctx, &snapshots);
+    canonical_state(&ctx, &surface, &snapshots[0], 2048);
     for (analysis, snapshot) in snapshots.iter().enumerate() {
-        let offset = SPAN_SECONDS * analysis as i64;
-        let (state, _) = canonical_state(&ctx, &surface, snapshot, offset);
+        let state = download(&ctx, &surface.derived()[analysis]);
         let host = host_surface(snapshot, |cell| {
             state.surfstr[[cell % SHAPE.0, cell / SHAPE.0]]
         });
-        let reference = diagnose(&ctx, &SurfaceFieldBuffer::from_surface_fields(&ctx, &host));
-        assert_eq!(bits(&state), bits(&reference), "analysis {analysis}");
+        assert_eq!(
+            bits(&state),
+            bits(&diagnose(&ctx, &host)),
+            "analysis {analysis}"
+        );
         assert!(state.surfstr.iter().all(|stress| *stress > 0.0));
     }
 }
@@ -425,7 +594,7 @@ fn unused_wind() -> crate::wind::WindField3D {
     uniform_wind_field(&grid, 0.0, 0.0, 0.0)
 }
 
-/// Particle bytes and, for the forward driver, PBL words after each step.
+/// Particle bytes and PBL words after each step.
 type States = Vec<(Vec<u8>, Vec<Vec<u32>>)>;
 
 fn run_forward(weather: &Weather, canonical_pbl: bool, surfaces: &[SurfaceFields; 2]) -> States {
@@ -493,7 +662,7 @@ fn run_forward(weather: &Weather, canonical_pbl: bool, surfaces: &[SurfaceFields
 }
 
 fn run_backward(weather: &Weather, canonical_pbl: bool, surfaces: &[SurfaceFields; 2]) -> States {
-    let start = SPAN_SECONDS - TIMESTEP_SECONDS;
+    let start = SPAN_SECONDS;
     let config = BackwardTimeLoopConfig {
         transport_settling: Some(gas_settling(1)),
         start_timestamp: timestamp(start),
@@ -526,27 +695,44 @@ fn run_backward(weather: &Weather, canonical_pbl: bool, surfaces: &[SurfaceField
         .map(|_| {
             pollster::block_on(driver.run_timestep(&met, &ForwardStepForcing::default())).unwrap();
             let (particles, ..) = pollster::block_on(driver.test_advection_state());
-            (bytemuck::cast_slice(&particles).to_vec(), Vec::new())
+            let pbl = pollster::block_on(driver.test_pbl_state());
+            (bytemuck::cast_slice(&particles).to_vec(), bits(&pbl))
         })
         .collect()
 }
 
-/// Both production drivers diagnose from the canonical fields and do not read the host fields.
+/// Both production drivers use the canonical fields only, and the order of FLEXPART 11.2.
+///
+/// The first step of each run is at the time of an analysis. There the order has no influence, so
+/// the grids and the particles must have the bits of the host path. Later steps lie between the
+/// analyses. There the host path still blends first and must differ.
 #[test]
-fn test_pbl_surface_drivers_consume_the_canonical_fields_only() {
+fn test_pbl_surface_drivers_derive_from_the_canonical_fields_only() {
     let weather = Weather::new();
     let host = exact_host_surfaces(&weather.snapshots);
     let foreign = [foreign_surface(), foreign_surface()];
-    for run in [run_forward, run_backward] {
-        let expected = run(&weather, false, &host);
-        assert_eq!(expected.len(), STEPS);
+    let ctx = pollster::block_on(GpuContext::new()).expect("required WGSL adapter");
+    let surface = upload(&ctx, &weather.snapshots);
+    let forward = (run_forward as fn(&_, bool, &_) -> States, 0, 1);
+    let backward = (run_backward as fn(&_, bool, &_) -> States, SPAN_SECONDS, -1);
+    for (run, start, direction) in [forward, backward] {
         let canonical = run(&weather, true, &foreign);
-        for (step, (canonical, expected)) in canonical.iter().zip(&expected).enumerate() {
-            assert!(canonical == expected, "step {step} differs");
+        assert!(
+            canonical == run(&weather, true, &host),
+            "the host fields have an influence"
+        );
+        assert_eq!(canonical.len(), STEPS);
+        for (step, (_, pbl)) in (0..).zip(&canonical) {
+            let offset = start + direction * step * TIMESTEP_SECONDS;
+            let expected = canonical_state(&ctx, &surface, &weather.snapshots[0], offset);
+            assert!(*pbl == bits(&expected), "PBL grids of step {step}");
         }
-        // The host fields decide the result without the canonical input, so the test can fail.
-        let other = run(&weather, false, &foreign);
-        assert_ne!(other.last(), expected.last());
+        let blended_first = run(&weather, false, &host);
+        assert!(canonical[0] == blended_first[0], "step at an analysis");
+        for step in 1..STEPS {
+            assert_ne!(canonical[step].1, blended_first[step].1, "step {step}");
+        }
+        assert_ne!(canonical[STEPS - 1].0, blended_first[STEPS - 1].0);
     }
 }
 

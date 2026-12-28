@@ -5,10 +5,11 @@ use super::ledger::{ForwardMassLedger, Population};
 use super::meteorology::PreparedMeteorology;
 use super::ForwardTimeLoopDriver;
 use crate::gpu::advection_resident::{ResidentAdvectionStep, ResidentTransportScratch};
+use crate::gpu::pbl::PblDiagnosis;
 use crate::gpu::{
     encode_compaction_with_reorder, encode_decay_gpu_with_kernel,
     encode_dry_deposition_probability_gpu_with_kernel, encode_hanna_params_gpu_with_kernel,
-    encode_langevin_fused_gpu, encode_pbl_diagnostics_gpu_with_kernel,
+    encode_langevin_fused_gpu,
     encode_update_particles_turbulence_langevin_gpu_with_hanna_output_and_kernel,
     encode_wet_deposition_probability_gpu_with_kernel, DecayStepParams, DryDepositionStepParams,
     WetDepositionStepParams,
@@ -19,7 +20,7 @@ use crate::simulation::timeloop::config::ForwardTimeLoopMode;
 use crate::simulation::timeloop::error::TimeLoopError;
 use crate::simulation::timeloop::forcing::ForwardStepForcing;
 use crate::simulation::timeloop::meteorology::{
-    encode_pbl_input, CanonicalMeteorologyResources, CanonicalMeteorologyStepTimes,
+    encode_pbl_diagnosis, CanonicalMeteorologyResources, CanonicalMeteorologyStepTimes,
 };
 use std::time::{Duration, Instant};
 
@@ -144,19 +145,16 @@ impl ForwardTimeLoopDriver {
             // ── PBL diagnostics (both paths) ────────────────────────
             if standard && use_gpu_pbl {
                 record!("pbl-diagnostics");
-                let surface = encode_pbl_input(
+                encode_pbl_diagnosis(
                     &self.gpu_context,
                     canonical,
                     times,
                     &self.surface_field_buffer,
-                    &mut encoder,
-                )?;
-                encode_pbl_diagnostics_gpu_with_kernel(
-                    &self.gpu_context,
-                    surface,
-                    &self.pbl_buffers[self.pbl_write_index],
-                    &self.config.pbl_options,
-                    &self.pbl_dispatch_kernel,
+                    PblDiagnosis {
+                        kernel: &self.pbl_dispatch_kernel,
+                        options: &self.config.pbl_options,
+                        output: &self.pbl_buffers[self.pbl_write_index],
+                    },
                     &mut encoder,
                 )?;
             }

@@ -3,17 +3,17 @@
 Track physics-affecting changes to flexpart-gpu. Every PR that modifies
 shaders, physics kernels, or advection logic must add an entry here.
 
-## Corrected inputs of the PBL corpus cases (#151)
+## Originals of the transport above the boundary layer (#643)
 
-**Impact**: none on the production path. New case revisions and their weather for the original; no shader or driver change.
-**Files**: `scripts/generate_pbl_grib.py`, `reference/oracle-meteorology/synthetic-grib-v2.json`, `fixtures/corpus/cases/PBL-*-R2.json`
+**Impact**: none. Original results and preregistered candidate rules only; no shader or driver changes.
+**Files**: `docs/research/above-pbl-references-643.md`, `scripts/turbulence/above_pbl.py`
 
-The first revision gave the original the wrong sign of the heat flux and an inverted temperature column. The stable and
-the unstable case each ran the other regime, with a mixing height of 4500 m. In the new revisions the original runs the
-intended regime, and the case declares the values that it derives.
+The originals cover troposphere, transition band and stratosphere (`turbulence_mod.f90:187-227`) and the turbulent state of
+a particle that leaves the boundary layer and enters it again. The state keeps its bits. The tropopause is read at one
+grid point of the first memory field, without interpolation.
 
-**Validation**: unmodified 11.2 runs with a logging observer, and an independent replay of the documented rule. The
-[#52 verdict](research/pbl-input-equivalence-151.md) stays `INPUT_EQUIVALENCE_NOT_DEMONSTRATED`. No parity claim.
+**Validation**: a binary32 replay gives the 1728 velocities of the unmodified routine with equal bits, and every
+registered expectation for `advance` is met. No device result and no parity claim.
 
 ## PBL grids derived at the analyses and then interpolated (#113, package P5)
 
@@ -42,6 +42,18 @@ derive) are unchanged; 11.2 derives first (P5). An analysis with a missing flux 
 
 **Validation**: equal inputs give equal bits in all seven PBL grids and in the particles of both drivers, compared with the
 host path on software WGSL (WARP). No comparison with 11.2 and no parity claim.
+
+## Corrected inputs of the PBL corpus cases (#151)
+
+**Impact**: none on the production path. New case revisions and their weather for the original; no shader or driver change.
+**Files**: `scripts/generate_pbl_grib.py`, `reference/oracle-meteorology/synthetic-grib-v2.json`, `fixtures/corpus/cases/PBL-*-R2.json`
+
+The first revision gave the original the wrong sign of the heat flux and an inverted temperature column. The stable and
+the unstable case each ran the other regime, with a mixing height of 4500 m. In the new revisions the original runs the
+intended regime, and the case declares the values that it derives.
+
+**Validation**: unmodified 11.2 runs with a logging observer, and an independent replay of the documented rule. The
+[#52 verdict](research/pbl-input-equivalence-151.md) stays `INPUT_EQUIVALENCE_NOT_DEMONSTRATED`. No parity claim.
 
 ## Originals of the unstable and convective boundary layer (#63)
 

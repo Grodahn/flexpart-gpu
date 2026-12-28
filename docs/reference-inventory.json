@@ -834,6 +834,19 @@
    "comparison": "Exact raw bytes for regeneration; binary32 replay in registration.json. No device result."
   },
   {
+   "id": "PHYS-ABOVE-PBL-643",
+   "title": "Transport above the boundary layer and the turbulent state across it on FLEXPART 11.2",
+   "kind": "direct_routine_oracle",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "scripts/turbulence/above_pbl_oracle.f90",
+    "scripts/turbulence/above_pbl_oracle.sh",
+    "fixtures/turbulence/above-pbl-643-v1/"
+   ],
+   "sha256": "3d4c0123cbf4f713e77cd615066c55bc558ebd574f9e13170a14c0291d0a2625",
+   "comparison": "Exact raw bytes for regeneration; binary32 replay and candidate rules in registration.json. No device result."
+  },
+  {
    "id": "PHYS-TOP-180",
    "title": "Direct and flagged transport upper-boundary oracle on FLEXPART 11.2 (direct #180 experiment and shared run evidence)",
    "kind": "direct_routine_oracle",

@@ -31,13 +31,13 @@ program above_pbl_oracle
   integer, parameter :: memory_interval=8192   ! a power of two keeps constant fields exact in time interpolation
   integer, parameter :: numbers_per_step=7     ! turbulence_mod.f90:75,184 with ifine = 4
   integer :: unit_in, unit_out, tape_length
-  character(len=512) :: path
+  character(len=512) :: argument
   type :: random_state
     integer :: seed, iff, inext, inextp, table(55)
   end type random_state
 
-  call get_command_argument(1, path); open(newunit=unit_in, file=trim(path), status='old', action='read')
-  call get_command_argument(2, path); open(newunit=unit_out, file=trim(path), status='new', action='write')
+  call get_command_argument(1, argument); open(newunit=unit_in, file=trim(argument), status='old', action='read')
+  call get_command_argument(2, argument); open(newunit=unit_out, file=trim(argument), status='new', action='write')
   rannumb=0.
   call section_routine
   call prepare_grid
@@ -164,8 +164,8 @@ contains
     integer :: elapsed, used, ordinal
     logical :: above
     interval_start=part(1)
-    call save_random(random_start)
     call fill_numbers(numbers)
+    call save_random(random_start)
     elapsed=0; ordinal=0
     above=real(part(1)%z)/h_now > 1.      ! the regime rule of advance_mod.f90:199,208
     do while (.not.above .and. elapsed<outer)
@@ -208,16 +208,19 @@ contains
   end subroutine write_state
 
   ! The next call of advance draws its table index with this expression (advance_mod.f90:160). The
-  ! prescribed numbers are repeated from there on; the state of the generator is not changed.
+  ! prescribed numbers are repeated from there on. An index too near the end of the table is drawn
+  ! again, because the original restarts at entry 1 there. The index selects no number of its own.
   subroutine fill_numbers(numbers)
     real, intent(in) :: numbers(:)
     type(random_state) :: state
     integer, parameter :: window=numbers_per_step*1000   ! more than 900 local steps of one second
     integer :: cursor, i
-    call save_random(state)
-    cursor=int(ran3(iseed1(0),0)*real(maxrand-1))+1
+    do
+      call save_random(state)
+      cursor=int(ran3(iseed1(0),0)*real(maxrand-1))+1
+      if (cursor+window<=maxrand) exit
+    end do
     call restore_random(state)
-    if (cursor+window>maxrand) error stop 'the table index wraps in this interval'
     do i=0,window-1
       rannumb(cursor+i)=numbers(mod(i,size(numbers))+1)
     end do

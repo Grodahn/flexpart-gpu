@@ -24,7 +24,7 @@ The old cases, fixtures, generator and artifacts are unchanged. Their #52 report
 - Weather profile [`flexpart-synthetic-grib-v2`](../../reference/oracle-meteorology/synthetic-grib-v2.json), written by
   [`generate_pbl_grib.py`](../../scripts/generate_pbl_grib.py). Every surface field that the original reads comes from the
   case. The heat flux changes sign once, there. A named column gives a mixed or stable layer below a stable one.
-- Three revised cases, listed under `case_revisions` in [`corpus.json`](../../fixtures/corpus/corpus.json).
+- Three revised cases, listed in [`case-revisions.json`](../../fixtures/corpus/case-revisions.json). `corpus.json` keeps its bytes, because retained ensembles bind it.
   They run only when selected by name.
 - The neutral case has a heat flux of -0.01 W/m2, so that the original keeps the stress.
 - u*, 1/L, w*, mixing height and tropopause height of a case are results of the original, not chosen values.
@@ -49,7 +49,19 @@ The old cases, fixtures, generator and artifacts are unchanged. Their #52 report
 - A pristine repeat and two observer runs give the concentration bytes of the archived pristine run.
 - Air density now falls with height. The quotient gradient/density is -8.2e-5 to -1.0e-4 per metre.
 
-@@DEVICE@@
+## What the candidate resolves
+
+`tests/corpus_pbl_inputs_151.rs` runs the production PBL diagnostics on a device with the surface fields of the cases
+and reads the results back. Recorded on Microsoft Basic Render Driver (WARP, dx12, software WGSL):
+
+| Case | u* [m/s] | 1/L [1/m] | Mixing height [m] | w* [m/s] | w* of the original [m/s] |
+| --- | --- | --- | --- | --- | --- |
+| `PBL-STABLE-004-R2` | 0.25327408 | 0.013723579 | 484.1166 | 0 | 0 |
+| `PBL-NEUTRAL-005-R2` | 0.40563303 | 0.00010001 | 1476.4421 | 0 | 0 |
+| `PBL-UNSTABLE-006-R2` | 0.31767586 | -0.052296452 | 2054.8499 | 2.0429733 | 2.1639946 |
+
+u*, 1/L and mixing height have the bits of the original and select the intended regime. w* of the unstable case is
+5.6 % lower (#667). CI does not run this test.
 
 ## Open fields of the #52 gate
 
@@ -59,7 +71,7 @@ All other 16 fields are equivalent, before and after.
 | --- | --- | --- | --- | --- |
 | `meteorology.oracle_transformation` | declared case values | GRIB on 37 sigma levels, then `calcpar` | decoded weather, `calcpar` values and values at the particles equal the case | the gate has no intake for this evidence |
 | `meteorology.candidate_transformation` | uniform fields; provided u*, 1/L and mixing height | the same values, derived | device readback equals them bit for bit | w* of the unstable case (#667); density quotient 0 in the corpus runner |
-| `domain_grid` | 32 x 32 cells of 0.1 degrees | global 32 x 32 grid | every field is horizontally uniform; one set of values in all cells | gate intake |
+| `domain_grid` | 32 x 32 cells of 0.1 degrees | global 32 x 32 grid | every field is horizontally uniform; one set of values in all cells | gate intake (#673); uniform fields alone do not prove equal grids |
 | `vertical_coordinate` | 8 fixed heights | 37 sigma levels | wind is constant with height and equal at the particles | the density quotient depends on the column |
 | `representation_differences` | see the case file | see the case file | limitations are named with their owners | each named limitation |
 
@@ -72,7 +84,7 @@ candidate starts at rest (#650). Local and outer time steps are compared in #630
 
 ## What has to happen before the gate can pass
 
-1. **Evidence intake (@@INTAKE@@).** For a case with turbulence the gate sets five fields to "not demonstrated" in every case,
+1. **Evidence intake (#673).** For a case with turbulence the gate sets five fields to "not demonstrated" in every case,
    whatever the inputs are. #151 asks for the unchanged gate, so no evidence can lead to `INPUT_EQUIVALENT` today.
    How the gate accepts evidence is a decision about the #52 contract and was not taken here.
 2. **Density quotient** in the corpus runner: #520 and #113, with the fields of #625.

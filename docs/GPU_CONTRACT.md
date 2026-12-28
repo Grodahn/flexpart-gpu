@@ -319,6 +319,37 @@ tolerances derived from its scientific proof obligation.
 
 #91 defines no scientific tolerance values.
 
+### Known reference discrepancies
+
+The pinned, unmodified FLEXPART 11.2 is the scientific parity oracle.
+Observed finite numerical or dimensional inconsistencies in its implementation
+are not permission to change the production algorithm. Preserve the reference
+semantics within the owning issue's registered comparison rule for admitted
+finite inputs; this does not require universal bitwise equality or imply that
+every reference output is physically correct. A higher-precision replay,
+alternative formulation, or observational comparison can diagnose a reference
+limitation but does not replace the pinned parity oracle.
+
+For each such finding, retain reproducible reference evidence and record the
+affected original routine/revision, scope and limitations in the owning
+implementation issue and at the corresponding code site (once implemented).
+Create or reuse an open, scoped reevaluation issue, link it both ways and
+record upstream discussion when a concrete link exists. Revisit at an upstream
+response/fix, a proposed reference upgrade, or before qualification of an
+affected capability. The reevaluation issue does not itself authorize a fix.
+Finite reference-compatible work may proceed only if its own proof obligations
+pass. An intentional correction requires a separately authorized, versioned
+scientific contract and qualification; preserve existing oracle evidence and
+do not widen tolerances to hide a discrepancy.
+
+The [invalid and non-finite value policy](#invalid-and-non-finite-values) remains
+binding. For invalid or nonfinite original behavior, retain the evidence,
+explicitly reject the affected unsupported/invalid path and record a non-passing
+verdict. Never propagate NaN into a successful production particle state,
+silently sanitize it, or count a corrected finite result as parity with NaN.
+A known discrepancy alone neither admits unsupported physics nor waives a
+scientific, functional or hardware gate.
+
 ### Generic finite comparison
 
 `gpu::compare_finite_values` implements the common elementwise rule. For oracle

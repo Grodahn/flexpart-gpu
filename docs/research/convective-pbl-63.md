@@ -172,6 +172,33 @@ Order: #113 P4 and P5 (the order of derivation and interpolation is done), then 
 3. If yes: the behaviour at zero skewness. The original gives NaN.
 4. If yes: whether the unit mix in the local step and in the long substep is reproduced. Both are results of the original.
 
+## Maintainer policy and reevaluation tracking (2026-12-28)
+
+The pinned 11.2 remains the scientific parity oracle. Under the
+[reference discrepancy policy](../GPU_CONTRACT.md#known-reference-discrepancies),
+preserve admissible finite reference behavior within the registered rule
+before considering corrections. The binary64 replay is diagnostic, not a
+replacement oracle. The nonfinite zero-skewness case remains non-passing
+and must fail closed; no silent NaN propagation or substitution.
+
+Reevaluation owners (no correction or CBL scope expansion authorized here):
+
+- [#678](https://github.com/Grodahn/flexpart-gpu/issues/678): zero-skewness
+  singularity in release/reinitialization.
+- [#679](https://github.com/Grodahn/flexpart-gpu/issues/679): drift rounding
+  sensitivity and the related #625 D3 density representation proof.
+- [#680](https://github.com/Grodahn/flexpart-gpu/issues/680): velocity
+  representation in timestep selection and the long-substep update, with
+  separate proof boundaries for the two sites.
+
+The open decisions above describe the original research handoff; the
+reference-first numerical policy now resolves the intended target for
+admissible finite results, not the concrete device tolerance, nonfinite
+correction, or decision to support CBLFLAG=1. The affected implementation
+issues must reference these owners at their code sites. Add concrete upstream
+GitLab issue/MR links when available. The original cases, reports, and
+qualification status are unchanged.
+
 ## Repeat
 
 Offline, no Docker: `python scripts/turbulence/test_convective_pbl.py`. The oracle gate runs the original again

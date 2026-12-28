@@ -43,7 +43,7 @@ Findings that the implementation needs:
 1. **The state survives.** `turb_u`, `turb_v`, `w/sigw` and the sign state have the same bits before and after each
    step above the layer. Both signs were carried through all three branches. The first local step after the
    re-entry uses the carried sign: two lanes that differ only in it separate there.
-2. **The tropopause is not interpolated**, in space or in time (`interpol_mod.f90:1150`). Nearest point, bilinear
+2. **The tropopause is not interpolated**, in space or in time (`interpol_mod.f90:146-147,1148`). Nearest point, bilinear
    weights, the second memory field and time interpolation are all rejected. The rule for the mixing height differs.
    This is the sampling input for [#651](https://github.com/Grodahn/flexpart-gpu/issues/651), which owns the producer.
 3. **The step above the layer writes the local step proposal.** `idt` becomes the remaining time of the interval. The

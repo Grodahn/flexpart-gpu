@@ -68,7 +68,7 @@
     "solar_radiation_w_m2": 500,
     "surface_stress_n_m2": 0.12,
     "friction_velocity_m_s": 0.31767586,
-    "convective_velocity_scale_m_s": 2.1639945,
+    "convective_velocity_scale_m_s": 2.1639946,
     "mixing_height_m": 2054.8499,
     "tropopause_height_m": 12779.547,
     "inv_obukhov_length_per_m": -0.052296452,

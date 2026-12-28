@@ -1,0 +1,58 @@
+{
+ "schema": "flexpart-gpu.timestep-route-registration.v1",
+ "issue": 630,
+ "statement": "Declared before the first original and candidate run. Qualifies the diagnostic route that the #630 comparison needs: separate outer and local intervals, start state, random numbers, observation times and time accounting. No ensemble, no comparison between arms, no parity verdict and no timestep decision.",
+ "comparison_registration": "docs/research/turbulence-timestep-630-registration.md",
+ "reference": {
+  "version": "11.2",
+  "commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+  "environment": "resolute-eccodes-2.34.1",
+  "routines": ["advance_mod::advance", "advance_mod::adv_in_pbl", "turbulence_mod::turbulence_pbl", "turbulence_mod::hanna", "turbulence_mod::hanna_short"],
+  "configuration": "turbswitch true, method 1, CBLFLAG 0, eta=no, one thread, forward, LTURBULENCE 1, no mesoscale turbulence, no settling, uniform density, constant prescribed profiles",
+  "fixed_step": "ctl = 0 and mintime = local step. The unmodified proposal max(INT(bound*ctl), mintime) is then the local step.",
+  "adaptive": "ctl = 1/5, mintime = 1, IFINE 4. The first proposal is that of the original init_particle in the handoff.",
+  "local_steps": "advance is repeated from the same interval start with LSYNCTIME = the time at which each used step ends. The complete interval is the last of these calls. No source is changed."
+ },
+ "start_state": "fixtures/turbulence/release-state-635-v1/handoff.json",
+ "outer_interval_s": 300,
+ "observation_times": "Every end of an outer interval, from the start: 300, 600, ..., 3600 s for every arm.",
+ "observed_intervals": 12,
+ "original_intervals": 2,
+ "arms": [
+  {"id": "Baseline", "local_step_s": 300, "substeps": 4},
+  {"id": "A", "local_step_s": 300, "substeps": 10},
+  {"id": "B", "local_step_s": 300, "substeps": 20},
+  {"id": "C", "local_step_s": 60, "substeps": 4},
+  {"id": "D", "local_step_s": 20, "substeps": 4},
+  {"id": "H300", "local_step_s": 150, "substeps": 4},
+  {"id": "H60", "local_step_s": 30, "substeps": 4},
+  {"id": "H20", "local_step_s": 10, "substeps": 4},
+  {"id": "M60", "local_step_s": 30, "substeps": 2},
+  {"id": "Original", "local_step_s": 0, "substeps": 4}
+ ],
+ "arm_use": "The nine fixed arms run in the original and in the candidate. Original is the adaptive schedule and runs in the original only.",
+ "random_numbers": {
+  "control": "The control against the original uses the entries of the default table rannumb (FLEXPART.f90:191,227-234) that the original consumes. The driver writes them; both sides get the same numbers.",
+  "route": "Philox4x32-10 with the counter [(ID - 1) * blocks + block, local step in the interval, outer interval, 1], blocks = ceil((2 + substeps) / 4). Draw 0 and 1 are u and v, draw 2 + k is vertical substep k. Four draws use one block. The words 0 to 2 follow the production order; word 3 separates this diagnostic domain from production turbulence and release sampling.",
+  "philox_key": [3737180555, 305419896]
+ },
+ "rules": {
+  "start_record": "Equal binary32 bits of the declared start state in the original and in the candidate. No tolerance.",
+  "original_ledger": "The used steps of every particle and interval add up to exactly 300 s. A used step is the smaller of the carried proposal and the remaining time. The proposal is carried over the end of the interval.",
+  "one_step": "Each local step of each fixed arm runs on the device from the original state before that step with the same random numbers. Height, vertical velocity memory (w/sigw times sigw of the next hanna call), u and v lie within the registered #62 tolerance; the reflection sign is equal.",
+  "tolerance_from": "fixtures/turbulence/vertical-boundaries-62-v1/registration.json",
+  "loop": "One outer interval in one dispatch equals the same local steps as separate dispatches, with the same tolerance and an equal sign. The number of values with different bits is reported.",
+  "production": "With at most four substeps, one outer interval equals the unchanged production kernel dispatched once per local step with the same Philox counters, with the same tolerance and an equal sign. The number of values with different bits is reported.",
+  "whole_interval": "The deviation from the original after a complete interval is reported without a rule, because no registered tolerance covers the accumulated rounding of many steps.",
+  "device_ledger": "Every particle and interval: elapsed time 300 s, the declared number of local steps and substeps, one new vertical number per substep, status complete. The event trace has no gap and no overlap in time.",
+  "random_words": "Every traced pair of random words equals the CPU Philox reference at the traced counter, the counter equals the declared address, and no word pair is used twice by any particle, interval, local step or substep.",
+  "partition": "Reversed slots and two separate cohorts give the same states, ledgers and events for each logical ID, bit for bit.",
+  "remainder": "A local step of 70 s gives the used steps 70, 70, 70, 70 and 20 s."
+ },
+ "negative_controls": [
+  "Reusing the fourth vertical number for all later substeps of A and B violates the one_step rule.",
+  "The event audit rejects a missing local step, a changed duration, a repeated random address and a wrong random word.",
+  "The route refuses a local step of 0 s, a step longer than the interval, zero substeps, an address range above 32 bits and an unfinished ledger."
+ ],
+ "limits": "Constant profiles, no mean vertical wind, uniform density, no transport above the boundary layer. The local refresh of meteorology is therefore the refresh of the Hanna profile at the new height only. The corpus inputs stay with #151."
+}

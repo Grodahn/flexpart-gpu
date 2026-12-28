@@ -241,11 +241,11 @@ spatial locality, net time and peak VRAM together. See
    ([handoff](common-release-state-635.md)), not for the corpus releases.
    #62 and #63 own production boundary and CBL semantics, and #625 owns the
    per-particle density handoff.
-2. **Finish this research comparison.** Supply a validation-only path for
+2. **Finish this research comparison.** The validation-only path for
    the distinct local and outer clocks, a scoped stochastic realization
-   policy, and particle observations at the common boundaries. Require an
+   policy, and particle observations at the common boundaries is done, with an
    event trace that proves local/outer cadence and fresh draws even above
-   four substeps. Run the registered matrix through #48 after admission
+   four substeps ([diagnostic route](timestep-route-630.md)). Still to do: run the registered matrix through #48 after admission
    and retain original/candidate artifacts and #58/#59 results. #64 owns the
    strict halving and distributional margins. No vertical metric, well-mixed
    result or architectural winner follows from the original timing counts.

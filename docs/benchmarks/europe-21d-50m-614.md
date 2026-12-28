@@ -27,7 +27,7 @@ refuse it until every line is decided:
 | --- | --- |
 | Weather cache, lookahead, host cache | #572, [#573](../weather-lookahead.md), [#662](../weather-cache.md#host-cache-662) |
 | Phase-aware plan | [#663](../cohort-resource-lifetimes.md#hardware-check-open) |
-| Memory budgets and reserves | #664 and the qualified adapter |
+| Memory budgets and reserves | the qualified adapter, with the [calculated plans of #664](memory-class-plans-664.md#handoff-to-614) |
 | Program (SHA-256, revision), adapter and driver | phase F of #154 |
 | Stop limits | [proposal below](#limits) |
 

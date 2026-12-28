@@ -542,9 +542,6 @@ pub fn precipitation_temporal_shader_sha256() -> String {
 }
 
 #[cfg(test)]
-mod rounding_probe;
-
-#[cfg(test)]
 mod tests {
     use super::*;
     use crate::meteorology::HorizontalGrid;

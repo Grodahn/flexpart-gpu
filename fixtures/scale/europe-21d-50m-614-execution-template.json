@@ -1,0 +1,40 @@
+{
+ "schema": "flexpart-gpu.europe-scale-execution.v1",
+ "id": null,
+ "campaign": {
+  "file": "fixtures/scale/europe-21d-50m-614-v1.json",
+  "sha256": "911bffa3d8882c5cf44d9e140b4dbcd378bd160b0e793177f4acf4c300a192b8"
+ },
+ "program": {
+  "executable_sha256": null,
+  "source_revision": null
+ },
+ "adapter": {
+  "name": null,
+  "driver_info": null
+ },
+ "resources": {
+  "host_budget_bytes": null,
+  "host_reserve_bytes": null,
+  "gpu_budget_bytes": null,
+  "gpu_reserve_bytes": null,
+  "weather_cache": null,
+  "partition": null
+ },
+ "stop": {
+  "process_seconds": 36000,
+  "stalled_bracket_seconds": 600,
+  "available_host_bytes_at_start": null,
+  "available_host_bytes_min": 2000000000,
+  "free_disk_bytes_at_start": 5000000000
+ },
+ "decisions": {
+  "weather_cache": null,
+  "weather_lookahead": null,
+  "weather_host_cache": null,
+  "preparation_between_steps": null,
+  "memory_budgets": null,
+  "program_and_adapter": null,
+  "stop_limits": null
+ }
+}

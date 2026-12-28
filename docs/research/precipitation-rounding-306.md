@@ -39,7 +39,7 @@ The old builds with `wgpu` 24 were not run again. The mechanism is in the adapte
 
 ## 2. First operation that differs
 
-The [probe](../../src/gpu/precipitation_temporal/rounding_probe.rs) runs every step of
+The [probe](https://github.com/Grodahn/flexpart-gpu/blob/8920b237a1ff536f71885eb578311b6651803b28/src/gpu/precipitation_temporal/rounding_probe.rs) runs every step of
 `(r0*dt2 + r1*dt1) / (dt/3)` alone, on operands that the host rounded according to IEEE 754.
 
 **In the five failing lanes only the last division differs:**
@@ -82,7 +82,7 @@ What this shows, and what it does not:
 ## 3. Which comparison applies
 
 Original: FLEXPART 11.2 `d511c8cf`, `interpol_mod.f90:1307-1321,1554-1555`. The
-[kernel](../../src/shaders/precipitation_temporal.wgsl) has the same operations in the same order.
+[kernel](https://github.com/Grodahn/flexpart-gpu/blob/8920b237a1ff536f71885eb578311b6651803b28/src/shaders/precipitation_temporal.wgsl) has the same operations in the same order.
 
 | Quantity | Rule | Source |
 | --- | --- | --- |
@@ -105,18 +105,60 @@ Original: FLEXPART 11.2 `d511c8cf`, `interpol_mod.f90:1307-1321,1554-1555`. The
 No production change. A corrected division would add operations to remove a difference that the contract allows, and
 #119 forbids replacing the expression with another one. No tolerance was added or widened.
 
-The probe stays as a regression test. It fails if a rate breaks the #71 rule, or if a single operation is less accurate
-than WGSL requires. It only records differences in bits. CI runs it on its software adapter with the library tests.
+#696 archived the operation trace and its adapter-specific attribution. The software workflow still
+runs `test_precipitation_temporal_original_arithmetic_and_fatal_status`, which exercises the same
+ten control rates through #87 and the production #119 shader under the #71 policy. It also checks
+the fatal status word and rejected NaN lanes. The genuine FLEXPART 11.2 #119 same-encoder replay,
+fresh matched-original audit, and #207 member reconstruction/device replay remain the active gates.
+The isolated operation and generated-operand checks retain their historical readbacks.
 
-## 5. Reproduce
+## 5. Historical source and readback verification
 
-```bash
-WGPU_BACKEND=vulkan cargo test --lib precipitation_temporal -- --nocapture --test-threads=1
-WGPU_BACKEND=dx12 FLEXPART_GPU_SOFTWARE=1 cargo test --lib precipitation_temporal -- --nocapture --test-threads=1
+The source revision is [`8920b237a1ff536f71885eb578311b6651803b28`](https://github.com/Grodahn/flexpart-gpu/tree/8920b237a1ff536f71885eb578311b6651803b28) with wgpu 31.0.1.
+At that revision, `Probe::new` passed the raw `rounding_probe.wgsl` string through
+`GpuContext::load_shader` to wgpu. Each traced operation used an entry point in that module.
+The control used four separate #87 horizontal dispatches followed by the #119 temporal dispatch in
+the same encoder. The horizontal and temporal modules each loaded their own `include_str!` bytes.
+The trace shader was compiled separately from both production modules.
+
+| Source | Byte representation | SHA-256 |
+| --- | --- | --- |
+| `src/gpu/precipitation_temporal/rounding_probe.wgsl` | LF Git blob and registered probe input | `b5d820f19098a1c678784665db40e7ace5842e8b730e1b9238afcf3db3d4aca4` |
+| `src/shaders/precipitation_temporal.wgsl` | LF Git blob | `a39355e52e04321821eb6ad40183de3cda23a128d8ea12b6bf2a32140445a688` |
+| `src/shaders/precipitation_temporal.wgsl` | CRLF checkout bytes recorded by all three readbacks | `b25bb0a572099a462b55cf5cb155afbe3f95e201368777744df8415d4431da68` |
+| `src/shaders/horizontal_interpolation.wgsl` | LF Git blob for the #87 stage | `c6daee5c81c64c07e7ac100a30c929841d4c8025846a9c22e6f32b8ab15b3164` |
+
+The three retained JSON readbacks have the following SHA-256 values over their Git blob bytes.
+Compare the two shader fields in each file with the registered LF probe and CRLF temporal entries above.
+
+| Readback | SHA-256 |
+| --- | --- |
+| `hardware_gpu-dx12-10de.json` | `8721fc1b448e12d50a1c38dce15800972e8de92b417fa3617fcc602c8ca8dd33` |
+| `hardware_gpu-vulkan-10de.json` | `0d9e7284482178ab73a2ce1b451923847f1e4fff09b921558b7a182400485c81` |
+| `software_wgsl-dx12-1414.json` | `e07db17e77df9e1ca6e3c6361a3297482cb3d4c16919fdef0d0ba351f518bfcf` |
+
+### Reproduce the archived trace
+
+Use a detached worktree and preserve the mixed line endings before compiling. This PowerShell
+recipe selects the same DX12 software adapter class as the WARP record. The test writes a separate
+readback under the historical checkout's `target/ci-gate/precipitation-rounding/`.
+
+```powershell
+$revision = '8920b237a1ff536f71885eb578311b6651803b28'
+git -c core.autocrlf=true worktree add --detach ../precipitation-rounding-306 $revision
+Set-Location ../precipitation-rounding-306
+$probe = 'src/gpu/precipitation_temporal/rounding_probe.wgsl'
+$production = 'src/shaders/precipitation_temporal.wgsl'
+python -c "from pathlib import Path; p = Path('$probe'); p.write_bytes(p.read_bytes().replace(bytes([13, 10]), bytes([10])))"
+if ((Get-FileHash $probe).Hash -ne 'b5d820f19098a1c678784665db40e7ace5842e8b730e1b9238afcf3db3d4aca4' -or
+    (Get-FileHash $production).Hash -ne 'b25bb0a572099a462b55cf5cb155afbe3f95e201368777744df8415d4431da68') {
+    throw 'Archived shader bytes do not match the recorded readbacks'
+}
+$env:WGPU_BACKEND = 'dx12'
+$env:FLEXPART_GPU_SOFTWARE = '1'
+cargo test --locked --lib gpu::precipitation_temporal::rounding_probe::test_precipitation_temporal_rounding_is_attributed_per_operation -- --exact --nocapture --test-threads=1
 ```
 
-Records appear in `target/ci-gate/precipitation-rounding/`. The hardware runs held `Target/gpu-measurement.lock`.
-
-The production-path tests `precipitation_temporal_gpu`, `precipitation_resident_gpu` and `precipitation_members_gpu`
-pass on both adapters. All 1,176 genuine comparisons with the original stay within the rule, with a largest difference of
-1.91e-6 mm/h on each adapter. All 282 rates that are zero in the original are exactly `+0.0` on both.
+The two MX150 records used the explicit Vulkan and DX12 backends on the hardware and drivers listed
+in section 1. The original hardware runs held `Target/gpu-measurement.lock`. Adapter-specific bit
+patterns depend on the driver and backend.

@@ -1028,8 +1028,8 @@ pub(super) fn arm_662(arm: &str) -> String {
 pub(super) const INDEXED_ARM_618: &str =
     "fixtures/scale/deterministic-stage-b-spread-618-cell-index-v1.json";
 
-/// Workloads with all options together in the hardware campaign of `docs/benchmarks/m2-hardware-campaign.md`:
-/// path, and whether the plan is the phase-aware one.
+/// Workloads with all options together (`docs/benchmarks/m2-hardware-campaign.md`): path, and whether
+/// the plan is the phase-aware one.
 #[cfg(test)]
 pub(super) const COMBINED_ARMS: [(&str, bool); 2] = [
     (

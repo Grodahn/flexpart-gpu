@@ -36,6 +36,8 @@ jobs or other hardware campaigns concurrently with exclusive timing windows.
 Light source and documentation work may continue. Avoid needless model-driven
 polling while a resource is occupied.
 
+The open qualifications of M2 have [one prepared campaign](benchmarks/m2-hardware-campaign.md).
+
 Batch compatible hardware checks where this avoids redundant setup, but bind
 each result to the actually tested revision, shader, inputs, backend and
 configuration. A relevant intervening change invalidates reusable evidence;

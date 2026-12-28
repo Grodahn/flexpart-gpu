@@ -508,7 +508,7 @@
     "docs/research/precipitation-rounding-306/"
    ],
    "sha256": "5761ffd222773ac5ee1ac2969d4605c078b5e82c5699d9b4f037a072c421bb5a",
-   "comparison": "Control rates against MET-PRECIP-TIME-119 under the #71 rule; single operations against IEEE 754, recorded only."
+   "comparison": "Archived control rates against MET-PRECIP-TIME-119 under the #71 rule; single operations against IEEE 754. See docs/research/precipitation-rounding-306.md for pinned source revision 8920b237a1ff536f71885eb578311b6651803b28, executed shader composition and readback hashes."
   },
   {
    "id": "MET-CP-211",
@@ -922,6 +922,18 @@
    "comparison": "Input declaration, receipts and timing of a deterministic engineering run; no FLEXPART comparison."
   },
   {
+   "id": "EUROPE-CAMPAIGN-614",
+   "title": "Frozen workload, rules and template of the open execution of the Europe 21 days / 50M campaign (#614)",
+   "kind": "input_definition",
+   "basis": "project",
+   "paths": [
+    "fixtures/scale/europe-21d-50m-614-v1.json",
+    "fixtures/scale/europe-21d-50m-614-execution-template.json"
+   ],
+   "sha256": "065c22df4a500eb152f518cb27b99054ea0a99895962785c40bace961855b22a",
+   "comparison": "Input declaration of a deterministic engineering run that has not run; no FLEXPART comparison."
+  },
+  {
    "id": "DATASET-SIMULATIONS-612",
    "title": "Receipt of the declared simulations on stage B: partitions, cache, output policy and bitwise repetition of the established releases (#612)",
    "kind": "benchmark",
@@ -972,8 +984,8 @@
    "comparison": "Declarations without a result. The expected digests are those of the accepted spread run of #612, not of an original FLEXPART run."
   },
   {
-   "id": "M2-HARDWARE-CAMPAIGN",
-   "title": "Combined arms of the open common hardware campaign: the spread release of stage B in three batches with host cache, lookahead and cell index order, with both cohort plans (#573, #618, #662, #663)",
+   "id": "M2-COMBINED-WORKLOADS",
+   "title": "Workloads with all M2 transport options together, not yet in the campaign registry: the spread release of stage B in three batches with host cache, lookahead and cell index order, with both cohort plans (#573, #618, #662, #663)",
    "kind": "benchmark",
    "basis": "project",
    "paths": [
@@ -993,6 +1005,17 @@
    ],
    "sha256": "8416731edbf5f1b3fc1369eeda3c2841ee822362c8cb587a1e8c7e084d5945e6",
    "comparison": "Declaration without a result. The expected digests are those of the accepted spread run of #612, not of an original FLEXPART run."
+  },
+  {
+   "id": "M2-HARDWARE-CAMPAIGN-154",
+   "title": "Registry of the open M2 hardware campaign: protocols of #573, #618, #662 and #663 for one sequential execution (#154, phase F)",
+   "kind": "benchmark",
+   "basis": "project",
+   "paths": [
+    "fixtures/benchmarks/m2-hardware-campaign-v1.json"
+   ],
+   "sha256": "8f10d602b06376d60e7e86de9425dc7605638f96a095d33fb7cbd07d0fb58590",
+   "comparison": "Transcription of registered protocols without a result. The expected digests are those of the accepted #612 runs, not of an original FLEXPART run."
   },
   {
    "id": "MEMORY-CLASS-PLANS-664",

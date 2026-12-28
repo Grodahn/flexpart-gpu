@@ -1,0 +1,73 @@
+{
+ "schema": "flexpart-gpu.europe-scale-campaign.v2",
+ "id": "EUROPE-21D-50M-614-v1",
+ "evidence_class": "EXPLORATORY",
+ "baseline": {
+  "campaign": "fixtures/scale/europe-48h-50m-613-v1.json",
+  "campaign_sha256": "f1cfa4cf21d21c67877dfa472e2b9b1e02a7dc20b4b3dee613e47cadd056adfc",
+  "runs": "fixtures/scale/europe-48h-50m-613-v1/runs.zip",
+  "runs_sha256": "cbf879f8ac4580a15b58141537c8cc0f0c467acc311081ca0ac8ba16486a3346",
+  "processes": [
+   "uncached-1",
+   "uncached-2"
+  ]
+ },
+ "dataset": {
+  "declaration": "fixtures/meteorology/era5-dataset-v1/europe-21d.json",
+  "request_sha256": "6798322b7e886a9f7f611e3240e8362ff67e5aed11da14c78be02b94cf442363",
+  "dataset_sha256": "2fb54718feba3f3d7728735492228e866929f6a20ec695b3bef8a067ff5e5e0b"
+ },
+ "simulation": {
+  "start_utc": "2018-12-20T00:00:00Z",
+  "end_utc": "2019-01-10T00:00:00Z",
+  "dt_seconds": 900,
+  "physics": "deterministic_advection",
+  "particles": 50000000,
+  "mass_kg": 5000000.0,
+  "species": {
+   "file": "fixtures/corpus/fortran/ADV-ANA-001/SPECIES/SPECIES_024",
+   "sha256": "bca206e6b79baefbad0478d0e95ae21ef50a5958ee0463df159d3d0a63386020"
+  },
+  "release": {
+   "id": "EUROPE-BOX",
+   "time_utc": "2018-12-20T00:00:00Z",
+   "geometry": {
+    "spread": {
+     "lon_deg": [
+      -20.0,
+      25.0
+     ],
+     "lat_deg": [
+      35.0,
+      65.0
+     ],
+     "z_m_agl": [
+      50.0,
+      9000.0
+     ],
+     "sampling_seed": 3
+    }
+   }
+  }
+ },
+ "output": "ledger_only",
+ "interpretation": {
+  "min_active_step_share": 0.5,
+  "bottleneck_share": 0.2,
+  "min_relative_time_difference": 0.1,
+  "min_processes_for_a_time_finding": 2,
+  "max_memory_growth_share": 0.1
+ },
+ "open_until_qualification": {
+  "weather_cache": "#572, not useful on 2 GiB in #613",
+  "weather_lookahead": "#573",
+  "weather_host_cache": "#662",
+  "preparation_between_steps": "#663",
+  "memory_budgets": "#664 and the qualified adapter",
+  "program_and_adapter": "#154, phase F",
+  "stop_limits": "proposal in docs/benchmarks/europe-21d-50m-614.md"
+ },
+ "excluded_resources": {
+  "transport_order": "#618 is admitted for stage B only"
+ }
+}

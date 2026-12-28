@@ -527,8 +527,8 @@ fn test_dataset_run_arms_of_663_are_equal_on_stage_b() {
     }
 }
 
-/// Both arms of the hardware comparison of #618 on the complete stage B data, and the two combined arms
-/// of the common campaign: the order together with host cache and lookahead in three batches, with the
+/// Both arms of the hardware comparison of #618 on the complete stage B data, and the two arms with
+/// all options together: the order together with host cache and lookahead in three batches, with the
 /// conservative and with the phase-aware plan. It runs on whatever adapter the environment selects and
 /// proves equality, never a time.
 #[test]

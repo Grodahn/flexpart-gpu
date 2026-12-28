@@ -302,7 +302,7 @@ fn test_forward_timeloop_operator_call_order_is_preserved() {
     let source = &source[start..];
     let mut offset = 0;
     for operation in [
-        "encode_pbl_diagnostics_gpu_with_kernel(",
+        "encode_pbl_diagnosis(",
         "encode_advection_dual_wind_gpu_with_kernel(",
         "encode_langevin_fused_gpu(",
         "encode_hanna_params_gpu_with_kernel(",
@@ -323,6 +323,29 @@ fn test_forward_timeloop_operator_call_order_is_preserved() {
             .unwrap_or_else(|| panic!("missing/out-of-order {operation}"))
             + operation.len();
     }
+    // The PBL call of both drivers is one shared function. Each of its two routes records the kernel
+    // once: from host fields here, from canonical fields for each analysis in `pbl_surface.rs`.
+    for (owner, kernel_call) in [
+        (
+            include_str!("../src/simulation/timeloop/meteorology.rs"),
+            "encode_pbl_diagnostics_gpu_with_kernel(",
+        ),
+        (
+            include_str!("../src/simulation/timeloop/meteorology.rs"),
+            "surface.encode(context, times.current, diagnosis, encoder)",
+        ),
+        (
+            include_str!("../src/gpu/meteorology/pbl_surface.rs"),
+            "encode_pbl_diagnostics_gpu_with_kernel(",
+        ),
+        (
+            include_str!("../src/simulation/timeloop/backward.rs"),
+            "encode_pbl_diagnosis(",
+        ),
+    ] {
+        assert_eq!(owner.matches(kernel_call).count(), 1, "{kernel_call}");
+    }
+    assert!(!source.contains("encode_pbl_diagnostics_gpu_with_kernel("));
     for caller in [
         source,
         include_str!("../src/simulation/timeloop/backward.rs"),

@@ -6,11 +6,12 @@ use crate::gpu::advection_resident::{
     ResidentTransportStatus,
 };
 use crate::gpu::buffers::wait_for_submission;
+use crate::gpu::pbl::PblDiagnosis;
 use crate::gpu::retirement_records::RetirementRecords;
 use crate::gpu::turbulence_top::TurbulenceTopKernel;
 use crate::gpu::{
     encode_decay_gpu_with_kernel, encode_dry_deposition_probability_gpu_with_kernel,
-    encode_hanna_params_gpu_with_kernel, encode_pbl_diagnostics_gpu_with_kernel,
+    encode_hanna_params_gpu_with_kernel,
     encode_update_particles_turbulence_langevin_gpu_with_hanna_output_and_kernel,
     encode_wet_deposition_probability_gpu_with_kernel, AdvectionDualWindDispatchKernel,
     DecayDispatchKernel, DecayStepParams, DryDepositionDispatchKernel, DryDepositionIoBuffers,
@@ -35,7 +36,7 @@ use crate::simulation::timeloop::forcing::{
     cast_species_lanes, materialize_species_forcing_into, ForwardStepForcing,
 };
 use crate::simulation::timeloop::meteorology::{
-    encode_pbl_input, CanonicalMeteorologyBracket, CanonicalMeteorologySlot, MetTimeBracket,
+    encode_pbl_diagnosis, CanonicalMeteorologyBracket, CanonicalMeteorologySlot, MetTimeBracket,
     PreparedCanonicalMeteorology,
 };
 use crate::simulation::timeloop::options::is_gpu_pbl_enabled;
@@ -256,6 +257,15 @@ impl BackwardTimeLoopDriver {
         )
         .await
         .expect("corrected readback")
+    }
+
+    /// PBL grids of the last submitted step.
+    #[cfg(test)]
+    pub(crate) async fn test_pbl_state(&self) -> crate::pbl::PblState {
+        self.pbl_buffers
+            .download_state(&self.gpu_context)
+            .await
+            .unwrap()
     }
 
     #[cfg(test)]
@@ -683,19 +693,16 @@ impl BackwardTimeLoopDriver {
                     });
 
             if use_gpu_pbl {
-                let surface = encode_pbl_input(
+                encode_pbl_diagnosis(
                     &self.gpu_context,
                     met.canonical,
                     times,
                     &self.surface_field_buffer,
-                    &mut encoder,
-                )?;
-                encode_pbl_diagnostics_gpu_with_kernel(
-                    &self.gpu_context,
-                    surface,
-                    &self.pbl_buffers,
-                    &self.config.pbl_options,
-                    &self.pbl_dispatch_kernel,
+                    PblDiagnosis {
+                        kernel: &self.pbl_dispatch_kernel,
+                        options: &self.config.pbl_options,
+                        output: &self.pbl_buffers,
+                    },
                     &mut encoder,
                 )?;
             }

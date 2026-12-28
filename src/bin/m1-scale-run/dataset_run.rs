@@ -1315,7 +1315,7 @@ mod tests {
             let order = resources.remove("transport_order");
             assert_eq!(order, Some(json!("cell_index")), "{path}");
             let option = resources.remove("preparation_between_steps");
-            assert_eq!(option, phase_aware.then(|| json!(true)), "{path}");
+            assert_eq!(option, phase_aware.then_some(json!(true)), "{path}");
             arm["id"] = both["id"].clone();
             assert_eq!(arm, both, "{path}");
             found.gpu.batch_peak_bytes

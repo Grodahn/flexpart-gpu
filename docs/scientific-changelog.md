@@ -22,6 +22,18 @@ their sum (#630).
 and the backward driver show both routes with a mixing height above the top. Software WGSL.
 [Evidence](research/pbl-vertical-boundaries-62.md#model-top-adopted-644). No parity claim.
 
+## Originals of the transport above the boundary layer (#643)
+
+**Impact**: none. Original results and preregistered candidate rules only; no shader or driver changes.
+**Files**: `docs/research/above-pbl-references-643.md`, `scripts/turbulence/above_pbl.py`
+
+The originals cover troposphere, transition band and stratosphere (`turbulence_mod.f90:187-227`) and the turbulent state of
+a particle that leaves the boundary layer and enters it again. The state keeps its bits. The tropopause is read at one
+grid point of the first memory field, without interpolation.
+
+**Validation**: a binary32 replay gives the 1728 velocities of the unmodified routine with equal bits, and every
+registered expectation for `advance` is met. No device result and no parity claim.
+
 ## PBL grids derived at the analyses and then interpolated (#113, package P5)
 
 **Impact**: none on existing runs. Only a bracket built with `with_pbl_surface` changes; no runner uses it yet.

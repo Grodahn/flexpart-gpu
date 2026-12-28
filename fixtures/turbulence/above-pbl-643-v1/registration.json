@@ -1,0 +1,123 @@
+{
+ "schema": "flexpart-gpu.above-pbl-registration.v1",
+ "issue": 643,
+ "statement": "Declared before the first original run and before any candidate exists. Original values for the transport above the boundary layer and for the state that a particle carries out of the layer and back. It registers the rules that the candidate of #643 must meet later. No candidate result, no parity verdict.",
+ "reference": {
+  "version": "11.2",
+  "commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+  "environment": "resolute-eccodes-2.34.1",
+  "build": "eta=no",
+  "routines": ["turbulence_mod::turbulence_above_pbl", "advance_mod::advance", "advance_mod::adv_in_pbl", "advance_mod::adv_above_pbl", "interpol_mod::interpol_htropo_hmix", "turbulence_mod::turbulence_pbl"],
+  "configuration": "turbswitch true (CTL >= 0.1), cblflag 0, ifine 4, lturbulence 1, lmesoscale_turb false, lsettling false, method 1, no nests, one thread, uniform density, d_trop = 50 and d_strat = 0.1 (par_mod.f90:83, the defaults of COMMAND)"
+ },
+ "constants": {"d_trop_m2_s": 50.0, "d_strat_m2_s": 0.1, "transition_depth_m": 1000.0},
+ "philox_key": [3737180555, 305419896],
+ "numbers": "Normal numbers from Philox4x32-10 with the counter [block, interval, case * 64 + lane pair, 643]; section R uses [block, row, 65535, 643]. They are prescribed values, not a random sample. Section E repeats 31 numbers from the table index that advance draws; one local step of 11.2 with IFINE 4 uses 7 entries, so the step above the layer starts at entry 7 * (local steps before it).",
+ "routine": {
+  "purpose": "turbulence_above_pbl alone: every branch, both edges of the transition band, four step lengths.",
+  "tropopause_m": [5000.0, 11713.37, 16890.5],
+  "dt_s": [1, 75, 300, 900],
+  "numbers": ["zero", "philox", "negated"],
+  "heights": [
+   {"id": "z900", "z_m": 900.0, "branch": "troposphere"},
+   {"id": "below-1000", "offset_m": -1000.0, "branch": "troposphere"},
+   {"id": "below-1", "offset_m": -1.0, "branch": "troposphere"},
+   {"id": "lower-edge-previous", "offset_m": 0.0, "ulp": -1, "branch": "troposphere"},
+   {"id": "lower-edge", "offset_m": 0.0, "branch": "transition"},
+   {"id": "lower-edge-next", "offset_m": 0.0, "ulp": 1, "branch": "transition"},
+   {"id": "band-1", "offset_m": 1.0, "branch": "transition"},
+   {"id": "band-250", "offset_m": 250.0, "branch": "transition"},
+   {"id": "band-500", "offset_m": 500.0, "branch": "transition"},
+   {"id": "band-750", "offset_m": 750.0, "branch": "transition"},
+   {"id": "band-999", "offset_m": 999.0, "branch": "transition"},
+   {"id": "upper-edge-previous", "offset_m": 1000.0, "ulp": -1, "branch": "transition"},
+   {"id": "upper-edge", "offset_m": 1000.0, "branch": "stratosphere"},
+   {"id": "upper-edge-next", "offset_m": 1000.0, "ulp": 1, "branch": "stratosphere"},
+   {"id": "above-1", "offset_m": 1001.0, "branch": "stratosphere"},
+   {"id": "above-5000", "offset_m": 5000.0, "branch": "stratosphere"}
+  ],
+  "height_rule": "binary32 sum of the tropopause and the offset, then the given number of binary32 steps"
+ },
+ "sampling": {
+  "purpose": "Which tropopause value advance uses: grid point and memory field. The particle is inside the band of every value, so its displacement tells the value.",
+  "z_m": 5900.0,
+  "number": 2.0,
+  "dt_s": 300,
+  "tropopause_m": [
+   [[5000.0, 5050.0, 5100.0], [5150.0, 5200.0, 5250.0], [5300.0, 5350.0, 5400.0]],
+   [[5450.0, 5500.0, 5550.0], [5600.0, 5650.0, 5700.0], [5750.0, 5800.0, 5850.0]]
+  ],
+  "field_order": "[memory field][y][x]",
+  "points": [[0.25, 0.25], [0.5, 0.5], [0.75, 0.25], [0.25, 0.75], [0.75, 0.75], [1.0, 1.0], [1.5, 0.5], [1.75, 1.75]],
+  "times": [
+   {"memind": [1, 2], "direction": 1, "itime_s": 0},
+   {"memind": [1, 2], "direction": 1, "itime_s": 4096},
+   {"memind": [1, 2], "direction": 1, "itime_s": 7800},
+   {"memind": [2, 1], "direction": 1, "itime_s": 7800},
+   {"memind": [1, 2], "direction": -1, "itime_s": -7800}
+  ],
+  "memory_interval_s": 8192,
+  "expectation": "From the source (interpol_mod.f90:142-147,1150): the point int(x), int(y) of memind(1). No interpolation in space or time.",
+  "tolerance_m": 0.05
+ },
+ "excursion": {
+  "purpose": "The state of a particle that leaves the boundary layer, stays above it and enters it again.",
+  "arms": [
+   {"id": "F300", "local_step_s": 300},
+   {"id": "F75", "local_step_s": 75},
+   {"id": "Adaptive", "local_step_s": 0}
+  ],
+  "arm_rule": "Fixed: ctl = 0 and mintime = local step, as registered for #630. Adaptive: ctl = 1/5 and mintime = 1. The first proposal is mintime.",
+  "tape": 31,
+  "regimes": [
+   {"id": "neutral", "ust": 0.5, "wst": 0.0, "oli": 0.0001220703125},
+   {"id": "stable", "ust": 0.3, "wst": 0.0, "oli": 0.0078125},
+   {"id": "unstable", "ust": 0.3, "wst": 1.5, "oli": -0.015625}
+  ],
+  "start_states": {
+   "columns": ["turb_u", "turb_v", "w_over_sigw"],
+   "rows": [[0.4, -0.3, 0.8], [-0.5, 0.2, -1.1], [0.1, 0.6, 0.3], [-0.2, -0.4, -0.6], [0.3, 0.5, 1.4], [-0.6, -0.1, -0.2], [0.2, -0.5, 0.5]],
+   "signs": [1, -1],
+   "lanes": "Every start height gives two lanes with the same numbers. They differ only in the sign state."
+  },
+  "cases": [
+   {"id": "collapse-troposphere", "purpose": "The mixing height falls below the particle and rises again; no vertical wind.", "regime": "neutral", "direction": 1, "interval_s": 300, "arms": 3, "tropopause_m": 6000.0, "wind_m_s": [4.0, -2.0], "h_m": [800, 800, 3000, 800, 3000, 3000], "w_m_s": [0, 0, 0, 0, 0, 0], "z0_m": [1700, 1900, 2200, 2500]},
+   {"id": "collapse-transition", "purpose": "The same in the transition band. The low tropopause is synthetic.", "regime": "unstable", "direction": 1, "interval_s": 300, "arms": 3, "tropopause_m": 1600.0, "wind_m_s": [0.0, 0.0], "h_m": [800, 800, 3000, 800, 3000, 3000], "w_m_s": [0, 0, 0, 0, 0, 0], "z0_m": [1700, 1900, 2200, 2500]},
+   {"id": "collapse-stratosphere", "purpose": "The same in the stratosphere. The low tropopause is synthetic.", "regime": "stable", "direction": 1, "interval_s": 300, "arms": 3, "tropopause_m": 600.0, "wind_m_s": [0.0, 0.0], "h_m": [800, 800, 3000, 800, 3000, 3000], "w_m_s": [0, 0, 0, 0, 0, 0], "z0_m": [1700, 1900, 2200, 2500]},
+   {"id": "wind-exit", "purpose": "The mean wind carries the particle out of the layer inside an interval, and back.", "regime": "neutral", "direction": 1, "interval_s": 300, "arms": 3, "tropopause_m": 12000.0, "wind_m_s": [4.0, -2.0], "h_m": [800, 800, 800, 800, 800, 800, 800], "w_m_s": [2, 2, -2, -2, -0.5, 0, 0], "z0_m": [500, 600, 700, 790]},
+   {"id": "wind-exit-backward", "purpose": "The same backward in time with the mirrored vertical wind.", "regime": "neutral", "direction": -1, "interval_s": 300, "arms": 3, "tropopause_m": 12000.0, "wind_m_s": [4.0, -2.0], "h_m": [800, 800, 800, 800, 800, 800, 800], "w_m_s": [-2, -2, 2, 2, 0.5, 0, 0], "z0_m": [500, 600, 700, 790]},
+   {"id": "wind-through-tropopause", "purpose": "Out of the layer, through the transition band into the stratosphere, and back into the layer.", "regime": "neutral", "direction": 1, "interval_s": 300, "arms": 3, "tropopause_m": 4000.0, "wind_m_s": [0.0, 0.0], "h_m": [800, 800, 800, 800, 800, 800, 800, 800], "w_m_s": [8, 4, 4, -4, -8, -4, -0.5, 0], "z0_m": [500, 600, 700, 790]},
+   {"id": "above-only-forward", "purpose": "Turbulent displacement of each branch without mean wind.", "regime": "neutral", "direction": 1, "interval_s": 300, "arms": 1, "tropopause_m": 4000.0, "wind_m_s": [0.0, 0.0], "h_m": [800, 800], "w_m_s": [0, 0], "z0_m": [900, 3990, 4000, 4250, 4750, 5000, 6500]},
+   {"id": "above-only-backward", "purpose": "The same backward: the direction factor also mirrors the constant drift of the band.", "regime": "neutral", "direction": -1, "interval_s": 300, "arms": 1, "tropopause_m": 4000.0, "wind_m_s": [0.0, 0.0], "h_m": [800, 800], "w_m_s": [0, 0], "z0_m": [900, 3990, 4000, 4250, 4750, 5000, 6500]},
+   {"id": "above-only-900", "purpose": "The same with an interval of 900 s.", "regime": "neutral", "direction": 1, "interval_s": 900, "arms": 1, "tropopause_m": 4000.0, "wind_m_s": [0.0, 0.0], "h_m": [800, 800], "w_m_s": [0, 0], "z0_m": [900, 3990, 4000, 4250, 4750, 5000, 6500]},
+   {"id": "above-ground", "purpose": "The step above the layer ends below the ground: advance_mod.f90:447.", "regime": "neutral", "direction": 1, "interval_s": 300, "arms": 3, "tropopause_m": 12000.0, "wind_m_s": [0.0, 0.0], "h_m": [800, 800, 800], "w_m_s": [-8, 0, 0], "z0_m": [850, 1500, 1700, 2000]}
+  ]
+ },
+ "expectations": {
+  "note": "Rules for the original rows. A failure is recorded, not repaired by a new rule.",
+  "routine": "The documented formula, evaluated in binary32, gives all three velocities within 1e-6 relative; the number of equal bits is reported. The branches use 2, 3 and 1 random numbers.",
+  "state": "The step above the layer changes none of the bits of turb_u, turb_v, w/sigw and the sign state.",
+  "displacement": "The displacement of the step above the layer follows from the state at the exit, the remaining time and the next random numbers, within the displacement tolerance below.",
+  "proposal": "After the step above the layer the local step proposal is the remaining time of that interval. The first local step after the re-entry uses it, limited by the interval.",
+  "sign": "Two lanes that differ only in the sign state stay equal in position while they are above the layer and differ after their first local step in it.",
+  "coverage": "Steps above the layer in all three branches and in every arm; exits inside an interval in F75 and Adaptive, forward and backward; both sign states carried through each branch; a re-entry after each branch with at least three calls of advance in the case."
+ },
+ "candidate_rules": {
+  "note": "For the device test of #643. They exist before the candidate.",
+  "base": "fixtures/turbulence/vertical-boundaries-62-v1/registration.json, comparison: equal if |c-o| <= absolute or |c-o| / max(|c|,|o|) <= relative.",
+  "horizontal_velocity": {"absolute_m_s": 1e-4, "relative": 1e-4, "basis": "The #62 velocity rule, unchanged."},
+  "vertical_velocity": {"absolute_m_s": 1e-6, "relative": 1e-4, "basis": "The absolute #62 value equals the constant drift d_strat/1000 of the band and would hide it. The stricter value is 1 % of the drift; binary32 resolves it."},
+  "upper_edge": {"heights": ["upper-edge-previous"], "variance_share": 1e-6, "rule": "|c^2 - o^2| <= share * r^2 * 2 * d_trop / dt for ux and vy, with equal signs", "basis": "One binary32 step below the upper edge 1 - weight has no significant digit left after a WGSL division (2.5 ulp). The rule asks for the variance as a share of the tropospheric variance."},
+  "displacement": {"absolute_m": 0.001, "relative": 1e-4, "basis": "The #62 height rule, applied to the displacement of the step and not to the height, as the #62 report advises. All heights of section E are below 8192 m, where two binary32 steps are at most 1 mm."},
+  "state": "turb_u, turb_v, w/sigw and the sign state have the same bits before and after the step above the layer. No tolerance.",
+  "in_layer": "Local steps in the layer keep the #62 rules. Only the arms F300 and F75 can be compared without the adaptive step rule of #630.",
+  "tropopause": "The value at int(x), int(y) of the first memory field, if section S confirms the expectation. The producer belongs to #651. A missing tropopause fails closed.",
+  "random_numbers": "The candidate reads the numbers of the input, in the order ux, vy, wp in the band and wp alone in the stratosphere. Its own generator and address stay a decision of #643."
+ },
+ "controls": {
+  "note": "Wrong rules that the candidate rules must reject on the original rows of section R.",
+  "ids": ["no-drift", "drift-everywhere", "reversed-weight", "velocity-mixture", "horizontal-noise-in-stratosphere", "vertical-noise-in-troposphere", "inclusive-lower-edge", "inclusive-upper-edge", "third-number-in-stratosphere", "fixed-step-300"],
+  "sampling": ["nearest point", "bilinear", "second memory field", "time interpolation"]
+ },
+ "non_scope": "Candidate code, tropopause producer (#651), regime decision (#642), step rule (#630), closure of CBLFLAG 1 (#63), settling, mesoscale turbulence, model top (#644), nests, grids with poles."
+}

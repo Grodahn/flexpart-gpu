@@ -200,6 +200,5 @@ target/release/m1-scale-run.exe simulate "fixtures/scale/deterministic-stage-b-s
 ## Interface for later work
 
 - **#618 (sort scratch):** done. `CohortRunFeatures::sampling_order` selects the three `cell_index_*` rows. They have the lifetime `Run` and count in both phases. A run without the order keeps its plan.
-- **#664 (plan matrix):** `CohortPlan::new` needs no device. Hypothetical limits go into `CohortDeviceLimits`, budgets into `MemoryBudget` and `HostMemory`. Compute each
-  case with and without `with_preparation_between_steps()` and name the variant; `plan.meteorology` records it.
+- **#664 (plan matrix):** done. [Plans for memory classes](benchmarks/memory-class-plans-664.md) have both variants and name them; `plan.meteorology` records the choice.
 - **Another runner that adopts the statement** needs the same loop, and must take the budget of a fixed partition from `batch_peak_bytes` of a plan for exactly these cohorts.

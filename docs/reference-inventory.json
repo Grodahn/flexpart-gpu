@@ -983,6 +983,17 @@
    "comparison": "Declaration without a result. The expected digests are those of the accepted spread run of #612, not of an original FLEXPART run."
   },
   {
+   "id": "MEMORY-CLASS-PLANS-664",
+   "title": "Calculated cohort and cache plans of the Europe shapes for several device and host memory budgets, from the production planner (#664)",
+   "kind": "benchmark",
+   "basis": "project",
+   "paths": [
+    "fixtures/scale/memory-class-plans-664-v1/"
+   ],
+   "sha256": "e6ff42d525f8bb372234be62803e9e6f3990317967d38fb6f7b70b193c196744",
+   "comparison": "Calculated by the candidate and checked against its accepted #613 receipt. No run, no capacity claim and no FLEXPART comparison."
+  },
+  {
    "id": "WGPU-CAPABILITIES-601",
    "title": "Record of the #601 audit: optional wgpu 31 capabilities per adapter, exact checks and device cost",
    "kind": "benchmark",

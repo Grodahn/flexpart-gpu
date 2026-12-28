@@ -1052,6 +1052,7 @@ fn run_driver_case(
         velocity_to_grid_scale: velocity_scale(lat, dx, dy, &heights),
         x_displacement_scaling:
             flexpart_gpu::simulation::ForwardXDisplacementScaling::FixedRunScale,
+        transport_sampling_order: flexpart_gpu::simulation::TransportSamplingOrder::Slot,
         pbl_options: profile.pbl_options(),
         dry_reference_height_m: candidate_dry_reference_height_m(manifest, profile)?,
         deposition: flexpart_gpu::simulation::ForwardDepositionOperators::default(),

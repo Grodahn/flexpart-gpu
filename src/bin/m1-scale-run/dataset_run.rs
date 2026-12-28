@@ -32,7 +32,7 @@ use flexpart_gpu::{
         weather::{
             PreparedDatasetSource, WeatherBracket, WeatherMemory, WeatherSource, WeatherStream,
         },
-        ForwardTimeLoopMode,
+        ForwardTimeLoopConfig, ForwardTimeLoopMode, TransportSamplingOrder,
     },
     validation::mass_ledger::{LedgerPhase, LedgerStep},
 };
@@ -168,7 +168,7 @@ impl Geometry {
     }
 }
 
-/// Memory policy. No result depends on it.
+/// Memory and execution policy. No result depends on it.
 #[derive(Deserialize, Serialize, Clone, Copy)]
 #[serde(deny_unknown_fields)]
 struct Resources {
@@ -188,6 +188,9 @@ struct Resources {
     /// uses that [`run_batches`] never lets them meet on the device (#663).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     preparation_between_steps: bool,
+    /// Absent or null: the transport sampler visits one slot after the other.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    transport_order: Option<TransportOrder>,
     /// Absent or null: the automatic plan of #575.
     partition: Option<Partition>,
 }
@@ -205,6 +208,13 @@ struct CacheBudget {
 #[serde(deny_unknown_fields)]
 struct HostBudget {
     host_bytes: u64,
+}
+
+/// Another order of the transport sampler (#618). The driver admits it for stage B only.
+#[derive(Deserialize, Serialize, Clone, Copy)]
+#[serde(rename_all = "snake_case")]
+enum TransportOrder {
+    CellIndex,
 }
 
 /// Diagnostic limits below those of the automatic plan.
@@ -377,7 +387,10 @@ fn plan(
         Ok(CohortPlanRequest {
             logical_particles: particles,
             transport_intervals: intervals,
-            features: CohortRunFeatures::DETERMINISTIC,
+            features: CohortRunFeatures {
+                sampling_order: resources.sampling_order(),
+                ..CohortRunFeatures::DETERMINISTIC
+            },
             meteorology: shape.residency(resources)?,
             device_limits: limits,
             per_buffer_margin,
@@ -451,6 +464,13 @@ fn plan(
 }
 
 impl Resources {
+    fn sampling_order(&self) -> TransportSamplingOrder {
+        match self.transport_order {
+            None => TransportSamplingOrder::Slot,
+            Some(TransportOrder::CellIndex) => TransportSamplingOrder::CellIndex,
+        }
+    }
+
     fn cache(&self) -> WeatherMemory {
         self.weather_cache
             .map_or(WeatherMemory::NONE, |cache| WeatherMemory {
@@ -782,7 +802,10 @@ async fn run(request: &Request, progress: &mut Progress) -> Result<()> {
     let mut cohorts = CohortRun::admit(
         Arc::clone(&ctx),
         CohortRunSetup {
-            config: inputs.config,
+            config: ForwardTimeLoopConfig {
+                transport_sampling_order: workload.resources.sampling_order(),
+                ..inputs.config
+            },
             releases: inputs.releases,
             species: inputs.species,
             release_grid: inputs.grid,
@@ -995,6 +1018,11 @@ pub(super) fn arm_662(arm: &str) -> String {
     format!("fixtures/scale/deterministic-stage-b-spread-662-{arm}-v1.json")
 }
 
+/// Workload of the indexed arm of #618. The direct arm is the accepted spread release of stage B.
+#[cfg(test)]
+pub(super) const INDEXED_ARM_618: &str =
+    "fixtures/scale/deterministic-stage-b-spread-618-cell-index-v1.json";
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1034,6 +1062,7 @@ mod tests {
         weather_lookahead: None,
         weather_host_cache: None,
         preparation_between_steps: false,
+        transport_order: None,
         partition: None,
     };
 
@@ -1203,6 +1232,48 @@ mod tests {
         assert!(plans.iter().all(|bytes| *bytes == plans[0]), "{plans:?}");
     }
 
+    /// The indexed arm of #618 differs from the accepted workload in one key. Its plan has the same
+    /// cohort and the buffers of the order.
+    #[test]
+    fn test_dataset_run_arms_of_618_differ_in_the_transport_order_only() {
+        let direct = declaration();
+        let read = fs::read(INDEXED_ARM_618).expect(INDEXED_ARM_618);
+        let mut indexed: Value = serde_json::from_slice(&read).expect(INDEXED_ARM_618);
+        let plans = [&direct, &indexed].map(|arm| {
+            let arm: Workload = serde_json::from_value(arm.clone()).expect("workload");
+            planned(1_000_000, arm.output, arm.resources).expect("plan")
+        });
+        assert_eq!(plans[1].cohort_capacity, 1_000_000);
+        assert_eq!(
+            plans[1].gpu.batch_peak_bytes - plans[0].gpu.batch_peak_bytes,
+            4_040_260
+        );
+        assert_eq!(plans[1].host, plans[0].host);
+        // The buffers live as long as the driver, so they count in both phases of the plan of #663.
+        let phased = [&direct, &indexed].map(|arm| {
+            let mut arm: Workload = serde_json::from_value(arm.clone()).expect("workload");
+            arm.resources.preparation_between_steps = true;
+            planned(1_000_000, arm.output, arm.resources).expect("plan")
+        });
+        assert_eq!(
+            phased[1].gpu.batch_peak_bytes - phased[0].gpu.batch_peak_bytes,
+            4_040_260
+        );
+        let resources = indexed["resources"].as_object_mut().expect("resources");
+        assert_eq!(
+            resources.remove("transport_order"),
+            Some(json!("cell_index"))
+        );
+        indexed["id"] = direct["id"].clone();
+        assert_eq!(indexed, direct);
+
+        // A larger population would need several cohorts and is not admitted.
+        let mut indexed = RESOURCES;
+        indexed.transport_order = Some(TransportOrder::CellIndex);
+        assert!(planned(1_000_001, Output::LedgerOnly, indexed).is_err());
+        assert!(serde_json::from_value::<TransportOrder>(json!("tile")).is_err());
+    }
+
     /// Calculated plans of the host cache for Europe in docs/weather-cache.md. No run.
     #[test]
     fn test_dataset_run_host_cache_plans_for_europe() {
@@ -1234,6 +1305,7 @@ mod tests {
                     host_bytes: entries * ENTRY,
                 }),
                 preparation_between_steps: false,
+                transport_order: None,
                 partition: None,
             };
             let europe = |shape: &WeatherShape, entries| {

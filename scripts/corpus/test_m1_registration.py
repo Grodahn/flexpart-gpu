@@ -132,7 +132,7 @@ CHANGED_AFTER_EXECUTION = {
         "#599: Error scopes are guards since the wgpu upgrade. A wait names its own submission. No kernel changed. "
         "#113: Device grids of the PBL diagnosis can be blended. No existing function changed."),
     "src/gpu/advection_resident.rs": (
-        "00f67dd1e1621112fdbdd099919dd0b761ed25c72c12c6874385203c5397d94b",
+        "163f81829608b489d4d99e496adeb6efc33f814abec679fe8c0eeab542dd172f",
         "#471: Both stages use one U/V/W sampler for the two bracketing levels. Control words, order of the stages, "
         "predictor, corrector and guard are the same. "
         "#476: The prepared winds are checked once per bracket, and each stage reads the verdict. "
@@ -142,7 +142,8 @@ CHANGED_AFTER_EXECUTION = {
         "#538: Test builds can run the two position passes alone. "
         "#548: The large intermediate buffers belong to the run. Passes and their order are the same. "
         "#599: Error scopes are guards since the wgpu upgrade. No pass changed. "
-        "#644: A step lends its heights and control words to the turbulence. No pass changed."),
+        "#644: A step lends its heights and control words to the turbulence. No pass changed. "
+        "#618: A run can select another order of the slots in the sampler. No existing function changed."),
     "src/shaders/advection_predictor_query.wgsl": (
         "ab48e41b95d08d398c945e6dfd774519d4445bd886bd1e2a24a552afdea20c08",
         "#530: It counts its finished workgroups. "

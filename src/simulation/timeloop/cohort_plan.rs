@@ -15,11 +15,13 @@ pub use inventory::{ResourceLifetime, ResourceOwner, ResourcePlace};
 
 use super::config::{ForwardTimeLoopConfig, ForwardTimeLoopMode};
 use super::options::{is_compaction_enabled, is_validation_mode};
+use super::sampling_order::TransportSamplingOrder;
+use crate::gpu::meteorology::shared_wind::cell_index_order::INDEXED_SAMPLE_STORAGE_BUFFERS;
 use crate::gpu::retirement_records::RetirementRecords;
 use crate::gpu::workgroups_1d;
 use crate::particle_identity::{LogicalParticleIdentityError, LogicalParticlePopulation};
 use crate::simulation::weather::WeatherMemory;
-use inventory::{resources, Resource, Space};
+use inventory::{resources, Resource, Space, CELL_INDEX_SLOT_ORDER};
 use serde::Serialize;
 use std::ops::Range;
 use thiserror::Error;
@@ -44,6 +46,9 @@ pub enum CohortPlanError {
     /// The run uses a feature whose resources the estimate does not contain.
     #[error("the cohort plan does not cover this feature: {0}")]
     UnsupportedFeature(&'static str),
+    /// The cell index order does not support this run (#618).
+    #[error("cell index order of the transport sampler: {0}")]
+    CellIndexOrder(&'static str),
     /// The complete population is outside the range of the logical identity (#168).
     #[error(transparent)]
     LogicalPopulation(#[from] LogicalParticleIdentityError),
@@ -154,7 +159,8 @@ impl From<&wgpu::Limits> for CohortDeviceLimits {
     }
 }
 
-/// Features of a forward run that need memory. Only [`Self::DETERMINISTIC`] is supported.
+/// Features of a forward run that need memory. Only [`Self::DETERMINISTIC`] is supported, with either
+/// order of the transport sampler.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[allow(clippy::struct_excessive_bools)] // independent run options, each refused by name
 pub struct CohortRunFeatures {
@@ -170,6 +176,8 @@ pub struct CohortRunFeatures {
     pub deposition_probabilities: bool,
     /// Concentration grids (`accumulate_concentration_grid`).
     pub concentration_output: bool,
+    /// Order of the slots in the transport sampler. The cell index order adds its buffers.
+    pub sampling_order: TransportSamplingOrder,
 }
 
 impl CohortRunFeatures {
@@ -181,6 +189,7 @@ impl CohortRunFeatures {
         spatial_sort: false,
         deposition_probabilities: false,
         concentration_output: false,
+        sampling_order: TransportSamplingOrder::Slot,
     };
 
     /// Features that a driver with this configuration has in this process. The driver reads the
@@ -198,6 +207,7 @@ impl CohortRunFeatures {
             spatial_sort: config.spatial_sort.is_some(),
             deposition_probabilities: config.collect_deposition_probabilities_each_step,
             concentration_output,
+            sampling_order: config.transport_sampling_order,
         }
     }
 
@@ -210,6 +220,8 @@ impl CohortRunFeatures {
             spatial_sort,
             deposition_probabilities,
             concentration_output,
+            // Planned by the inventory.
+            sampling_order: _,
         } = self;
         for (active, name) in [
             (
@@ -584,15 +596,28 @@ impl CohortPlan {
             });
         }
         let limits = request.device_limits;
-        if limits.max_storage_buffers_per_shader_stage < REQUIRED_STORAGE_BUFFERS {
+        let met = &request.meteorology;
+        let order = request.features.sampling_order;
+        order
+            .admit_plan(
+                [met.nx, met.ny, met.levels],
+                request.logical_particles,
+                request.transport_intervals,
+            )
+            .map_err(CohortPlanError::CellIndexOrder)?;
+        let required = match order {
+            TransportSamplingOrder::Slot => REQUIRED_STORAGE_BUFFERS,
+            TransportSamplingOrder::CellIndex => INDEXED_SAMPLE_STORAGE_BUFFERS,
+        };
+        if limits.max_storage_buffers_per_shader_stage < required {
             return Err(CohortPlanError::StorageBuffersPerStage {
-                required: REQUIRED_STORAGE_BUFFERS,
+                required,
                 available: limits.max_storage_buffers_per_shader_stage,
             });
         }
         request.meteorology.validate(limits)?;
         let model = MemoryModel {
-            resources: resources(&request.meteorology)?,
+            resources: resources(&request.meteorology, order)?,
             caps: EffectiveBufferCaps::new(limits, request.per_buffer_margin)?,
             max_workgroups: limits.max_compute_workgroups_per_dimension,
             preparation_between_steps: request.meteorology.preparation_between_steps,
@@ -604,6 +629,16 @@ impl CohortPlan {
             )?,
         };
         model.plan(request)
+    }
+
+    /// Order of the transport sampler whose buffers the plan contains.
+    pub(super) fn sampling_order(&self) -> TransportSamplingOrder {
+        let planned = |r: &ResourceEstimate| r.name == CELL_INDEX_SLOT_ORDER;
+        if self.resources.iter().any(planned) {
+            TransportSamplingOrder::CellIndex
+        } else {
+            TransportSamplingOrder::Slot
+        }
     }
 
     /// Logical indices of cohort `index`, or `None` beyond the last one.

@@ -50,6 +50,9 @@ pub enum TimeLoopError {
     /// The selected inputs request work outside deterministic forward transport.
     #[error("deterministic forward advection: {0}")]
     DeterministicAdvection(&'static str),
+    /// The run selects the cell index order (#618), which does not support it.
+    #[error("cell index order of the transport sampler: {0}")]
+    CellIndexOrder(&'static str),
     /// A species or a step needs a deposition operator that the run configuration disables.
     #[error("{0} deposition is disabled in the configuration of this forward run")]
     DepositionOperatorDisabled(&'static str),

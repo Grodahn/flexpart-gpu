@@ -35,6 +35,7 @@ use crate::simulation::timeloop::forcing::ForwardStepForcing;
 use crate::simulation::timeloop::meteorology::MetTimeBracket;
 use crate::simulation::timeloop::options::{is_compaction_enabled, is_validation_mode};
 use crate::simulation::timeloop::reports::ForwardStepReport;
+use crate::simulation::timeloop::sampling_order::TransportSamplingOrder;
 
 mod deposition;
 mod forcing;
@@ -473,6 +474,17 @@ impl ForwardTimeLoopDriver {
             )
             .into());
         }
+        config
+            .transport_sampling_order
+            .admit_run(
+                &config,
+                mode,
+                &release_grid,
+                particle_capacity as u64,
+                ((end_time_seconds - start_time_seconds) / config.timestep_seconds).unsigned_abs(),
+                is_compaction_enabled(),
+            )
+            .map_err(TimeLoopError::CellIndexOrder)?;
         let initial_philox_counter = config.initial_philox_counter;
         let met_grid_shape = (release_grid.nx, release_grid.ny);
         let mut release_manager = match sources {
@@ -600,7 +612,14 @@ impl ForwardTimeLoopDriver {
         };
         let release_producer =
             crate::gpu::release::ReleaseProducer::new(&gpu_context, release_philox_base);
-        let resident_advection_kernels = ResidentAdvectionKernels::new(&gpu_context)?;
+        let mut resident_advection_kernels = ResidentAdvectionKernels::new(&gpu_context)?;
+        if config.transport_sampling_order == TransportSamplingOrder::CellIndex {
+            resident_advection_kernels = resident_advection_kernels.order_by_cell(
+                &gpu_context,
+                particle_capacity,
+                [release_grid.nx, release_grid.ny],
+            )?;
+        }
         let transport_status = ResidentTransportStatus::new(&gpu_context, particle_capacity)?;
         let retirement_records = RetirementRecords::new(&gpu_context, particle_capacity);
 
@@ -726,6 +745,16 @@ impl ForwardTimeLoopDriver {
     #[cfg(test)]
     pub(crate) fn test_transport_scratch(&self) -> Option<&ResidentTransportScratch> {
         self.transport_scratch.as_ref()
+    }
+
+    /// The cell index order of this run, if it selected one.
+    #[cfg(test)]
+    pub(crate) fn test_cell_order(
+        &self,
+    ) -> Option<&crate::gpu::meteorology::shared_wind::cell_index_order::CellIndexOrder> {
+        self.resident_advection_kernels
+            .test_sampling()
+            .test_cell_order()
     }
 
     /// Let the next step allocate new, zeroed scratch.

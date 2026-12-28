@@ -374,7 +374,7 @@ fn test_cohort_plan_fixed_buffer_above_a_cap_is_refused_by_name() {
 
 #[test]
 fn test_cohort_plan_headers_and_reduction_tree_are_counted() {
-    let model = resources(&STAGE_B).expect("inventory");
+    let model = resources(&STAGE_B, TransportSamplingOrder::Slot).expect("inventory");
     let bytes = |name: &str, capacity| {
         model
             .iter()
@@ -389,6 +389,109 @@ fn test_cohort_plan_headers_and_reduction_tree_are_counted() {
     assert_eq!(bytes("mass_partial_sums", 256), 628);
     assert_eq!(bytes("mass_partial_sums", 257), 3 * 628);
     assert_eq!(bytes("mass_partial_sums", 65_537), (257 + 2 + 1) * 628);
+}
+
+/// The stage B run of #574 with the cell index order of the transport sampler (#618).
+fn cell_index_request() -> CohortPlanRequest {
+    let mut request = CohortPlanRequest {
+        transport_intervals: 96,
+        meteorology: STAGE_B,
+        ..request(1_000_000)
+    };
+    request.features.sampling_order = TransportSamplingOrder::CellIndex;
+    request.device_limits.max_storage_buffers_per_shader_stage = 12;
+    request
+}
+
+#[test]
+fn test_cohort_plan_cell_index_order_adds_exactly_its_buffers() {
+    let indexed_request = cell_index_request();
+    let mut direct_request = indexed_request;
+    direct_request.features.sampling_order = TransportSamplingOrder::Slot;
+    let indexed = CohortPlan::new(&indexed_request).expect("indexed");
+    let direct = CohortPlan::new(&direct_request).expect("direct");
+    let (added, common): (Vec<_>, Vec<_>) = indexed
+        .resources
+        .iter()
+        .copied()
+        .partition(|resource| resource.name.starts_with("cell_index"));
+    assert_eq!(common, direct.resources);
+    // One word per slot, 9801 cells and 256 inactive buckets, and two proof words in both.
+    let bytes: Vec<_> = added
+        .iter()
+        .map(|r| (r.name, r.lifetime, r.bytes_per_buffer))
+        .collect();
+    let run = ResourceLifetime::Run;
+    assert_eq!(
+        bytes,
+        [
+            ("cell_index_slot_order", run, 4_000_008),
+            ("cell_index_cursors", run, 40_236),
+            ("cell_index_control", run, 16),
+        ]
+    );
+    assert_eq!(
+        indexed.gpu.cohort_peak_bytes - direct.gpu.cohort_peak_bytes,
+        4_040_260
+    );
+    assert_eq!(indexed.gpu.shared_bytes, direct.gpu.shared_bytes);
+    assert_eq!(indexed.host, direct.host);
+
+    // A budget for the direct order alone does not hold the additional buffers.
+    let exact = |bytes| CohortPlanRequest {
+        gpu_budget: budget(bytes),
+        ..indexed_request
+    };
+    let whole = CohortPlan::new(&exact(indexed.gpu.batch_peak_bytes)).expect("exact budget");
+    assert_eq!(whole.cohort_capacity, 1_000_000);
+    for bytes in [
+        indexed.gpu.batch_peak_bytes - 1,
+        direct.gpu.batch_peak_bytes,
+    ] {
+        let smaller = CohortPlan::new(&exact(bytes)).expect("smaller cohorts");
+        assert!(smaller.cohort_capacity < 1_000_000);
+        assert_complete(&smaller);
+    }
+    let fixed = direct.gpu.shared_bytes + direct.gpu.cohort_fixed_bytes;
+    assert!(matches!(
+        CohortPlan::new(&exact(fixed)),
+        Err(CohortPlanError::NoAdmissibleCohort(_))
+    ));
+}
+
+#[test]
+fn test_cohort_plan_cell_index_order_refuses_every_other_shape() {
+    let refusal = |change: fn(&mut CohortPlanRequest)| {
+        let mut request = cell_index_request();
+        change(&mut request);
+        match CohortPlan::new(&request).expect_err("refused") {
+            CohortPlanError::CellIndexOrder(reason) => reason,
+            other => panic!("{other}"),
+        }
+    };
+    let grid = "only the stage B grid";
+    let europe = |r: &mut CohortPlanRequest| (r.meteorology.nx, r.meteorology.ny) = (241, 161);
+    assert_eq!(refusal(europe), grid);
+    assert_eq!(refusal(|r| r.meteorology.nx = 120), grid);
+    assert_eq!(refusal(|r| r.meteorology.ny = 82), grid);
+    let levels = refusal(|r| r.meteorology.levels = 137);
+    assert_eq!(levels, "only the 138 stage B heights");
+    let particles = refusal(|r| r.logical_particles = 1_000_001);
+    assert_eq!(particles, "at most 1,000,000 particles");
+    let intervals = refusal(|r| r.transport_intervals = 97);
+    assert_eq!(intervals, "at most 96 transport intervals");
+
+    let mut request = cell_index_request();
+    request.device_limits.max_storage_buffers_per_shader_stage = 11;
+    assert_eq!(
+        CohortPlan::new(&request),
+        Err(CohortPlanError::StorageBuffersPerStage {
+            required: 12,
+            available: 11,
+        })
+    );
+    request.features.sampling_order = TransportSamplingOrder::Slot;
+    CohortPlan::new(&request).expect("the direct order needs 11");
 }
 
 /// A header can decide the capacity although the particle record has more bytes per slot.
@@ -422,7 +525,8 @@ fn test_cohort_plan_larger_temporary_buffer_than_particle_buffer_limits_capacity
 
 fn model_of(request: &CohortPlanRequest) -> MemoryModel {
     MemoryModel {
-        resources: resources(&request.meteorology).expect("inventory"),
+        resources: resources(&request.meteorology, request.features.sampling_order)
+            .expect("inventory"),
         caps: EffectiveBufferCaps::new(request.device_limits, NO_MARGIN).expect("caps"),
         max_workgroups: request.device_limits.max_compute_workgroups_per_dimension,
         preparation_between_steps: request.meteorology.preparation_between_steps,
@@ -533,7 +637,7 @@ fn test_cohort_plan_overflow_is_refused_and_never_wraps() {
         CohortPlan::new(&declared),
         Err(CohortPlanError::SizeOverflow("aggregate memory"))
     );
-    let particles = resources(&STAGE_B).expect("inventory")[0];
+    let particles = resources(&STAGE_B, TransportSamplingOrder::Slot).expect("inventory")[0];
     assert_eq!(
         particles.buffer_bytes(u64::MAX / 95),
         Err(CohortPlanError::SizeOverflow("particles"))

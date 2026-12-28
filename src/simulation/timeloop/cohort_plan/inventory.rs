@@ -7,9 +7,11 @@
 use super::{CohortPlanError, MeteorologyOwnership, MeteorologyResidency};
 use crate::gpu::advection_resident::{ResidentTransportStatus, PREDICTOR_STATE_REGIONS};
 use crate::gpu::meteorology::resident::ResidentQueryLane;
+use crate::gpu::meteorology::shared_wind::cell_index_order::CellIndexOrderBytes;
 use crate::gpu::release::ReleaseSampling;
 use crate::particles::Particle;
 use crate::simulation::timeloop::forward::LedgerBufferBytes;
+use crate::simulation::timeloop::sampling_order::TransportSamplingOrder;
 use serde::Serialize;
 use std::mem::size_of;
 
@@ -161,8 +163,14 @@ fn product(name: &'static str, factors: &[u64]) -> Result<u64, CohortPlanError> 
 }
 
 /// Every resource of a run whose meteorology has the residency `met`.
-pub(super) fn resources(met: &MeteorologyResidency) -> Result<Vec<Resource>, CohortPlanError> {
+pub(super) fn resources(
+    met: &MeteorologyResidency,
+    order: TransportSamplingOrder,
+) -> Result<Vec<Resource>, CohortPlanError> {
     let mut all = population_resources();
+    if order == TransportSamplingOrder::CellIndex {
+        all.extend(cell_index_resources(met.columns()?)?);
+    }
     all.extend(transfer_resources());
     all.extend(surface_resources(met.columns()?)?);
     all.extend(meteorology_resources(met)?);
@@ -224,6 +232,36 @@ fn population_resources() -> Vec<Resource> {
         )
     })
     .into()
+}
+
+/// Slot numbers of the cell index order. Only a plan with this order contains them.
+pub(super) const CELL_INDEX_SLOT_ORDER: &str = "cell_index_slot_order";
+
+/// The cell index order, which each driver owns from its construction to its end (#618).
+fn cell_index_resources(columns: u64) -> Result<[Resource; 3], CohortPlanError> {
+    use ResourcePlace::{DeviceControl, DeviceStorage};
+
+    let overflow = CohortPlanError::SizeOverflow(CELL_INDEX_SLOT_ORDER);
+    let of = |capacity| CellIndexOrderBytes::of(capacity, columns);
+    let (empty, one) = of(0).zip(of(1)).ok_or(overflow)?;
+    let slot_order = Size::PerParticle {
+        bytes: one.slot_order - empty.slot_order,
+        header: empty.slot_order,
+    };
+    Ok([
+        (CELL_INDEX_SLOT_ORDER, DeviceStorage, slot_order),
+        (
+            "cell_index_cursors",
+            DeviceStorage,
+            Size::Fixed(empty.cursors),
+        ),
+        (
+            "cell_index_control",
+            DeviceControl,
+            Size::Fixed(empty.control),
+        ),
+    ]
+    .map(|(name, place, size)| cohort_resource(name, ResourceLifetime::Run, place, size)))
 }
 
 /// Release input, particle output and the host copies of the population.

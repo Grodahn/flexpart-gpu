@@ -186,6 +186,14 @@ impl ForwardTimeLoopDriver {
             {
                 crate::gpu::advection_resident::RegionalXGeometry::from_grid(grid)?;
             }
+            // #618: the grid and the run are admitted, so only the heights are new here.
+            for analysis in canonical.fields()[0].prepared_advection_sources() {
+                let levels = analysis.source().uv().source_identity().levels;
+                self.config
+                    .transport_sampling_order
+                    .admit_levels(levels)
+                    .map_err(TimeLoopError::CellIndexOrder)?;
+            }
         }
         let step_number =
             u32::try_from(self.step_index).map_err(|_| TimeLoopError::MassLedgerRange)?;

@@ -264,7 +264,7 @@ def audit_excursion(registration, original):
                     steps = end["ordinal"]
                     require(starts_above == (steps == 0), f"{where}: regime at the start")
                     if steps:
-                        first = original["L"][*key, 1]
+                        first = original["L"][(*key, 1)]
                         require(first["elapsed"] == min(state["idt"], case["interval_s"]), f"{where}: carried proposal")
                         if last_branch is not None:
                             counts["reentries"] += 1

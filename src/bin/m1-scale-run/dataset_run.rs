@@ -180,7 +180,10 @@ struct Resources {
     weather_cache: Option<CacheBudget>,
     /// Absent or null: every analysis is read when its bracket is needed.
     #[serde(skip_serializing_if = "Option::is_none")]
-    weather_lookahead: Option<LookaheadBudget>,
+    weather_lookahead: Option<HostBudget>,
+    /// Absent or null: every batch reads and reconstructs all analyses that `weather_cache` has not.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    weather_host_cache: Option<HostBudget>,
     /// Absent or null: the automatic plan of #575.
     partition: Option<Partition>,
 }
@@ -192,10 +195,11 @@ struct CacheBudget {
     gpu_bytes: u64,
 }
 
-/// Host memory for the one analysis that waits for its bracket (#573).
+/// Host memory for the one analysis that waits for its bracket (#573), or for the host data that stay
+/// between the batches (#662).
 #[derive(Deserialize, Serialize, Clone, Copy)]
 #[serde(deny_unknown_fields)]
-struct LookaheadBudget {
+struct HostBudget {
     host_bytes: u64,
 }
 
@@ -346,15 +350,20 @@ fn plan(
     output: Output,
     resources: &Resources,
 ) -> Result<CohortPlan> {
-    if let Some(lookahead) = resources.weather_lookahead {
-        let needed = shape.analysis_host_bytes();
+    let needed = shape.analysis_host_bytes();
+    for (name, budget) in [
         // The plan always contains the memory of this analysis.
-        ensure!(
-            lookahead.host_bytes >= needed,
-            "the lookahead needs {needed} bytes on the host, its budget is {}",
-            lookahead.host_bytes
-        );
+        ("lookahead", resources.weather_lookahead),
+        ("host cache", resources.weather_host_cache),
+    ] {
+        if let Some(HostBudget { host_bytes }) = budget {
+            ensure!(
+                host_bytes >= needed,
+                "the {name} needs {needed} bytes on the host for one analysis, its budget is {host_bytes}"
+            );
+        }
     }
+    let host_cache_bytes = resources.weather_host_cache.map_or(0, |b| b.host_bytes);
     let request = |particles, gpu_bytes, per_buffer_margin| -> Result<CohortPlanRequest> {
         Ok(CohortPlanRequest {
             logical_particles: particles,
@@ -369,7 +378,9 @@ fn plan(
             },
             host: HostMemory {
                 declared_fixed_bytes: shape
-                    .declared_host_bytes(u64::from(u32::try_from(particles)?), output),
+                    .declared_host_bytes(u64::from(u32::try_from(particles)?), output)
+                    .checked_add(host_cache_bytes)
+                    .context("host cache budget")?,
                 budget: Some(MemoryBudget {
                     configured_bytes: resources.host_budget_bytes,
                     reserve: SafetyMargin::Bytes(resources.host_reserve_bytes),
@@ -704,6 +715,9 @@ async fn run(request: &Request, progress: &mut Progress) -> Result<()> {
     if let Some(lookahead) = workload.resources.weather_lookahead {
         weather = weather.with_host_lookahead(lookahead.host_bytes);
     }
+    if let Some(cache) = workload.resources.weather_host_cache {
+        weather = weather.with_host_cache(cache.host_bytes);
+    }
     let preparer_ms = milliseconds(timer);
     let shape = WeatherShape {
         nx: u32::try_from(grid.nx)?,
@@ -834,6 +848,12 @@ async fn run(request: &Request, progress: &mut Progress) -> Result<()> {
                 "overlapped_ms": worker_ms - wait_ms}),
         );
     }
+    if let Some(statistics) = weather.host_cache_statistics() {
+        progress.fact(
+            "weather_host_cache",
+            json!({"statistics": statistics, "avoided_host_preparations": statistics.total.hits}),
+        );
+    }
     progress.fact(
         "memory",
         json!({"host_peak_resident_bytes": host_peak, "device_allocator_peak": allocator,
@@ -926,6 +946,21 @@ fn unmeasured(allocator_samples: usize) -> Value {
     missing
 }
 
+/// Arms of the hardware comparison of #662: name, host cache, lookahead.
+#[cfg(test)]
+pub(super) const ARMS_662: [(&str, bool, bool); 4] = [
+    ("reference", false, false),
+    ("host-cache", true, false),
+    ("lookahead", false, true),
+    ("both", true, true),
+];
+
+/// Committed workload of such an arm.
+#[cfg(test)]
+pub(super) fn arm_662(arm: &str) -> String {
+    format!("fixtures/scale/deterministic-stage-b-spread-662-{arm}-v1.json")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -963,6 +998,7 @@ mod tests {
         gpu_reserve_bytes: GIB / 2,
         weather_cache: None,
         weather_lookahead: None,
+        weather_host_cache: None,
         partition: None,
     };
 
@@ -1069,12 +1105,127 @@ mod tests {
         // The lookahead uses the memory of the loading analysis, which every plan contains.
         let ahead = |host_bytes| {
             let mut resources = RESOURCES;
-            resources.weather_lookahead = Some(LookaheadBudget { host_bytes });
+            resources.weather_lookahead = Some(HostBudget { host_bytes });
             planned(1_000_000, Output::LedgerOnly, resources)
         };
         let needed = STAGE_B.analysis_host_bytes();
         assert_eq!(ahead(needed).expect("lookahead"), automatic);
         assert!(ahead(needed - 1).is_err());
+
+        // The host cache adds its complete budget once and changes nothing on the device.
+        let on_host = |host_bytes, lookahead: Option<u64>| {
+            let mut resources = RESOURCES;
+            resources.weather_host_cache = Some(HostBudget { host_bytes });
+            resources.weather_lookahead = lookahead.map(|host_bytes| HostBudget { host_bytes });
+            planned(1_000_000, Output::LedgerOnly, resources)
+        };
+        let cached = on_host(540_000_000, None).expect("host cache");
+        assert_eq!(cached.gpu, automatic.gpu);
+        assert_eq!(cached.meteorology, automatic.meteorology);
+        assert_eq!(
+            cached.host.batch_peak_bytes,
+            automatic.host.batch_peak_bytes + 540_000_000
+        );
+        assert_eq!(on_host(540_000_000, Some(needed)).expect("both"), cached);
+        for refused in [needed - 1, 7 * GIB, u64::MAX] {
+            assert!(on_host(refused, None).is_err(), "{refused}");
+        }
+    }
+
+    /// The four arms of the registered hardware comparison differ in the two options only. All have
+    /// the three batches of the accepted sequential run of #612.
+    #[test]
+    fn test_dataset_run_arms_of_662_differ_in_the_host_options_only() {
+        let read = |path: &str| -> Value {
+            serde_json::from_slice(&fs::read(path).expect(path)).expect(path)
+        };
+        let baseline = declaration();
+        let mut plans = Vec::new();
+        for (arm, host_cache, lookahead) in ARMS_662 {
+            let mut found = read(&arm_662(arm));
+            assert_eq!(found["simulation"], baseline["simulation"], "{arm}");
+            assert_eq!(found["output"], "final_particles", "{arm}");
+            let workload: Workload = serde_json::from_value(found.clone()).expect(arm);
+            assert_eq!(workload.period().expect(arm).intervals(), 96);
+            let plan = planned(1_000_000, workload.output, workload.resources).expect(arm);
+            assert_eq!((plan.batch_count, plan.cohort_count), (3, 3), "{arm}");
+            assert_eq!(plan.cohort_capacity, 400_000, "{arm}");
+            plans.push(plan.host.batch_peak_bytes - if host_cache { 540_000_000 } else { 0 });
+            let resources = found["resources"].as_object_mut().expect("resources");
+            let host_bytes = |entry: Option<Value>| entry.map(|entry| entry["host_bytes"].clone());
+            let options = ["weather_host_cache", "weather_lookahead"];
+            let options = options.map(|name| host_bytes(resources.remove(name)));
+            let expected = [
+                host_cache.then(|| json!(540_000_000)),
+                lookahead.then(|| json!(60_000_000)),
+            ];
+            assert_eq!(options, expected, "{arm}");
+            let mut others = baseline["resources"].clone();
+            others["partition"] =
+                json!({"max_cohort_particles": 400_000, "max_resident_cohorts": 1});
+            assert_eq!(found["resources"], others, "{arm}");
+        }
+        assert!(plans.iter().all(|bytes| *bytes == plans[0]), "{plans:?}");
+    }
+
+    /// Calculated plans of the host cache for Europe in docs/weather-cache.md. No run.
+    #[test]
+    fn test_dataset_run_host_cache_plans_for_europe() {
+        const EUROPE: WeatherShape = WeatherShape {
+            nx: 281,
+            ny: 169,
+            levels: 137,
+            horizon: 17,
+            largest_file_bytes: 66_759_798,
+        };
+        const ENTRY: u64 = 288_353_208;
+        /// Planned host peak of the accepted run of #613.
+        const WITHOUT_CACHE: u64 = 2_146_891_062;
+        assert_eq!(EUROPE.analysis_host_bytes(), ENTRY);
+        for (host_budget_bytes, entries) in [
+            (8_000_000_000, 16),
+            (12_000_000_000, 30),
+            (16_000_000_000, 43),
+        ] {
+            // Budgets of #613 with another host budget.
+            let resources = |entries: u64| Resources {
+                host_budget_bytes,
+                host_reserve_bytes: 1_200_000_000,
+                gpu_budget_bytes: 2_147_483_648,
+                gpu_reserve_bytes: 429_496_730,
+                weather_cache: None,
+                weather_lookahead: Some(HostBudget { host_bytes: ENTRY }),
+                weather_host_cache: Some(HostBudget {
+                    host_bytes: entries * ENTRY,
+                }),
+                partition: None,
+            };
+            let europe = |shape: &WeatherShape, entries| {
+                let resources = resources(entries);
+                plan(
+                    LIMITS,
+                    shape,
+                    50_000_000,
+                    192,
+                    Output::LedgerOnly,
+                    &resources,
+                )
+            };
+            for horizon in [17, 169] {
+                let shape = WeatherShape { horizon, ..EUROPE };
+                let plan = europe(&shape, entries).expect("plan");
+                println!(
+                    "HOST-CACHE-662 budget {host_budget_bytes}, horizon {horizon}: {} batches, {} bytes",
+                    plan.batch_count, plan.host.batch_peak_bytes
+                );
+                // The batches of #613: the cache takes nothing from the particles.
+                assert_eq!(plan.batch_count, 29);
+                assert_eq!(plan.cohort_capacity, 1_756_555);
+                assert_eq!(plan.host.batch_peak_bytes, WITHOUT_CACHE + entries * ENTRY);
+                let larger = europe(&shape, entries + 1);
+                assert!(!larger.is_ok_and(|plan| plan.batch_count == 29));
+            }
+        }
     }
 
     #[test]

@@ -946,6 +946,20 @@
    "comparison": "Declarations without a result. The expected digests are those of the accepted point run of #612, not of an original FLEXPART run."
   },
   {
+   "id": "WEATHER-HOST-CACHE-662",
+   "title": "Workloads of the open hardware measurement of the host weather cache: the spread release of stage B in three batches, with and without cache and lookahead (#662)",
+   "kind": "benchmark",
+   "basis": "project",
+   "paths": [
+    "fixtures/scale/deterministic-stage-b-spread-662-both-v1.json",
+    "fixtures/scale/deterministic-stage-b-spread-662-host-cache-v1.json",
+    "fixtures/scale/deterministic-stage-b-spread-662-lookahead-v1.json",
+    "fixtures/scale/deterministic-stage-b-spread-662-reference-v1.json"
+   ],
+   "sha256": "7aca32fbf7eb12b3830d76217050b158c23b378aba381b41d5795d3ecbd5a68a",
+   "comparison": "Declarations without a result. The expected digests are those of the accepted spread run of #612, not of an original FLEXPART run."
+  },
+  {
    "id": "WGPU-CAPABILITIES-601",
    "title": "Record of the #601 audit: optional wgpu 31 capabilities per adapter, exact checks and device cost",
    "kind": "benchmark",

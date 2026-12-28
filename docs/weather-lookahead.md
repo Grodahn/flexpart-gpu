@@ -29,8 +29,8 @@ A [declared simulation](dataset-simulations.md) has the key `resources.weather_l
 - **Exactly one analysis.** The stream starts a worker only when it delivers a bracket, for the later analysis of the next one.
   It starts none before it has taken the last result. This is the backpressure: a slow transport makes the finished
   analysis wait, a slow worker makes `next_bracket` wait.
-- **Always the ordinary way:** both analyses of the first bracket of each pass, and analyses that the [cache](weather-cache.md)
-  has. After the last analysis nothing is read. The stream does not know whether another batch follows.
+- **No worker:** both analyses of the first bracket of each pass, and analyses that a [cache](weather-cache.md) or the
+  [host cache](weather-cache.md#with-the-other-options) has. After the last analysis nothing is read. The stream does not know whether another batch follows.
 - **Order:** the device gets the same submissions in the same order. Records, cache and counters are the same.
 - **Threads:** the worker uses the threads of `with_geometry_workers`. The [decoder lock](windows-eccodes.md#threads) is
   sufficient, because only one thread reads.
@@ -98,6 +98,7 @@ This is regression evidence against the synchronous path. It is no FLEXPART pari
   the [lookahead](../fixtures/scale/deterministic-stage-b-point-573-lookahead-v1.json) workload differ in `id` and `weather_lookahead` only. Both have
   `simulation_sha256` `a3eaf530…`, as the [point run of #612](../fixtures/scale/dataset-simulations-612-v1/receipt.json).
 - **Dataset:** `m1-scale-b`, `dataset_sha256` `6a4cdf97…`. The workloads refuse any other one.
+- **Several batches:** the [comparison of #662](weather-cache.md#hardware-measurement-of-the-host-cache-open) measures the lookahead there, alone and with the host cache.
 - **Second workload only if needed:** the point release has 10.1 s of weather and 2.5 s of transport, so at most the transport can overlap. If
   this shows no clear overlap, add the key to the [spread workload](../fixtures/scale/deterministic-stage-b-spread-v1.json), which has 10.0 s and 9.7 s.
 

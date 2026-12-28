@@ -232,6 +232,9 @@ pub(super) async fn run_batches<S: WeatherSource>(
         row["allocation_ms"] = json!(allocation_ms);
         row["horizon_ms"] = json!(milliseconds(timer));
         row["weather_cache"] = json!(weather.cache_statistics().pass);
+        if let Some(statistics) = weather.host_cache_statistics() {
+            row["weather_host_cache"] = json!(statistics.pass);
+        }
         let timer = Instant::now();
         run.complete(batch).await?;
         row["confirmation_and_particle_readback_ms"] = json!(milliseconds(timer));

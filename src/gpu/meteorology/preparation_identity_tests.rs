@@ -410,3 +410,55 @@ fn test_weather_cache_refuses_every_foreign_analysis() {
     assert_eq!(served(&mut stream, "lent"), [3, 1, 1]);
     assert_eq!(served(&mut stream, "lent"), [4, 0, 0]);
 }
+
+/// Host data are used only for the analysis that this stream verified: same time, snapshot, geometry
+/// and native motion (#662). Everything else is prepared from the source again.
+#[test]
+fn test_weather_host_cache_refuses_every_foreign_analysis() {
+    const INDEX: usize = 2;
+    let context = Arc::new(pollster::block_on(GpuContext::new()).expect("required WGSL adapter"));
+    let cached = |source| {
+        let (start, end) = (START_SECONDS, START_SECONDS + 3);
+        let stream = WeatherStream::new(Arc::clone(&context), source, start, end);
+        let mut stream = pollster::block_on(stream)
+            .expect("stream")
+            .with_host_cache(u64::MAX);
+        let first_pass = pass(&context, &mut stream);
+        (stream, first_pass)
+    };
+    let mut changed = memory(4);
+    let mut fields = changed.analyses[INDEX].snapshot.fields.iter_mut();
+    let wind = fields.find(|field| field.id == FieldId::WindU);
+    flip_last_bit(&mut wind.expect("U").values[7]);
+    let mut moved = memory(4);
+    flip_last_bit(&mut moved.analyses[INDEX].interface_motion.values[7]);
+
+    let (mut stream, expected) = cached(memory(4));
+    let own = stream.cached_on_host(INDEX);
+    let (other_source, _) = cached(changed);
+    let (other_motion, _) = cached(moved);
+    let other_time = stream.cached_on_host(INDEX - 1);
+    // Hits, complete host preparations and evictions of one more pass.
+    let mut seen = [0, 4, 0];
+    let mut served = |stream: &mut WeatherStream<Memory>, name: &str| {
+        assert!(pass(&context, stream) == expected, "{name}: content");
+        let after = stream.host_cache_statistics().expect("host cache").total;
+        let count = [after.hits, after.misses, after.evictions];
+        let before = std::mem::replace(&mut seen, count);
+        [0, 1, 2].map(|part| count[part] - before[part])
+    };
+    assert_eq!(served(&mut stream, "own"), [4, 0, 0]);
+    let source = other_source.cached_on_host(INDEX);
+    for (name, foreign) in [
+        ("snapshot", Arc::clone(&source)),
+        ("native motion", other_motion.cached_on_host(INDEX)),
+        ("time", Arc::clone(&other_time)),
+        ("geometry of another snapshot", own.mixed(&source)),
+        ("geometry of another time", own.mixed(&other_time)),
+        ("snapshot of another geometry", source.mixed(&own)),
+    ] {
+        stream.replace_on_host(INDEX, foreign);
+        assert_eq!(served(&mut stream, name), [3, 1, 1], "{name}");
+        assert_eq!(served(&mut stream, name), [4, 0, 0], "{name}");
+    }
+}

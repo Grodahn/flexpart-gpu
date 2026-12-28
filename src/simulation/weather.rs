@@ -13,7 +13,8 @@
 //!
 //! The stream reads an analysis when its bracket is requested. With
 //! [`WeatherStream::with_host_lookahead`] one thread does the host part of the coming analysis before
-//! that (#573). The upload and all device work stay with the caller of `next_bracket`.
+//! that (#573). The upload and all device work stay with the caller of `next_bracket`. With
+//! [`WeatherStream::with_host_cache`] the host parts stay in memory for later passes (#662).
 //!
 //! The first analysis of the run defines the heights of all others (`verttransform_init` of the
 //! original works on the first field, too). [`WeatherStream::restart`] keeps this target.
@@ -23,12 +24,14 @@
 mod cache;
 #[cfg(feature = "eccodes")]
 mod dataset_manifest;
+mod host_cache;
 mod lookahead;
 #[cfg(feature = "eccodes")]
 mod prepared_dataset;
 pub use cache::{WeatherCacheCounts, WeatherCacheStatistics, WeatherMemory};
 #[cfg(feature = "eccodes")]
 pub use dataset_manifest::{dataset_sha256, DatasetIdentity};
+pub use host_cache::{WeatherHostCacheCounts, WeatherHostCacheStatistics};
 pub use lookahead::{WeatherLookaheadStatistics, WeatherLookaheadTimes};
 #[cfg(feature = "eccodes")]
 pub use prepared_dataset::{DeclaredAnalysis, PreparedDatasetError, PreparedDatasetSource};
@@ -54,6 +57,7 @@ use crate::meteorology::{
     IdentifiedSnapshot, Snapshot,
 };
 use cache::WeatherCache;
+use host_cache::{HostCache, HostProduct};
 use lookahead::{prepare_on_host, AnalysisSpace, HostAnalysis, HostTask, Lookahead};
 use serde::Serialize;
 use std::{
@@ -199,9 +203,8 @@ pub trait WeatherSource {
 
 /// One analysis with its geometry and its resident winds. Nothing in it can change.
 pub struct PreparedWeather {
-    epoch: i64,
-    snapshot: IdentifiedSnapshot,
-    geometry: VerticalTransformResult,
+    /// Shared with the host cache only.
+    host: Arc<HostProduct>,
     uv: Arc<PreparedSharedHeightUv>,
     w: Arc<PreparedSharedHeightW>,
     density: Option<Arc<PreparedSharedHeightDensity>>,
@@ -218,13 +221,13 @@ impl PreparedWeather {
     /// Validity time \[s since 1970\].
     #[must_use]
     pub fn epoch(&self) -> i64 {
-        self.epoch
+        self.host.epoch
     }
 
     /// Canonical data with their identity.
     #[must_use]
     pub fn snapshot(&self) -> &IdentifiedSnapshot {
-        &self.snapshot
+        &self.host.snapshot
     }
 
     /// Horizontal winds on the heights of the run.
@@ -272,10 +275,10 @@ impl WeatherBracket {
     ) -> Result<CanonicalMeteorologyBracket<'_>, MeteorologyCompositionError> {
         let [lower, upper] = self.analyses();
         let bracket = CanonicalMeteorologyBracket::from_shared_height_vector(
-            [&lower.snapshot, &upper.snapshot],
+            [lower.snapshot(), upper.snapshot()],
             [
-                lower.geometry.runtime_view()?,
-                upper.geometry.runtime_view()?,
+                lower.host.geometry.runtime_view()?,
+                upper.host.geometry.runtime_view()?,
             ],
             [Arc::clone(&lower.uv), Arc::clone(&upper.uv)],
             [Arc::clone(&lower.w), Arc::clone(&upper.w)],
@@ -309,6 +312,10 @@ pub struct WeatherRecord {
     /// `worker_ms` and overlap the work of the caller.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub lookahead: Option<WeatherLookaheadTimes>,
+    /// The host cache had the host part (#662), so the first three times are zero. Present only if
+    /// this is true.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub from_host_cache: bool,
 }
 
 /// Loads, prepares and lends the analyses of one run, in ascending time.
@@ -333,6 +340,8 @@ pub struct WeatherStream<S> {
     upper: Option<Arc<PreparedWeather>>,
     lent: Vec<Weak<PreparedWeather>>,
     cache: WeatherCache,
+    /// `None`: every device preparation has its own host part.
+    host_cache: Option<HostCache>,
     /// `None` is the synchronous reference path.
     lookahead: Option<Lookahead<S>>,
     records: Vec<WeatherRecord>,
@@ -375,6 +384,7 @@ impl<S: WeatherSource> WeatherStream<S> {
             upper: None,
             lent: Vec::new(),
             cache: WeatherCache::default(),
+            host_cache: None,
             lookahead: None,
             records: Vec::new(),
             failed: false,
@@ -413,6 +423,29 @@ impl<S: WeatherSource> WeatherStream<S> {
     #[must_use]
     pub fn lookahead_statistics(&self) -> Option<WeatherLookaheadStatistics> {
         self.lookahead.as_ref().map(Lookahead::statistics)
+    }
+
+    /// Keep the host part of prepared analyses for later passes over the horizon (#662).
+    ///
+    /// A hit reads, decodes, identifies and reconstructs nothing. The ordinary device preparation
+    /// follows, so the device holds no analysis more. Results do not depend on the budget. An analysis
+    /// that does not fit is read again when it is needed. An analysis that the cache of
+    /// [`Self::set_cache_budget`] keeps complete is not kept here, too.
+    ///
+    /// The budget counts the host bytes of [`PreparedWeather::memory`] of all entries, also of those
+    /// in the current bracket. The plan of the cohorts must contain all of it, in
+    /// [`HostMemory::declared_fixed_bytes`](super::cohort_plan::HostMemory::declared_fixed_bytes). A second
+    /// call starts with no entries.
+    #[must_use]
+    pub fn with_host_cache(mut self, host_budget_bytes: u64) -> Self {
+        self.host_cache = Some(HostCache::new(host_budget_bytes));
+        self
+    }
+
+    /// Hits, that is avoided host preparations, and memory of the host cache, or `None` without one.
+    #[must_use]
+    pub fn host_cache_statistics(&self) -> Option<WeatherHostCacheStatistics> {
+        self.host_cache.as_ref().map(HostCache::statistics)
     }
 
     /// Also prepare air density and its vertical gradient for each analysis (#625).
@@ -491,10 +524,12 @@ impl<S: WeatherSource> WeatherStream<S> {
         Ok(Some(WeatherBracket { analyses }))
     }
 
-    /// Start the host part of the analysis that the next bracket adds, unless the cache has it.
+    /// Start the host part of the analysis that the next bracket adds, unless a cache has it.
     fn look_ahead(&mut self) -> Result<(), WeatherError> {
         let index = self.position + 1;
-        if index > self.last || self.cache.contains(index) {
+        let on_host = self.host_cache.as_ref();
+        let cached = self.cache.contains(index) || on_host.is_some_and(|host| host.contains(index));
+        if index > self.last || cached {
             return Ok(());
         }
         let task = self.host_task(index);
@@ -520,7 +555,7 @@ impl<S: WeatherSource> WeatherStream<S> {
 
     /// Go back to the first bracket, for the next batch of cohorts of the same run.
     ///
-    /// The analyses are read and prepared again, for the same heights, except those that the cache
+    /// The analyses are read and prepared again, for the same heights, except those that a cache
     /// still has.
     ///
     /// # Errors
@@ -530,7 +565,7 @@ impl<S: WeatherSource> WeatherStream<S> {
         self.require_released()?;
         if let Some(upper) = &self.upper {
             if Arc::strong_count(upper) > 1 + self.cache.owners_of(upper) {
-                return Err(WeatherError::StillInUse(upper.epoch));
+                return Err(WeatherError::StillInUse(upper.epoch()));
             }
         }
         if let Some(lookahead) = &mut self.lookahead {
@@ -539,6 +574,9 @@ impl<S: WeatherSource> WeatherStream<S> {
         self.upper = None;
         self.position = self.first;
         self.cache.start_pass();
+        if let Some(host_cache) = &mut self.host_cache {
+            host_cache.start_pass();
+        }
         Ok(())
     }
 
@@ -554,7 +592,9 @@ impl<S: WeatherSource> WeatherStream<S> {
         }
     }
 
-    /// One record for each analysis that was read and prepared, in this order. A hit adds none.
+    /// One record for each analysis that was prepared on the device, in this order. A hit of the cache
+    /// of complete analyses adds none. A hit of the host cache does
+    /// ([`WeatherRecord::from_host_cache`]).
     #[must_use]
     pub fn records(&self) -> &[WeatherRecord] {
         &self.records
@@ -595,6 +635,9 @@ impl<S: WeatherSource> WeatherStream<S> {
 
     fn release_all(&mut self) {
         self.cache.clear();
+        if let Some(host_cache) = &mut self.host_cache {
+            host_cache.clear();
+        }
         if let Some(lookahead) = &mut self.lookahead {
             lookahead.cancel();
         }
@@ -610,16 +653,14 @@ impl<S: WeatherSource> WeatherStream<S> {
             Arc::strong_count(analysis) > 1 + self.cache.owners_of(analysis)
         };
         match lent.find(|analysis| Some(Arc::as_ptr(analysis)) != kept && in_use(analysis)) {
-            Some(analysis) => Err(WeatherError::StillInUse(analysis.epoch)),
+            Some(analysis) => Err(WeatherError::StillInUse(analysis.epoch())),
             None => Ok(()),
         }
     }
 
     /// The analysis from the cache, or from the source if the cache has none that is reusable.
     async fn obtain(&mut self, index: usize) -> Result<Arc<PreparedWeather>, WeatherError> {
-        let epoch = self.timeline.epochs()[index];
-        let mut records = self.records.iter().rev();
-        let record = records.find(|record| record.epoch_s == epoch);
+        let record = last_record(&self.records, self.timeline.epochs()[index]);
         let (context, target) = (&self.context, self.target.as_ref());
         let has_density = self.density.is_some();
         let cached = self.cache.get(index, |analysis| {
@@ -634,6 +675,14 @@ impl<S: WeatherSource> WeatherStream<S> {
         // Only a preparation that the device has confirmed completely reaches the cache.
         let analysis = self.load(index).await?;
         self.cache.offer(index, &analysis);
+        if let Some(host_cache) = &mut self.host_cache {
+            // One owner between the passes, so that no budget counts an analysis of the other one.
+            if self.cache.contains(index) {
+                host_cache.give_up(index);
+            } else {
+                host_cache.offer(index, &analysis.host);
+            }
+        }
         Ok(analysis)
     }
 
@@ -646,8 +695,15 @@ impl<S: WeatherSource> WeatherStream<S> {
         }
     }
 
-    /// The host part of an analysis, from the lookahead or, if that has none, computed now.
+    /// The host part of an analysis, from the host cache, from the lookahead or, if both have none,
+    /// computed now.
     fn host_part(&mut self, index: usize) -> Result<HostAnalysis, WeatherError> {
+        if let Some(host_cache) = &mut self.host_cache {
+            let record = last_record(&self.records, self.timeline.epochs()[index]);
+            if let Some(product) = host_cache.get(index, record, self.space.as_deref()) {
+                return Ok(HostAnalysis::reused(product));
+            }
+        }
         let ahead = match &mut self.lookahead {
             Some(lookahead) => lookahead.take(index)?,
             None => None,
@@ -657,15 +713,15 @@ impl<S: WeatherSource> WeatherStream<S> {
             None => prepare_on_host(&self.source, &self.host_task(index), || false)?,
         };
         self.space
-            .get_or_insert_with(|| Arc::new(AnalysisSpace::of(&analysis.snapshot)));
+            .get_or_insert_with(|| Arc::new(AnalysisSpace::of(&analysis.product.snapshot)));
         Ok(analysis)
     }
 
     async fn load(&mut self, index: usize) -> Result<Arc<PreparedWeather>, WeatherError> {
         let epoch = self.timeline.epochs()[index];
         let HostAnalysis {
-            snapshot,
-            geometry,
+            product: host,
+            from_host_cache,
             read_ms,
             identity_ms,
             geometry_ms,
@@ -677,7 +733,7 @@ impl<S: WeatherSource> WeatherStream<S> {
         let context = Arc::clone(&self.context);
         // `wgpu` ends the process when nobody takes an error of the device.
         let submitted = with_device_errors(&context.device, || {
-            self.submit_preparation(&snapshot, &geometry)
+            self.submit_preparation(&host.snapshot, &host.geometry)
         });
         let Preparations { uv, w, density } = submitted
             .map_err(MeteorologyCompositionError::ResidentDevice)
@@ -701,29 +757,24 @@ impl<S: WeatherSource> WeatherStream<S> {
 
         self.records.push(WeatherRecord {
             epoch_s: epoch,
-            snapshot_sha256: snapshot.sha256().to_string(),
+            snapshot_sha256: host.snapshot.sha256().to_string(),
             native_motion_sha256: w
                 .source()
                 .identity()
                 .normalization
                 .source_native_motion_sha256
                 .clone(),
-            snapshot_value_bytes: snapshot
-                .fields
-                .iter()
-                .map(|field| std::mem::size_of_val(field.values.as_slice()))
-                .sum(),
+            snapshot_value_bytes: host.snapshot_value_bytes(),
             read_ms,
             identity_ms,
             geometry_ms,
             upload_encode_submit_ms,
             device_wait_and_status_ms: milliseconds(timer),
             lookahead,
+            from_host_cache,
         });
         Ok(Arc::new(PreparedWeather {
-            epoch,
-            snapshot,
-            geometry,
+            host,
             uv,
             w,
             density,
@@ -786,6 +837,22 @@ impl<S: WeatherSource> WeatherStream<S> {
     pub(crate) fn cached(&self, index: usize) -> Arc<PreparedWeather> {
         self.cache.entry(index)
     }
+
+    /// The entry of the host cache at this position.
+    pub(crate) fn cached_on_host(&self, index: usize) -> Arc<HostProduct> {
+        self.host_cache.as_ref().expect("host cache").entry(index)
+    }
+
+    /// Put any host product into the host cache, to test the checks of a hit.
+    pub(crate) fn replace_on_host(&mut self, index: usize, product: Arc<HostProduct>) {
+        let host_cache = self.host_cache.as_mut().expect("host cache");
+        drop(host_cache.replace(index, product));
+    }
+}
+
+/// What a stream found when it last prepared the analysis of this time.
+fn last_record(records: &[WeatherRecord], epoch: i64) -> Option<&WeatherRecord> {
+    records.iter().rev().find(|record| record.epoch_s == epoch)
 }
 
 fn milliseconds(since: Instant) -> f64 {

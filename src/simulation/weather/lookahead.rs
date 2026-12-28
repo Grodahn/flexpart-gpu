@@ -8,11 +8,9 @@
 //! with its analysis. The stream starts the next one only after it has taken the result, so at most
 //! one finished analysis waits. `docs/weather-lookahead.md` owns the contract.
 
-use super::{cache::host_value_bytes, milliseconds, WeatherError, WeatherSource};
+use super::{host_cache::HostProduct, milliseconds, WeatherError, WeatherSource};
 use crate::meteorology::{
-    vertical::{
-        reconstruct_vertical_geometry_with_workers, GeometryWorkers, VerticalTransformResult,
-    },
+    vertical::{reconstruct_vertical_geometry_with_workers, GeometryWorkers},
     HorizontalGrid, IdentifiedSnapshot, Snapshot, VerticalCoordinate,
 };
 use serde::Serialize;
@@ -67,6 +65,10 @@ impl AnalysisSpace {
             vertical: snapshot.vertical_coordinate.clone(),
         }
     }
+
+    pub(super) fn is_that_of(&self, snapshot: &Snapshot) -> bool {
+        self.grid == snapshot.horizontal_grid && self.vertical == snapshot.vertical_coordinate
+    }
 }
 
 /// Everything that the host part of one analysis depends on, except the source.
@@ -80,14 +82,29 @@ pub(super) struct HostTask {
     pub(super) geometry_workers: GeometryWorkers,
 }
 
-/// Result of the host part.
+/// Result of the host part, and how it was obtained.
 pub(super) struct HostAnalysis {
-    pub(super) snapshot: IdentifiedSnapshot,
-    pub(super) geometry: VerticalTransformResult,
+    pub(super) product: Arc<HostProduct>,
+    /// An earlier pass prepared it. Then all times are zero.
+    pub(super) from_host_cache: bool,
     pub(super) read_ms: f64,
     pub(super) identity_ms: f64,
     pub(super) geometry_ms: f64,
     pub(super) lookahead: Option<WeatherLookaheadTimes>,
+}
+
+impl HostAnalysis {
+    /// A product that the host cache kept.
+    pub(super) fn reused(product: Arc<HostProduct>) -> Self {
+        Self {
+            product,
+            from_host_cache: true,
+            read_ms: 0.0,
+            identity_ms: 0.0,
+            geometry_ms: 0.0,
+            lookahead: None,
+        }
+    }
 }
 
 /// The source, also after a panic of an earlier reader. Such a stream has failed anyway.
@@ -133,8 +150,12 @@ pub(super) fn prepare_on_host<S: WeatherSource>(
     )
     .map_err(geometry_error)?;
     Ok(HostAnalysis {
-        snapshot,
-        geometry,
+        product: Arc::new(HostProduct {
+            epoch,
+            snapshot,
+            geometry,
+        }),
+        from_host_cache: false,
         read_ms,
         identity_ms,
         geometry_ms: milliseconds(timer),
@@ -292,7 +313,7 @@ impl<S: WeatherSource> Lookahead<S> {
         self.statistics.taken += 1;
         let epoch = worker.epoch;
         let analysis = worker.finish()?;
-        let bytes = host_value_bytes(&analysis.snapshot, &analysis.geometry);
+        let bytes = analysis.product.value_bytes();
         self.statistics.peak_host_bytes = self.statistics.peak_host_bytes.max(bytes);
         let budget = self.statistics.host_budget_bytes;
         if bytes > budget {

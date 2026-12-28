@@ -36,6 +36,7 @@ No parity with FLEXPART is claimed and no provider is admitted.
 | `with_geometry_workers(workers)` | Threads of the vertical geometry of one analysis. No result depends on it ([#588](benchmarks/geometry-workers-588-v1.md)) |
 | `restart()` | Back to the first bracket, for the next batch of cohorts |
 | `set_cache_budget(budget)`, `cache_statistics()` | Keep prepared analyses for the next pass. Off by default ([contract](weather-cache.md)) |
+| `with_host_cache(host_budget_bytes)`, `host_cache_statistics()` | Keep the host part of prepared analyses for the next pass. Off by default ([contract](weather-cache.md#host-cache-662)) |
 | `with_host_lookahead(host_budget_bytes)`, `lookahead_statistics()` | Prepare the host part of the coming analysis during the transport. Off by default ([contract](weather-lookahead.md)) |
 | `require_complete()` | Fails unless every bracket was delivered and nothing failed. Call it before a result is published. |
 | `records()`, `PreparedDatasetSource::provenance()` | Identities, times and bytes of each loaded analysis; lineage of each file |

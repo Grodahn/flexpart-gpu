@@ -425,6 +425,63 @@ fn test_cohort_run_with_weather_lookahead_equals_the_synchronous_run() {
     }
 }
 
+/// Host data that stay in memory between the batches change neither particles nor ledgers, alone and
+/// together with a lookahead, for every release, partition and budget (#662).
+#[test]
+fn test_cohort_run_with_weather_host_cache_equals_the_uncached_run() {
+    if unsupported_process() {
+        return;
+    }
+    let ctx = context();
+    let one = {
+        let bracket = block_on(weather(&ctx).next_bracket()).unwrap().unwrap();
+        bracket.analyses()[0].memory().host_bytes
+    };
+    for (release, seed, capacity, resident, batches) in [
+        (BOX, None, 40, 1, 3),
+        (TIMED_BOX, Some(77), 37, 2, 2),
+        (POINT, None, PARTICLES, 1, 1),
+    ] {
+        let setup = setup(release, seed);
+        let run = || admit(&ctx, &setup, plan(&ctx, capacity, resident));
+        let mut uncached = weather(&ctx);
+        let (expected, expected_passes) = run_all_batches(run(), &mut uncached);
+        for entries in 0..=3 {
+            for ahead in [false, true] {
+                let label = format!("capacity {capacity}, {entries} entries, lookahead {ahead}");
+                let mut cached = weather(&ctx).with_host_cache(entries * one);
+                if ahead {
+                    cached = cached.with_host_lookahead(one);
+                }
+                let (result, passes) = run_all_batches(run(), &mut cached);
+                assert!(
+                    bytemuck::cast_slice::<_, u8>(&result.particles)
+                        == bytemuck::cast_slice::<_, u8>(&expected.particles),
+                    "{label}: particles"
+                );
+                let [found, reference] =
+                    [&result, &expected].map(|run| format!("{:?} {:?}", run.ledger, run.balances));
+                assert_eq!(found, reference, "{label}: ledger and balances");
+                // Every batch prepares its three analyses on the device.
+                assert_eq!(passes, expected_passes, "{label}");
+                let state = cached.host_cache_statistics().unwrap();
+                assert_eq!(state.total.hits, (batches - 1) * entries, "{label}");
+                assert_eq!(
+                    state.total.misses,
+                    3 * batches - state.total.hits,
+                    "{label}"
+                );
+                assert_eq!(state.peak_bytes, entries * one, "{label}");
+                if ahead {
+                    let state = cached.lookahead_statistics().unwrap();
+                    let started = if entries == 3 { 1 } else { batches };
+                    assert_eq!((state.started, state.taken), (started, started), "{label}");
+                }
+            }
+        }
+    }
+}
+
 /// A coming analysis that cannot be read ends the run only after the steps before it, as without a
 /// lookahead, and leaves no result.
 #[test]

@@ -3,6 +3,18 @@
 Track physics-affecting changes to flexpart-gpu. Every PR that modifies
 shaders, physics kernels, or advection logic must add an entry here.
 
+## Originals of the transport above the boundary layer (#643)
+
+**Impact**: none. Original results and preregistered candidate rules only; no shader or driver changes.
+**Files**: `docs/research/above-pbl-references-643.md`, `scripts/turbulence/above_pbl.py`
+
+The originals cover troposphere, transition band and stratosphere (`turbulence_mod.f90:187-227`) and the turbulent state of
+a particle that leaves the boundary layer and enters it again. The state keeps its bits. The tropopause is read at one
+grid point of the first memory field, without interpolation.
+
+**Validation**: a binary32 replay gives the 1728 velocities of the unmodified routine with equal bits, and every
+registered expectation for `advance` is met. No device result and no parity claim.
+
 ## PBL diagnosis from canonical surface fields (#113, package P4)
 
 **Impact**: none on existing runs. Only a bracket built with `with_pbl_surface` uses the new input; no runner does yet.

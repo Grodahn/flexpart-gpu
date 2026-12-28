@@ -294,7 +294,9 @@ The candidate moves with the wind first and with the turbulence after it, and ch
 the composition of the step. The diagnostic path without canonical meteorology has no `height(nz)` and
 therefore no check.
 
-Software WGSL (WARP, D3D12). No concentration comparison and no parity claim.
+Software WGSL: the complete set runs in CI on Lavapipe (Vulkan), also with validation and with compaction.
+WARP (D3D12) ran it before the last merge of main, except for the backward run without settling.
+No concentration comparison and no parity claim.
 
 ## Interface to #630
 

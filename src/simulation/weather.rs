@@ -35,6 +35,7 @@ pub use prepared_dataset::{DeclaredAnalysis, PreparedDatasetError, PreparedDatas
 
 use super::CanonicalMeteorologyBracket;
 use crate::gpu::{
+    error_scopes::{await_with_device_errors, with_device_errors},
     meteorology::MeteorologyCompositionError,
     shared_height::{
         PreparedSharedHeightUv, SharedHeightInitialization, SharedHeightPreparer,
@@ -571,7 +572,14 @@ impl<S: WeatherSource> WeatherStream<S> {
     /// Returns a failed readback.
     pub async fn heights(&self) -> Result<Option<Vec<f32>>, WeatherError> {
         match &self.target {
-            Some(target) => Ok(Some(target.read_heights(&self.context).await?)),
+            Some(target) => {
+                let heights = target.read_heights(&self.context);
+                let heights = await_with_device_errors(&self.context.device, heights).await;
+                let device_error = MeteorologyCompositionError::ResidentDevice;
+                Ok(Some(heights.map_err(|error| {
+                    WeatherError::Device(device_error(error))
+                })??))
+            }
             None => Ok(None),
         }
     }
@@ -666,21 +674,30 @@ impl<S: WeatherSource> WeatherStream<S> {
 
         let preparation_error = |source| WeatherError::Preparation { epoch, source };
         let timer = Instant::now();
-        let Preparations { uv, w, density } = self
-            .submit_preparation(&snapshot, &geometry)
+        let context = Arc::clone(&self.context);
+        // `wgpu` ends the process when nobody takes an error of the device.
+        let submitted = with_device_errors(&context.device, || {
+            self.submit_preparation(&snapshot, &geometry)
+        });
+        let Preparations { uv, w, density } = submitted
+            .map_err(MeteorologyCompositionError::ResidentDevice)
+            .and_then(|result| result)
             .map_err(preparation_error)?;
         let upload_encode_submit_ms = milliseconds(timer);
         let timer = Instant::now();
         // This small readback of the statuses also waits for the preparation on the device.
-        w.release_native_uploads(&self.context)
+        let confirmed = await_with_device_errors(&context.device, async {
+            w.release_native_uploads(&context).await?;
+            if let Some(density) = &density {
+                density.release_native_uploads(&context).await?;
+            }
+            Ok(())
+        });
+        confirmed
             .await
+            .map_err(MeteorologyCompositionError::ResidentDevice)
+            .and_then(|result| result)
             .map_err(preparation_error)?;
-        if let Some(density) = &density {
-            density
-                .release_native_uploads(&self.context)
-                .await
-                .map_err(preparation_error)?;
-        }
 
         self.records.push(WeatherRecord {
             epoch_s: epoch,

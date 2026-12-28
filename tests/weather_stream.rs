@@ -12,8 +12,8 @@ use flexpart_gpu::{
     meteorology::{vertical::GeometryWorkers, FieldId},
     simulation::cohort_plan::MeteorologyResidency,
     simulation::weather::{
-        WeatherBracket, WeatherError, WeatherInput, WeatherMemory, WeatherReadError, WeatherRecord,
-        WeatherSource, WeatherStream, WeatherTimeline,
+        WeatherBracket, WeatherError, WeatherHostCacheStatistics, WeatherInput, WeatherMemory,
+        WeatherReadError, WeatherRecord, WeatherSource, WeatherStream, WeatherTimeline,
     },
 };
 use pollster::block_on;
@@ -418,21 +418,32 @@ fn test_weather_cache_frees_device_memory_after_eviction_and_failure() {
 }
 
 /// Break the third of four analyses. The run gets its first bracket and never a complete one. A
-/// lookahead finds the failure earlier and reports the same one at the same request (#573).
+/// lookahead finds the failure earlier and reports the same one at the same request (#573). A host
+/// cache changes nothing and keeps nothing (#662).
 fn assert_failure_ends_the_stream(
     change: impl Fn(&mut Option<WeatherInput>),
     expected: impl Fn(&WeatherError) -> bool,
 ) {
-    let errors = [false, true].map(|ahead| {
+    let errors = [(false, false), (true, false), (false, true), (true, true)];
+    let errors = errors.map(|(ahead, on_host)| {
         let mut source = source(4);
         change(&mut source.analyses[2]);
         let mut stream = stream(source, 0, 3 * HOUR).unwrap();
         if ahead {
             stream = stream.with_host_lookahead(u64::MAX);
         }
+        if on_host {
+            stream = stream.with_host_cache(u64::MAX);
+        }
         drop(next(&mut stream).unwrap().expect("first bracket"));
+        let kept = |stream: &WeatherStream<Memory>| {
+            let state = stream.host_cache_statistics();
+            state.map(|state| (state.entries, state.total.admitted))
+        };
+        assert_eq!(kept(&stream), on_host.then_some((2, 2)));
         let error = next(&mut stream).err().expect("broken analysis");
         assert!(expected(&error), "{error}");
+        assert_eq!(kept(&stream), on_host.then_some((0, 2)));
         assert!(matches!(next(&mut stream), Err(WeatherError::Failed)));
         assert!(matches!(stream.restart(), Err(WeatherError::Failed)));
         let complete = stream.require_complete();
@@ -442,7 +453,7 @@ fn assert_failure_ends_the_stream(
         assert_eq!(taken, ahead.then_some(1));
         error.to_string()
     });
-    assert_eq!(errors[0], errors[1]);
+    assert!(errors.iter().all(|error| *error == errors[0]));
 }
 
 #[test]
@@ -822,4 +833,214 @@ fn test_weather_lookahead_worker_failure_invalidates_the_run() {
         stream.require_complete(),
         Err(WeatherError::Failed)
     ));
+}
+
+fn on_host(stream: &WeatherStream<Memory>) -> WeatherHostCacheStatistics {
+    stream.host_cache_statistics().expect("host cache")
+}
+
+/// Every budget, with and without a lookahead, gives the content and the identities of the uncached
+/// stream. A hit reads nothing and starts no worker, but its device preparation runs (#662).
+#[test]
+fn test_weather_host_cache_equals_the_uncached_stream() {
+    const ANALYSES: usize = 5;
+    const PASSES: usize = 3;
+    let context = context();
+    let one = room_for(&context, 1).host_bytes;
+    let run = |budget: Option<u64>, ahead: bool| {
+        let stream = WeatherStream::new(Arc::clone(&context), source(ANALYSES), 0, 4 * HOUR);
+        let mut stream = block_on(stream).unwrap();
+        if let Some(budget) = budget {
+            stream = stream.with_host_cache(budget);
+        }
+        if ahead {
+            stream = stream.with_host_lookahead(one);
+        }
+        let passes: [_; PASSES] = std::array::from_fn(|index| {
+            if index > 0 {
+                stream.restart().unwrap();
+            }
+            let content = pass(&context, &mut stream);
+            (content, stream.host_cache_statistics())
+        });
+        (passes, stream)
+    };
+    let (expected, uncached) = run(None, false);
+    assert!(expected.iter().all(|(_, state)| state.is_none()));
+    assert!(uncached.records().iter().all(|r| !r.from_host_cache));
+    for (budget, entries) in [
+        (one - 1, 0),
+        (one, 1),
+        (3 * one + one / 2, 3),
+        (5 * one, 5),
+        (u64::MAX, 5),
+    ] {
+        for ahead in [false, true] {
+            let label = format!("{entries} entries, lookahead {ahead}");
+            let (found, stream) = run(Some(budget), ahead);
+            let mut reads: Vec<usize> = (0..ANALYSES).collect();
+            for (index, (content, state)) in found.iter().enumerate() {
+                assert!(*content == expected[index].0, "{label}, pass {index}");
+                let state = state.expect("host cache");
+                let hits = if index == 0 { 0 } else { entries };
+                assert_eq!(state.pass.hits, hits as u64, "{label}, pass {index}");
+                assert_eq!(state.pass.misses, (ANALYSES - hits) as u64, "{label}");
+                assert_eq!(state.pass.over_budget, (ANALYSES - entries) as u64);
+                assert_eq!(state.entries, entries, "{label}");
+                assert_eq!(state.held_bytes, entries as u64 * one, "{label}");
+                assert_eq!(state.peak_bytes, state.held_bytes, "{label}");
+                assert!(state.held_bytes <= state.host_budget_bytes);
+                if index > 0 {
+                    reads.extend(entries..ANALYSES);
+                }
+            }
+            let state = on_host(&stream);
+            assert_eq!(
+                (state.total.admitted, state.total.evictions),
+                (entries as u64, 0)
+            );
+            assert_eq!(state.total.misses, reads.len() as u64, "{label}");
+            assert_eq!(stream.source().reads, reads, "{label}");
+            // The device prepares every analysis of every pass, in the same order.
+            assert_eq!(identities(&stream), identities(&uncached), "{label}");
+            assert_eq!(stream.cache_statistics(), uncached.cache_statistics());
+            let hits = stream.records().iter().filter(|r| r.from_host_cache);
+            assert_eq!(hits.clone().count() as u64, state.total.hits, "{label}");
+            for record in hits {
+                assert_eq!(
+                    record.read_ms + record.identity_ms + record.geometry_ms,
+                    0.0
+                );
+                assert!(record.lookahead.is_none());
+            }
+            if ahead {
+                // The first bracket of a pass needs two analyses at once.
+                let later = (ANALYSES - entries.max(2)) * (PASSES - 1);
+                let started = (ANALYSES - 2 + later) as u64;
+                let state = stream.lookahead_statistics().unwrap();
+                assert_eq!((state.started, state.taken), (started, started), "{label}");
+                assert_eq!((state.cancelled, state.over_budget), (0, 0), "{label}");
+            }
+        }
+    }
+}
+
+/// A full host cache holds nothing on the device, between the passes and inside of a bracket. After
+/// a failure it is empty.
+#[test]
+fn test_weather_host_cache_holds_no_device_memory() {
+    let context = context();
+    let settled = || {
+        wait_for_submitted_work(&context).expect("completed device work");
+        context
+            .device
+            .get_internal_counters()
+            .hal
+            .buffer_memory
+            .read()
+    };
+    let budget = room_for(&context, 3).host_bytes;
+    // Bytes in the first bracket of the second pass, and after the pass.
+    let run = |mut stream: WeatherStream<Memory>| {
+        while next(&mut stream).unwrap().is_some() {}
+        stream.restart().unwrap();
+        let before = settled();
+        let bracket = next(&mut stream).unwrap().expect("bracket");
+        let inside = settled() - before;
+        drop(bracket);
+        while next(&mut stream).unwrap().is_some() {}
+        stream.restart().unwrap();
+        assert_eq!(settled(), before);
+        (inside, stream)
+    };
+    let open = |readable| {
+        let mut source = source(4);
+        source.readable = readable;
+        let stream = WeatherStream::new(Arc::clone(&context), source, 0, 3 * HOUR);
+        block_on(stream).unwrap()
+    };
+    let (uncached, stream) = run(open(usize::MAX));
+    drop(stream);
+    // Four analyses in the first pass and the last one in the second pass can be read.
+    let (cached, mut stream) = run(open(5).with_host_cache(budget));
+    assert!(uncached > 0);
+    assert_eq!(cached, uncached, "device memory of a bracket");
+    let state = on_host(&stream);
+    assert_eq!((state.entries, state.held_bytes), (3, budget));
+
+    drop(next(&mut stream).unwrap());
+    drop(next(&mut stream).unwrap());
+    let error = next(&mut stream).err().expect("damaged file");
+    assert!(matches!(error, WeatherError::Read { .. }), "{error}");
+    let state = on_host(&stream);
+    assert_eq!(
+        (state.entries, state.held_bytes, state.pass.hits),
+        (0, 0, 3)
+    );
+    assert_eq!(state.peak_bytes, budget);
+    assert!(matches!(next(&mut stream), Err(WeatherError::Failed)));
+}
+
+/// An early restart keeps the analyses that were confirmed, and never one of a cancelled worker.
+#[test]
+fn test_weather_host_cache_survives_an_early_restart() {
+    let context = context();
+    let (stream, started, open) = gated_stream(&context, 4);
+    let mut stream = stream.with_host_cache(u64::MAX);
+    let bracket = next(&mut stream).unwrap().expect("bracket");
+    started.recv_timeout(PATIENCE).expect("reader");
+    // A bracket in use still refuses the restart, although the host cache shares its analyses.
+    assert!(matches!(stream.restart(), Err(WeatherError::StillInUse(0))));
+    drop(bracket);
+    open.send(()).unwrap();
+    stream.restart().unwrap();
+    assert_eq!(stream.lookahead_statistics().unwrap().cancelled, 1);
+    assert_eq!(on_host(&stream).entries, 2);
+
+    let expected = WeatherStream::new(Arc::clone(&context), source(4), 0, 3 * HOUR);
+    let expected = pass(&context, &mut block_on(expected).unwrap());
+    assert!(pass(&context, &mut stream) == expected);
+    let state = on_host(&stream);
+    assert_eq!((state.pass.hits, state.pass.admitted), (2, 2));
+    stream.restart().unwrap();
+    assert!(pass(&context, &mut stream) == expected);
+    assert_eq!(on_host(&stream).pass.hits, 4);
+    // The cancelled worker may have read the third analysis or not, depending on its time.
+    let reads = stream.source().reads.clone();
+    assert_eq!(reads[reads.len() - 2..], [2, 3]);
+}
+
+/// The cache of complete analyses is asked first, and no analysis is in both caches.
+#[test]
+fn test_weather_host_cache_and_device_cache_share_no_analysis() {
+    let context = context();
+    let budget = |count| room_for(&context, count);
+    let run = || {
+        let stream = WeatherStream::new(Arc::clone(&context), source(5), 0, 4 * HOUR);
+        block_on(stream).unwrap()
+    };
+    let expected = pass(&context, &mut run());
+    let mut stream = run().with_host_cache(budget(2).host_bytes);
+    stream.set_cache_budget(budget(2)).unwrap();
+    let check = |stream: &mut WeatherStream<Memory>, hits: [u64; 2], entries: [usize; 2]| {
+        assert!(pass(&context, stream) == expected);
+        let (complete, host) = (stream.cache_statistics(), on_host(stream));
+        assert_eq!([complete.pass.hits, host.pass.hits], hits);
+        assert_eq!([complete.entries, host.entries], entries);
+        // Whatever the first cache does not have needs a device preparation.
+        assert_eq!(complete.pass.misses, host.pass.hits + host.pass.misses);
+        stream.restart().unwrap();
+        host
+    };
+    check(&mut stream, [0, 0], [2, 2]);
+    check(&mut stream, [2, 2], [2, 2]);
+    // With more memory the first cache takes the two analyses over, and the last one gets their room.
+    stream.set_cache_budget(budget(4)).unwrap();
+    assert_eq!(check(&mut stream, [2, 2], [4, 1]).pass.evictions, 2);
+    check(&mut stream, [4, 1], [4, 1]);
+    assert_eq!(stream.source().reads, [0, 1, 2, 3, 4, 4, 4]);
+    // What the first cache gives up is read again, and the host cache keeps what fits.
+    stream.set_cache_budget(WeatherMemory::NONE).unwrap();
+    check(&mut stream, [0, 1], [0, 2]);
+    assert_eq!(stream.source().reads[7..], [0, 1, 2, 3]);
 }

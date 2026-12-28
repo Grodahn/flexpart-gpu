@@ -12,7 +12,6 @@
 
 use super::{PreparedWeather, WeatherRecord};
 use crate::gpu::{shared_height::SharedHeightTarget, GpuContext};
-use crate::meteorology::{vertical::VerticalTransformResult, Snapshot};
 use serde::Serialize;
 use std::{collections::BTreeMap, sync::Arc};
 
@@ -56,9 +55,10 @@ impl WeatherMemory {
 pub struct WeatherCacheCounts {
     /// Requests that an entry served, without reading or preparing anything.
     pub hits: u64,
-    /// Requests that went to the source. Without a cache these are all.
+    /// Requests that needed a preparation. Without a cache these are all.
     pub misses: u64,
-    /// Analyses that were read and prepared completely.
+    /// Analyses that were prepared completely on the device. Their host part came from the source or
+    /// from a host cache (#662).
     pub prepared: u64,
     /// Entries that the cache gave up: for a smaller budget, or because they were not reusable.
     pub evictions: u64,
@@ -80,22 +80,16 @@ pub struct WeatherCacheStatistics {
     pub total: WeatherCacheCounts,
 }
 
-/// Values of a snapshot and of its vertical geometry [bytes].
-pub(super) fn host_value_bytes(snapshot: &Snapshot, geometry: &VerticalTransformResult) -> u64 {
-    let fields = snapshot.fields.iter();
-    let fields = fields.map(|field| std::mem::size_of_val(field.values.as_slice()));
-    (fields.sum::<usize>() + geometry.value_bytes()) as u64
-}
-
 impl PreparedWeather {
-    /// Requested memory that ends with this analysis. The heights belong to the run.
+    /// Requested memory that ends with this analysis. The heights belong to the run. A host cache
+    /// (#662) can keep the host part longer. It is the same allocation.
     #[must_use]
     pub fn memory(&self) -> WeatherMemory {
         let density = self.density.iter().flat_map(|density| density.resident());
         let buffers = self.uv.resident().into_iter().chain(self.w.resident());
         let buffers = buffers.chain(density);
         WeatherMemory {
-            host_bytes: host_value_bytes(&self.snapshot, &self.geometry),
+            host_bytes: self.host.value_bytes(),
             gpu_bytes: buffers.map(|buffer| buffer.read_only().size()).sum(),
         }
     }
@@ -112,8 +106,8 @@ impl PreparedWeather {
         record: &WeatherRecord,
     ) -> bool {
         let motion = &self.w.source().identity().normalization;
-        self.epoch == record.epoch_s
-            && self.snapshot.sha256() == record.snapshot_sha256
+        self.epoch() == record.epoch_s
+            && self.host.snapshot.sha256() == record.snapshot_sha256
             && self.uv.source_identity().snapshot_sha256 == record.snapshot_sha256
             && motion.source_native_motion_sha256 == record.native_motion_sha256
             && self.uv.require_reuse(ctx, self.uv.source(), target).is_ok()
@@ -185,7 +179,7 @@ impl WeatherCache {
         for (_, entry) in used {
             kept = kept.plus(entry.memory());
             if !kept.fits(budget) {
-                return Err(entry.epoch);
+                return Err(entry.epoch());
             }
         }
         let mut evicted = Vec::new();

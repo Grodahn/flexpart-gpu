@@ -5,7 +5,7 @@
 //! program and is no weather evidence.
 
 use super::{
-    dataset_run::{execute, Request, WORKLOAD_SCHEMA},
+    dataset_run::{arm_662, execute, Request, ARMS_662, WORKLOAD_SCHEMA},
     native_weather_tests::{stage, END_TEXT, STAMPS, START_TEXT, STEPS},
     *,
 };
@@ -273,22 +273,8 @@ fn test_dataset_run_with_lookahead_equals_the_synchronous_run() {
         assert!(expected.get("weather_lookahead").is_none());
         let ahead = run(json!({"host_bytes": 60_000_000}), partition);
         let receipt = ahead.receipt();
-        for file in ["particles.bin", "ledger.json"] {
-            let bytes = [&synchronous, &ahead].map(|run| fs::read(run.path(file)).expect(file));
-            assert!(bytes[0] == bytes[1], "{file}");
-        }
-        for part in ["plan", "population", "cohort_execution"] {
-            assert_eq!(receipt[part], expected[part], "{part}");
-        }
-        let name = "simulation_sha256";
-        assert_eq!(receipt["workload"][name], expected["workload"][name]);
-        let identities = |receipt: &Value| -> Vec<Value> {
-            let records = receipt["weather"]["records"].as_array().expect("records");
-            let names = ["epoch_s", "snapshot_sha256", "native_motion_sha256"];
-            let identity = |record: &Value| json!(names.map(|name| record[name].clone()));
-            records.iter().map(identity).collect()
-        };
-        assert_eq!(identities(&receipt), identities(&expected));
+        assert_equal_results(&ahead, &synchronous, "lookahead");
+        assert_eq!(receipt["plan"], expected["plan"]);
         let state = &receipt["weather_lookahead"]["statistics"];
         assert_eq!(state["started"], batches);
         assert_eq!(state["taken"], batches);
@@ -296,6 +282,136 @@ fn test_dataset_run_with_lookahead_equals_the_synchronous_run() {
     }
     let refused = run(json!({"host_bytes": 1}), &Value::Null);
     assert!(refused.failure().contains("the lookahead needs"));
+}
+
+/// Everything of the preparations that does not measure time or say who did the host part.
+fn preparations(receipt: &Value) -> Vec<Value> {
+    let records = receipt["weather"]["records"].as_array().expect("records");
+    let names = ["epoch_s", "snapshot_sha256", "native_motion_sha256"];
+    let identity = |record: &Value| json!(names.map(|name| record[name].clone()));
+    records.iter().map(identity).collect()
+}
+
+/// Both runs have the same particles, ledger, population and device preparations.
+fn assert_equal_results(found: &Outcome, expected: &Outcome, label: &str) {
+    for file in ["particles.bin", "ledger.json"] {
+        let bytes = [found, expected].map(|run| fs::read(run.path(file)).expect(file));
+        assert!(bytes[0] == bytes[1], "{label}: {file}");
+    }
+    let [found, expected] = [found, expected].map(Outcome::receipt);
+    for part in ["population", "cohort_execution"] {
+        assert_eq!(found[part], expected[part], "{label}: {part}");
+    }
+    assert_eq!(found["plan"]["gpu"], expected["plan"]["gpu"], "{label}");
+    assert_eq!(preparations(&found), preparations(&expected), "{label}");
+    let name = "simulation_sha256";
+    assert_eq!(found["workload"][name], expected["workload"][name]);
+}
+
+/// Native host data that stay between the batches give the files of the uncached run (#662). The
+/// receipt counts what they avoided, and the plan contains the complete budget.
+#[test]
+fn test_dataset_run_with_host_cache_equals_the_uncached_run() {
+    // Between one and two of three analyses of 10.9 MB, and room for all.
+    const PARTIAL: u64 = 17_000_000;
+    const FULL: u64 = 60_000_000;
+    let dataset = dataset();
+    let run = |host_cache: Option<u64>, ahead: bool| {
+        let mut workload = workload(dataset.path());
+        let resources = &mut workload["resources"];
+        resources["partition"] = json!({"max_cohort_particles": 1300, "max_resident_cohorts": 1});
+        if let Some(host_bytes) = host_cache {
+            resources["weather_host_cache"] = json!({ "host_bytes": host_bytes });
+        }
+        if ahead {
+            resources["weather_lookahead"] = json!({ "host_bytes": FULL });
+        }
+        workload["output"] = json!("final_particles");
+        start(dataset.path(), &workload, false)
+    };
+    let uncached = run(None, false);
+    let expected = uncached.receipt();
+    assert!(expected.get("weather_host_cache").is_none());
+    assert!(expected["batches"][0].get("weather_host_cache").is_none());
+    assert!(expected["workload"]["resources"]
+        .get("weather_host_cache")
+        .is_none());
+    let planned = |receipt: &Value| receipt["plan"]["host"]["batch_peak_bytes"].as_u64();
+    for (budget, entries, ahead) in [
+        (PARTIAL, 1, false),
+        (FULL, 3, false),
+        (PARTIAL, 1, true),
+        (FULL, 3, true),
+    ] {
+        let label = format!("{entries} entries, lookahead {ahead}");
+        let cached = run(Some(budget), ahead);
+        assert_equal_results(&cached, &uncached, &label);
+        let receipt = cached.receipt();
+        assert_eq!(planned(&receipt), planned(&expected).map(|b| b + budget));
+        let cache = &receipt["weather_host_cache"];
+        assert_eq!(cache["avoided_host_preparations"], 2 * entries, "{label}");
+        let state = &cache["statistics"];
+        assert_eq!(state["host_budget_bytes"], budget, "{label}");
+        assert_eq!(state["total"]["misses"], 9 - 2 * entries, "{label}");
+        assert_eq!(state["total"]["admitted"], entries, "{label}");
+        assert_eq!(state["total"]["over_budget"], 3 * (3 - entries), "{label}");
+        assert_eq!(state["peak_bytes"], state["held_bytes"], "{label}");
+        assert_eq!(receipt["batches"][2]["weather_host_cache"]["hits"], entries);
+        assert_eq!(receipt["weather"]["preparations"], 9, "{label}");
+        let records = receipt["weather"]["records"].as_array().expect("records");
+        let hits = records.iter().filter(|r| r["from_host_cache"] == true);
+        assert_eq!(hits.count() as u64, 2 * entries, "{label}");
+        if ahead {
+            let started = if entries == 3 { 1 } else { 3 };
+            assert_eq!(
+                receipt["weather_lookahead"]["statistics"]["started"],
+                started
+            );
+        }
+    }
+    assert!(run(Some(1), false)
+        .failure()
+        .contains("the host cache needs"));
+}
+
+/// The four workloads of the hardware comparison of #662, on the complete stage B data and on
+/// whatever adapter the environment selects. It proves equality and counters, never a time.
+#[test]
+#[ignore = "complete stage B dataset, needs FLEXPART_GPU_662_DATASET (its folder) and an adapter"]
+fn test_dataset_run_arms_of_662_are_equal_on_stage_b() {
+    let dataset = PathBuf::from(std::env::var("FLEXPART_GPU_662_DATASET").expect("dataset"));
+    let mut reference: Option<Outcome> = None;
+    for (arm, host_cache, lookahead) in ARMS_662 {
+        let workload = fs::read(arm_662(arm)).expect(arm);
+        let workload = serde_json::from_slice(&workload).expect(arm);
+        let run = start(&dataset, &workload, false);
+        let receipt = run.receipt();
+        println!(
+            "STAGE-B-662 {arm}: {}",
+            json!({"adapter": receipt["adapter"]["name"], "particles": receipt["final_particles"]["sha256"],
+                "ledger": receipt["ledger"]["sha256"], "memory": receipt["memory"],
+                "host_cache": receipt["weather_host_cache"]["statistics"],
+                "lookahead": receipt["weather_lookahead"]["statistics"]})
+        );
+        assert_eq!(receipt["cohort_execution"]["batches"], 3, "{arm}");
+        assert_eq!(receipt["weather"]["preparations"], 27, "{arm}");
+        if host_cache {
+            let state = &receipt["weather_host_cache"]["statistics"];
+            assert_eq!(state["total"]["hits"], 18, "{arm}");
+            assert_eq!(state["total"]["misses"], 9, "{arm}");
+            assert_eq!(state["peak_bytes"], 9 * 59_511_672_u64, "{arm}");
+        }
+        if lookahead {
+            let state = &receipt["weather_lookahead"]["statistics"];
+            let started = if host_cache { 7 } else { 21 };
+            assert_eq!(state["started"], started, "{arm}");
+            assert_eq!(state["taken"], started, "{arm}");
+        }
+        match &reference {
+            Some(reference) => assert_equal_results(&run, reference, arm),
+            None => reference = Some(run),
+        }
+    }
 }
 
 /// `plan` checks the complete declaration and reads no weather.

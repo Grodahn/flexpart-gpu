@@ -152,6 +152,42 @@ Closeness to FLEXPART is a tool for understanding and upgrades, not a goal.
 - A comment changes the content hash of the file. Before you edit, check that the file is not
   bound by a registration ([bindings](docs/agent/reference-semantics-inventory.md#source-bindings)).
 
+
+### Canonical implementation and legacy retirement
+
+Preserve scientific evidence, not obsolete live implementations. For each
+supported capability, maintain one canonical scientific implementation and
+execution contract; tests and diagnostics should exercise those components
+directly. Distinct kernels or execution strategies may be justified by
+measured needs or different supported contracts, but shared scientific
+semantics must have one owner. Do not retain duplicate solvers, obsolete
+compatibility paths, or unsupported modes merely because they once existed.
+
+Temporary migration or diagnostic implementations require a concrete owning
+issue and a linked removal/migration issue (reuse existing owners), with a
+named replacement, retirement trigger and proof obligations. Create these
+when introducing the temporary path, not after it becomes permanent. Keep
+experiment-only code out of production APIs and never silently fall back to
+it. Prefer observation, prescribed test inputs and shared production
+components over patching or reimplementing production physics for tests.
+
+When a replacement is qualified, migrate remaining callers and remove the
+obsolete code, flags, wrappers, fixtures used only by the obsolete path, and
+stale tests/docs. Superseded or erroneous cases must not remain active
+scientific alternatives. Preserve immutable historical evidence, identities,
+registered source bindings and reproducibility through pinned retrievable
+revisions or an existing explicit evidence mechanism; never rewrite a prior
+verdict. Keep independent FLEXPART oracle drivers, analytical controls,
+necessary independent reference checks and useful instrumentation. Do not
+remove unique proof coverage or break a supported external contract without
+an explicit migration.
+
+Use architecture tracker [#132](https://github.com/Grodahn/flexpart-gpu/issues/132)
+for scoped cleanup ownership and periodic debt inventories. Reuse an existing
+cleanup issue rather than creating duplicate work. Audit first, then retire
+independently verifiable surfaces; no broad deletion PR or relaxation of
+scientific, functional or hardware gates to simplify the code.
+
 ### Known numerical discrepancies in the reference
 
 FLEXPART 11.2 remains the pinned scientific parity oracle even when its

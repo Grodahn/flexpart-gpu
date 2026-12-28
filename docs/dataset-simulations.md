@@ -102,7 +102,20 @@ The folder contains exactly one of three reports. Its `state` and its name say t
 | `ledger.json` | The merged ledger of all boundaries. Same bytes and digest as in the mode `cohorts` |
 | `particles.bin` | Only with `final_particles`: 24 bytes per particle in the order of the logical index |
 
-A process that was killed leaves none of the three reports. Without `receipt.json` the other files are no result.
+**How a process can end** ([#665](https://github.com/Grodahn/flexpart-gpu/issues/665)):
+
+| End | Report in the folder | Exit code |
+| --- | --- | --- |
+| Confirmed run | `receipt.json` | 0 |
+| Handled error: declaration, budget, weather, missing device memory, ledger | `failure.json` with the first cause | 1 |
+| Ended without control: a panic, `abort`, a kill from outside, loss of power | none | 101 after a panic, otherwise that of the system. A killed process can have 1, too. |
+
+- **Accept a run only with exit code 0 and `receipt.json`.** Without the receipt the other files are no result.
+- If no report exists, only the exit code and the log of the calling script tell what happened. The script must keep both, as
+  the one of [#613](benchmarks/europe-48h-50m-613.md#the-arm-with-the-cache) did. Nothing restarts a run or changes its budgets.
+- A [lost device](GPU_CONTRACT.md) is reported by `wgpu` as an error or as a panic. It never gives a receipt.
+- A report gets its name only when it is complete. An interrupted write leaves `*.unconfirmed`.
+- An existing folder is refused with exit code 1 and stays unchanged, with the report of its earlier run.
 
 **Missing device memory** ends the run with `failure.json`, stage `simulation`. `error` names the analysis or the cohort,
 `Out of Memory` and the refused buffer. A budget is a plan: other programs and the allocator of the driver also need
@@ -142,6 +155,8 @@ memory, so the device can refuse a run that its plan admits. Then declare a smal
 | A host cache gives the same files, alone and with a lookahead, for a partial and a complete budget | `test_dataset_run_with_host_cache_equals_the_uncached_run` |
 | `plan` reads no weather, and a damaged file ends the run without a receipt | `test_dataset_run_plan_reads_no_weather` |
 | Missing device memory during preparation, allocation, adoption, a step or the confirmation is an error with its cause | `test_cohort_run_without_device_memory_returns_the_cause` with an injected error; the tests `test_device_errors_*` with a genuine error of `wgpu` on a device that only allocates |
+| A failure names stage, cause, workload, dataset, program, adapter, plan and memory | `test_dataset_run_plan_reads_no_weather` |
+| A killed process leaves no report, and a second run changes nothing in the folder of the first | `test_dataset_run_killed_process_leaves_no_report`, `test_dataset_run_keeps_the_folder_of_an_earlier_run` |
 | Strict declaration, budgets, partitions and counts | the tests in `dataset_run.rs` |
 | Established results of stage B on hardware | below |
 

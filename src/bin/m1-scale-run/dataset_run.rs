@@ -6,13 +6,13 @@
 //! go through [`run_batches`]. `docs/dataset-simulations.md` owns the format and the memory policy.
 //!
 //! `receipt.json` is written last, and only for a run that [`CohortRun::finish`] has confirmed. Every
-//! other end leaves `failure.json`.
+//! error leaves `failure.json`. A process that a panic or the system ends leaves no report.
 
 use super::{
     cohorts::{run_batches, AllocatorPeak},
     device_limits,
     host_memory::{self, PhysicalMemory},
-    milliseconds, sha256_hex, write_checkpoint, write_new, BoxRelease, PointRelease,
+    milliseconds, sha256_hex, write_checkpoint, BoxRelease, PointRelease, ProvisionalOutput,
     RunDeclaration, RunInputs,
 };
 use anyhow::{ensure, Context, Result};
@@ -559,7 +559,18 @@ impl Progress {
     }
 }
 
+/// Write a report under a provisional name first, so that an interrupted write leaves no report.
+fn publish(path: &Path, report: &Value) -> Result<()> {
+    let mut bytes = serde_json::to_vec(report)?;
+    bytes.push(b'\n');
+    let file = ProvisionalOutput::write(path, &bytes)?;
+    fs::rename(file.provisional_path(), path)?;
+    Ok(())
+}
+
 /// Run the request and leave exactly one of `plan.json`, `receipt.json` and `failure.json`.
+///
+/// The folder must be new. An earlier run therefore keeps its report.
 pub(super) async fn execute(request: &Request) -> Result<()> {
     let process = Instant::now();
     fs::create_dir(&request.folder).with_context(|| request.folder.display().to_string())?;
@@ -582,7 +593,8 @@ pub(super) async fn execute(request: &Request) -> Result<()> {
         }
     };
     progress.fact("state", json!(state));
-    let written = write_new(&request.folder.join(name), &Value::Object(progress.facts));
+    let written = publish(&request.folder.join(name), &Value::Object(progress.facts))
+        .with_context(|| format!("{name} was not written"));
     outcome.and(written)
 }
 

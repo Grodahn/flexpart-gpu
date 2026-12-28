@@ -1028,6 +1028,20 @@ pub(super) fn arm_662(arm: &str) -> String {
 pub(super) const INDEXED_ARM_618: &str =
     "fixtures/scale/deterministic-stage-b-spread-618-cell-index-v1.json";
 
+/// Workloads with all options together (`docs/benchmarks/m2-hardware-campaign.md`): path, and whether
+/// the plan is the phase-aware one.
+#[cfg(test)]
+pub(super) const COMBINED_ARMS: [(&str, bool); 2] = [
+    (
+        "fixtures/scale/deterministic-stage-b-spread-m2-combined-v1.json",
+        false,
+    ),
+    (
+        "fixtures/scale/deterministic-stage-b-spread-m2-combined-phase-aware-v1.json",
+        true,
+    ),
+];
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1277,6 +1291,38 @@ mod tests {
         indexed.transport_order = Some(TransportOrder::CellIndex);
         assert!(planned(1_000_001, Output::LedgerOnly, indexed).is_err());
         assert!(serde_json::from_value::<TransportOrder>(json!("tile")).is_err());
+    }
+
+    /// The combined arms add the cell index order, and one of them the phase-aware plan, to the arm of
+    /// #662 with host cache and lookahead. Partition and host plan stay the same.
+    #[test]
+    fn test_dataset_run_combined_arms_add_the_order_and_the_plan_only() {
+        let read = |path: &str| -> Value {
+            serde_json::from_slice(&fs::read(path).expect(path)).expect(path)
+        };
+        let both = read(&arm_662("both"));
+        let plan = |arm: &Value| {
+            let arm: Workload = serde_json::from_value(arm.clone()).expect("workload");
+            planned(1_000_000, arm.output, arm.resources).expect("plan")
+        };
+        let expected = plan(&both);
+        let peaks = COMBINED_ARMS.map(|(path, phase_aware)| {
+            let mut arm = read(path);
+            let found = plan(&arm);
+            assert_eq!((found.batch_count, found.cohort_capacity), (3, 400_000));
+            assert_eq!(found.host, expected.host, "{path}");
+            let resources = arm["resources"].as_object_mut().expect("resources");
+            let order = resources.remove("transport_order");
+            assert_eq!(order, Some(json!("cell_index")), "{path}");
+            let option = resources.remove("preparation_between_steps");
+            assert_eq!(option, phase_aware.then_some(json!(true)), "{path}");
+            arm["id"] = both["id"].clone();
+            assert_eq!(arm, both, "{path}");
+            found.gpu.batch_peak_bytes
+        });
+        // 400,000 slot numbers with two proof words, the cursors and the control words.
+        assert_eq!(peaks[0] - expected.gpu.batch_peak_bytes, 1_640_260);
+        assert!(peaks[1] < peaks[0]);
     }
 
     /// Calculated plans of the host cache for Europe in docs/weather-cache.md. No run.

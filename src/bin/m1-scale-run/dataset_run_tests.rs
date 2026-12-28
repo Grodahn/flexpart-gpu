@@ -418,6 +418,113 @@ fn test_dataset_run_arms_of_662_are_equal_on_stage_b() {
     }
 }
 
+/// The phase-aware plan gives the files of the conservative one, for a release at the start and one in
+/// the last bracket, with every cache and with the lookahead (#663). Its receipt names the option.
+#[test]
+fn test_dataset_run_with_phase_aware_plan_equals_the_conservative_plan() {
+    let dataset = dataset();
+    let on_host = json!({"host_bytes": 60_000_000});
+    let device_cache = |host_bytes: u64| json!({"host_bytes": host_bytes, "gpu_bytes": 20_000_000});
+    let options = [
+        json!({}),
+        json!({"weather_lookahead": on_host}),
+        json!({"weather_host_cache": on_host}),
+        json!({"weather_host_cache": on_host, "weather_lookahead": on_host}),
+        json!({"weather_cache": device_cache(60_000_000)}),
+        json!({"weather_cache": device_cache(17_000_000), "weather_host_cache": on_host,
+            "weather_lookahead": on_host}),
+    ];
+    for release in [START_TEXT, "19941024003000"] {
+        let run = |options: &Value, phase_aware: bool| {
+            let mut workload = workload(dataset.path());
+            workload["simulation"]["release"]["time_utc"] = json!(release);
+            workload["output"] = json!("final_particles");
+            let resources = &mut workload["resources"];
+            resources["partition"] =
+                json!({"max_cohort_particles": 1300, "max_resident_cohorts": 1});
+            for (name, value) in options.as_object().expect("options") {
+                resources[name] = value.clone();
+            }
+            if phase_aware {
+                resources["preparation_between_steps"] = json!(true);
+            }
+            start(dataset.path(), &workload, false)
+        };
+        let conservative = run(&options[0], false);
+        for options in &options {
+            let phased = run(options, true);
+            assert_equal_phases(&phased, &conservative, &format!("{release} {options}"));
+        }
+    }
+}
+
+/// Equal results of two plans whose device budgets differ. The caches of a run are its own.
+fn assert_equal_phases(phased: &Outcome, conservative: &Outcome, label: &str) {
+    for file in ["particles.bin", "ledger.json"] {
+        let bytes = [phased, conservative].map(|run| fs::read(run.path(file)).expect(file));
+        assert!(bytes[0] == bytes[1], "{label}: {file}");
+    }
+    let [phased, conservative] = [phased, conservative].map(Outcome::receipt);
+    for part in ["population", "cohort_execution"] {
+        assert_eq!(phased[part], conservative[part], "{label}: {part}");
+    }
+    let option = "preparation_between_steps";
+    assert_eq!(phased["workload"]["resources"][option], true, "{label}");
+    assert_eq!(phased["plan"]["meteorology"][option], true, "{label}");
+    assert!(conservative["workload"]["resources"].get(option).is_none());
+    assert!(conservative["plan"]["meteorology"].get(option).is_none());
+}
+
+/// Several resident cohorts in two batches, with the conservative and with the phase-aware plan.
+#[test]
+fn test_dataset_run_with_phase_aware_plan_keeps_resident_cohorts() {
+    let dataset = dataset();
+    let runs = [false, true].map(|phase_aware| {
+        let mut workload = workload(dataset.path());
+        workload["simulation"]["particles"] = json!(180_000);
+        workload["output"] = json!("final_particles");
+        let resources = &mut workload["resources"];
+        resources["partition"] = json!({"max_cohort_particles": 70_000, "max_resident_cohorts": 2});
+        resources["weather_host_cache"] = json!({"host_bytes": 60_000_000});
+        resources["weather_lookahead"] = json!({"host_bytes": 60_000_000});
+        resources["preparation_between_steps"] = json!(phase_aware);
+        start(dataset.path(), &workload, false)
+    });
+    assert_equal_phases(&runs[1], &runs[0], "resident cohorts");
+    let execution = &runs[1].receipt()["cohort_execution"];
+    assert_eq!(
+        (&execution["cohorts"], &execution["batches"]),
+        (&json!(3), &json!(2))
+    );
+}
+
+/// Both workloads of the hardware check of #663 on the complete stage B data and on whatever adapter
+/// the environment selects. It proves equality and the partition, no memory of a graphics card.
+#[test]
+#[ignore = "complete stage B dataset, needs FLEXPART_GPU_662_DATASET (its folder) and an adapter"]
+fn test_dataset_run_arms_of_663_are_equal_on_stage_b() {
+    let dataset = PathBuf::from(std::env::var("FLEXPART_GPU_662_DATASET").expect("dataset"));
+    let runs = ["conservative", "phase-aware"].map(|arm| {
+        let path = format!("fixtures/scale/deterministic-stage-b-spread-663-{arm}-v1.json");
+        let workload = serde_json::from_slice(&fs::read(path).expect(arm)).expect(arm);
+        let run = start(&dataset, &workload, false);
+        let receipt = run.receipt();
+        println!(
+            "STAGE-B-663 {arm}: {}",
+            json!({"adapter": receipt["adapter"]["name"], "batches": receipt["cohort_execution"]["batches"],
+                "particles": receipt["final_particles"]["sha256"], "ledger": receipt["ledger"]["sha256"],
+                "memory": receipt["memory"]})
+        );
+        run
+    });
+    for file in ["particles.bin", "ledger.json"] {
+        let bytes = runs
+            .each_ref()
+            .map(|run| fs::read(run.path(file)).expect(file));
+        assert!(bytes[0] == bytes[1], "{file}");
+    }
+}
+
 /// `plan` checks the complete declaration and reads no weather.
 #[test]
 fn test_dataset_run_plan_reads_no_weather() {

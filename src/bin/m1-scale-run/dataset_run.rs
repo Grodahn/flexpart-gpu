@@ -184,6 +184,10 @@ struct Resources {
     /// Absent or null: every batch reads and reconstructs all analyses that `weather_cache` has not.
     #[serde(skip_serializing_if = "Option::is_none")]
     weather_host_cache: Option<HostBudget>,
+    /// Absent or false: the plan adds the uploads of a release and of a weather preparation. True: it
+    /// uses that [`run_batches`] never lets them meet on the device (#663).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    preparation_between_steps: bool,
     /// Absent or null: the automatic plan of #575.
     partition: Option<Partition>,
 }
@@ -327,9 +331,9 @@ impl WeatherShape {
         HOST_ANALYSES * self.analysis_host_bytes() + motion + self.largest_file_bytes + result
     }
 
-    fn residency(&self, cache: WeatherMemory) -> Result<MeteorologyResidency> {
+    fn residency(&self, resources: &Resources) -> Result<MeteorologyResidency> {
         let bracket = MeteorologyResidency::shared_bracket(self.nx, self.ny, self.levels + 1);
-        Ok(MeteorologyResidency {
+        let residency = MeteorologyResidency {
             // Each driver keeps U and V of the first analysis, so a third one can stay resident.
             resident_analyses: self
                 .horizon
@@ -337,7 +341,12 @@ impl WeatherShape {
                 .clamp(bracket.resident_analyses, bracket.resident_analyses + 1),
             ..bracket
         }
-        .with_weather_cache(cache, self.horizon)?)
+        .with_weather_cache(resources.cache(), self.horizon)?;
+        Ok(if resources.preparation_between_steps {
+            residency.with_preparation_between_steps()
+        } else {
+            residency
+        })
     }
 }
 
@@ -369,7 +378,7 @@ fn plan(
             logical_particles: particles,
             transport_intervals: intervals,
             features: CohortRunFeatures::DETERMINISTIC,
-            meteorology: shape.residency(resources.cache())?,
+            meteorology: shape.residency(resources)?,
             device_limits: limits,
             per_buffer_margin,
             gpu_budget: MemoryBudget {
@@ -400,17 +409,9 @@ fn plan(
         automatic.cohort_capacity,
         automatic.capacity_limit
     );
-    // One cohort of this size alone, to get its peak.
-    let alone = CohortPlan::new(&request(cohort, resources.gpu_budget_bytes, margin)?)?;
     let resident = partition
         .max_resident_cohorts
         .min(particles.div_ceil(cohort));
-    let gpu_bytes = resident
-        .checked_mul(alone.gpu.cohort_peak_bytes)
-        .and_then(|bytes| bytes.checked_add(alone.gpu.shared_bytes))
-        .and_then(|bytes| bytes.checked_add(resources.gpu_reserve_bytes))
-        .filter(|bytes| *bytes <= resources.gpu_budget_bytes)
-        .context("the device budget does not admit the resident cohorts of the partition")?;
     // One resident cohort is bounded by its budget. Several would merge into a larger one, so the
     // largest buffer bounds them. This margin is never smaller than the ordinary one.
     let margin = if resident == 1 {
@@ -421,6 +422,23 @@ fn plan(
         let above = binding.saturating_sub(cohort.saturating_mul(PARTICLE_BYTES));
         SafetyMargin::Bytes(above.max(allocation.div_ceil(20)))
     };
+    // The peak of exactly these cohorts. A sum of the parts in the report would be larger if some of
+    // them never meet, and would admit more cohorts.
+    let together = cohort.checked_mul(resident).context("resident cohorts")?;
+    let mut exact = request(together, resources.gpu_budget_bytes, margin)?;
+    exact.host.budget = None;
+    let exact = CohortPlan::new(&exact)
+        .context("the weather buffers of this grid need larger cohorts than the partition has")?;
+    ensure!(
+        exact.batch_count == 1,
+        "the device budget does not admit the resident cohorts of the partition: {:?}",
+        exact.residency_limit
+    );
+    let gpu_bytes = exact
+        .gpu
+        .batch_peak_bytes
+        .checked_add(resources.gpu_reserve_bytes)
+        .context("partition budget")?;
     let plan = CohortPlan::new(&request(particles, gpu_bytes, margin)?)
         .context("the weather buffers of this grid need larger cohorts than the partition has")?;
     ensure!(
@@ -958,6 +976,10 @@ fn unmeasured(allocator_samples: usize) -> Value {
     missing
 }
 
+/// Device budget of both arms of the hardware check of #663 [bytes].
+#[cfg(test)]
+const GPU_BUDGET_663: u64 = 1_282_000_000;
+
 /// Arms of the hardware comparison of #662: name, host cache, lookahead.
 #[cfg(test)]
 pub(super) const ARMS_662: [(&str, bool, bool); 4] = [
@@ -1011,6 +1033,7 @@ mod tests {
         weather_cache: None,
         weather_lookahead: None,
         weather_host_cache: None,
+        preparation_between_steps: false,
         partition: None,
     };
 
@@ -1210,6 +1233,7 @@ mod tests {
                 weather_host_cache: Some(HostBudget {
                     host_bytes: entries * ENTRY,
                 }),
+                preparation_between_steps: false,
                 partition: None,
             };
             let europe = |shape: &WeatherShape, entries| {
@@ -1276,6 +1300,99 @@ mod tests {
             max_resident_cohorts: 1,
         });
         assert!(planned(1_000_000, Output::LedgerOnly, small).is_err());
+    }
+
+    /// The option changes the device plan only, and only if it is declared. A partition keeps its
+    /// cohorts, and without the option the budget is the sum that the frozen runs had.
+    #[test]
+    fn test_dataset_run_phase_aware_plan_is_optional_and_keeps_partitions() {
+        let plain = declaration();
+        let written = |declared: &Value| {
+            let workload: Workload = serde_json::from_value(declared.clone()).expect("workload");
+            serde_json::to_value(workload.resources).expect("resources")
+        };
+        let mut declared = plain.clone();
+        declared["resources"]["preparation_between_steps"] = json!(false);
+        assert_eq!(written(&declared), written(&plain));
+        assert_eq!(written(&plain).get("preparation_between_steps"), None);
+        declared["resources"]["preparation_between_steps"] = json!(true);
+        assert_eq!(written(&declared)["preparation_between_steps"], true);
+        declared["resources"]["preparation_between_steps"] = json!("yes");
+        assert!(period(declared).is_err());
+
+        let both = |partition: Option<(u64, u64)>| {
+            [false, true].map(|preparation_between_steps| {
+                let resources = Resources {
+                    preparation_between_steps,
+                    partition: partition.map(|(cohort, resident)| Partition {
+                        max_cohort_particles: cohort,
+                        max_resident_cohorts: resident,
+                    }),
+                    ..RESOURCES
+                };
+                planned(1_000_000, Output::LedgerOnly, resources).expect("plan")
+            })
+        };
+        for (cohort, resident) in [(400_000, 1), (400_000, 2), (400_000, 3), (230_000, 2)] {
+            let plans = both(Some((cohort, resident)));
+            let batches = plans.each_ref().map(|plan| {
+                (0..plan.batch_count)
+                    .map(|index| plan.batch(index).expect("batch"))
+                    .collect::<Vec<_>>()
+            });
+            assert_eq!(batches[0], batches[1], "{cohort} {resident}");
+            assert!(plans.iter().all(|plan| plan.cohort_capacity == cohort));
+            assert_eq!(
+                plans[0].host.batch_peak_bytes,
+                plans[1].host.batch_peak_bytes
+            );
+            let gpu = plans.each_ref().map(|plan| &plan.gpu);
+            let parts = gpu[0].shared_bytes + resident * gpu[0].cohort_peak_bytes;
+            let budgets = gpu.map(|gpu| gpu.configured_bytes.expect("budget"));
+            assert_eq!(budgets[0], parts + RESOURCES.gpu_reserve_bytes);
+            assert!(budgets[1] < budgets[0]);
+        }
+        let [conservative, phased] = both(None);
+        assert!(!conservative.meteorology.preparation_between_steps);
+        assert!(phased.meteorology.preparation_between_steps);
+        // Fewer resident analyses are a hypothesis of their own (docs/cohort-resource-lifetimes.md).
+        assert_eq!(phased.meteorology.resident_analyses, 3);
+        assert_eq!(phased.host, conservative.host);
+        assert_eq!(phased.gpu.reserve_bytes, conservative.gpu.reserve_bytes);
+    }
+
+    /// The arms of the open hardware check of #663 differ in the option only: two batches without it,
+    /// one with it, in the same budget and reserve.
+    #[test]
+    fn test_dataset_run_arms_of_663_differ_in_the_option_only() {
+        let baseline = declaration();
+        let plans = ["conservative", "phase-aware"].map(|arm| {
+            let path = format!("fixtures/scale/deterministic-stage-b-spread-663-{arm}-v1.json");
+            let mut found: Value = serde_json::from_slice(&fs::read(&path).expect(arm)).expect(arm);
+            let workload: Workload = serde_json::from_value(found.clone()).expect(arm);
+            assert_eq!(workload.period().expect(arm).intervals(), 96);
+            let option = found["resources"]
+                .as_object_mut()
+                .expect("resources")
+                .remove("preparation_between_steps");
+            assert_eq!(option, (arm == "phase-aware").then_some(json!(true)));
+            let mut expected = baseline.clone();
+            expected["id"] = found["id"].clone();
+            expected["resources"]["gpu_budget_bytes"] = json!(GPU_BUDGET_663);
+            assert_eq!(found, expected, "{arm}");
+            planned(1_000_000, workload.output, workload.resources).expect(arm)
+        });
+        for plan in &plans {
+            println!(
+                "PLAN-663 {} cohorts of {} in {} batches, device {} bytes, host {} bytes",
+                plan.cohort_count,
+                plan.cohort_capacity,
+                plan.batch_count,
+                plan.gpu.batch_peak_bytes,
+                plan.host.batch_peak_bytes
+            );
+        }
+        assert_eq!(plans.map(|plan| plan.batch_count), [2, 1]);
     }
 
     #[test]

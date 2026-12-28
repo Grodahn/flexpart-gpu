@@ -65,6 +65,7 @@ Schema `flexpart-gpu.deterministic-workload.v1`. Example: the
 | `weather_cache` | `null`, or `host_bytes` and `gpu_bytes` |
 | `weather_lookahead` | Optional. `null`, or `host_bytes` for the one analysis that waits. Not less than one analysis; the plan does not change. |
 | `weather_host_cache` | Optional. `null`, or `host_bytes` for host data that stay between the batches. Not less than one analysis; the plan contains all of it. |
+| `preparation_between_steps` | Optional. `true` selects the [phase-aware device plan](cohort-resource-lifetimes.md#the-option-of-the-runner) (#663): larger cohorts in the same budget. Absent or `false`: the conservative plan. |
 | `partition` | `null` for the automatic plan. For diagnosis `max_cohort_particles` and `max_resident_cohorts`. |
 | **`output`** | `ledger_only` or `final_particles` |
 
@@ -87,6 +88,8 @@ A point release has no seed: this physics draws no random number after the relea
 - **Cache:** its complete host budget and the entries that fit the device budget are part of the plan. The automatic
   partition can therefore have more batches with a cache than without.
 - **Host cache:** its complete budget is part of the host plan, once. It takes no device memory. With one batch it has no hit.
+- **Phase-aware plan:** it does not add the uploads of a release to those of a weather preparation, because the batch loop never lets them meet. Budgets, reserves and margins do not change.
+  Its partitions are calculated; the [hardware check](cohort-resource-lifetimes.md#hardware-check-open) is open.
 - **`partition`** can only lower the automatic plan. Several resident cohorts need at least *16 x columns x (levels + 1) / 96*
   particles each, because one buffer limit applies to cohorts and weather: 226,000 for stage B, 1,093,000 for Europe at 0.25°.
 
@@ -153,6 +156,7 @@ memory, so the device can refuse a run that its plan admits. Then declare a smal
 | Another dataset, missing coverage, other physics, a settling species, a release outside, budgets that are too small or do not exist have no result | `test_dataset_run_refuses_what_it_cannot_run` |
 | A lookahead gives the same files and the same plan, for one and three batches | `test_dataset_run_with_lookahead_equals_the_synchronous_run` |
 | A host cache gives the same files, alone and with a lookahead, for a partial and a complete budget | `test_dataset_run_with_host_cache_equals_the_uncached_run` |
+| The phase-aware plan gives the same files as the conservative one with each cache and the lookahead, for two release times and for resident cohorts | `test_dataset_run_with_phase_aware_plan_equals_the_conservative_plan`, `test_dataset_run_with_phase_aware_plan_keeps_resident_cohorts` |
 | `plan` reads no weather, and a damaged file ends the run without a receipt | `test_dataset_run_plan_reads_no_weather` |
 | Missing device memory during preparation, allocation, adoption, a step or the confirmation is an error with its cause | `test_cohort_run_without_device_memory_returns_the_cause` with an injected error; the tests `test_device_errors_*` with a genuine error of `wgpu` on a device that only allocates |
 | A failure names stage, cause, workload, dataset, program, adapter, plan and memory | `test_dataset_run_plan_reads_no_weather` |

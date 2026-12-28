@@ -574,6 +574,26 @@ const STAGGERED_END: &str = "20240101000012";
 /// The release begins in the second bracket and ends in the third one.
 const RELEASE: [&str; 2] = ["20240101000005", "20240101000009"];
 
+/// What a declared run can select beside its plan.
+#[derive(Clone, Copy, Debug)]
+struct RunOptions {
+    /// Complete analyses that stay between batches (#572).
+    cache: WeatherMemory,
+    /// Budget for host data that stay between batches (#662).
+    host_cache: Option<u64>,
+    /// Host part of the coming analysis during the steps (#573).
+    lookahead: bool,
+    /// Begin and end of the release. Equal times are one instant.
+    release: [&'static str; 2],
+}
+
+const PLAIN: RunOptions = RunOptions {
+    cache: WeatherMemory::NONE,
+    host_cache: None,
+    lookahead: false,
+    release: RELEASE,
+};
+
 /// Analyses from memory. Each read, the start of a preparation, notes the live buffer bytes.
 struct CountedSource {
     context: Arc<GpuContext>,
@@ -619,8 +639,7 @@ struct BracketTrace {
 fn run_counted(
     ctx: &Arc<GpuContext>,
     plan: &CohortPlan,
-    cache: WeatherMemory,
-    lookahead: bool,
+    options: RunOptions,
 ) -> (CohortRunResult, Vec<Vec<BracketTrace>>, u64) {
     let at_read = Arc::new(Mutex::new(Vec::new()));
     let epochs = (0..ANALYSES).map(|index| START_SECONDS + index * CADENCE);
@@ -632,14 +651,23 @@ fn run_counted(
     let [start, end] = [FIRST_STEP, STAGGERED_END].map(|text| time(text).unix_seconds());
     let stream = WeatherStream::new(Arc::clone(ctx), source, start, end);
     let mut weather = pollster::block_on(stream).expect("weather stream");
-    weather.set_cache_budget(cache).expect("cache budget");
-    if lookahead {
+    weather
+        .set_cache_budget(options.cache)
+        .expect("cache budget");
+    if let Some(bytes) = options.host_cache {
+        weather = weather.with_host_cache(bytes);
+    }
+    if options.lookahead {
         weather = weather.with_host_lookahead(u64::MAX);
     }
-    let [begin, finish] = RELEASE.map(time);
-    let window = ReleaseProfile::UniformWindow {
-        start: begin,
-        end: finish,
+    let [begin, finish] = options.release.map(time);
+    let profile = if begin == finish {
+        ReleaseProfile::Instant { at: begin }
+    } else {
+        ReleaseProfile::UniformWindow {
+            start: begin,
+            end: finish,
+        }
     };
     let particles = u32::try_from(plan.logical_particles).expect("population");
     let setup = CohortRunSetup {
@@ -647,7 +675,7 @@ fn run_counted(
             end_timestamp: STAGGERED_END.into(),
             ..config(&species())
         },
-        releases: vec![release(window, particles)],
+        releases: vec![release(profile, particles)],
         species: vec![species()],
         release_grid: release_grid(),
         mode: ForwardTimeLoopMode::DeterministicAdvectionOnly,
@@ -696,6 +724,13 @@ fn run_counted(
         }
         batches
     });
+    if let Some(state) = weather.host_cache_statistics() {
+        // An analysis that the cache of complete ones serves never asks for its host part.
+        if options.cache == WeatherMemory::NONE {
+            let later = batches.len() as u64 - 1;
+            assert_eq!(state.total.hits, later * ANALYSES as u64);
+        }
+    }
     let result = run.finish().expect("confirmed run");
     (result, batches, sampled.into_inner())
 }
@@ -758,7 +793,7 @@ fn test_cohort_plan_preparation_between_steps_matches_the_live_buffers() {
     assert_eq!((baseline.batch_count, phased.batch_count), (4, 2));
     assert_eq!(phased.max_resident_cohorts, 2);
 
-    let (expected, ..) = run_counted(&ctx, &baseline, WeatherMemory::NONE, false);
+    let (expected, ..) = run_counted(&ctx, &baseline, PLAIN);
     let (nx, ny, levels) = (between.nx, between.ny, between.levels);
     let volume = 4 * u64::from(nx) * u64::from(ny) * u64::from(levels);
     let column = 4 * u64::from(nx) * u64::from(ny);
@@ -780,7 +815,15 @@ fn test_cohort_plan_preparation_between_steps_matches_the_live_buffers() {
         let bytes = plan(&ctx, meteorology).gpu.batch_peak_bytes;
         let plan = plan_within(&ctx, meteorology, COHORTS, bytes);
         assert_eq!((plan.batch_count, plan.max_resident_cohorts), (2, 2));
-        let (result, batches, sampled) = run_counted(&ctx, &plan, cache, lookahead);
+        let (result, batches, sampled) = run_counted(
+            &ctx,
+            &plan,
+            RunOptions {
+                cache,
+                lookahead,
+                ..PLAIN
+            },
+        );
         assert_eq!(settled_bytes(&ctx), empty, "the run gives everything back");
 
         // The partition and the cache change no logical particle and no ledger boundary.
@@ -863,6 +906,112 @@ fn test_cohort_plan_preparation_between_steps_matches_the_live_buffers() {
                 .map(|r| (r.total_allocated_bytes, r.total_reserved_bytes)),
         );
         assert!(sampled - empty <= peak + transients);
+    }
+}
+
+/// The same exclusion for every release time and cache of a declared run: at the first step, in a
+/// later bracket, and over several brackets with the host cache of #662 (#663).
+///
+/// `run_counted` checks after each `next_bracket` and `run_timestep` that no transient is alive.
+#[test]
+fn test_cohort_plan_preparation_between_steps_holds_for_release_times_and_caches() {
+    use ResourceLifetime::{Construction, Preparation, Release, Run};
+    const COHORTS: u64 = 4;
+    const LATER: &str = "20240101000010";
+    let _alone = one_device_at_a_time();
+    let ctx = Arc::new(gpu_context::open().expect("the plan check requires an adapter"));
+    release_startup_upload(&ctx);
+    let granularity = allocation_granularity(&ctx);
+    let empty = settled_bytes(&ctx);
+    let unordered = Weather::new().residency();
+    let between = unordered.with_preparation_between_steps();
+    let budget = plan(&ctx, between).gpu.batch_peak_bytes;
+    let conservative = plan_within(&ctx, unordered, COHORTS, budget);
+    let columns = 4 * u64::from(between.nx) * u64::from(between.ny);
+    let analysis = columns * (3 * u64::from(between.levels) + 2);
+    let entries = |count: u64| WeatherMemory {
+        host_bytes: 1 << 40,
+        gpu_bytes: count * analysis,
+    };
+    let host_cache = Some(1 << 40);
+    let on_host = RunOptions {
+        host_cache,
+        ..PLAIN
+    };
+    let ahead = RunOptions {
+        lookahead: true,
+        ..PLAIN
+    };
+    let on_host_ahead = RunOptions {
+        lookahead: true,
+        ..on_host
+    };
+    // Two of four analyses stay on the device, the host cache serves the others.
+    let all = RunOptions {
+        cache: entries(2),
+        ..on_host_ahead
+    };
+    let complete = RunOptions {
+        cache: entries(ANALYSES as u64),
+        ..PLAIN
+    };
+    // The staggered release without the host cache is the test above.
+    for (release, cases) in [
+        (RELEASE, vec![on_host, on_host_ahead, all]),
+        (
+            [FIRST_STEP; 2],
+            vec![PLAIN, ahead, complete, on_host, on_host_ahead, all],
+        ),
+        (
+            [LATER; 2],
+            vec![PLAIN, ahead, complete, on_host, on_host_ahead, all],
+        ),
+    ] {
+        let reference = RunOptions { release, ..PLAIN };
+        let (expected, ..) = run_counted(&ctx, &conservative, reference);
+        for case in cases {
+            let case = RunOptions { release, ..case };
+            let meteorology = between
+                .with_weather_cache(case.cache, ANALYSES as u32)
+                .expect("cache in the plan");
+            let bytes = plan(&ctx, meteorology).gpu.batch_peak_bytes;
+            let plan = plan_within(&ctx, meteorology, COHORTS, bytes);
+            assert_eq!((plan.batch_count, plan.max_resident_cohorts), (2, 2));
+            let (result, batches, sampled) = run_counted(&ctx, &plan, case);
+            assert_eq!(settled_bytes(&ctx), empty, "{case:?}");
+            assert!(
+                bytemuck::cast_slice::<_, u8>(&result.particles)
+                    == bytemuck::cast_slice::<_, u8>(&expected.particles),
+                "{case:?}"
+            );
+            let audit = |run: &CohortRunResult| format!("{:?} {:?}", run.ledger, run.balances);
+            assert_eq!(audit(&result), audit(&expected), "{case:?}");
+
+            let cohorts = plan.max_resident_cohorts;
+            let planned = |lifetimes: &[_]| rounded(&plan, granularity, cohorts, lifetimes);
+            let control =
+                granularity * (BRACKET_CONTROL_BUFFERS + 1 + cohorts * RESIDENT_CONTROL_BUFFERS);
+            for bracket in batches.iter().flatten() {
+                let live = bracket.after_steps - empty;
+                assert!(live <= planned(&[Run]) + control, "{case:?}: {live}");
+            }
+            let transients = control
+                + granularity * (LOADING_CONTROL_BUFFERS + cohorts * RELEASE_CONTROL_BUFFERS);
+            let peak = planned(&[Run, Construction, Release]).max(planned(&[
+                Run,
+                Construction,
+                Preparation,
+            ]));
+            println!(
+                "{case:?}: sampled {}, phase plan {}, rounded up to {granularity} bytes per buffer {peak}, \
+                 with small control buffers {}, all transients together {}",
+                sampled - empty,
+                plan.gpu.batch_peak_bytes,
+                peak + transients,
+                planned(&[Run, Construction, Preparation, Release]) + transients
+            );
+            assert!(sampled - empty <= peak + transients, "{case:?}");
+        }
     }
 }
 

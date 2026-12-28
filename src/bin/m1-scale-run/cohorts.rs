@@ -116,6 +116,8 @@ fn plan(
         "the device or the weather does not admit cohorts of this size: {:?}",
         one_batch.capacity_limit
     );
+    // Exact only because this residency adds all transients. With `with_preparation_between_steps`
+    // the sum would exceed the peak and could admit another cohort (#663).
     let budget = arguments
         .resident
         .checked_mul(one_batch.gpu.cohort_peak_bytes)

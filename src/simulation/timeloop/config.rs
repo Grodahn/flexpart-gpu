@@ -6,6 +6,7 @@ use crate::particles::ParticleSpatialSortOptions;
 use crate::pbl::PblComputationOptions;
 use crate::physics::{PhiloxCounter, PhiloxKey, VelocityToGridScale};
 use crate::simulation::timeloop::error::TimeLoopError;
+use crate::simulation::timeloop::sampling_order::TransportSamplingOrder;
 use crate::simulation::timeloop::time::{parse_timestamp_seconds, timestep_seconds_f32};
 
 /// Run-owned forward operator selection.
@@ -85,6 +86,8 @@ pub struct ForwardTimeLoopConfig {
     pub velocity_to_grid_scale: VelocityToGridScale,
     /// X displacement conversion; the default keeps `velocity_to_grid_scale.x_grid_per_meter`.
     pub x_displacement_scaling: ForwardXDisplacementScaling,
+    /// Order of the particle slots in the wind sampler. No result depends on it.
+    pub transport_sampling_order: TransportSamplingOrder,
     /// PBL diagnostic options used by IO-05 computation.
     pub pbl_options: PblComputationOptions,
     /// Dry-deposition reference height [m].
@@ -128,6 +131,7 @@ impl Default for ForwardTimeLoopConfig {
             time_bounds_behavior: TimeBoundsBehavior::Clamp,
             velocity_to_grid_scale: VelocityToGridScale::IDENTITY,
             x_displacement_scaling: ForwardXDisplacementScaling::FixedRunScale,
+            transport_sampling_order: TransportSamplingOrder::Slot,
             pbl_options: PblComputationOptions::default(),
             dry_reference_height_m: 15.0,
             deposition: ForwardDepositionOperators::default(),

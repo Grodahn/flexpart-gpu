@@ -972,6 +972,17 @@
    "comparison": "Declarations without a result. The expected digests are those of the accepted spread run of #612, not of an original FLEXPART run."
   },
   {
+   "id": "CELL-INDEX-ORDER-618",
+   "title": "Workload of the open hardware measurement of the cell index order: the spread release of stage B with the indexed transport sampler (#618)",
+   "kind": "benchmark",
+   "basis": "project",
+   "paths": [
+    "fixtures/scale/deterministic-stage-b-spread-618-cell-index-v1.json"
+   ],
+   "sha256": "8416731edbf5f1b3fc1369eeda3c2841ee822362c8cb587a1e8c7e084d5945e6",
+   "comparison": "Declaration without a result. The expected digests are those of the accepted spread run of #612, not of an original FLEXPART run."
+  },
+  {
    "id": "WGPU-CAPABILITIES-601",
    "title": "Record of the #601 audit: optional wgpu 31 capabilities per adapter, exact checks and device cost",
    "kind": "benchmark",

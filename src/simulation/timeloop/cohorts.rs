@@ -165,6 +165,11 @@ impl CohortRun {
             .shared_admission()
             .ok_or(TimeLoopError::CohortRun("no admitted release allocation"))?;
         let device = CohortDeviceLimits::from(&context.device.limits());
+        if plan.sampling_order() != setup.config.transport_sampling_order {
+            return Err(TimeLoopError::CohortRun(
+                "the plan assumes another order of the transport sampler",
+            ));
+        }
         require_plan(&plan, admission.allocation(), &setup.release_grid, device)?;
         Ok(Self {
             context,

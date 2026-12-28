@@ -5,7 +5,8 @@
 //! analyses, and only the two bracketing levels are read. All intermediate values are shader
 //! locals, so no resource here depends on the number of levels.
 //!
-//! This is the only sampler of the production Petterssen stages. The scalar route in
+//! This is the only sampler of the production Petterssen stages. A run can select the order in which
+//! it visits the slots (`cell_index_order.rs`). The scalar route in
 //! [`super::resident`] stays the query API of every other field and the bitwise reference of
 //! this kernel. Preparation, identities, time brackets and status reasons keep their owners.
 
@@ -22,6 +23,10 @@ use std::sync::{
     Arc,
 };
 
+#[path = "cell_index_order.rs"]
+pub(crate) mod cell_index_order;
+use cell_index_order::CellIndexOrder;
+
 /// Storage bindings of `shared_height_wind_sample.wgsl`.
 const SAMPLE_STORAGE_BUFFERS: u32 = 11;
 /// Words of one #171 query lane.
@@ -33,6 +38,8 @@ pub(crate) struct SharedWindKernels {
     producer: QueryPass,
     qualification: QueryPass,
     sample: QueryPass,
+    /// `None` visits the slots one after the other, which is the default.
+    cell_order: Option<CellIndexOrder>,
 }
 
 /// Device verdict on the two prepared analyses of one adopted bracket (#476).
@@ -184,7 +191,29 @@ impl SharedWindKernels {
                     true, true, true, true, true, true, true, true, true, false, false,
                 ],
             ),
+            cell_order: None,
         }
+    }
+
+    /// Visit the slots in the order of their grid cells, for `capacity` slots on `grid` (#618).
+    /// The caller owns the device error scopes.
+    /// # Errors
+    /// Rejects an adapter without the bindings of the sampler and sizes beyond the device limits.
+    pub(crate) fn order_by_cell(
+        self,
+        ctx: &GpuContext,
+        capacity: u32,
+        grid: [u32; 2],
+    ) -> Result<Self, MeteorologyCompositionError> {
+        Ok(Self {
+            cell_order: Some(CellIndexOrder::new(ctx, capacity, grid)?),
+            ..self
+        })
+    }
+
+    #[cfg(test)]
+    pub(crate) fn test_cell_order(&self) -> Option<&CellIndexOrder> {
+        self.cell_order.as_ref()
     }
 
     /// Scan every column of both prepared analyses, unless the bracket already has its verdict.
@@ -261,10 +290,11 @@ impl SharedWindKernels {
     /// Sample the complete vector at the current query lanes and write its three regions.
     ///
     /// `fields` is a vector that `SharedHeightTransportBoundary::new` accepted: one target,
-    /// one grid and the same two analyses for every component.
+    /// one grid and the same two analyses for every component. With a cell index order, the first
+    /// stage builds it from the current query lanes and the second one reuses it.
     /// # Errors
-    /// Rejects an unprepared vector, the verdict of another vector and a time outside the bracket
-    /// before encoding.
+    /// Rejects an unprepared vector, the verdict of another vector, a time outside the bracket and
+    /// a cell index order for another population or grid, before encoding.
     #[allow(clippy::too_many_arguments)]
     pub(crate) fn encode_sample(
         &self,
@@ -289,13 +319,21 @@ impl SharedWindKernels {
             .ok_or_else(invalid)?;
         let source = prepared.source_identity();
         let dimension = |n: usize| u32::try_from(n).map_err(|_| invalid());
+        let grid = [dimension(source.grid.nx)?, dimension(source.grid.ny)?];
+        if let Some(order) = &self.cell_order {
+            if !order.belongs_to(ctx, step.capacity, grid) {
+                return Err(MeteorologyCompositionError::Incompatible(
+                    "cell index order of another population or grid",
+                ));
+            }
+        }
         let params = uniform(
             ctx,
             &[
                 step.capacity,
                 step.active_count,
-                dimension(source.grid.nx)?,
-                dimension(source.grid.ny)?,
+                grid[0],
+                grid[1],
                 source.levels,
                 stage,
                 dt1.to_bits(),
@@ -327,8 +365,15 @@ impl SharedWindKernels {
         } else {
             CountedPass::SecondSample
         };
-        self.sample
-            .encode(ctx, &buffers, counted.invocations(step.capacity), encoder);
+        let invocations = counted.invocations(step.capacity);
+        if let Some(order) = &self.cell_order {
+            if stage == 0 {
+                order.encode_rebuild(ctx, step.queries, encoder);
+            }
+            order.encode_sample(ctx, &buffers, invocations, encoder);
+        } else {
+            self.sample.encode(ctx, &buffers, invocations, encoder);
+        }
 
         let metadata = |field: &CanonicalGpuField<'_>| {
             field.resident_metadata(

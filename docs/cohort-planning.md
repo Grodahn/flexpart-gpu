@@ -30,7 +30,7 @@ A request that does not admit one particle is an error. The population is never 
 | Device budget | sum of a resident batch | configured bytes - reserve |
 | Host budget, optional | sum of a resident batch and the declared bytes | configured bytes - reserve |
 | Dispatch | workgroups over all slots, with the spill into Y | `max_compute_workgroups_per_dimension` |
-| Bindings | transport wind sampler | 11 storage buffers per stage |
+| Bindings | transport wind sampler | 11 storage buffers per stage, 12 with the cell index order |
 | Logical population | complete population | 2^31 (#168) |
 | Steps | transport intervals | `RetirementRecords::MAX_STEPS` - 1 |
 
@@ -57,6 +57,7 @@ capacity, N the number of columns, L the number of common heights including the 
 | `retirement_records` | 4 C | run |
 | `mass_partial_sums` | 628 per node of a tree with fan-in 256, about 2.46 C | run |
 | `transport_queries`, `transport_winds`, `transport_predictor_state` | 32 C, 24 C, 48 C | run, from the first transport step |
+| `cell_index_slot_order`, `cell_index_cursors`, `cell_index_control` | 4 C + 8, 4 (N + 258), 16 | run, only with the [cell index order](resident-advection.md#cell-index-order-opt-in-618) |
 | `release_templates` | 96 C | run: the driver keeps the payload of the latest step |
 | `pbl_surface_input`, 14 `pbl_fields` | 48 N, 4 N each | run, also without a PBL operator |
 | `ledger_and_step_control` | constant allowance | run |
@@ -115,7 +116,9 @@ The planner has no default reserve. The value belongs to a measurement on the ta
 Only deterministic forward advection is covered (`CohortRunFeatures::DETERMINISTIC`). Standard
 physics, compaction, separated turbulence kernels, spatial sort, deposition probabilities and
 concentration output are refused by name. `CohortRunFeatures::of_run` derives the features from the
-configuration and the environment switches that the driver reads.
+configuration and the environment switches that the driver reads. `sampling_order` selects the cell index
+order of the transport sampler. It is planned only for the stage B grid, and a plan with the other order does not
+admit the run.
 
 ## Example: stage B of #466
 

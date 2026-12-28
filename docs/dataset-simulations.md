@@ -60,12 +60,13 @@ Schema `flexpart-gpu.deterministic-workload.v1`. Example: the
 | `species` | `file` and its `sha256`. A species that settles is refused. |
 | `release` | `id`, `time_utc` at a step, and `geometry` |
 | `geometry` | `{"point": {"lon_deg", "lat_deg", "z_m_agl"}}`, or `{"spread": {...}}` with two bounds for each and `sampling_seed` |
-| **`resources`** | **Memory. No result depends on it.** |
+| **`resources`** | **Memory and execution. No result depends on it.** |
 | `host_budget_bytes`, `host_reserve_bytes`, `gpu_budget_bytes`, `gpu_reserve_bytes` | Budgets and the part of them that the plan must leave free |
 | `weather_cache` | `null`, or `host_bytes` and `gpu_bytes` |
 | `weather_lookahead` | Optional. `null`, or `host_bytes` for the one analysis that waits. Not less than one analysis; the plan does not change. |
 | `weather_host_cache` | Optional. `null`, or `host_bytes` for host data that stay between the batches. Not less than one analysis; the plan contains all of it. |
 | `preparation_between_steps` | Optional. `true` selects the [phase-aware device plan](cohort-resource-lifetimes.md#the-option-of-the-runner) (#663): larger cohorts in the same budget. Absent or `false`: the conservative plan. |
+| `transport_order` | Optional. `null`, or `cell_index` for the [cell index order](resident-advection.md#cell-index-order-opt-in-618) of the transport sampler. Admitted for the stage B workload only. |
 | `partition` | `null` for the automatic plan. For diagnosis `max_cohort_particles` and `max_resident_cohorts`. |
 | **`output`** | `ledger_only` or `final_particles` |
 

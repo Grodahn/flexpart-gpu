@@ -737,3 +737,6 @@ fn test_wind_qualification_scans_every_step_once_a_raw_buffer_was_lent() {
 
 #[path = "shared_density_sample_tests.rs"]
 mod shared_density_sample_tests;
+
+#[path = "cell_index_order_tests.rs"]
+mod cell_index_order_tests;

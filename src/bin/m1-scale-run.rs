@@ -637,7 +637,11 @@ impl Session<'_> {
     }
 
     async fn run(&self, id: &str, geometry: &str, count: usize, sync: bool) -> Result<Run> {
-        let inputs = self.inputs(id, geometry, count, sync)?;
+        self.open(id, count, self.inputs(id, geometry, count, sync)?)
+            .await
+    }
+
+    async fn open(&self, id: &str, count: usize, inputs: RunInputs) -> Result<Run> {
         let driver = ForwardTimeLoopDriver::new_on_context(
             Arc::clone(&self.ctx),
             inputs.config,
@@ -1427,6 +1431,68 @@ mod tests {
             sha256,
         };
         (folder, path, member)
+    }
+
+    /// The 24 accepted point releases of #466 on their retained weather, with both orders of the
+    /// transport sampler (#618). On the accepted adapter both have to give the accepted tracks and
+    /// ledgers. Another adapter proves only that the two orders agree.
+    #[test]
+    #[ignore = "needs an adapter, FLEXPART_GPU_618_PREPARED (stage B of #466) and FLEXPART_GPU_618_ACCEPTED (its report.json)"]
+    fn test_m1_scale_science_cases_do_not_depend_on_the_transport_order() {
+        use flexpart_gpu::simulation::TransportSamplingOrder;
+        let path = |name| PathBuf::from(std::env::var(name).expect(name));
+        let folder = path("FLEXPART_GPU_618_PREPARED");
+        let accepted = fs::read(path("FLEXPART_GPU_618_ACCEPTED")).expect("accepted report");
+        let accepted: Value = serde_json::from_slice(&accepted).expect("accepted report");
+        let workload = fs::read("fixtures/scale/m1-scale-b-v1.json").expect("workload");
+        let workload: Workload = serde_json::from_slice(&workload).expect("workload");
+        let receipt = fs::read(folder.join("preparation.json")).expect("preparation");
+        assert_eq!(accepted["preparation_sha256"], sha256_hex(&receipt));
+        let preparation: Preparation = serde_json::from_slice(&receipt).expect("preparation");
+        let ctx = Arc::new(pollster::block_on(GpuContext::new()).expect("required adapter"));
+        let session = Session {
+            workload: &workload,
+            preparation: &preparation,
+            species: SpeciesConfig::from_file(&workload.species_file).expect("species"),
+            ctx: Arc::clone(&ctx),
+        };
+        let run = |order| -> Result<[Value; 2]> {
+            let output = tempfile::tempdir()?;
+            let mut runs = Vec::new();
+            for release in &workload.science {
+                let mut inputs = session.inputs(&release.id, &release.geometry(), 1, true)?;
+                inputs.config.transport_sampling_order = order;
+                runs.push(pollster::block_on(session.open(&release.id, 1, inputs))?);
+            }
+            let options = Options::take(&mut vec!["science".to_string()])?;
+            let mut weather =
+                pollster::block_on(open_weather(&session, &receipt, &folder, &options))?;
+            let integrated = integrate(
+                &session,
+                &mut weather,
+                &mut runs,
+                Output::Report,
+                output.path(),
+            );
+            let mut report = pollster::block_on(integrated)?;
+            let cases: serde_json::Map<_, _> = runs
+                .into_iter()
+                .map(|run| (run.id, json!(run.checkpoints)))
+                .collect();
+            Ok([cases.into(), report["mass_ledgers"].take()])
+        };
+        let direct = run(TransportSamplingOrder::Slot).expect("direct order");
+        let indexed = run(TransportSamplingOrder::CellIndex).expect("cell index order");
+        assert_eq!(direct[0].as_object().map(serde_json::Map::len), Some(24));
+        assert!(indexed == direct, "tracks or ledgers");
+        let adapter = json!(GpuAdapterEvidence::from_context(&ctx));
+        let same_adapter = adapter == accepted["adapter"];
+        let equal = ["cases", "mass_ledgers"].map(|part| accepted[part].clone()) == direct;
+        println!(
+            "SCIENCE-B-618: 24 cases agree on {}, accepted adapter {same_adapter}, accepted values {equal}",
+            adapter["name"]
+        );
+        assert!(equal || !same_adapter, "the accepted observation");
     }
 
     #[test]

@@ -51,6 +51,28 @@ stencil. The host only decides whether a scan is encoded again, never whether a 
 A preparation that is submitted after the first step of its bracket leaves the bracket rejected.
 See the [measurements](benchmarks/wind-qualification-476-v1.md).
 
+### Cell index order (opt-in, #618)
+
+`ForwardTimeLoopConfig::transport_sampling_order` selects the order in which the sampler visits the slots.
+The default is one slot after the other. With `CellIndex`, three kernels build a permutation of all slots in
+every step: count the slots of each grid cell, form the prefix sums, write the slot numbers. The predictor and
+the corrector sample use this order. They read and publish by the original slot, so no particle moves and no
+result depends on the order. All passes are in the encoder of the step, without a submission, wait or readback
+between them. The [indexed entry point](../src/shaders/shared_height_wind_sample_indexed.wgsl) shares the module
+of the direct sampler, so there is one implementation of the sample.
+
+- **Admission.** Only deterministic forward transport of one release on the stage B grid (121 x 81 columns, 138
+  heights, steps of 900 s), with at most 1,000,000 particles and 96 intervals, because only this workload was
+  [measured](benchmarks/wind-sampling-589.md). [`sampling_order.rs`](../src/simulation/timeloop/sampling_order.rs)
+  owns the list. Everything else is refused by name before a device is opened, the heights before the first step
+  is encoded. There is no fallback to the direct order.
+- **Failure and proof of execution.** The histogram and the scatter count their slots on the device. The indexed
+  sampler compares both numbers with the capacity and raises the fatal words of its stage if they differ. So a
+  missing pass or workgroup, or the order of an earlier step, rejects the run.
+- **Memory.** The driver owns 4 bytes per slot and about 40 KB, which the [plan](cohort-planning.md#resources) lists.
+  The sampler needs 12 storage bindings instead of 11.
+- **Benefit.** Not shown for this integration. The [hardware measurement](benchmarks/cell-index-order-618.md) is open.
+
 The verdict lasts because only the preparation writes these buffers. The public accessors `u()`,
 `v()`, `w()`, `status()` and `heights()` lend raw handles that a caller could bind for writing.
 After such a loan the bracket is scanned in every step again. Use `read_winds`, `read_wind`,

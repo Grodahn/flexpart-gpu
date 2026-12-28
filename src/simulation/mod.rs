@@ -15,5 +15,6 @@ pub use timeloop::{
     ForwardSpatialSortConfig, ForwardStepForcing, ForwardStepMeteorology, ForwardStepReport,
     ForwardTimeLoopConfig, ForwardTimeLoopDriver, ForwardTimeLoopMode, ForwardXDisplacementScaling,
     MetTimeBracket, ParticleForcingField, PreparedCanonicalMeteorology, ProvisionalOutput,
-    StepTimingReport, TimeDirection, TimeLoopError, TransportSettlingConfig, CANONICAL_WIND_FIELDS,
+    StepTimingReport, TimeDirection, TimeLoopError, TransportSamplingOrder,
+    TransportSettlingConfig, CANONICAL_WIND_FIELDS,
 };

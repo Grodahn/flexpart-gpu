@@ -365,10 +365,43 @@ impl ResidentAdvectionKernels {
             ),
         })
     }
+
+    /// Let the wind sampler visit the slots in the order of their grid cells (#618).
+    ///
+    /// The kernels then own the order of `capacity` slots on `grid`. No result depends on it.
+    /// # Errors
+    /// Rejects an adapter without the bindings of the sampler, sizes beyond the device limits and
+    /// every device error.
+    pub(crate) fn order_by_cell(
+        self,
+        ctx: &GpuContext,
+        capacity: usize,
+        grid: [usize; 2],
+    ) -> Result<Self, MeteorologyCompositionError> {
+        let size = |n: usize| {
+            u32::try_from(n)
+                .map_err(|_| MeteorologyCompositionError::Incompatible("cell index order size"))
+        };
+        let (capacity, grid) = (size(capacity)?, [size(grid[0])?, size(grid[1])?]);
+        let sampling = self
+            .sampling
+            .ok_or(MeteorologyCompositionError::Unsupported(
+                "the cell index order needs the canonical transport sampler",
+            ))?;
+        let sampling = with_device_errors(ctx, || sampling.order_by_cell(ctx, capacity, grid))??;
+        Ok(Self {
+            sampling: Some(sampling),
+            ..self
+        })
+    }
 }
 
 #[cfg(test)]
 impl ResidentAdvectionKernels {
+    pub(crate) fn test_sampling(&self) -> &SharedWindKernels {
+        self.sampling.as_ref().expect("canonical transport sampler")
+    }
+
     /// The two passes that store positions, to run them on declared displacements (#538).
     pub(crate) fn test_position_passes(&self) -> [&QueryPass; 2] {
         [&self.predictor, &self.corrector]

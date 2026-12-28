@@ -50,6 +50,7 @@ pub(crate) use forward::{
 mod meteorology;
 mod options;
 mod reports;
+mod sampling_order;
 pub(crate) mod settling;
 mod time;
 pub use settling::TransportSettlingConfig;
@@ -69,6 +70,7 @@ pub use meteorology::{
     MetTimeBracket, PreparedCanonicalMeteorology, CANONICAL_WIND_FIELDS,
 };
 pub use reports::{BackwardStepReport, ForwardStepReport, StepTimingReport};
+pub use sampling_order::TransportSamplingOrder;
 
 #[cfg(test)]
 mod tests;

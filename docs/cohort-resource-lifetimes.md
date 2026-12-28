@@ -43,6 +43,7 @@ C, N and L as in the [plan](cohort-planning.md#resources). "Ledger wait" and "st
 | --- | --- | --- | --- | --- | --- |
 | `particles`, `transport_status`, `retirement_records`, `mass_partial_sums`, `pbl_surface_input`, `pbl_fields`, ledger | driver constructor | last step or readback | `CohortRun::complete` drops the driver and waits | yes | yes |
 | `transport_queries`, `transport_winds`, `transport_predictor_state` | first transport step | every step | with the driver | yes, from the second bracket | yes |
+| `cell_index_slot_order`, `cell_index_cursors`, `cell_index_control`, only with this [order](resident-advection.md#cell-index-order-opt-in-618) | driver constructor | every step | with the driver | yes | yes |
 | `particles_upload`, `pbl_fields_upload` | driver constructor | the next submission | with the poll that finds it complete | **yes**, the first one of each batch | **yes**, if a cache serves the first bracket |
 | `release_templates` | release step | ledger check of that step | the next step replaces the handle, then its ledger wait | yes | yes |
 | `release_sampling`, `release_templates_upload`, `release_sampling_upload` | release step | same step | ledger wait of this step | **no** | yes |
@@ -117,7 +118,8 @@ as they were. The receipt names the option in `workload.resources` and `plan.met
 | Release over several brackets | proven for `CohortRun`; a declared simulation has one instant only |
 | Several resident cohorts, several batches | proven |
 | Replicated weather, retained native uploads, no loading analysis | refused by the planner; cannot be declared |
-| Other physics, other sampling orders | not part of this proof; a new option needs its own row and check |
+| Cell index order of the transport sampler (#618), alone and with #662 and #573 in three batches | proven: its three buffers live as long as the driver, no step creates or frees one, and they count in both phases. Stage B only, as the order itself |
+| Other physics, another sampling order | not part of this proof; a new option needs its own row and check |
 
 A host cache hit skips reading, decoding and geometry. The device then does the same uploads, the same status wait and the same release of the uploads, so nothing in the table of the two waits changes.
 
@@ -137,6 +139,7 @@ A host cache hit skips reading, decoding and geometry. The device then does the 
 | Runner: the same with two resident cohorts in two batches | `test_dataset_run_with_phase_aware_plan_keeps_resident_cohorts` |
 | Option absent: same declaration and budget; option set: same partition, host plan and reserve | `test_dataset_run_phase_aware_plan_is_optional_and_keeps_partitions` |
 | The two workloads of part 2 and their plans; both complete on software WGSL | `test_dataset_run_arms_of_663_differ_in_the_option_only`, `test_dataset_run_arms_of_663_are_equal_on_stage_b` (needs the dataset) |
+| The cell index order adds the same three buffers after every step; equal results of a stage B run with the option, the order, host cache and lookahead | `test_cell_index_order_adds_no_buffer_with_the_lifetime_of_a_step`, `test_dataset_run_arms_of_618_are_equal_on_stage_b` (needs the dataset) |
 | The recorded #613 plan and the table above | `test_cohort_plan_europe_partition_changes_only_on_request` |
 
 The device tests ran on software WGSL (WARP). In 15 combinations the sampled peak was between 41.2 and 65.7 MB.
@@ -196,9 +199,7 @@ target/release/m1-scale-run.exe simulate "fixtures/scale/deterministic-stage-b-s
 
 ## Interface for later work
 
-- **#618 (sort scratch):** add each buffer of the sorter to `population_resources` as a `Cohort` resource. Buffers that the driver keeps are `Run`, `DeviceStorage`, with
-  a monotone `Size`; histogram and prefix buffers of fixed size use `Size::Fixed`. They then count in both phases. The option itself belongs into `CohortRunFeatures`, which must select these
-  rows, so that a run without sorting keeps its plan.
+- **#618 (sort scratch):** done. `CohortRunFeatures::sampling_order` selects the three `cell_index_*` rows. They have the lifetime `Run` and count in both phases. A run without the order keeps its plan.
 - **#664 (plan matrix):** `CohortPlan::new` needs no device. Hypothetical limits go into `CohortDeviceLimits`, budgets into `MemoryBudget` and `HostMemory`. Compute each
   case with and without `with_preparation_between_steps()` and name the variant; `plan.meteorology` records it.
 - **Another runner that adopts the statement** needs the same loop, and must take the budget of a fixed partition from `batch_peak_bytes` of a plan for exactly these cohorts.

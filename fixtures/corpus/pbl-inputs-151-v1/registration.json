@@ -1,0 +1,44 @@
+{
+  "schema": "flexpart-gpu.pbl-case-inputs-registration.v1",
+  "issue": 151,
+  "status": "Registered before the first original run of the revised cases.",
+  "statement": "Which inputs FLEXPART 11.2 resolves for the revised PBL cases. No candidate result, no tolerance for a candidate and no parity verdict. It does not replace the #52 gate.",
+  "reference": {
+    "version": "11.2",
+    "commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "environment": "resolute-eccodes-2.34.1",
+    "build": "eta=no"
+  },
+  "cases": {
+    "PBL-STABLE-004-R2": {
+      "regime": "stable"
+    },
+    "PBL-NEUTRAL-005-R2": {
+      "regime": "neutral"
+    },
+    "PBL-UNSTABLE-006-R2": {
+      "regime": "unstable"
+    }
+  },
+  "predecessor_regimes": {
+    "PBL-STABLE-004": "unstable",
+    "PBL-NEUTRAL-005": "neutral",
+    "PBL-UNSTABLE-006": "stable"
+  },
+  "cells_per_run": 2112,
+  "criteria": {
+    "execution": "A pristine run through scripts/run-corpus.sh. A pristine repeat and two observer runs give its concentration bytes; the two traces are equal.",
+    "regime": "Every release and every local step selects the registered Hanna regime: neutral for h/|L| < 1, else the sign of L (turbulence_mod::hanna).",
+    "uniform": "calcpar gives one set of values for all cells of both analyses.",
+    "weather": "Each decoded message holds the value that the case and the profile give, within packing_relative.",
+    "packing_relative": 1e-06,
+    "packing_basis": "A constant GRIB1 field is one IBM reference value with 24 significant bits in base 16, so at least 21 binary digits: 2^-21 = 4.8e-7, plus the binary32 rounding of the reader.",
+    "sampled": "Mixing height, L, u*, w* and wind at the particles equal the values of calcpar and of the case under the replay rule of fixtures/turbulence/convective-pbl-63-v1.",
+    "replay": "The documented calcpar rule of #63, evaluated from the decoded weather, gives the original values under the same rule. The rule is not changed.",
+    "case_values": "The case declares the binary32 values of the original for u*, 1/L, w* and mixing height."
+  },
+  "negative_controls": [
+    "The decoded weather with the opposite heat flux sign selects another regime for the stable and the unstable case.",
+    "The recorded predecessors execute the regimes named in predecessor_regimes with a mixing height of 4500 m."
+  ]
+}

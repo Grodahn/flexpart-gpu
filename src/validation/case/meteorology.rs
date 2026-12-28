@@ -11,6 +11,15 @@ pub const SYNTHETIC_ORACLE_METEOROLOGY_PROFILE_VERSION: u32 = 1;
 pub const SYNTHETIC_ORACLE_METEOROLOGY_PROFILE_PATH: &str =
     "reference/oracle-meteorology/synthetic-grib-v1.json";
 
+/// Corrected weather of the revised PBL cases (#151): the case owns every surface field that the
+/// original reads, with the heat flux converted from positive upward to positive downward.
+pub const PBL_ORACLE_METEOROLOGY_PROFILE_ID: &str = "flexpart-synthetic-grib-v2";
+
+pub const PBL_ORACLE_METEOROLOGY_PROFILE_VERSION: u32 = 2;
+
+pub const PBL_ORACLE_METEOROLOGY_PROFILE_PATH: &str =
+    "reference/oracle-meteorology/synthetic-grib-v2.json";
+
 pub const REAL_WEATHER_ORACLE_METEOROLOGY_PROFILE_ID: &str = "real-weather-manifest-v1";
 
 pub const REAL_WEATHER_ORACLE_METEOROLOGY_PROFILE_VERSION: u32 = 1;
@@ -144,6 +153,15 @@ impl ValidationCaseManifest {
                 REAL_WEATHER_ORACLE_METEOROLOGY_PROFILE_VERSION,
                 REAL_WEATHER_ORACLE_METEOROLOGY_PROFILE_PATH,
             ),
+            WindSpec::Uniform { .. }
+                if self.oracle_meteorology_profile.id == PBL_ORACLE_METEOROLOGY_PROFILE_ID =>
+            {
+                (
+                    PBL_ORACLE_METEOROLOGY_PROFILE_ID,
+                    PBL_ORACLE_METEOROLOGY_PROFILE_VERSION,
+                    PBL_ORACLE_METEOROLOGY_PROFILE_PATH,
+                )
+            }
             _ => (
                 SYNTHETIC_ORACLE_METEOROLOGY_PROFILE_ID,
                 SYNTHETIC_ORACLE_METEOROLOGY_PROFILE_VERSION,

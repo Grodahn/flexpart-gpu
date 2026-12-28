@@ -51,9 +51,14 @@ CHANGED_AFTER_EXECUTION = {
         "read this word, and the registered route runs none. Layout, position and mass are the same. "
         "Two comments now describe `turb_w` and the sign correctly."),
     "scripts/corpus/input_equivalence.py": (
-        "1d983e399cdfdc571d5c854615bd72265a3b23ee20e0835abae4b90f4c9c4411",
+        "82b9ec3c1eef209a35e97a3d0e125441966eb82402d46d64e81edb313b058778",
         "#457: The compact retained comparison verifies its producer inputs and validator context. "
-        "The existing M1 field audit and registered execution binding are preserved."),
+        "The existing M1 field audit and registered execution binding are preserved. "
+        "#151: It names the weather profile of the revised PBL cases. Rules and all other reports are the same."),
+    "scripts/corpus/generate_fortran_fixtures.py": (
+        "5d2eb26a144bdc207640191c845eef956fde52e89a48b1c0e8c894680e89a147",
+        "#151: It also writes the revised PBL cases with their own weather profile, by name only. "
+        "The inputs of all other cases are the same."),
     "src/gpu/meteorology/shared_uv.rs": (
         "fa39884a3496582530133020bdc186e120a7d7c9f5ad97db279dcfab57e1b42b",
         "#473: The adoption of U and V takes the snapshot identity from its caller instead of hashing again. "

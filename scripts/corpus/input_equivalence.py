@@ -209,6 +209,13 @@ CONVERSIONS = [
     },
 ]
 
+# Added to a report only when its case selects the v2 profile (#151), so v1 reports keep their bytes.
+PBL_METEOROLOGY_CONVERSION = {
+    "id": "synthetic_meteorology_pinned",
+    "version": GEN.PBL_ORACLE_METEOROLOGY_PROFILE_ID,
+    "description": "Corrected PBL weather: every surface field that the original reads comes from the case. GRIB parameter 146 is the negative case heat flux (case positive upward, GRIB and FLEXPART positive downward). The profile owns the temperature column.",
+}
+
 PROVENANCE_DEPENDENCY = {
     "owner": "#53",
     "note": (
@@ -671,6 +678,15 @@ def build_report(case_id, case, oracle_dir, *, derived_from=None, oracle_inputs=
                 f"INPUT_DERIVATION.json is malformed or unreadable: {exc}",
             )
 
+    oracle_weather = case["oracle_meteorology_profile"]["id"]
+    synthetic_conversion = f"synthetic_meteorology_pinned:{oracle_weather}"
+    oracle_levels, oracle_vertical = 12, "12-level hybrid-eta"
+    conversions = CONVERSIONS
+    if oracle_weather == GEN.PBL_ORACLE_METEOROLOGY_PROFILE_ID:
+        oracle_levels = int(GEN._required_oracle_meteorology_profile(case_id, case)["grid"]["nz"])
+        oracle_vertical = f"{oracle_levels}-level sigma"
+        conversions = [*CONVERSIONS, PBL_METEOROLOGY_CONVERSION]
+
     fields = []
 
     # --- release.geometry ---
@@ -906,12 +922,12 @@ def build_report(case_id, case, oracle_dir, *, derived_from=None, oracle_inputs=
                     f"METEO_ARGS.txt matches generator flags for {wind_profile} wind; oracle meteorology {oracle_profile['id']} v{oracle_profile['version']} pinned.",
                     {"profile": wind_profile, "oracle_meteorology_profile": oracle_profile},
                     {"METEO_ARGS.txt": actual_args},
-                    "synthetic_meteorology_pinned:flexpart-synthetic-grib-v1"))
+                    synthetic_conversion))
             else:
                 fields.append(_mismatch(FIELD_METEOROLOGY_IDENTITY,
                     f"METEO_ARGS.txt contradicts case wind: expected {expected_args!r}, oracle has {actual_args!r}.",
                     {"profile": wind_profile}, {"METEO_ARGS.txt": actual_args},
-                    "synthetic_meteorology_pinned:flexpart-synthetic-grib-v1"))
+                    synthetic_conversion))
         else:
             met = wind["meteorology"]
             identity = {k: met.get(k) for k in ("dataset_id", "version", "source_path", "digest", "horizontal_coord", "vertical_coord")}
@@ -925,7 +941,7 @@ def build_report(case_id, case, oracle_dir, *, derived_from=None, oracle_inputs=
     # --- meteorology.coverage ---
     try:
         if not is_real_weather:
-            cadence_s = 10800  # pinned by flexpart-synthetic-grib-v1 temporal.cadence_s
+            cadence_s = 10800  # pinned by temporal.cadence_s of both synthetic profiles
             total_s = int(integration["total_s"])
             coverage_s = ((total_s + cadence_s - 1) // cadence_s) * cadence_s
             hours = coverage_s // 3600
@@ -934,12 +950,12 @@ def build_report(case_id, case, oracle_dir, *, derived_from=None, oracle_inputs=
                 fields.append(_equivalent(FIELD_METEOROLOGY_COVERAGE,
                     f"Synthetic meteorology covers simulation ({total_s}s rounded up to {coverage_s}s at {cadence_s}s cadence).",
                     {"total_s": total_s, "coverage_s": coverage_s}, {"METEO_ARGS hours": hours},
-                    "synthetic_meteorology_pinned:flexpart-synthetic-grib-v1"))
+                    synthetic_conversion))
             else:
                 fields.append(_mismatch(FIELD_METEOROLOGY_COVERAGE,
                     f"Synthetic meteorology coverage mismatch: expected --hours {hours} for total_s={total_s}, METEO_ARGS has {actual_args.strip()!r}.",
                     {"total_s": total_s}, {"METEO_ARGS.txt": actual_args.strip()},
-                    "synthetic_meteorology_pinned:flexpart-synthetic-grib-v1"))
+                    synthetic_conversion))
         else:
             met = wind["meteorology"]
             coverage = met.get("temporal_coverage")
@@ -1017,7 +1033,7 @@ def build_report(case_id, case, oracle_dir, *, derived_from=None, oracle_inputs=
                 fields.append(_equivalent(FIELD_METEOROLOGY_ORACLE_TRANSFORMATION,
                     f"Oracle profile {oracle_profile['id']} v{oracle_profile['version']} maps the same uniform wind, while all meteorology-sensitive physics switches are disabled; declared differences remain recorded: {declared}.",
                     or_trans, cand_trans,
-                    "synthetic_meteorology_pinned:flexpart-synthetic-grib-v1"))
+                    synthetic_conversion))
             else:
                 reason = (
                     "Pinned candidate/oracle profiles declare different grid, vertical, "
@@ -1131,8 +1147,8 @@ def build_report(case_id, case, oracle_dir, *, derived_from=None, oracle_inputs=
                 "synthetic_meteorology_pinned:flexpart-synthetic-grib-v1"))
         elif not is_real_weather:
             fields.append(_not_demonstrated(FIELD_DOMAIN_GRID,
-                f"Candidate domain {domain['nx']}x{domain['ny']}x{domain['nz']} and oracle synthetic 32x32x12 global grid differ while meteorology-sensitive physics is enabled; no independent equivalence mapping is supplied. Declared: {rep.get('horizontal_grid')!r}.",
-                domain, {"oracle_synthetic_grid": {"nx": 32, "ny": 32, "nz": 12}}))
+                f"Candidate domain {domain['nx']}x{domain['ny']}x{domain['nz']} and oracle synthetic 32x32x{oracle_levels} global grid differ while meteorology-sensitive physics is enabled; no independent equivalence mapping is supplied. Declared: {rep.get('horizontal_grid')!r}.",
+                domain, {"oracle_synthetic_grid": {"nx": 32, "ny": 32, "nz": oracle_levels}}))
         else:
             fields.append(_not_demonstrated(FIELD_DOMAIN_GRID,
                 f"Real-weather runtime domain equivalence is unverified. Declared: {rep.get('horizontal_grid')!r}.",
@@ -1200,9 +1216,9 @@ def build_report(case_id, case, oracle_dir, *, derived_from=None, oracle_inputs=
                     {"refs": vrefs}, {"ZKIND": o_zkind}, "z_agl_to_zkind1:v1"))
             else:
                 fields.append(_not_demonstrated(FIELD_VERTICAL_COORDINATE,
-                    f"Candidate fixed AGL wind levels {domain.get('wind_heights_m')} and oracle pinned 12-level hybrid-eta coordinate differ while meteorology-sensitive physics is enabled; no independent equivalence mapping is supplied. Declared: {rep.get('vertical_coordinate')!r}.",
+                    f"Candidate fixed AGL wind levels {domain.get('wind_heights_m')} and oracle pinned {oracle_vertical} coordinate differ while meteorology-sensitive physics is enabled; no independent equivalence mapping is supplied. Declared: {rep.get('vertical_coordinate')!r}.",
                     {"candidate_levels": domain.get("wind_heights_m")},
-                    {"oracle_vertical": "pinned 12-level simplified hybrid-eta"}))
+                    {"oracle_vertical": "pinned 12-level simplified hybrid-eta" if conversions is CONVERSIONS else f"pinned {oracle_vertical}"}))
         else:
             fields.append(_not_demonstrated(FIELD_VERTICAL_COORDINATE,
                 f"Real-weather runtime vertical-coordinate equivalence is unverified. "
@@ -1340,7 +1356,7 @@ def build_report(case_id, case, oracle_dir, *, derived_from=None, oracle_inputs=
         "oracle_dir": str(oracle_dir),
         "verdict": verdict,
         "fields": fields,
-        "conversions": CONVERSIONS,
+        "conversions": conversions,
         "provenance_dependency": PROVENANCE_DEPENDENCY,
     }
 

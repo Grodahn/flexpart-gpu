@@ -444,12 +444,13 @@ def qualified_meteo(project, fixture, image, environment=None):
     An additive environment has its own cache: equal weather from a second image
     would make the content lookup of the retained originals ambiguous.
     """
-    generator = project / "scripts/generate_synthetic_grib.py"
     args_file = fixture / "METEO_ARGS.txt"
     arguments = shlex.split(args_file.read_text())
     profile = project / arguments[arguments.index("--profile") + 1]
+    generator = project / json.loads(profile.read_bytes())["generator_path"]
+    writer = project / "scripts/generate_synthetic_grib.py"  # the v2 generator uses its message writer
     inputs = {path.relative_to(project).as_posix(): digest(path)
-              for path in (generator, args_file, profile)}
+              for path in {generator, writer, args_file, profile}}
     key = hashlib.sha256(json.dumps([image, inputs], sort_keys=True).encode()).hexdigest()
     directory = release.shared_cache(project) / f"meteo-{environment}" / key
     with release.publication_lock(directory.with_suffix(".lock")):

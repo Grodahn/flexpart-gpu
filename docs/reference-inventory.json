@@ -1119,6 +1119,25 @@
    "comparison": "Original reference integrity and exact logical repeatability; fixtures/corpus/thresholds.json only as diagnostics."
   },
   {
+   "id": "CORPUS-PBL-R2-151",
+   "title": "Corrected inputs of the stable/neutral/unstable PBL cases and what FLEXPART 11.2 resolves for them",
+   "kind": "full_executable",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "fixtures/corpus/case-revisions.json",
+    "fixtures/corpus/cases/PBL-STABLE-004-R2.json",
+    "fixtures/corpus/cases/PBL-NEUTRAL-005-R2.json",
+    "fixtures/corpus/cases/PBL-UNSTABLE-006-R2.json",
+    "fixtures/corpus/fortran/PBL-STABLE-004-R2/",
+    "fixtures/corpus/fortran/PBL-NEUTRAL-005-R2/",
+    "fixtures/corpus/fortran/PBL-UNSTABLE-006-R2/",
+    "fixtures/corpus/pbl-inputs-151-v1/",
+    "reference/oracle-meteorology/synthetic-grib-v2.json"
+   ],
+   "sha256": "565aa02a2e14bc288134ac3a46c447969f2707413ee2760f99c94cc25547605b",
+   "comparison": "Stored observation against cases, weather and the independent replay (scripts/corpus/pbl_case_inputs.py check). Input evidence only; #52 verdict INPUT_EQUIVALENCE_NOT_DEMONSTRATED."
+  },
+  {
    "id": "CORPUS-DEPO-007-008",
    "title": "Dry and wet deposition corpus cases (FLEXPART 11.2)",
    "kind": "full_executable",
@@ -1332,7 +1351,7 @@
     "fixtures/corpus/README.md",
     "fixtures/corpus/cases/MIGRATION_NOTES.md"
    ],
-   "sha256": "bf4921e7caa441fd9d363347abcee83ed2e2c7fb2222cf8c807407eb5e8e8048"
+   "sha256": "7f5b9dadf8711713e18d78e7abf9b4cd9d5792739d32ecb1846fa7c4d5a97695"
   },
   {
    "id": "REFACTOR-TRANSCRIPTS",

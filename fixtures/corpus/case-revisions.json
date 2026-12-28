@@ -1,0 +1,33 @@
+{
+  "schema": "flexpart-gpu.case-revisions.v1",
+  "description": "Revised corpus cases with corrected inputs (#151). corpus.json keeps its bytes, because retained candidate ensembles bind it.",
+  "case_revisions": [
+    {
+      "id": "PBL-STABLE-004-R2",
+      "revises": "PBL-STABLE-004",
+      "reference": "11.2",
+      "manifest": "fixtures/corpus/cases/PBL-STABLE-004-R2.json",
+      "fixture": "fixtures/corpus/fortran/PBL-STABLE-004-R2",
+      "evidence": "fixtures/corpus/pbl-inputs-151-v1/",
+      "input_equivalence": "INPUT_EQUIVALENCE_NOT_DEMONSTRATED"
+    },
+    {
+      "id": "PBL-NEUTRAL-005-R2",
+      "revises": "PBL-NEUTRAL-005",
+      "reference": "11.2",
+      "manifest": "fixtures/corpus/cases/PBL-NEUTRAL-005-R2.json",
+      "fixture": "fixtures/corpus/fortran/PBL-NEUTRAL-005-R2",
+      "evidence": "fixtures/corpus/pbl-inputs-151-v1/",
+      "input_equivalence": "INPUT_EQUIVALENCE_NOT_DEMONSTRATED"
+    },
+    {
+      "id": "PBL-UNSTABLE-006-R2",
+      "revises": "PBL-UNSTABLE-006",
+      "reference": "11.2",
+      "manifest": "fixtures/corpus/cases/PBL-UNSTABLE-006-R2.json",
+      "fixture": "fixtures/corpus/fortran/PBL-UNSTABLE-006-R2",
+      "evidence": "fixtures/corpus/pbl-inputs-151-v1/",
+      "input_equivalence": "INPUT_EQUIVALENCE_NOT_DEMONSTRATED"
+    }
+  ]
+}

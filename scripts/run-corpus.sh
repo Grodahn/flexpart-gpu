@@ -35,8 +35,10 @@ fi
 CANDIDATE_DIR="${PROJECT_ROOT}/target/corpus/candidate"
 # Originals without deposition and decay write native particle masses (#564). Runs without the
 # -FP112 suffix keep the pinned options: ci-gate.sh reproduces the qualified ADV-ANA-001 with them.
-PARTICLE_MASS_CASES="ADV-ANA-001-FP112 WIND-UNI-002-FP112 WIND-SHEAR-003-FP112 PBL-STABLE-004-FP112 PBL-NEUTRAL-005-FP112 PBL-UNSTABLE-006-FP112"
+PARTICLE_MASS_CASES="ADV-ANA-001-FP112 WIND-UNI-002-FP112 WIND-SHEAR-003-FP112 PBL-STABLE-004-FP112 PBL-NEUTRAL-005-FP112 PBL-UNSTABLE-006-FP112 PBL-STABLE-004-R2 PBL-NEUTRAL-005-R2 PBL-UNSTABLE-006-R2"
 SYNTHETIC_CASES="ADV-ANA-001 WIND-UNI-002 WIND-SHEAR-003 PBL-STABLE-004 PBL-NEUTRAL-005 PBL-UNSTABLE-006 DRY-007 WET-008 REPEAT-009"
+# Corrected PBL inputs (#151): not part of "candidate all".
+REVISED_PBL_CASES="PBL-STABLE-004-R2 PBL-NEUTRAL-005-R2 PBL-UNSTABLE-006-R2"
 
 log_info() { echo "[INFO]  $*"; }
 log_error() { echo "[ERROR] $*" >&2; }
@@ -49,7 +51,7 @@ usage_error() {
 }
 
 require_synthetic_case() {
-  case " ${SYNTHETIC_CASES} " in
+  case " ${SYNTHETIC_CASES} ${REVISED_PBL_CASES} " in
     *" $1 "*) ;;
     *) usage_error "Unknown synthetic corpus case: $1" ;;
   esac

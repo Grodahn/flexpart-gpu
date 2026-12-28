@@ -41,6 +41,11 @@ def committed_as(document):
 # evidence belongs to the executed commit and stays valid. The current code may not run a registered case: that
 # needs a new binding, its acceptance by the maintainer and new evidence. This record grants none of them.
 CHANGED_AFTER_EXECUTION = {
+    registration.PUBLICATION_SHADER: (
+        None, "#693: The retired shader is absent from the checkout. Offline verification checks its original Git blob."),
+    "scripts/corpus/m1_registration.py": (
+        "56184fc1e1f475fc1e887d823c753612e9e9c1a7996b18ea8e89e9abb0284c20",
+        "#693: Offline verification checks the retired publication shader against its registered digest."),
     "src/coords/mod.rs": (
         "95e75d12f63e486e2485d1bf4081a16b14388f5901ec5731c2dfe10c90a502d2",
         "#565: A release fraction that rounds to 1.0 becomes the start of the next cell. Every other position keeps "
@@ -211,8 +216,8 @@ SHADERS_AFTER_EXECUTION = {"src/shaders/shared_height_wind_sample.wgsl",  # #471
                            "src/shaders/transport_particle_query.wgsl",  # #530
                            "src/shaders/forward_release.wgsl"}  # #511
 
-# Bound shaders that the #270 route no longer runs. The file stays, because the registration binds it.
-SHADERS_RETIRED_AFTER_EXECUTION = {"src/shaders/forward_mass_commit.wgsl"}  # #511
+# The #270 route stopped running this shader in #511. Its binding remains in Git after #693.
+SHADERS_RETIRED_AFTER_EXECUTION = {registration.PUBLICATION_SHADER}
 
 
 def registered_sources():
@@ -230,6 +235,56 @@ class RegistrationTest(unittest.TestCase):
     def test_committed_registration_is_derived_from_its_evidence(self):
         self.assertEqual(registration.verify(), COMMITTED)
         registration.validate(DOCUMENT)
+
+    def test_archived_publication_shader_rejects_missing_object_and_replacement(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+
+            def git(*args):
+                return subprocess.run(
+                    ["git", "-c", "user.name=t", "-c", "user.email=t@example.org", *args],
+                    cwd=root, check=True, capture_output=True,
+                ).stdout
+
+            git("init", "-q")
+            shader = root / registration.PUBLICATION_SHADER
+            shader.parent.mkdir(parents=True)
+            source = f"{registration.PUBLICATION_REVISION}:{registration.PUBLICATION_SHADER}"
+            shader.write_bytes(registration.git_bytes("cat-file", "blob", source))
+            with unittest.mock.patch.object(registration, "ROOT", root):
+                with self.assertRaisesRegex(ValueError, "cannot read historical M1 shader"):
+                    registration.verify()
+                git("add", registration.PUBLICATION_SHADER)
+                tree = git("write-tree").decode().strip()
+                replacement = git("commit-tree", tree, "-m", "Untrusted replacement").decode().strip()
+                git("update-ref", f"refs/replace/{registration.PUBLICATION_REVISION}", replacement)
+                self.assertEqual(git("cat-file", "blob", source), shader.read_bytes())
+                with self.assertRaisesRegex(ValueError, "cannot read historical M1 shader"):
+                    registration.verify()
+
+    def test_archived_publication_shader_rejects_changed_git_bytes(self):
+        source = f"{registration.PUBLICATION_REVISION}:{registration.PUBLICATION_SHADER}"
+        contents = registration.git_bytes("cat-file", "blob", source)
+        with unittest.mock.patch.object(registration, "git_bytes", return_value=contents + b"\n") as read:
+            with self.assertRaisesRegex(ValueError, "historical M1 shader hash mismatch"):
+                registration.verify()
+        read.assert_called_once_with("--no-replace-objects", "--no-lazy-fetch", "cat-file", "blob", source)
+
+    def test_archived_publication_shader_rejects_another_digest(self):
+        document = copy.deepcopy(COMMITTED)
+        document["bound_sources"][registration.PUBLICATION_SHADER] = "0" * 64
+        with self.assertRaisesRegex(ValueError, "historical M1 shader hash mismatch"):
+            registration.check_archived_publication_shader(document)
+
+    def test_execution_rejects_missing_checkout_shader_even_with_historical_object(self):
+        def live_hash(path):
+            if path == registration.PUBLICATION_SHADER:
+                raise FileNotFoundError(path)
+            return DOCUMENT["bound_sources"][path]
+
+        with unittest.mock.patch.object(registration, "source_hash", side_effect=live_hash):
+            with self.assertRaisesRegex(ValueError, "changed bound sources: .*forward_mass_commit"):
+                registration.verify(for_execution=True)
 
     def test_execution_needs_maintainer_acceptance(self):
         with registered_sources(), committed_as(DOCUMENT), self.assertRaisesRegex(ValueError, "BLOCKED: no maintainer acceptance"):
@@ -305,7 +360,8 @@ class RegistrationTest(unittest.TestCase):
             registration.derive(files | {"binding.json": registration.encode(bound)})
 
     def test_changed_bound_sources_are_recorded_and_block_a_new_execution(self):
-        current = {path: registration.source_hash(path) for path in binding.BOUND_SOURCES}
+        current = {path: registration.source_hash(path) if (registration.ROOT / path).is_file() else None
+                   for path in binding.BOUND_SOURCES}
         changed = {path: sha for path, sha in current.items() if sha != DOCUMENT["bound_sources"][path]}
         self.assertEqual(changed, {path: sha for path, (sha, _) in CHANGED_AFTER_EXECUTION.items()})
         self.assertEqual(set(changed) & set(binding.PROBE_SOURCES), COUNTED_KERNELS_CHANGED_AFTER_EXECUTION)

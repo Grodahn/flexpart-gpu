@@ -326,11 +326,21 @@ again, and the new text needs a new acceptance.
 
 ## Reproduce
 
-`verify` is offline and part of the Python suite in CI:
+`verify` is offline and part of the Python suite in CI. It checks the retired
+`src/shaders/forward_mass_commit.wgsl` against the registered SHA-256 using the
+local Git blob at `5fb4339e747f8b4e9a49ea1a287fe8f02c0fd861`, with the same LF
+normalization as the original source binding. Git replacements and lazy fetching
+are disabled. A shallow checkout needs the pinned commit before verification:
 
-```
+```bash
+git fetch --no-tags --depth=1 origin 5fb4339e747f8b4e9a49ea1a287fe8f02c0fd861
 python scripts/corpus/m1_registration.py verify
 ```
+
+The historical lookup applies only to this archived shader check. Execution
+admission still requires the live bytes of all registered sources and rejects
+the current checkout, where the shader is absent and other bound sources have
+changed.
 
 The probes need the shared data root, Docker with the locked image and a Vulkan hardware adapter:
 

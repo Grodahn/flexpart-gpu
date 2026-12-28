@@ -25,11 +25,11 @@ submission ([operators.rs:80-200](../../src/simulation/timeloop/forward/operator
    release payload exists ([ledger.rs:154-160](../../src/simulation/timeloop/forward/ledger.rs));
 3. copy the release snapshot into the transport snapshot;
 4. sample, predict, correct and guard the transport, writing whole particle records into the
-   transport snapshot ([advection_corrector.wgsl](../../src/shaders/advection_corrector.wgsl));
+   transport snapshot ([advection_corrector.wgsl](https://github.com/Grodahn/flexpart-gpu/blob/564aedf2dd7f51fa249394203608de3a40214aa2/src/shaders/advection_corrector.wgsl));
 5. audit the mass over three populations in one workgroup of 64 invocations
-   ([forward_mass_ledger.wgsl](../../src/shaders/forward_mass_ledger.wgsl));
+   ([forward_mass_ledger.wgsl][campaign-ledger]);
 6. publish by copying the transport snapshot back into the accepted population, 24 words per
-   invocation ([forward_mass_commit.wgsl](../../src/shaders/forward_mass_commit.wgsl)).
+   invocation ([forward_mass_commit.wgsl][campaign-publication]).
 
 So a step writes every particle record four times: two device copies, the transport write and the
 publication. The verdict that gates the publication is read on the device from the sticky ledger
@@ -152,11 +152,12 @@ produces a line, so only the host peaks are a measured pair.
 ## 5. The balance tests are the real finding
 
 > #505 has closed this finding with exact sums ([report](mass-ledger-accuracy-505-v1.md)). This
-> section describes the audit before that change. The probe keeps it as a
-> [frozen shader](../../src/bin/step-architecture-probe/forward_mass_ledger_487.wgsl).
+> section describes the [audit at the campaign revision][campaign-ledger]. The later
+> [frozen copy](https://github.com/Grodahn/flexpart-gpu/blob/0b7e9550815c36ca9c6f58966bb6e3cb1f755052/src/bin/step-architecture-probe/forward_mass_ledger_487.wgsl)
+> has the same shader bytes.
 
 The #38 closure test compares a credited transfer with the difference of two stock reductions and
-allows `1e-4` of the transfer ([forward_mass_ledger.wgsl:148-152](../../src/shaders/forward_mass_ledger.wgsl)).
+allows `1e-4` of the transfer ([forward_mass_ledger.wgsl:148-152](https://github.com/Grodahn/flexpart-gpu/blob/564aedf2dd7f51fa249394203608de3a40214aa2/src/shaders/forward_mass_ledger.wgsl#L148-L152)).
 The probe quantifies what that test can resolve. A probe-local recompilation of the same shader
 attributes a refusal to the clause that decides it.
 
@@ -513,6 +514,24 @@ with the three independent processes, `memory.json` with the host and GPU peaks.
 directory with the process logs stays under `FLEXPART_DATA_ROOT` in
 `Target/step-architecture-487-1`.
 
+The current checkout audits the aggregate against the retained process reports offline:
+
+```bash
+python scripts/benchmarks/step_architecture.py fixtures/benchmarks/step-architecture-487-v1
+python -m unittest scripts.benchmarks.test_step_architecture
+```
+
+#693 retired the live Cargo target. The original executable source, WGSL and
+campaign launcher are in the campaign revision. Fetch it first if the local
+checkout lacks that commit. Run the archival hardware recipe from the detached
+worktree, using a fresh output directory:
+
+```bash
+git fetch --no-tags --depth=1 origin 564aedf2dd7f51fa249394203608de3a40214aa2
+git worktree add --detach ../step-architecture-487 564aedf2dd7f51fa249394203608de3a40214aa2
+cd ../step-architecture-487
+```
+
 ```
 cargo build --release --bin step-architecture-probe
 python scripts/benchmarks/step_architecture.py <directory> --particles 100000 1000000 --processes 3
@@ -523,5 +542,11 @@ python scripts/benchmarks/process_memory.py <directory>/memory-A_transaction.jso
 
 The driver fails closed: it refuses a campaign whose processes disagree about the revision, the
 adapter or the passes they measured, whose variants do not compute identical particles, or in
-which an injected fault left an accepted step. Offline checks of the aggregation and of the
-registered receipts: `python -m unittest scripts.benchmarks.test_step_architecture`.
+which an injected fault left an accepted step.
+
+The [M1 registration](../research/m1-trajectory-registration-292.md#reproduce) independently
+binds the publication shader at `5fb4339e747f8b4e9a49ea1a287fe8f02c0fd861`
+to SHA-256 `78618c391c4641916ae33086cd777f9f93418793d428f6193840a9989bf2a467`.
+
+[campaign-ledger]: https://github.com/Grodahn/flexpart-gpu/blob/564aedf2dd7f51fa249394203608de3a40214aa2/src/shaders/forward_mass_ledger.wgsl
+[campaign-publication]: https://github.com/Grodahn/flexpart-gpu/blob/564aedf2dd7f51fa249394203608de3a40214aa2/src/shaders/forward_mass_commit.wgsl

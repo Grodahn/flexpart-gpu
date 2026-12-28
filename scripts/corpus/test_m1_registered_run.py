@@ -26,6 +26,13 @@ IDENTITY = DOCUMENT["execution_identity"]
 CASE = DOCUMENT["cases"][0]["id"]
 ROOT = runner.ROOT
 OBSERVATION_424 = "fixtures/etex/m1-pinned-logf-424-v1/candidate/trajectory-288.json"
+SHADERS = [path for path in DOCUMENT["bound_sources"] if path.endswith(".wgsl")]
+OBSERVERS = ("m1_paired_production.rs", "m1_registered_cases.rs")
+PUBLICATION_SHADER = runner.registered.PUBLICATION_SHADER
+PUBLICATION_SOURCE = f"{runner.registered.PUBLICATION_REVISION}:{PUBLICATION_SHADER}"
+PUBLICATION_BYTES = runner.registered.git_bytes(
+    "--no-replace-objects", "--no-lazy-fetch", "cat-file", "blob", PUBLICATION_SOURCE,
+)
 
 
 def encoded(**changes):
@@ -189,19 +196,35 @@ class StageTest(unittest.TestCase):
             self.assertEqual(options, IDENTITY["cases"][case]["options_sha256"])
 
 
+def stage_report_sources(checkout):
+    """Supply actual artifacts for the synthetic report and manifest checks."""
+    for path in [*SHADERS, *(f"src/gpu/meteorology/{name}" for name in OBSERVERS),
+                 *(record["manifest"]["path"] for record in DOCUMENT["cases"])]:
+        target = checkout / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(PUBLICATION_BYTES if path == PUBLICATION_SHADER else (ROOT / path).read_bytes())
+
+
 def registered_sources():
     """A checkout that still holds every bound source. The real one has changed since the execution (#505)."""
-    return mock.patch.object(runner.registered, "source_hash", side_effect=lambda path: DOCUMENT["bound_sources"][path])
+    return mock.patch.object(runner.registered, "source_hash", side_effect=DOCUMENT["bound_sources"].__getitem__)
 
 
 class ReportTest(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.checkout = Path(folder.name)
+        stage_report_sources(self.checkout)
+        checkout = mock.patch.object(runner, "ROOT", self.checkout)
+        checkout.start()
+        self.addCleanup(checkout.stop)
+
     def report(self):
-        shaders = [path for path in DOCUMENT["bound_sources"] if path.endswith(".wgsl")]
-        names = ("m1_paired_production.rs", "m1_registered_cases.rs")
         report = {
             "schema": scoring.OBSERVATION_SCHEMA, "registration_file_sha256": "r", "candidate_executable_sha256": "e",
-            "shader_sha256": {Path(path).stem: runner.digest(ROOT / path) for path in shaders},
-            "observer_sha256": {name: runner.digest(ROOT / "src/gpu/meteorology" / name) for name in names},
+            "shader_sha256": {Path(path).stem: runner.digest(self.checkout / path) for path in SHADERS},
+            "observer_sha256": {name: runner.digest(self.checkout / "src/gpu/meteorology" / name) for name in OBSERVERS},
             # The adapter record of a real run, so that its field names are the observed ones.
             "adapter": runner.load(ROOT / OBSERVATION_424)["adapter"]}
         return report, {"executable_sha256": "e"}
@@ -226,6 +249,13 @@ class ReportTest(unittest.TestCase):
         with mock.patch.object(runner.registered, "source_hash", side_effect=hashes.get), \
                 self.assertRaisesRegex(Blocked, f"changed bound shader {changed_shader}"):
             runner.check_report(report, process, "r")
+
+    def test_report_verifier_rejects_missing_live_shader(self):
+        report, process = self.report()
+        (self.checkout / PUBLICATION_SHADER).unlink()
+        with registered_sources():
+            with self.assertRaisesRegex(FileNotFoundError, "forward_mass_commit"):
+                runner.check_report(report, process, "r")
 
     def test_software_or_other_backend_is_no_hardware_evidence(self):
         report, _ = self.report()
@@ -272,11 +302,13 @@ class CompleteRunTest(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         root = Path(folder.name).resolve()
         self.run_dir, self.fixture = root / "Target/run", root / "fixture"
+        self.checkout = root / "checkout"
+        stage_report_sources(self.checkout)
         registration = root / "registration.json"
         registration.write_bytes(encoded())
         self.write_run(root)
         for patch in (mock.patch.object(permits, "REGISTRATION", registration), mock.patch.object(runner.registered, "verify"),
-                      registered_sources(),
+                      mock.patch.object(runner, "ROOT", self.checkout), registered_sources(),
                       mock.patch.object(runner, "staged", return_value=runner.load(self.run_dir / "inputs/stage.json")),
                       mock.patch.object(runner, "observe_identity", return_value=IDENTITY),
                       mock.patch.object(scoring, "PAIRED", scoring.SYNTHETIC), mock.patch.object(runner, "print", create=True),

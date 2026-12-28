@@ -1664,7 +1664,7 @@
     "fixtures/benchmarks/step-architecture-487-v1/"
    ],
    "sha256": "723829b4c132c11b2fb07af79777b8bb715a114d22e70f95d64545a7fb5043c0",
-   "comparison": "Prototypes outside the production path (src/bin/step-architecture-probe.rs). Timing never implies correctness, and the comparison with pinned FLEXPART 11.2 in docs/benchmarks/step-architecture-487-v1.md is source reading, not generated oracle evidence."
+   "comparison": "Prototypes outside the production path (src/bin/step-architecture-probe.rs at 564aedf2dd7f51fa249394203608de3a40214aa2). Timing never implies correctness, and the comparison with pinned FLEXPART 11.2 in docs/benchmarks/step-architecture-487-v1.md is source reading, not generated oracle evidence."
   },
   {
    "id": "INTEGRATED-TRANSPORT-199",

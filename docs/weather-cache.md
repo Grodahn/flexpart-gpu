@@ -263,8 +263,9 @@ target/release/m1-scale-run.exe simulate "fixtures/scale/deterministic-stage-b-s
 - **Stop** at another digest, plan or counter, a missing receipt, a lost device, a second process on the device or a memory budget that is exceeded. Do
   not raise a budget to pass.
 - **Comparison:** H, L and B against R by the median of `process_wall_ms` with all three values. The effect of both is B against R, never a sum.
-- **Decision:** #662 names no number. Proposal for the maintainer before the first run: at least 5 % less process time, as for #573, and no
-  overlap of the ranges. Without this the host cache gets no recommendation, and the result is written here.
+- **Decision** (criterion of the maintainer, 2026-12-28, registered before the first run): the median `process_wall_ms` of the host cache arm is at least 5 % shorter
+  than that of the reference, with identical simulation results and within the declared budgets. Otherwise the uncached path stays the
+  recommendation and the rejection is written here. Always report the ranges. The lookahead alone is decided by #573; `both` is reported and never added up from single gains.
 - **Europe** is not part of it. A diagnosis needs its own authorization.
 
 ## Handoff to #167

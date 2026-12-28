@@ -3,6 +3,25 @@
 Track physics-affecting changes to flexpart-gpu. Every PR that modifies
 shaders, physics kernels, or advection logic must add an entry here.
 
+## Model top after the turbulence (#644)
+
+**Impact**: runs in which the mixing height exceeds the uppermost model level. The default limit of
+the mixing height is 4500 m, so runs with a higher model top do not change. Runs without turbulence do not execute the pass.
+**Files**: `src/shaders/turbulence_model_top.wgsl`, `src/gpu/turbulence_top.rs`, `src/gpu/advection_resident.rs`,
+`src/simulation/timeloop/{forward,backward}.rs`, `src/simulation/timeloop/forward/operators.rs`
+
+The turbulence could leave a particle at or above `height(nz)` until the next advection. Now the rule of
+`pushpartdown` (`advance_mod.f90:625,871-898`), which the advection already follows (#198), also applies after the
+turbulence of each step. The particle is placed at `height(nz) - 100*eps`. A backward run with settling ends the
+trajectory instead. Margin, stop route and records are the buffers of the advection step.
+
+**Deviation**: the candidate checks the displacements of the wind and of the turbulence one after the other, not
+their sum (#630).
+
+**Validation**: the placement and the stop equal the two `advance` rows of the unmodified 11.2 routine. The forward
+and the backward driver show both routes with a mixing height above the top. Software WGSL.
+[Evidence](research/pbl-vertical-boundaries-62.md#model-top-adopted-644). No parity claim.
+
 ## Originals of the transport above the boundary layer (#643)
 
 **Impact**: none. Original results and preregistered candidate rules only; no shader or driver changes.

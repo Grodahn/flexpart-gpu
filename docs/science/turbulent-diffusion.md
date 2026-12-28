@@ -42,6 +42,10 @@ uses the vertical profile at the height before this displacement, as in the orig
 reverses the sign of the complete next update, also across time steps
 ([comparison](../research/pbl-vertical-boundaries-62.md#sign-state-adopted-640)).
 
+After the substeps the model top applies to the particle as it does after the wind
+([owner](../../src/shaders/turbulence_model_top.wgsl),
+[comparison](../research/pbl-vertical-boundaries-62.md#model-top-adopted-644)).
+
 ## 2. Turbulence Profiles
 
 The Hanna scheme gives σ\_u, σ\_v, σ\_w, T\_Lu, T\_Lv, T\_Lw and dσ\_w/dz from the height z, the

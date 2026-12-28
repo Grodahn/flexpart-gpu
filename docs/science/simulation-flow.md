@@ -187,6 +187,9 @@ In **validation mode**, these are two separate dispatches:
 **Shared sources of both modes:** `shaders/hanna_profiles.wgsl` and
 `shaders/langevin_update.wgsl`. They name the FLEXPART 11.2 routines and the differences.
 
+**Model top:** `shaders/turbulence_model_top.wgsl`, dispatched by `gpu/turbulence_top.rs`, applies the
+model top to the displacement of the turbulence in both modes.
+
 ### 6. Dry Deposition — GPU
 
 Particles below `2 · h_ref` (30 m) lose mass with the deposition velocity given by the forcing.
@@ -227,6 +230,7 @@ encoder = device.create_command_encoder()
 encoder.dispatch(pbl_diagnostics)        // per grid cell
 advection = ResidentAdvectionStep::encode(...) // two U/V/W samples, predictor/corrector, eligibility
 encoder.dispatch(langevin_fused)         // inline Hanna + Langevin + PBL reflection
+encoder.dispatch(turbulence_model_top)   // placement or stop at height(nz)
 encoder.dispatch(dry_deposition)         // mass survival
 encoder.dispatch(wet_deposition)         // mass survival
 advection.encode_commit(...)            // all required samples must pass
@@ -244,6 +248,7 @@ encoder.dispatch(pbl_diagnostics)
 advection = ResidentAdvectionStep::encode(...)
 encoder.dispatch(hanna)
 encoder.dispatch(langevin)
+encoder.dispatch(turbulence_model_top)
 encoder.dispatch(dry_deposition)
 encoder.dispatch(wet_deposition)
 advection.encode_commit(...)
@@ -285,6 +290,8 @@ The operator order of both models is in the module documentation of
 | Hanna dispatch (validation) | `src/gpu/hanna.rs` | CPU→GPU |
 | Langevin kernel (validation) | `src/shaders/langevin.wgsl` | GPU |
 | Langevin dispatch (validation) | `src/gpu/langevin.rs` | CPU→GPU |
+| Model top after the turbulence | `src/shaders/turbulence_model_top.wgsl` | GPU |
+| Model top dispatch | `src/gpu/turbulence_top.rs` | CPU→GPU |
 | Dry deposition | `src/shaders/dry_deposition.wgsl` | GPU |
 | Dry deposition dispatch | `src/gpu/deposition.rs` | CPU→GPU |
 | Wet deposition | `src/shaders/wet_deposition.wgsl` | GPU |

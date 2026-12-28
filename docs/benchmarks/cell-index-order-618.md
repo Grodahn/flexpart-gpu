@@ -29,6 +29,7 @@ This is regression evidence against the direct order. It is no FLEXPART parity a
 ## Hardware measurement (open)
 
 [#618](https://github.com/Grodahn/flexpart-gpu/issues/618) owns it, as one task of the [hardware queue](../benchmarks.md#hardware-campaign-coordination).
+The [common campaign](m2-hardware-campaign.md) runs step 3 and samples the memory in separate processes. Steps 1 and 2 stay as they are.
 Fixed before any hardware run of this code.
 
 | Item | Value |

@@ -972,6 +972,18 @@
    "comparison": "Declarations without a result. The expected digests are those of the accepted spread run of #612, not of an original FLEXPART run."
   },
   {
+   "id": "M2-HARDWARE-CAMPAIGN",
+   "title": "Combined arms of the open common hardware campaign: the spread release of stage B in three batches with host cache, lookahead and cell index order, with both cohort plans (#573, #618, #662, #663)",
+   "kind": "benchmark",
+   "basis": "project",
+   "paths": [
+    "fixtures/scale/deterministic-stage-b-spread-m2-combined-phase-aware-v1.json",
+    "fixtures/scale/deterministic-stage-b-spread-m2-combined-v1.json"
+   ],
+   "sha256": "bb76a5c96ace2a820f512643c3a2bba29491ff19e673c596b8dc797429bb30a8",
+   "comparison": "Declarations without a result. The expected digests are those of the accepted spread run of #612, not of an original FLEXPART run."
+  },
+  {
    "id": "CELL-INDEX-ORDER-618",
    "title": "Workload of the open hardware measurement of the cell index order: the spread release of stage B with the indexed transport sampler (#618)",
    "kind": "benchmark",

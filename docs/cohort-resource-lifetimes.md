@@ -153,6 +153,8 @@ They count requested buffers and say nothing about blocks or dedicated memory of
 
 ## Hardware check (open)
 
+The [common campaign](benchmarks/m2-hardware-campaign.md) runs part 2 and one combined arm. Part 1 is a separate step of it.
+
 [#663](https://github.com/Grodahn/flexpart-gpu/issues/663) owns it, as one task of the [hardware queue](benchmarks.md#hardware-campaign-coordination). Fixed before any run.
 
 **Part 1, possible now.** Vulkan, exclusive lock, no other program on the device:

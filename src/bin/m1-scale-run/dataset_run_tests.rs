@@ -5,7 +5,9 @@
 //! program and is no weather evidence.
 
 use super::{
-    dataset_run::{arm_662, execute, Request, ARMS_662, INDEXED_ARM_618, WORKLOAD_SCHEMA},
+    dataset_run::{
+        arm_662, execute, Request, ARMS_662, COMBINED_ARMS, INDEXED_ARM_618, WORKLOAD_SCHEMA,
+    },
     native_weather_tests::{stage, END_TEXT, STAMPS, START_TEXT, STEPS},
     *,
 };
@@ -525,34 +527,26 @@ fn test_dataset_run_arms_of_663_are_equal_on_stage_b() {
     }
 }
 
-/// Both arms of the hardware comparison of #618 on the complete stage B data, and the order together
-/// with the phase-aware plan, host cache and lookahead in three batches. It runs on whatever adapter
-/// the environment selects and proves equality, never a time.
+/// Both arms of the hardware comparison of #618 on the complete stage B data, and the two combined arms
+/// of the common campaign: the order together with host cache and lookahead in three batches, with the
+/// conservative and with the phase-aware plan. It runs on whatever adapter the environment selects and
+/// proves equality, never a time.
 #[test]
 #[ignore = "complete stage B dataset, needs FLEXPART_GPU_618_DATASET (its folder) and an adapter"]
 fn test_dataset_run_arms_of_618_are_equal_on_stage_b() {
     let dataset = PathBuf::from(std::env::var("FLEXPART_GPU_618_DATASET").expect("dataset"));
-    let read =
-        |path: &str| -> Value { serde_json::from_slice(&fs::read(path).expect(path)).expect(path) };
-    let mut combined = read(INDEXED_ARM_618);
-    let resources = &mut combined["resources"];
-    resources["preparation_between_steps"] = json!(true);
-    resources["weather_host_cache"] = json!({"host_bytes": 540_000_000});
-    resources["weather_lookahead"] = json!({"host_bytes": 60_000_000});
-    resources["partition"] = json!({"max_cohort_particles": 400_000, "max_resident_cohorts": 1});
-    let runs = [
-        (
-            "direct",
-            read("fixtures/scale/deterministic-stage-b-spread-v1.json"),
-        ),
-        ("indexed", read(INDEXED_ARM_618)),
-        ("combined", combined),
-    ]
-    .map(|(arm, workload)| {
+    let arms = [
+        "fixtures/scale/deterministic-stage-b-spread-v1.json",
+        INDEXED_ARM_618,
+        COMBINED_ARMS[0].0,
+        COMBINED_ARMS[1].0,
+    ];
+    let runs = arms.map(|path| {
+        let workload = serde_json::from_slice(&fs::read(path).expect(path)).expect(path);
         let run = start(&dataset, &workload, false);
         let receipt = run.receipt();
         println!(
-            "STAGE-B-618 {arm}: {}",
+            "STAGE-B-618 {path}: {}",
             json!({"adapter": receipt["adapter"], "executable": receipt["executable_sha256"],
                 "simulation": receipt["workload"]["simulation_sha256"],
                 "batches": receipt["cohort_execution"]["batches"],
@@ -568,19 +562,25 @@ fn test_dataset_run_arms_of_618_are_equal_on_stage_b() {
             .map(|run| fs::read(run.path(file)).expect(file));
         assert!(bytes.iter().all(|other| *other == bytes[0]), "{file}");
     }
-    let [direct, indexed, combined] = runs.map(|run| run.receipt());
-    for receipt in [&indexed, &combined] {
+    let [direct, indexed, combined @ ..] = runs.map(|run| run.receipt());
+    for receipt in combined.iter().chain([&indexed]) {
         assert_eq!(receipt["population"], direct["population"]);
         let name = "simulation_sha256";
         assert_eq!(receipt["workload"][name], direct["workload"][name]);
     }
     assert_eq!(indexed["cohort_execution"], direct["cohort_execution"]);
     assert_eq!(preparations(&indexed), preparations(&direct));
-    assert_eq!(combined["cohort_execution"]["batches"], 3);
-    assert_eq!(
-        combined["plan"]["meteorology"]["preparation_between_steps"],
-        true
-    );
+    for (receipt, (path, phase_aware)) in combined.iter().zip(COMBINED_ARMS) {
+        assert_eq!(receipt["cohort_execution"]["batches"], 3, "{path}");
+        assert_eq!(
+            receipt["weather_host_cache"]["statistics"]["total"]["hits"], 18,
+            "{path}"
+        );
+        let ahead = &receipt["weather_lookahead"]["statistics"];
+        assert_eq!((&ahead["started"], &ahead["taken"]), (&json!(7), &json!(7)));
+        let option = receipt["plan"]["meteorology"].get("preparation_between_steps");
+        assert_eq!(option.is_some(), phase_aware, "{path}");
+    }
 }
 
 /// `plan` checks the complete declaration and reads no weather.

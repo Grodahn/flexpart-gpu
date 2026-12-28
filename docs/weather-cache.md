@@ -266,6 +266,8 @@ target/release/m1-scale-run.exe simulate "fixtures/scale/deterministic-stage-b-s
 - **Decision** (criterion of the maintainer, 2026-12-28, registered before the first run): the median `process_wall_ms` of the host cache arm is at least 5 % shorter
   than that of the reference, with identical simulation results and within the declared budgets. Otherwise the uncached path stays the
   recommendation and the rejection is written here. Always report the ranges. The lookahead alone is decided by #573; `both` is reported and never added up from single gains.
+- **Common campaign:** [one tool](benchmarks/m2-hardware-campaign.md) runs this series with those of #573, #618 and #663. It adds a fifth arm with the cell index order at the end
+  of each round (at the start of the second one). The order and the criterion of the four arms stay.
 - **Europe** is not part of it. A diagnosis needs its own authorization.
 
 ## Handoff to #167

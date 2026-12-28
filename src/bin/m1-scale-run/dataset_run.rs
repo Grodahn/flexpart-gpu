@@ -999,6 +999,11 @@ fn unmeasured(allocator_samples: usize) -> Value {
     missing
 }
 
+/// Plans for several memory classes (#664). Test builds only.
+#[cfg(test)]
+#[path = "memory_class_plans.rs"]
+mod memory_class_plans;
+
 /// Device budget of both arms of the hardware check of #663 [bytes].
 #[cfg(test)]
 const GPU_BUDGET_663: u64 = 1_282_000_000;

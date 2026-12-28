@@ -148,7 +148,8 @@ reserve of 20 %:
 | 8 GiB | 10,995,680 | 10 | 1 | 10 | 6,871,947,264 | device budget |
 | 24 GiB | 19,791,666 | 6 | 2 | 5 | 12,918,402,504 | binding of `particles` |
 
-These rows are calculations. No such run has been executed.
+These rows are calculations. No such run has been executed. [Plans for the Europe workloads](benchmarks/memory-class-plans-664.md) (#664)
+compare more memory classes, both device plans and the weather caches.
 
 ## Check against the driver
 

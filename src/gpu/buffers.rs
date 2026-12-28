@@ -325,43 +325,6 @@ impl WindHostData {
     pub fn bytes_per_field(&self) -> usize {
         self.cell_count() * size_of::<f32>()
     }
-
-    pub fn to_wind_field(&self) -> Result<WindField3D, GpuBufferError> {
-        let shape = self.shape;
-        let expected = self.cell_count();
-        for (field, len) in [
-            ("u_ms", self.u_ms.len()),
-            ("v_ms", self.v_ms.len()),
-            ("w_ms", self.w_ms.len()),
-            ("temperature_k", self.temperature_k.len()),
-            ("specific_humidity", self.specific_humidity.len()),
-            ("pressure_pa", self.pressure_pa.len()),
-            ("air_density_kg_m3", self.air_density_kg_m3.len()),
-            ("density_gradient_kg_m2", self.density_gradient_kg_m2.len()),
-        ] {
-            if len != expected {
-                return Err(GpuBufferError::LengthMismatch {
-                    field,
-                    expected,
-                    actual: len,
-                });
-            }
-        }
-
-        Ok(WindField3D {
-            u_ms: Array3::from_shape_vec(shape, self.u_ms.clone())?,
-            v_ms: Array3::from_shape_vec(shape, self.v_ms.clone())?,
-            w_ms: Array3::from_shape_vec(shape, self.w_ms.clone())?,
-            temperature_k: Array3::from_shape_vec(shape, self.temperature_k.clone())?,
-            specific_humidity: Array3::from_shape_vec(shape, self.specific_humidity.clone())?,
-            pressure_pa: Array3::from_shape_vec(shape, self.pressure_pa.clone())?,
-            air_density_kg_m3: Array3::from_shape_vec(shape, self.air_density_kg_m3.clone())?,
-            density_gradient_kg_m2: Array3::from_shape_vec(
-                shape,
-                self.density_gradient_kg_m2.clone(),
-            )?,
-        })
-    }
 }
 
 fn flatten_array3_f32(array: &Array3<f32>) -> Vec<f32> {

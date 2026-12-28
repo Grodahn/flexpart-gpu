@@ -32,7 +32,7 @@ for B only.
 
 Evidence: [record](vertical-coordinate-precision-405/record.json) with cases, input and shader
 hashes, adapters and the hashes of the raw reports. Probe:
-[`vertical-coordinate-probe.rs`](../../src/bin/vertical-coordinate-probe.rs).
+[`vertical-coordinate-probe.rs`](https://github.com/Grodahn/flexpart-gpu/blob/02200486b686d1e9fb4626da06a57b7687b0c32b/src/bin/vertical-coordinate-probe.rs).
 
 ## 1. Accumulation
 
@@ -251,12 +251,26 @@ Independent of a migration: any vertical split must prove the #538 edge case fir
 
 ## Reproduction
 
+Audit the original record offline from the current checkout. The auditor reads the recorded WGSL
+blobs from Git and needs commit `02200486b686d1e9fb4626da06a57b7687b0c32b` locally.
+For a shallow checkout, fetch that commit with
+`git fetch --depth=1 origin 02200486b686d1e9fb4626da06a57b7687b0c32b` before auditing.
+
 ```bash
+python scripts/benchmarks/vertical_coordinate.py audit
+python scripts/benchmarks/test_vertical_coordinate.py
+```
+
+The original probe, host checks, campaign driver and record writer are available in a detached
+worktree at the measurement revision. Run the historical commands from that worktree:
+
+```bash
+git worktree add --detach ../vertical-coordinate-405 02200486b686d1e9fb4626da06a57b7687b0c32b
+cd ../vertical-coordinate-405
 cargo build --release --bin vertical-coordinate-probe
 python scripts/benchmarks/vertical_coordinate.py run --probe target/release/vertical-coordinate-probe \
   --output "$FLEXPART_DATA_ROOT/Target/issue-405/<new-directory>" --lock <shared-lock-directory>
 python scripts/benchmarks/vertical_coordinate.py record --raw "$FLEXPART_DATA_ROOT/Target/issue-405/<new-directory>"
-python scripts/benchmarks/test_vertical_coordinate.py
 cargo test --bin vertical-coordinate-probe
 ```
 

@@ -15,6 +15,21 @@ intended regime, and the case declares the values that it derives.
 **Validation**: unmodified 11.2 runs with a logging observer, and an independent replay of the documented rule. The
 [#52 verdict](research/pbl-input-equivalence-151.md) stays `INPUT_EQUIVALENCE_NOT_DEMONSTRATED`. No parity claim.
 
+## PBL grids derived at the analyses and then interpolated (#113, package P5)
+
+**Impact**: none on existing runs. Only a bracket built with `with_pbl_surface` changes; no runner uses it yet.
+**Files**: `src/gpu/meteorology/pbl_surface.rs`, `src/shaders/pbl_mixing_height_bracket.wgsl`, `src/simulation/timeloop/`
+
+With canonical surface fields both drivers derive u\*, w\*, 1/L and the mixing height at the time of each analysis and interpolate
+the results, as `calcpar` and `interpol_pbl` of 11.2 do (`getfields_mod.f90:188-282`, `interpol_mod.f90:719-750`). Before, they
+derived from blended fluxes. The mixing height is the larger of both analyses (`interpol_mod.f90:1142-1150`), not an interpolation.
+No equation changed. The host path keeps its order. The fill of zero stress pairs (#649, Z-2) stays open and such an analysis
+stays refused. [Contract](canonical-timeloop-meteorology.md#surface-input-of-the-pbl-diagnosis-113).
+
+**Validation**: the grids of each analysis have the bits of the host path at this time; the interpolation meets the tolerance of the
+temporal contract (#74, #89); a constructed case separates both orders; both production drivers on software WGSL (WARP). No
+comparison with 11.2 and no parity claim.
+
 ## PBL diagnosis from canonical surface fields (#113, package P4)
 
 **Impact**: none on existing runs. Only a bracket built with `with_pbl_surface` uses the new input; no runner does yet.

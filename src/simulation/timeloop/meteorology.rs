@@ -9,11 +9,14 @@ use crate::gpu::meteorology::{
     MeteorologyTimeSelection,
 };
 use crate::gpu::{
+    encode_pbl_diagnostics_gpu_with_kernel, pbl::PblDiagnosis, vertical_geometry_identity,
+    GpuContext, SurfaceFieldBuffer,
+};
+use crate::gpu::{
     shared_height::PreparedSharedHeightUv,
     shared_height_density::{PreparedSharedHeightDensity, SharedHeightDensityIdentity},
     shared_height_w::PreparedSharedHeightW,
 };
-use crate::gpu::{vertical_geometry_identity, GpuContext, SurfaceFieldBuffer};
 use crate::meteorology::{
     temporal::{RequestedSampleTime, ValidatedTemporalSeries},
     vertical::{
@@ -22,6 +25,7 @@ use crate::meteorology::{
     FieldId, HorizontalGrid, HorizontalStaggering, Requirements, Snapshot, SnapshotRef,
     SnapshotSource, VerticalStaggering,
 };
+use crate::simulation::timeloop::error::TimeLoopError;
 use crate::wind::{SurfaceFields, WindField3D};
 use serde::Serialize;
 use std::sync::Arc;
@@ -506,26 +510,36 @@ impl<'source> CanonicalMeteorologyResources<'source> {
     }
 }
 
-/// Record the surface input of the PBL diagnosis of one step.
+/// Record the PBL diagnosis of one step.
 ///
-/// A bracket with canonical surface fields gives them at the current time. Otherwise the input is
-/// `host`, which the driver has filled before.
+/// A bracket with canonical surface fields derives the grids at both analyses and interpolates them
+/// to the current time, as FLEXPART 11.2 does. Otherwise the input is `host`, which the driver has
+/// blended and filled before.
 /// # Errors
 /// Rejects canonical surface fields without a resolved step time, and errors of their stages.
-pub(super) fn encode_pbl_input<'a>(
+pub(super) fn encode_pbl_diagnosis(
     context: &GpuContext,
-    canonical: Option<&'a CanonicalMeteorologyResources<'_>>,
+    canonical: Option<&CanonicalMeteorologyResources<'_>>,
     times: Option<CanonicalMeteorologyStepTimes>,
-    host: &'a SurfaceFieldBuffer,
+    host: &SurfaceFieldBuffer,
+    diagnosis: PblDiagnosis<'_>,
     encoder: &mut wgpu::CommandEncoder,
-) -> Result<&'a SurfaceFieldBuffer, MeteorologyCompositionError> {
+) -> Result<(), TimeLoopError> {
     let Some(surface) = canonical.and_then(CanonicalMeteorologyResources::pbl_surface) else {
-        return Ok(host);
+        encode_pbl_diagnostics_gpu_with_kernel(
+            context,
+            host,
+            diagnosis.output,
+            diagnosis.options,
+            diagnosis.kernel,
+            encoder,
+        )?;
+        return Ok(());
     };
     let times = times.ok_or(MeteorologyCompositionError::Missing(
         "step time of the canonical PBL surface",
     ))?;
-    surface.encode(context, times.current, encoder)
+    Ok(surface.encode(context, times.current, diagnosis, encoder)?)
 }
 
 /// One caller-held bracket slot, reused by either actual driver preparation boundary.

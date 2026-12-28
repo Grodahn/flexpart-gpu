@@ -230,9 +230,8 @@ impl SurfaceFieldBuffer {
         }
     }
 
-    /// Buffer of the cells, for the readback of tests.
-    #[cfg(test)]
-    pub(crate) fn test_buffer(&self) -> &wgpu::Buffer {
+    /// Buffer of the cells, for the device pass that writes them.
+    pub(crate) fn buffer(&self) -> &wgpu::Buffer {
         &self.buffer
     }
 
@@ -347,6 +346,14 @@ impl PblDiagnosticsDispatchKernel {
             workgroup_size_x,
         }
     }
+}
+
+/// Kernel, options and result grids of the PBL diagnosis of one step.
+#[derive(Clone, Copy)]
+pub(crate) struct PblDiagnosis<'a> {
+    pub(crate) kernel: &'a PblDiagnosticsDispatchKernel,
+    pub(crate) options: &'a PblComputationOptions,
+    pub(crate) output: &'a PblBuffers,
 }
 
 // ---------------------------------------------------------------------------

@@ -114,6 +114,9 @@ pub enum MeteorologyCompositionError {
     /// Explicit interval/reset metadata failed validation.
     #[error(transparent)]
     Interval(#[from] AccumulationError),
+    /// The PBL diagnosis of an analysis could not be encoded.
+    #[error(transparent)]
+    PblDiagnosis(#[from] super::GpuPblDiagnosticsError),
     /// Buffer transfer or readback failed.
     #[error("GPU buffer operation failed: {0}")]
     Buffer(#[from] super::GpuBufferError),

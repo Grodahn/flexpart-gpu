@@ -51,17 +51,21 @@ pub enum ResourceOwner {
 
 /// When a resource exists.
 ///
-/// `Run` and `Preparation` can coincide with every other lifetime. `Release` and `ParticleReadback`
-/// exclude each other inside one cohort: a readback first waits for the submitted steps, which
-/// frees the upload memory.
+/// `Release` and `ParticleReadback` exclude each other inside one cohort: a readback first waits for
+/// the submitted steps, which frees the upload memory. `Preparation` can coincide with both unless
+/// the request excludes it (`MeteorologyResidency::preparation_between_steps`).
+/// `docs/cohort-resource-lifetimes.md` traces every label.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ResourceLifetime {
     /// Until the driver or the bracket is dropped.
     Run,
+    /// From the construction of the driver until the device has completed the next submission. That
+    /// is the first weather preparation or, if a cache serves the first bracket, the first step.
+    Construction,
     /// While one analysis is loaded and prepared.
     Preparation,
-    /// From the construction of the driver until the device has completed a release step.
+    /// From the encoding of a release step until the host has waited for it.
     Release,
     /// During an explicit particle output.
     ParticleReadback,
@@ -224,14 +228,14 @@ fn population_resources() -> Vec<Resource> {
 
 /// Release input, particle output and the host copies of the population.
 fn transfer_resources() -> Vec<Resource> {
-    use ResourceLifetime::{ParticleReadback, Release, Run};
+    use ResourceLifetime::{Construction, ParticleReadback, Release, Run};
     use ResourcePlace::{DeviceStorage, Host, Staging};
 
     [
         ("release_sampling", Release, DeviceStorage, SAMPLING_BYTES),
         // `create_buffer_init` fills a staging buffer of equal size. It lives until the device has
-        // completed the next submission, which for the first two is the first release step.
-        ("particles_upload", Release, Staging, PARTICLE_BYTES),
+        // completed the next submission.
+        ("particles_upload", Construction, Staging, PARTICLE_BYTES),
         ("release_templates_upload", Release, Staging, PARTICLE_BYTES),
         ("release_sampling_upload", Release, Staging, SAMPLING_BYTES),
         (
@@ -270,7 +274,7 @@ fn transfer_resources() -> Vec<Resource> {
 
 /// Buffers of a driver that do not grow with its population.
 fn surface_resources(columns: u64) -> Result<Vec<Resource>, CohortPlanError> {
-    use ResourceLifetime::{Release, Run};
+    use ResourceLifetime::{Construction, Run};
     use ResourcePlace::{DeviceControl, DeviceStorage, Staging};
 
     let ledger = LedgerBufferBytes::of(0);
@@ -290,7 +294,7 @@ fn surface_resources(columns: u64) -> Result<Vec<Resource>, CohortPlanError> {
             Size::Fixed(surface),
         ),
         pbl("pbl_fields", Run, DeviceStorage),
-        pbl("pbl_fields_upload", Release, Staging),
+        pbl("pbl_fields_upload", Construction, Staging),
         cohort_resource(
             "ledger_and_step_control",
             Run,
@@ -392,16 +396,13 @@ fn meteorology_resources(met: &MeteorologyResidency) -> Result<Vec<Resource>, Co
         ),
         entry("native_uv_retained", Run, DeviceStorage, retained, uv),
         entry("native_w_retained", Run, DeviceStorage, retained, w),
-        entry(
-            "loading_winds",
-            Preparation,
-            DeviceStorage,
-            fields * loading,
-            wind,
-        ),
+        // The third analysis outlives its preparation. Every driver keeps U and V of its first
+        // analysis until its end, next to the two of the bracket, and a cache of the complete
+        // horizon has one entry more than `cached_winds` counts.
+        entry("loading_winds", Run, DeviceStorage, fields * loading, wind),
         entry(
             "loading_column_status",
-            Preparation,
+            Run,
             DeviceStorage,
             statuses * loading,
             status,

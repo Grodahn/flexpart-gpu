@@ -425,6 +425,7 @@ fn model_of(request: &CohortPlanRequest) -> MemoryModel {
         resources: resources(&request.meteorology).expect("inventory"),
         caps: EffectiveBufferCaps::new(request.device_limits, NO_MARGIN).expect("caps"),
         max_workgroups: request.device_limits.max_compute_workgroups_per_dimension,
+        preparation_between_steps: request.meteorology.preparation_between_steps,
         gpu: Usable::new(Some(request.gpu_budget), 0, "gpu").expect("budget"),
         host: Usable::new(None, 0, "host").expect("budget"),
     }
@@ -698,6 +699,183 @@ fn test_cohort_plan_stage_b_example_is_the_documented_one() {
     assert_eq!(plan.gpu.cohort_resident_bytes, 327_495_060);
     assert_eq!(plan.gpu.batch_peak_bytes, 729_975_388);
     assert_eq!(plan.host.batch_peak_bytes, 561_549_088);
+}
+
+/// Bytes of the planned device resources of these lifetimes, one owner of each.
+fn device_bytes(plan: &CohortPlan, lifetimes: &[ResourceLifetime]) -> u64 {
+    let resources = plan.resources.iter();
+    let selected =
+        resources.filter(|r| r.place != ResourcePlace::Host && lifetimes.contains(&r.lifetime));
+    selected.map(|r| r.buffers * r.bytes_per_buffer).sum()
+}
+
+/// The excluded coincidence lowers the device peak to the larger phase and nothing else (#663).
+#[test]
+fn test_cohort_plan_preparation_between_steps_uses_the_larger_phase() {
+    use ResourceLifetime::{Construction, Preparation, Release, Run};
+    let plans = |particles, meteorology: MeteorologyResidency| {
+        [meteorology, meteorology.with_preparation_between_steps()].map(|meteorology| {
+            let mut request = request(particles);
+            request.meteorology = meteorology;
+            CohortPlan::new(&request).expect("plan")
+        })
+    };
+    let cache = WeatherMemory {
+        host_bytes: 1_000,
+        gpu_bytes: u64::MAX,
+    };
+    let variants = [
+        STAGE_B,
+        STAGE_B.with_air_density(),
+        STAGE_B.with_weather_cache(cache, 9).expect("cache"),
+    ];
+    // The release is the larger phase of many particles, the preparation that of a few.
+    for (particles, release_is_larger) in [(1_000_000, true), (100, false)] {
+        for meteorology in variants {
+            let [sum, phased] = plans(particles, meteorology);
+            let release = device_bytes(&phased, &[Run, Construction, Release]);
+            let preparation = device_bytes(&phased, &[Run, Construction, Preparation]);
+            assert_eq!(release > preparation, release_is_larger);
+            assert_eq!(phased.gpu.batch_peak_bytes, release.max(preparation));
+            assert_eq!(
+                sum.gpu.batch_peak_bytes,
+                device_bytes(&sum, &[Run, Construction, Preparation, Release])
+            );
+            // The parts, the resources and the host estimate stay the same.
+            assert_eq!(phased.resources, sum.resources);
+            assert_eq!(phased.host, sum.host);
+            let parts = MemoryEstimate {
+                batch_peak_bytes: sum.gpu.batch_peak_bytes,
+                ..phased.gpu
+            };
+            assert_eq!(parts, sum.gpu);
+        }
+    }
+    // A run without the statement has the report of before.
+    let json = serde_json::to_value(plans(10, STAGE_B)[0].meteorology).expect("JSON");
+    assert!(json.get("preparation_between_steps").is_none());
+}
+
+/// U and V of the first analysis and the last entry of a complete cache exist during a release.
+#[test]
+fn test_cohort_plan_third_analysis_stays_in_the_transport_phase() {
+    let nodes = 121 * 81 * 138_u64;
+    let analysis = 12 * nodes + 8 * 121 * 81;
+    let shared = |meteorology: MeteorologyResidency| {
+        let mut request = request(1_000_000);
+        request.meteorology = meteorology.with_preparation_between_steps();
+        let plan = CohortPlan::new(&request).expect("plan");
+        plan.gpu.batch_peak_bytes - plan.gpu.cohort_peak_bytes
+    };
+    let small = 4 * 138 + 4_096;
+    assert_eq!(shared(STAGE_B), 3 * analysis + small);
+    let complete = WeatherMemory {
+        host_bytes: 1,
+        gpu_bytes: 9 * analysis,
+    };
+    let cached = STAGE_B.with_weather_cache(complete, 9).expect("cache");
+    assert_eq!(shared(cached), 9 * analysis + small);
+}
+
+#[test]
+fn test_cohort_plan_preparation_between_steps_keeps_exact_budgets() {
+    let mut request = request(5_000);
+    request.device_limits.max_buffer_size = 1 << 30;
+    request.device_limits.max_storage_buffer_binding_size = 96_000;
+    request.meteorology =
+        MeteorologyResidency::shared_bracket(16, 16, 8).with_preparation_between_steps();
+    let peak = |particles| {
+        let alone = CohortPlanRequest {
+            logical_particles: particles,
+            ..request
+        };
+        CohortPlan::new(&alone).expect("plan").gpu.batch_peak_bytes
+    };
+    let (exact, smallest) = (peak(3_000), peak(1));
+    let within = |bytes| {
+        CohortPlan::new(&CohortPlanRequest {
+            gpu_budget: budget(bytes),
+            ..request
+        })
+    };
+    let plan = within(exact).expect("plan");
+    assert_eq!((plan.resident_full_cohorts, plan.batch_count), (3, 2));
+    assert_eq!(plan.gpu.batch_peak_bytes, exact);
+    assert_complete(&plan);
+    let plan = within(exact - 1).expect("plan");
+    assert_eq!((plan.resident_full_cohorts, plan.batch_count), (2, 3));
+    assert_complete(&plan);
+    for bytes in (smallest..exact).step_by(9_973) {
+        assert_complete(&within(bytes).expect("plan"));
+    }
+    assert_eq!(
+        within(smallest - 1),
+        Err(CohortPlanError::NoAdmissibleCohort(LimitingConstraint {
+            limit: LimitingResource::GpuBudget,
+            required: smallest,
+            available: smallest - 1,
+        }))
+    );
+}
+
+#[test]
+fn test_cohort_plan_preparation_between_steps_needs_the_bracket_of_a_stream() {
+    for change in [
+        |m: &mut MeteorologyResidency| m.ownership = MeteorologyOwnership::ReplicatedPerCohort,
+        |m: &mut MeteorologyResidency| m.native_uploads_retained = true,
+        |m: &mut MeteorologyResidency| m.loading_analyses = 0,
+    ] {
+        let mut request = request(10);
+        change(&mut request.meteorology);
+        CohortPlan::new(&request).expect("unordered plan");
+        request.meteorology.preparation_between_steps = true;
+        assert!(matches!(
+            CohortPlan::new(&request),
+            Err(CohortPlanError::Meteorology(_))
+        ));
+    }
+}
+
+/// Plans of the Europe runs of #613 (48 h) and #614 (21 days), with the limits of the receipt.
+/// The first one must stay the recorded plan. The others are calculations and no capacity.
+#[test]
+fn test_cohort_plan_europe_partition_changes_only_on_request() {
+    let plan = |intervals, meteorology| {
+        let mut request = request(50_000_000);
+        request.transport_intervals = intervals;
+        request.meteorology = meteorology;
+        request.device_limits.max_buffer_size = 4_292_870_144;
+        request.device_limits.max_storage_buffer_binding_size = 2_147_483_644;
+        request.per_buffer_margin = SafetyMargin::DEFAULT_PER_BUFFER;
+        request.gpu_budget = MemoryBudget {
+            configured_bytes: 2_147_483_648,
+            reserve: SafetyMargin::Bytes(429_496_730),
+        };
+        let plan = CohortPlan::new(&request).expect("plan");
+        assert_complete(&plan);
+        (
+            plan.cohort_capacity,
+            plan.batch_count,
+            plan.gpu.batch_peak_bytes,
+        )
+    };
+    let bracket = MeteorologyResidency::shared_bracket(281, 169, 138);
+    // `m1-scale-run` declares the winds that the drivers keep as a third resident analysis.
+    let runner = MeteorologyResidency {
+        resident_analyses: 3,
+        ..bracket
+    };
+    for intervals in [192, 2_016] {
+        assert_eq!(plan(intervals, runner), (1_756_555, 29, 1_717_986_784));
+        assert_eq!(
+            plan(intervals, runner.with_preparation_between_steps()),
+            (2_269_112, 23, 1_717_986_900)
+        );
+        assert_eq!(
+            plan(intervals, bracket.with_preparation_between_steps()),
+            (2_397_714, 21, 1_717_986_768)
+        );
+    }
 }
 
 /// A run without density has the plan of before; stage B sizes of both fields (#625).

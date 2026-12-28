@@ -62,7 +62,8 @@ capacity, N the number of columns, L the number of common heights including the 
 | `ledger_and_step_control` | constant allowance | run |
 | `release_sampling` | 48 C | release |
 | **Each cohort, staging** | | |
-| `particles_upload`, `release_templates_upload`, `release_sampling_upload`, 14 `pbl_fields_upload` | 96 C, 96 C, 48 C, 4 N each | release |
+| `particles_upload`, 14 `pbl_fields_upload` | 96 C, 4 N each | construction |
+| `release_templates_upload`, `release_sampling_upload` | 96 C, 48 C | release |
 | `particle_readback` | 96 C | explicit particle output |
 | **Weather, device** | | |
 | `prepared_winds` | 3 x 4 N L per analysis | run |
@@ -71,7 +72,8 @@ capacity, N the number of columns, L the number of common heights including the 
 | `target_heights`, `preparation_control` | 4 L, constant allowance | run |
 | `native_uv_retained`, `native_w_retained` | 16 N L, 8 N L per analysis | run, only without `release_native_uploads` |
 | `native_density_*` | 8 (N + 1) L upload and equal staging per loading analysis | only with [air density](canonical-timeloop-meteorology.md#air-density-and-its-gradient-625), which also adds two volumes to the `*_winds` rows and one status |
-| `loading_*`, `native_*_upload`, `native_*_staging`, `column_status_readback` | one more analysis, 24 N L uploads and equal staging | preparation |
+| `loading_*` | one more analysis | run |
+| `native_*_upload`, `native_*_staging`, `column_status_readback` | 24 N L uploads and equal staging, 8 N per loading analysis | preparation |
 | **Host** | | |
 | `host_particle_store` | 104 C | run |
 | `host_release_batch` | 152 C | release |
@@ -79,10 +81,12 @@ capacity, N the number of columns, L the number of common heights including the 
 | `host_native_*_lanes` | 24 N L | preparation |
 | `host_cached_analyses` | host budget of the cache | run |
 
-The peak of a cohort is `run + max(release, particle output)`. The two transients exclude each other,
-because a readback first waits for the submitted steps. The peak of a batch adds the transients of all
-its cohorts: `wgpu` frees them only after a submission and a poll. Loading the next analysis can
-coincide with everything.
+The peak of a cohort is `run + max(construction + release, particle output)`. The two transients exclude
+each other, because a readback first waits for the submitted steps. The peak of a batch adds the transients
+of all its cohorts: `wgpu` frees them only after a submission and a poll. Loading the next analysis can
+coincide with everything, unless the request states `with_preparation_between_steps()`. The device peak
+is then the larger of the preparation and the transport phase. [Lifetime of every label, proof,
+counterexamples and effect](cohort-resource-lifetimes.md)
 
 Staging counts against both budgets, because `wgpu` does not say which heap it uses. Canonical
 snapshots and vertical geometry depend on the provider. The caller passes their size as

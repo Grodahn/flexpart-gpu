@@ -2,7 +2,7 @@
 
 use super::ForwardTimeLoopDriver;
 use crate::gpu::advection_resident::{CountedPass, ResidentTransportStatus};
-use crate::gpu::error_scopes::DeviceErrorScopes;
+use crate::gpu::error_scopes::with_device_errors;
 use crate::gpu::meteorology::resident::QueryPass;
 use crate::gpu::release::ReleaseProducer;
 use crate::gpu::retirement_records::RetirementRecords;
@@ -445,7 +445,11 @@ pub(super) struct ForwardMassLedger {
 impl ForwardMassLedger {
     /// Allocate the ledger and its reduction for a run of `capacity` particle slots.
     pub(super) fn new(ctx: &GpuContext, capacity: usize) -> Result<Self, TimeLoopError> {
-        let scopes = DeviceErrorScopes::open(&ctx.device);
+        with_device_errors(&ctx.device, || Self::create(ctx, capacity))
+            .map_err(crate::gpu::meteorology::MeteorologyCompositionError::ResidentDevice)?
+    }
+
+    fn create(ctx: &GpuContext, capacity: usize) -> Result<Self, TimeLoopError> {
         let buffer = |label, size| {
             ctx.device.create_buffer(&wgpu::BufferDescriptor {
                 label: Some(label),
@@ -470,7 +474,7 @@ impl ForwardMassLedger {
         };
         let tree = ReductionTree::new(ctx, capacity);
         let sizes = LedgerBufferBytes::of(0);
-        let result = tree.map(|tree| Self {
+        tree.map(|tree| Self {
             state: buffer("forward mass ledger", sizes.state),
             empty: buffer("absent forward operator input", sizes.absent_input),
             tree,
@@ -502,17 +506,7 @@ impl ForwardMassLedger {
                 ),
                 &[true, false, false],
             ),
-        });
-        let errors = scopes.close();
-        if !errors.is_empty() {
-            return Err(
-                crate::gpu::meteorology::MeteorologyCompositionError::ResidentDevice(format!(
-                    "{errors:?}"
-                ))
-                .into(),
-            );
-        }
-        result
+        })
     }
 
     /// Put an admitted batch into the population and book its mass, without submitting.

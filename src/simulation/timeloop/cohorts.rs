@@ -34,7 +34,7 @@ use super::meteorology::{
 use crate::config::SpeciesConfig;
 use crate::coords::GridDomain;
 use crate::gpu::buffers::wait_for_submitted_work;
-use crate::gpu::error_scopes::DeviceErrorScopes;
+use crate::gpu::error_scopes::{await_with_device_errors, with_device_errors};
 use crate::gpu::meteorology::MeteorologyCompositionError;
 use crate::gpu::GpuContext;
 use crate::particles::Particle;
@@ -233,9 +233,6 @@ impl CohortRun {
 
     async fn open_cohort(&self, range: Range<u64>) -> Result<Cohort, TimeLoopError> {
         let schedule = self.schedule.cohort(&range)?;
-        let device = &self.context.device;
-        // `wgpu` ends the process when nobody takes an error of the device.
-        let scopes = DeviceErrorScopes::open(device);
         let driver = ForwardTimeLoopDriver::new_cohort(
             Arc::clone(&self.context),
             self.setup.config.clone(),
@@ -244,17 +241,11 @@ impl CohortRun {
             self.setup.release_grid.clone(),
             self.setup.mode,
             &schedule,
-        )
-        .await;
-        let errors = scopes.close();
-        let driver = driver?;
-        if let Some(error) = errors.into_iter().next() {
-            return Err(MeteorologyCompositionError::ResidentDevice(format!(
-                "cohort {}..{}: {error}",
-                range.start, range.end
-            ))
-            .into());
-        }
+        );
+        // `wgpu` ends the process when nobody takes an error of the device.
+        let driver = await_with_device_errors(&self.context.device, driver)
+            .await
+            .map_err(|error| device_error(&range, &error))??;
         Ok(Cohort {
             range,
             driver,
@@ -282,14 +273,23 @@ impl CohortRun {
         }
         let mut ranges = Vec::with_capacity(batch.cohorts.len());
         for mut cohort in batch.cohorts {
-            cohort.driver.finalize().await?;
+            let (driver, output) = (&mut cohort.driver, self.setup.output);
+            let confirmed = await_with_device_errors(&self.context.device, async {
+                driver.finalize().await?;
+                if output == CohortOutput::FinalParticles {
+                    driver.sync_particle_store().await?;
+                }
+                Ok::<_, TimeLoopError>(())
+            });
+            confirmed
+                .await
+                .map_err(|error| device_error(&cohort.range, &error))??;
             if cohort.released != cohort.range.end - cohort.range.start {
                 return Err(TimeLoopError::CohortRun(
                     "a cohort did not release its members",
                 ));
             }
             if self.setup.output == CohortOutput::FinalParticles {
-                cohort.driver.sync_particle_store().await?;
                 let mut particles = cohort.driver.particle_store().as_slice().to_vec();
                 particles.sort_unstable_by_key(Particle::logical_identity);
                 require_members(self.admission.allocation(), &cohort.range, &particles)?;
@@ -442,9 +442,12 @@ impl CohortBatch {
         let mut shared: Option<Arc<CanonicalMeteorologyResources<'source>>> = None;
         let mut adopted = 0;
         for cohort in &self.cohorts {
-            let prepared = cohort
-                .driver
-                .prepare_canonical_meteorology(bracket.clone(), slot)?;
+            let prepared = with_device_errors(&self.context.device, || {
+                cohort
+                    .driver
+                    .prepare_canonical_meteorology(bracket.clone(), slot)
+            })
+            .map_err(|error| device_error(&cohort.range, &error))??;
             adopted += u64::from(!prepared.reused);
             let resources = Arc::clone(prepared.resources());
             if !Arc::ptr_eq(
@@ -496,13 +499,19 @@ impl CohortBatch {
             if let Some((_, fault)) = fault.take_if(|(start, _)| *start == cohort.range.start) {
                 super::TEST_LEDGER_FAULT.set(Some(fault));
             }
-            let report = cohort.driver.run_timestep(meteorology, forcing).await?;
+            let step = cohort.driver.run_timestep(meteorology, forcing);
+            let report = await_with_device_errors(&self.context.device, step)
+                .await
+                .map_err(|error| device_error(&cohort.range, &error))??;
             cohort.released += report.released_count as u64;
             released += report.released_count as u64;
         }
         let mut merged: Option<BoundaryInventory> = None;
         for cohort in &self.cohorts {
-            let boundary = cohort.driver.download_boundary_inventory().await?;
+            let boundary = cohort.driver.download_boundary_inventory();
+            let boundary = await_with_device_errors(&self.context.device, boundary)
+                .await
+                .map_err(|error| device_error(&cohort.range, &error))??;
             match &mut merged {
                 Some(sum) => sum.merge(&boundary)?,
                 None => merged = Some(boundary),
@@ -515,6 +524,15 @@ impl CohortBatch {
         self.boundaries.push(merged);
         Ok(released)
     }
+}
+
+/// The device refused a resource or a command of the cohort with these logical indices.
+fn device_error(range: &Range<u64>, error: &str) -> TimeLoopError {
+    MeteorologyCompositionError::ResidentDevice(format!(
+        "cohort {}..{}: {error}",
+        range.start, range.end
+    ))
+    .into()
 }
 
 /// Check the plan against the run that it has to describe.

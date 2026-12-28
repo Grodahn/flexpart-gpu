@@ -99,6 +99,10 @@ The folder contains exactly one of three reports. Its `state` and its name say t
 
 A process that was killed leaves none of the three reports. Without `receipt.json` the other files are no result.
 
+**Missing device memory** ends the run with `failure.json`, stage `simulation`. `error` names the analysis or the cohort,
+`Out of Memory` and the refused buffer. A budget is a plan: other programs and the allocator of the driver also need
+memory, so the device can refuse a run that its plan admits. Then declare a smaller cache or a larger reserve.
+
 | Key of the receipt | Content |
 | --- | --- |
 | `workload` | Digest of the file, the declaration, and `simulation_sha256` of the part `simulation`. Runs with another cache or partition keep the latter. |
@@ -128,6 +132,7 @@ A process that was killed leaves none of the three reports. Without `receipt.jso
 | Automatic plan, partition, cache off, partial and complete give the particles and the ledger of the ordinary driver; `ledger_only` gives the same ledger and no particle | `test_dataset_run_equals_the_ordinary_driver_for_every_partition_and_cache`, production path, 3,000 particles with exits |
 | Another dataset, missing coverage, other physics, a settling species, a release outside, budgets that are too small or do not exist have no result | `test_dataset_run_refuses_what_it_cannot_run` |
 | `plan` reads no weather, and a damaged file ends the run without a receipt | `test_dataset_run_plan_reads_no_weather` |
+| Missing device memory during preparation, allocation, adoption, a step or the confirmation is an error with its cause | `test_cohort_run_without_device_memory_returns_the_cause` with an injected error; the tests `test_device_errors_*` with a genuine error of `wgpu` on a device that only allocates |
 | Strict declaration, budgets, partitions and counts | the tests in `dataset_run.rs` |
 | Established results of stage B on hardware | below |
 

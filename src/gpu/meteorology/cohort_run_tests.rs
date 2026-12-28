@@ -5,6 +5,7 @@
 use super::wind_qualification_tests::{compaction, sources};
 use super::*;
 use crate::config::ReleaseConfig;
+use crate::gpu::error_scopes::TEST_DEVICE_ERROR;
 use crate::particles::Particle;
 use crate::release::{AllocationPolicy, ReleaseAllocation, ReleaseAllocationReceipt, ReleaseSpec};
 use crate::release_injection::ReleaseAllocationInput;
@@ -401,6 +402,76 @@ fn test_cohort_run_with_one_faulty_cohort_has_no_result() {
         ));
         assert!(matches!(run.finish(), Err(TimeLoopError::RunFailed)));
     }
+}
+
+/// Missing device memory is an error of the call that needed it, and never ends the process.
+#[test]
+fn test_cohort_run_without_device_memory_returns_the_cause() {
+    if unsupported_process() {
+        return;
+    }
+    let ctx = context();
+    let setup = setup(BOX, None);
+    let start = || admit(&ctx, &setup, plan(&ctx, 40, 1));
+    // The next operation on the device reports it, as `wgpu` does for a refused buffer.
+    let exhaust = || {
+        let source = "buffer of the test".into();
+        TEST_DEVICE_ERROR.set(Some(wgpu::Error::OutOfMemory { source }));
+    };
+    let named = |error: &dyn std::error::Error, place: &str| {
+        let text = error.to_string();
+        assert!(TEST_DEVICE_ERROR.take().is_none(), "nobody took the error");
+        assert!(text.contains(place), "{text}");
+        assert!(
+            text.contains("Out of Memory (buffer of the test)"),
+            "{text}"
+        );
+    };
+
+    let mut stream = weather(&ctx);
+    exhaust();
+    let error = block_on(stream.next_bracket()).map(drop).unwrap_err();
+    named(
+        &error,
+        &format!("device preparation of the analysis at {START_SECONDS} s"),
+    );
+    assert!(block_on(stream.next_bracket()).is_err(), "the stream ended");
+
+    let mut run = start();
+    exhaust();
+    let error = block_on(run.next_batch()).map(drop).unwrap_err();
+    named(&error, "device error");
+    assert!(matches!(run.finish(), Err(TimeLoopError::RunFailed)));
+
+    let mut run = start();
+    let mut batch = block_on(run.next_batch()).unwrap().unwrap();
+    let mut stream = weather(&ctx);
+    let bracket = block_on(stream.next_bracket()).unwrap().unwrap();
+    let canonical = bracket.canonical().unwrap();
+    let mut slot = CanonicalMeteorologySlot::default();
+    exhaust();
+    let adopted = batch.prepare_canonical_meteorology(&canonical, &mut slot);
+    named(&adopted.map(drop).unwrap_err(), "cohort 0..40");
+
+    for failed_step in [0, 4] {
+        let mut run = start();
+        let mut batch = block_on(run.next_batch()).unwrap().unwrap();
+        let outcome = drive(&mut batch, &mut weather(&ctx), |step| {
+            if step == failed_step {
+                exhaust();
+            }
+        });
+        named(&outcome.unwrap_err(), "cohort 0..40");
+        let refused = block_on(run.complete(batch));
+        assert!(matches!(refused, Err(TimeLoopError::RunFailed)));
+    }
+
+    let mut run = start();
+    let mut batch = block_on(run.next_batch()).unwrap().unwrap();
+    drive(&mut batch, &mut weather(&ctx), |_| {}).unwrap();
+    exhaust();
+    named(&block_on(run.complete(batch)).unwrap_err(), "cohort 0..40");
+    assert!(matches!(run.finish(), Err(TimeLoopError::RunFailed)));
 }
 
 #[test]

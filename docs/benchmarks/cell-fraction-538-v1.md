@@ -4,7 +4,8 @@ A forward run with a spread population no longer ends because one particle cross
 distance. With 1,000,000 particles over 24 h, **all ten predeclared seeds finish. Before, one of them did.**
 The correction costs no measurable step time.
 
-"Before" is revision `9fe38b0`, "now" is `27b10a1`. The forms of the carry were timed on `622f444`, which has
+"Before" is revision `9fe38b0`, "now" is `27b10a1`. The forms of the carry were timed on
+[`622f444b5a6f3beacc08d84e97064a62a6eb2b77`](https://github.com/Grodahn/flexpart-gpu/commit/622f444b5a6f3beacc08d84e97064a62a6eb2b77), which has
 the same kernels except for the form. The run with 100,000 particles was compared on `622f444` only. All numbers
 are from one NVIDIA MX150 with Vulkan.
 
@@ -100,13 +101,58 @@ carries. This isolated kernel mostly measures memory access and proves nothing a
 
 ## Reproduce
 
+Run the current functional regression with an explicitly selected software adapter
+(Vulkan with Lavapipe shown here).
+
 ```bash
-cargo test --lib cell_fraction -- --test-threads=1
-cargo build --release --bin m1-scale-run --bin cell-fraction-probe
-target/release/cell-fraction-probe <report.json>
-python scripts/scale/m1_scale_edge_stress.py <stage> <m1-scale-run> <m1-scale-run before> <new directory>
-python scripts/corpus/m1_regression.py <accepted #446 run> <new directory>
+FLEXPART_GPU_SOFTWARE=1 WGPU_BACKEND=vulkan cargo test --lib cell_fraction -- --test-threads=1
 ```
 
-`<stage>` is a frozen stage of [`m1_scale.py`](../../scripts/scale/m1_scale.py). Receipts:
-[`fixtures/benchmarks/cell-fraction-538-v1/`](../../fixtures/benchmarks/cell-fraction-538-v1/).
+### Historical timing replay
+
+The archived [microprobe source](https://github.com/Grodahn/flexpart-gpu/blob/622f444b5a6f3beacc08d84e97064a62a6eb2b77/src/bin/cell-fraction-probe.rs)
+reads the identical conditional `split_local` from the two shaders at that
+revision and supplies the `former` and `select` variants internally. Its output
+corresponds to `isolated-update.json`. From the repository root in Git Bash on
+Windows, create a detached worktree and write the replay outside it. Enable
+`bytemuck/extern_crate_alloc` for the pinned probe's host readback helper.
+
+```bash
+git worktree add --detach ../cell-fraction-538-timing 622f444b5a6f3beacc08d84e97064a62a6eb2b77
+(
+  cd ../cell-fraction-538-timing || exit
+  cargo build --release --locked --bin cell-fraction-probe --features bytemuck/extern_crate_alloc &&
+    WGPU_BACKEND=vulkan target/release/cell-fraction-probe.exe ../isolated-update-replay.json
+)
+```
+
+The recorded timings used an NVIDIA MX150 with Vulkan and timestamp queries.
+`transport-steps.json` records separate plain and instrumented `m1-scale-run`
+builds. Its conditional arm uses the timing checkout above. Its select arm uses
+that same base with only `split_local` replaced in both shaders by the select
+form in `27b10a10b25d4037c0eeaf927220e12b6ad10082`. The instrumented builds
+follow the [#472 wgpu probe recipe](m1-step-cost-472-v1.md#reproduction).
+
+### Historical regression replay
+
+`edge-stress.json` records the before and candidate revisions below.
+`m1-regression.json` also records that candidate revision. Set `STAGE` to an
+absolute path to the frozen [#466 stage](m1-scale-466-v1.md#receipts-and-reproduction)
+whose `stage.json` matches the receipt's `stage_sha256`. Set `ACCEPTED_446_RUN`
+to the absolute path of the accepted #446 run.
+
+```bash
+git worktree add --detach ../cell-fraction-538-before 9fe38b04c07b48ba14b723becc1c87f0341d6d5e
+git worktree add --detach ../cell-fraction-538-candidate 27b10a10b25d4037c0eeaf927220e12b6ad10082
+cargo build --manifest-path ../cell-fraction-538-before/Cargo.toml --release --locked --bin m1-scale-run
+(
+  cd ../cell-fraction-538-candidate || exit
+  cargo build --release --locked --bin m1-scale-run &&
+    FLEXPART_GPU_SOFTWARE=0 WGPU_BACKEND=vulkan \
+      python scripts/scale/m1_scale_edge_stress.py "$STAGE" target/release/m1-scale-run.exe \
+        ../cell-fraction-538-before/target/release/m1-scale-run.exe ../edge-stress-replay &&
+    python scripts/corpus/m1_regression.py "$ACCEPTED_446_RUN" ../m1-regression-replay
+)
+```
+
+The original receipts are in [`fixtures/benchmarks/cell-fraction-538-v1/`](../../fixtures/benchmarks/cell-fraction-538-v1/).

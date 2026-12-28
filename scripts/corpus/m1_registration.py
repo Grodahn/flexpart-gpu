@@ -11,7 +11,8 @@ Subcommands
   container and the production preparation and sampler on the hardware adapter.
 * ``publish`` derives the registration from one collected run and writes the fixture.
 * ``bind`` renews the source binding and the derivation. The raw evidence stays unchanged.
-* ``verify``  derives every number again from the committed fixture (offline, CI).
+* ``verify`` derives every number again from the committed fixture and verifies the
+  archived publication shader against its registered digest (offline, CI).
   ``--for-execution`` also requires the maintainer acceptance of a reviewed revision, the
   bound sources and the ``--identity`` that the runner observed (``m1_registration_binding.py``).
 
@@ -47,6 +48,8 @@ REFERENCE = ROOT / "fixtures/etex/m1-reference-11.2-v1"
 SPECIES = ROOT / "fixtures/corpus/fortran/ADV-ANA-001/SPECIES/SPECIES_024"
 SCHEMA = "flexpart-gpu.m1-trajectory-registration.v1"
 STATUS = "AWAITING_MAINTAINER_ACCEPTANCE"
+PUBLICATION_SHADER = "src/shaders/forward_mass_commit.wgsl"
+PUBLICATION_REVISION = "5fb4339e747f8b4e9a49ea1a287fe8f02c0fd861"
 MEMBERS = ("1994102321", "1994102400", "1994102403")
 FIRST_ANALYSIS = datetime(1994, 10, 23, 21, tzinfo=timezone.utc)
 STEP_S, CHECKPOINT_S, LANES, LEVELS = 900, 1800, 16, 138
@@ -656,10 +659,22 @@ def check_reviewed_revision(document):
             "the reviewed revision holds another registration")
 
 
+def check_archived_publication_shader(document):
+    """Verify the retired shader's original M1 binding from the local object database."""
+    source = f"{PUBLICATION_REVISION}:{PUBLICATION_SHADER}"
+    try:
+        contents = git_bytes("--no-replace-objects", "--no-lazy-fetch", "cat-file", "blob", source)
+    except (OSError, subprocess.CalledProcessError) as error:
+        raise ValueError(f"cannot read historical M1 shader {source}") from error
+    require(sha256(contents.replace(b"\r\n", b"\n")) == document["bound_sources"][PUBLICATION_SHADER],
+            f"historical M1 shader hash mismatch: {source}")
+
+
 def verify(for_execution=False, identity=None):
     document = load(FIXTURE / "registration.json")
     validate(document)
     check_superseded(document)
+    check_archived_publication_shader(document)
     for path, report in derived()[1].items():
         same(load(FIXTURE / path), report, path)
     for name in CASES:
@@ -667,7 +682,14 @@ def verify(for_execution=False, identity=None):
         require(path.is_file() and path.read_bytes().replace(b"\r\n", b"\n") == encode(case_manifest(name)),
                 f"changed case manifest {path.name}")
     if for_execution:
-        changed = [p for p, digest in document["bound_sources"].items() if source_hash(p) != digest]
+        changed = []
+        for path, digest in document["bound_sources"].items():
+            try:
+                matches = source_hash(path) == digest
+            except FileNotFoundError:
+                matches = False
+            if not matches:
+                changed.append(path)
         require(not changed, f"changed bound sources: {changed}")
         require(document["acceptance"] is not None and document["execution_authorized"] is True,
                 "BLOCKED: no maintainer acceptance")

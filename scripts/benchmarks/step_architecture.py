@@ -1,23 +1,13 @@
 #!/usr/bin/env python3
-"""Campaign driver of the #487 step-architecture probe.
+"""Audit the archived #487 step-architecture campaign from its process reports.
 
-The probe (``src/bin/step-architecture-probe.rs``) measures one warm step of five execution
-structures on the device and writes one report per process. This driver repeats it in independent
-processes, keeps every report, and aggregates the medians across processes. It also enforces the
-claims that make the measurements comparable at all: the same revision and adapter everywhere,
-particle results identical to the current production structure, and a rejected step for every
-injected fault. A violated claim fails the campaign; it is never reported as a result.
-
-The probe is not the production path and computes no science. Its numbers are architecture costs
-of the step structure, not FLEXPART-GPU model performance.
+The campaign's revision contains the original probe and its launcher. The offline audit
+reconstructs the aggregate and checks the recorded particle equivalence and fault rejection.
 """
 import argparse
 import json
 from pathlib import Path
 import statistics
-import subprocess
-
-ROOT = Path(__file__).resolve().parents[2]
 
 
 def require(condition, message):
@@ -31,13 +21,7 @@ def load(path):
     return json.loads(Path(path).read_text(encoding="utf-8"))
 
 
-def write_json(path, value):
-    """Write one JSON report, refusing to overwrite an existing receipt."""
-    with Path(path).open("x", encoding="utf-8", newline="\n") as stream:
-        json.dump(value, stream, indent=1, allow_nan=False)
-        stream.write("\n")
-
-
+CAMPAIGN_REVISION = "564aedf2dd7f51fa249394203608de3a40214aa2"
 SCHEMA = "flexpart-gpu.step-architecture-487-campaign.v1"
 PROBE_SCHEMA = "flexpart-gpu.step-architecture-487.v1"
 # Every neighbouring pair differs by exactly one mechanism.
@@ -164,45 +148,25 @@ def process_reports(directory):
     return [load(path) for path in paths]
 
 
-def run_probe(binary, report, particles):
-    command = [str(binary), str(report), "--particles", *[str(count) for count in particles]]
-    with report.with_suffix(".log").open("xb") as stream:
-        code = subprocess.run(command, stdout=stream, stderr=subprocess.STDOUT, cwd=ROOT, check=False).returncode
-    require(code == 0, f"the probe failed with exit code {code}; see {report.with_suffix('.log')}")
+def audit(directory):
+    """Rebuild the registered aggregate from its original process receipts."""
+    campaign = load(directory / "campaign.json")
+    require(campaign["revision"] == CAMPAIGN_REVISION, "unexpected #487 campaign revision")
+    reports = process_reports(directory)
+    require(len(reports) >= 3, "the archived campaign requires at least three process reports")
+    require(summarize(reports) == campaign, "the process reports do not reproduce the archived campaign")
+    return campaign
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__,
-                                     formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("directory", type=Path, help="new campaign directory")
-    parser.add_argument("--particles", type=int, nargs="+", default=[100_000, 1_000_000])
-    parser.add_argument("--processes", type=int, default=3)
-    parser.add_argument("--binary", type=Path,
-                        default=ROOT / "target/release/step-architecture-probe.exe")
-    parser.add_argument("--aggregate", action="store_true",
-                        help="aggregate the process reports already in the directory")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("directory", type=Path, help="directory with the archived campaign and process receipts")
     args = parser.parse_args()
-    require(args.processes >= 1, "a campaign needs at least one process")
-    if args.aggregate:
-        reports = process_reports(args.directory)
-        require(len(reports) >= args.processes,
-                f"{args.directory} holds {len(reports)} process reports, {args.processes} required")
-    else:
-        require(args.binary.exists(), f"{args.binary} does not exist; build the probe first")
-        args.directory.mkdir(parents=True)
-        reports = []
-        for index in range(args.processes):
-            report = args.directory / f"process-{index}.json"
-            run_probe(args.binary, report, args.particles)
-            reports.append(load(report))
-            print(f"process {index}: {report}")
-    campaign = summarize(reports)
-    write_json(args.directory / "campaign.json", campaign)
-    for size, record in campaign["particles"].items():
-        for rung in record["ladder"]:
-            print(f"{size:>9} {rung['from']} -> {rung['to']}: "
-                  f"{rung['saved_ms']:.2f} ms saved, factor {rung['factor']:.2f}")
-    print(f"wrote {args.directory / 'campaign.json'}")
+    try:
+        audit(args.directory)
+    except (ValueError, KeyError, OSError) as error:
+        parser.exit(1, f"step architecture campaign: {error}\n")
+    print("step architecture campaign: consistent")
 
 
 if __name__ == "__main__":

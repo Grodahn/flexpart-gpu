@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Offline checks of the #487 step-architecture campaign: its aggregation and its receipts."""
 import copy
-import json
 from pathlib import Path
 import sys
 import unittest
@@ -106,15 +105,12 @@ class ReceiptTest(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        path = RECEIPTS / "campaign.json"
-        if not path.exists():
-            raise unittest.SkipTest(f"{path} is not registered")
-        cls.campaign = json.loads(path.read_text(encoding="utf-8"))
+        cls.campaign = step_architecture.audit(RECEIPTS)
 
     def test_campaign_has_three_processes_of_one_revision(self):
         self.assertEqual(self.campaign["schema"], step_architecture.SCHEMA)
         self.assertGreaterEqual(self.campaign["processes"], 3)
-        self.assertEqual(len(self.campaign["revision"]), 40)
+        self.assertEqual(self.campaign["revision"], step_architecture.CAMPAIGN_REVISION)
 
     def test_campaign_covers_the_required_population_sizes(self):
         self.assertEqual(sorted(self.campaign["particles"], key=int), ["100000", "1000000"])

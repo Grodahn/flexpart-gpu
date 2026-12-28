@@ -6,8 +6,8 @@
 // this magnitude, and `calcpar` derives u* from it for each analysis.
 //
 // Candidate difference: there is no fill here. The host refuses an analysis with such a cell
-// before anything is uploaded (docs/research/zero-surface-stress-649.md, Z-1; #113 P5 owns the
-// fill). Everything else is a copy: units and signs are canonical in both layouts.
+// before anything is uploaded (docs/research/zero-surface-stress-649.md, Z-1; #113 owns the
+// fill, Z-2). Everything else is a copy: units and signs are canonical in both layouts.
 //
 // One dispatch reads four planes, so that the pass stays within eight storage buffers. Two
 // dispatches (`part` 0 and 1) write one complete `SurfaceCellInput` of `pbl_diagnostics.wgsl`.

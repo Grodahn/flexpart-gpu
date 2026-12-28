@@ -1,10 +1,17 @@
-//! Canonical surface fields as the input of the PBL diagnosis (#113, package P4).
+//! PBL diagnosis from the canonical surface fields of a bracket (#113, packages P4 and P5).
 //!
 //! Eight canonical fields of the two analyses of a bracket replace the host-packed cells of
-//! `gpu::pbl`. `pbl_surface_input.wgsl` arranges each analysis in the input layout of
-//! `pbl_diagnostics.wgsl` and owns the stress magnitude. The #89 kernel then blends the two
-//! analyses for the time of the step. This is the order of the host path that it replaces: blend
-//! first, then derive. FLEXPART 11.2 derives first; #113 P5 owns that change.
+//! `gpu::pbl`. Order, as in FLEXPART 11.2: `getfields_mod.f90:188-282` calls `calcpar` once for each
+//! analysis, and `interpol_mod.f90:719-750, 1124-1163` interpolates its results for the time step.
+//!
+//! 1. `pbl_surface_input.wgsl` forms the input cells of one analysis and owns the stress magnitude.
+//! 2. `pbl_diagnostics.wgsl`, unchanged, derives the PBL grids of this analysis.
+//! 3. The #89 kernel interpolates u\*, w\*, 1/L, both fluxes and the stress magnitude to the time of
+//!    the step. `pbl_mixing_height_bracket.wgsl` owns the rule of the mixing height.
+//!
+//! The derivation is recorded in every step, although its result is constant for a bracket. So no
+//! step depends on the submission of an earlier one. All stages are in the encoder of the step:
+//! `wgpu` refuses it as a whole, and no pass is optional. There is no failure status on the device.
 //!
 //! Only a bracket that asks for the fields has them. Without them a run has no further upload,
 //! buffer, pipeline or dispatch.
@@ -15,17 +22,20 @@ use super::{
     MeteorologyTimeSelection, Requirements, Snapshot, ValidatedTemporalSeries,
 };
 use crate::gpu::{
-    pbl::{SurfaceFieldBuffer, SURFACE_CELL_WORDS},
+    encode_pbl_diagnostics_gpu_with_kernel,
+    pbl::{PblDiagnosis, SurfaceFieldBuffer, SURFACE_CELL_WORDS},
     temporal::{
-        create_temporal_bracket_buffers, create_temporal_output_buffer,
-        create_temporal_uniform_buffer, encode_temporal_blend, TemporalBlendOutput,
-        TemporalBracketBuffers, TemporalInterpolationKernel,
+        create_temporal_output_buffer, create_temporal_uniform_buffer, encode_temporal_blend,
+        TemporalBlendOutput, TemporalBracketBuffers, TemporalInterpolationKernel,
     },
+    PblBuffers,
 };
 use crate::meteorology::{ContractError, SnapshotRef, SnapshotSource};
+use crate::pbl::PblState;
 use std::sync::Arc;
 
-const SHADER: &str = include_str!("../../shaders/pbl_surface_input.wgsl");
+const CELLS_SHADER: &str = include_str!("../../shaders/pbl_surface_input.wgsl");
+const HEIGHT_SHADER: &str = include_str!("../../shaders/pbl_mixing_height_bracket.wgsl");
 /// Planes that one dispatch reads.
 const PLANES_PER_PART: usize = 4;
 
@@ -118,22 +128,56 @@ fn require_fluxes(snapshot: &Snapshot) -> Result<(), MeteorologyCompositionError
     Ok(())
 }
 
+/// Grids with a linear interpolation in time. The mixing height has its own rule.
+fn linear_grids(pbl: &PblBuffers) -> [&wgpu::Buffer; 6] {
+    [
+        &pbl.ustar,
+        &pbl.wstar,
+        &pbl.oli,
+        &pbl.sshf,
+        &pbl.ssr,
+        &pbl.surfstr,
+    ]
+}
+
 /// Pipelines of the canonical PBL input. Consecutive brackets of a run share them.
 struct PblSurfaceKernels {
     cells: QueryPass,
     blend: TemporalInterpolationKernel,
+    mixing_height: QueryPass,
 }
 
-/// Device owner of the canonical PBL input of one bracket.
+impl PblSurfaceKernels {
+    fn new(ctx: &GpuContext) -> Result<Self, MeteorologyCompositionError> {
+        Ok(Self {
+            cells: QueryPass::new(
+                ctx,
+                "canonical PBL surface input",
+                CELLS_SHADER,
+                &[true, true, true, true, false],
+            ),
+            blend: TemporalInterpolationKernel::new(ctx)?,
+            mixing_height: QueryPass::new(
+                ctx,
+                "PBL mixing height of a bracket",
+                HEIGHT_SHADER,
+                &[true, true, false],
+            ),
+        })
+    }
+}
+
+/// Device owner of the canonical PBL input and of the diagnosis at both analyses of one bracket.
 pub struct CanonicalPblSurface {
     fields: Vec<CanonicalGpuField<'static>>,
     shape: (usize, usize),
     kernels: Arc<PblSurfaceKernels>,
-    /// Input cells of the lower and of the upper analysis.
-    analyses: TemporalBracketBuffers,
-    blended: TemporalBlendOutput,
-    /// The same buffer as `blended`, in the form that the PBL dispatch takes.
-    input: SurfaceFieldBuffer,
+    /// Input cells of one analysis. Both analyses use them, one after the other.
+    cells: SurfaceFieldBuffer,
+    /// PBL grids at the time of the lower and of the upper analysis.
+    derived: [PblBuffers; 2],
+    /// The same buffers as `derived`, one pair for each of [`linear_grids`].
+    brackets: Vec<TemporalBracketBuffers>,
 }
 
 impl CanonicalPblSurface {
@@ -155,7 +199,9 @@ impl CanonicalPblSurface {
             .map(|(id, series)| upload_field(ctx, *id, sources, series))
             .collect::<Result<Vec<_>, _>>()?;
         let grid = &sources[0].snapshot().horizontal_grid;
-        let words = grid.nx * grid.ny * SURFACE_CELL_WORDS;
+        let shape = (grid.nx, grid.ny);
+        let cell_count = grid.nx * grid.ny;
+        let words = cell_count * SURFACE_CELL_WORDS;
         let limits = ctx.device.limits();
         let limit = limits
             .max_buffer_size
@@ -167,38 +213,36 @@ impl CanonicalPblSurface {
         }
         let kernels = match previous.filter(|previous| previous.belongs_to(ctx)) {
             Some(previous) => Arc::clone(&previous.kernels),
-            None => Arc::new(PblSurfaceKernels {
-                cells: QueryPass::new(
-                    ctx,
-                    "canonical PBL surface input",
-                    SHADER,
-                    &[true, true, true, true, false],
-                ),
-                blend: TemporalInterpolationKernel::new(ctx)?,
-            }),
+            None => Arc::new(PblSurfaceKernels::new(ctx)?),
         };
-        let times = sources
-            .each_ref()
-            .map(|source| surface_field(source.snapshot(), PBL_SURFACE_FIELDS[0]));
-        let [lower, upper] = times;
-        // Every step writes both analyses completely before it reads them.
-        let unwritten = vec![0.0; words];
-        let analyses = create_temporal_bracket_buffers(
-            ctx,
-            &unwritten,
-            &unwritten,
-            lower?.time.valid_time_epoch_seconds,
-            upper?.time.valid_time_epoch_seconds,
-        )?;
-        let blended = create_temporal_output_buffer(ctx, words)?;
-        let shape = (grid.nx, grid.ny);
+        let time = |analysis: usize| {
+            let field = surface_field(sources[analysis].snapshot(), PBL_SURFACE_FIELDS[0])?;
+            Ok::<_, ContractError>(field.time.valid_time_epoch_seconds)
+        };
+        let times = [time(0)?, time(1)?];
+        // Every step writes the cells and the grids of both analyses completely before it reads them.
+        let cells = create_temporal_output_buffer(ctx, words)?.buffer;
+        let unwritten = PblState::new(shape.0, shape.1);
+        let derived = [
+            PblBuffers::from_state(ctx, &unwritten)?,
+            PblBuffers::from_state(ctx, &unwritten)?,
+        ];
+        let [lower, upper] = derived.each_ref().map(linear_grids);
+        let brackets = lower
+            .into_iter()
+            .zip(upper)
+            .map(|(lower, upper)| {
+                let pair = [lower.clone(), upper.clone()];
+                TemporalBracketBuffers::from_device_buffers(pair, cell_count, times)
+            })
+            .collect::<Result<_, _>>()?;
         Ok(Self {
             fields,
             shape,
             kernels,
-            analyses,
-            input: SurfaceFieldBuffer::from_device_cells(blended.buffer.clone(), shape),
-            blended,
+            cells: SurfaceFieldBuffer::from_device_cells(cells, shape),
+            derived,
+            brackets,
         })
     }
 
@@ -212,60 +256,118 @@ impl CanonicalPblSurface {
         &self.fields
     }
 
-    /// Record the input for one time into the encoder of the caller and lend it for the diagnosis.
+    /// PBL grids at the times of the two analyses. A submitted step has written them.
+    #[must_use]
+    pub fn derived(&self) -> &[PblBuffers; 2] {
+        &self.derived
+    }
+
+    /// Record the diagnosis at both analyses and its interpolation to one time.
     ///
-    /// It never submits, waits or reads back. At the time of an analysis the input is this
-    /// analysis without a blend.
+    /// It uses the encoder of the caller and never submits, waits or reads back.
     ///
     /// # Errors
-    /// Rejects another device, a time outside the bracket and errors of the #89 stage.
+    /// Rejects another device, another grid, a time outside the bracket and errors of the stages.
     pub(crate) fn encode(
         &self,
         ctx: &GpuContext,
         time: MeteorologyTimeSelection,
+        diagnosis: PblDiagnosis<'_>,
         encoder: &mut wgpu::CommandEncoder,
-    ) -> Result<&SurfaceFieldBuffer, MeteorologyCompositionError> {
+    ) -> Result<(), MeteorologyCompositionError> {
         if !self.belongs_to(ctx) {
             return Err(MeteorologyCompositionError::Incompatible(
                 "the PBL surface belongs to another GPU device",
+            ));
+        }
+        for (analysis, derived) in self.derived.iter().enumerate() {
+            self.encode_cells(ctx, analysis, encoder)?;
+            encode_pbl_diagnostics_gpu_with_kernel(
+                ctx,
+                &self.cells,
+                derived,
+                diagnosis.options,
+                diagnosis.kernel,
+                encoder,
+            )?;
+        }
+        self.encode_interpolation(ctx, time, diagnosis.output, encoder)
+    }
+
+    /// Arrange the canonical fields of one analysis as the input cells of the diagnosis.
+    fn encode_cells(
+        &self,
+        ctx: &GpuContext,
+        analysis: usize,
+        encoder: &mut wgpu::CommandEncoder,
+    ) -> Result<(), MeteorologyCompositionError> {
+        let (nx, ny) = (grid_u32(self.shape.0)?, grid_u32(self.shape.1)?);
+        for (part, fields) in (0..).zip(self.fields.chunks_exact(PLANES_PER_PART)) {
+            let params = uniform(ctx, &[nx, ny, part, 0]);
+            let mut buffers: Vec<_> = fields
+                .iter()
+                .map(|field| &field.members[analysis].planes[0].buffer)
+                .collect();
+            buffers.extend([self.cells.buffer(), &params]);
+            self.kernels
+                .cells
+                .encode(ctx, &buffers, grid_u32(self.cells.cell_count())?, encoder);
+        }
+        Ok(())
+    }
+
+    /// Interpolate the derived grids of both analyses to one time.
+    pub(super) fn encode_interpolation(
+        &self,
+        ctx: &GpuContext,
+        time: MeteorologyTimeSelection,
+        output: &PblBuffers,
+        encoder: &mut wgpu::CommandEncoder,
+    ) -> Result<(), MeteorologyCompositionError> {
+        if output.shape != self.shape {
+            return Err(MeteorologyCompositionError::Incompatible(
+                "the PBL grids of the driver have another shape than the canonical surface",
             ));
         }
         let (_, bracket, _, _) = self.fields[0].select_sources(time)?;
         let mut bracket = bracket.ok_or(MeteorologyCompositionError::Unsupported(
             "the PBL diagnosis needs instantaneous surface fields",
         ))?;
-        bracket.element_count = self.blended.element_count();
-        let too_large =
-            |_| MeteorologyCompositionError::Unsupported("the PBL surface grid exceeds u32");
-        let (nx, ny) = (
-            u32::try_from(self.shape.0).map_err(too_large)?,
-            u32::try_from(self.shape.1).map_err(too_large)?,
-        );
-        let cells = u32::try_from(self.shape.0 * self.shape.1).map_err(too_large)?;
-        for (part, fields) in (0..).zip(self.fields.chunks_exact(PLANES_PER_PART)) {
-            let params = uniform(ctx, &[nx, ny, part, 0]);
-            let targets = [&self.analyses.lower_buffer, &self.analyses.upper_buffer];
-            for (analysis, target) in targets.into_iter().enumerate() {
-                let mut buffers: Vec<_> = fields
-                    .iter()
-                    .map(|field| &field.members[analysis].planes[0].buffer)
-                    .collect();
-                buffers.extend([target, &params]);
-                self.kernels.cells.encode(ctx, &buffers, cells, encoder);
-            }
-        }
+        bracket.element_count = self.cells.cell_count();
         let weights = create_temporal_uniform_buffer(ctx, &bracket)?;
-        encode_temporal_blend(
+        for (pair, grid) in self.brackets.iter().zip(linear_grids(output)) {
+            let target =
+                TemporalBlendOutput::from_device_buffer(grid.clone(), bracket.element_count)?;
+            encode_temporal_blend(
+                ctx,
+                pair,
+                &target,
+                &weights,
+                &bracket,
+                &self.kernels.blend,
+                encoder,
+            )?;
+        }
+        let cells = grid_u32(bracket.element_count)?;
+        let [lower, upper] = &self.derived;
+        self.kernels.mixing_height.encode(
             ctx,
-            &self.analyses,
-            &self.blended,
-            &weights,
-            &bracket,
-            &self.kernels.blend,
+            &[
+                &lower.hmix,
+                &upper.hmix,
+                &output.hmix,
+                &uniform(ctx, &[cells, 0, 0, 0]),
+            ],
+            cells,
             encoder,
-        )?;
-        Ok(&self.input)
+        );
+        Ok(())
     }
+}
+
+fn grid_u32(value: usize) -> Result<u32, MeteorologyCompositionError> {
+    u32::try_from(value)
+        .map_err(|_| MeteorologyCompositionError::Unsupported("the PBL surface grid exceeds u32"))
 }
 
 /// Surface field of both analyses with the identities that the bracket already has.

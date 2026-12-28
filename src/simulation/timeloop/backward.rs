@@ -35,7 +35,7 @@ use crate::simulation::timeloop::forcing::{
     cast_species_lanes, materialize_species_forcing_into, ForwardStepForcing,
 };
 use crate::simulation::timeloop::meteorology::{
-    CanonicalMeteorologyBracket, CanonicalMeteorologySlot, MetTimeBracket,
+    encode_pbl_input, CanonicalMeteorologyBracket, CanonicalMeteorologySlot, MetTimeBracket,
     PreparedCanonicalMeteorology,
 };
 use crate::simulation::timeloop::options::is_gpu_pbl_enabled;
@@ -570,6 +570,12 @@ impl BackwardTimeLoopDriver {
                 );
             }
         }
+        // O-04: GPU PBL by default; CPU fallback with FLEXPART_GPU_PBL_CPU=1.
+        let use_gpu_pbl = is_gpu_pbl_enabled();
+        let canonical_pbl = match met.canonical {
+            Some(canonical) => canonical.drives_pbl(use_gpu_pbl)?,
+            None => false,
+        };
         let times = met
             .canonical
             .map(|canonical| {
@@ -593,30 +599,29 @@ impl BackwardTimeLoopDriver {
             self.upload_dual_wind_if_bracket_changed(met)?;
         }
 
-        let interpolated_surface = interpolate_surface_fields_linear(
-            met.surface_t0,
-            met.surface_t1,
-            met.time_t0_seconds,
-            met.time_t1_seconds,
-            self.current_time_seconds,
-            self.config.time_bounds_behavior,
-        )?;
-
-        // O-04: GPU PBL by default; CPU fallback with FLEXPART_GPU_PBL_CPU=1.
-        let use_gpu_pbl = is_gpu_pbl_enabled();
-        if use_gpu_pbl {
-            self.surface_field_buffer
-                .upload(&self.gpu_context, &interpolated_surface)?;
-        } else {
-            let computed_pbl = compute_pbl_parameters_from_met(
-                PblMetInputGrids {
-                    surface: &interpolated_surface,
-                    profile: None,
-                },
-                self.config.pbl_options,
+        if !canonical_pbl {
+            let interpolated_surface = interpolate_surface_fields_linear(
+                met.surface_t0,
+                met.surface_t1,
+                met.time_t0_seconds,
+                met.time_t1_seconds,
+                self.current_time_seconds,
+                self.config.time_bounds_behavior,
             )?;
-            self.pbl_buffers
-                .upload_state(&self.gpu_context, &computed_pbl.pbl_state)?;
+            if use_gpu_pbl {
+                self.surface_field_buffer
+                    .upload(&self.gpu_context, &interpolated_surface)?;
+            } else {
+                let computed_pbl = compute_pbl_parameters_from_met(
+                    PblMetInputGrids {
+                        surface: &interpolated_surface,
+                        profile: None,
+                    },
+                    self.config.pbl_options,
+                )?;
+                self.pbl_buffers
+                    .upload_state(&self.gpu_context, &computed_pbl.pbl_state)?;
+            }
         }
 
         let dt_seconds = timestep_seconds_f32(self.config.timestep_seconds)?;
@@ -678,9 +683,16 @@ impl BackwardTimeLoopDriver {
                     });
 
             if use_gpu_pbl {
+                let surface = encode_pbl_input(
+                    &self.gpu_context,
+                    met.canonical,
+                    times,
+                    &self.surface_field_buffer,
+                    &mut encoder,
+                )?;
                 encode_pbl_diagnostics_gpu_with_kernel(
                     &self.gpu_context,
-                    &self.surface_field_buffer,
+                    surface,
                     &self.pbl_buffers,
                     &self.config.pbl_options,
                     &self.pbl_dispatch_kernel,

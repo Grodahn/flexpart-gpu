@@ -22,6 +22,19 @@ their sum (#630).
 and the backward driver show both routes with a mixing height above the top. Software WGSL.
 [Evidence](research/pbl-vertical-boundaries-62.md#model-top-adopted-644). No parity claim.
 
+## PBL diagnosis from canonical surface fields (#113, package P4)
+
+**Impact**: none on existing runs. Only a bracket built with `with_pbl_surface` uses the new input; no runner does yet.
+**Files**: `src/shaders/pbl_surface_input.wgsl`, `src/gpu/meteorology/pbl_surface.rs`, `src/simulation/timeloop/`
+
+The forward and the backward driver can diagnose the PBL from the canonical surface fields of a bracket instead of
+host-packed cells. The device forms the stress magnitude (`windfields_mod.f90:2407`). The equations and the order (blend, then
+derive) are unchanged; 11.2 derives first (P5). An analysis with a missing flux or with a cell without stress is refused
+(#649, Z-1). [Contract](canonical-timeloop-meteorology.md#surface-input-of-the-pbl-diagnosis-113).
+
+**Validation**: equal inputs give equal bits in all seven PBL grids and in the particles of both drivers, compared with the
+host path on software WGSL (WARP). No comparison with 11.2 and no parity claim.
+
 ## Originals of the unstable and convective boundary layer (#63)
 
 **Impact**: none. Crosswalk and original results only; no shader or driver changes.

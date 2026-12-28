@@ -55,17 +55,34 @@ const START_SECONDS: i64 = 1_704_067_200;
 const NX: usize = 128;
 const NY: usize = 128;
 const COHORT: u32 = 43_680;
-/// Storage, upload, and control allocations are counted in 64 KiB pages by DX12.
-/// The first three control buffers are the ledger, absent input, and one combine uniform.
-const RESIDENT_CONTROL_BUFFERS: u64 = 3;
-/// In the release step the fixture also keeps one constructor upload, three release,
-/// predictor, and ledger uniforms, six query/qualification uniforms, and nine small uploads.
-const RELEASE_CONTROL_BUFFERS: u64 = RESIDENT_CONTROL_BUFFERS + 1 + 3 + 6 + 9;
-/// The bracket keeps one control buffer, the status of the shared heights.
-const BRACKET_CONTROL_BUFFERS: u64 = 1;
-/// Until the device has completed the preparation, three placeholders of the initializer,
-/// five uniforms and five small uploads exist as well.
-const LOADING_CONTROL_BUFFERS: u64 = BRACKET_CONTROL_BUFFERS + 3 + 5 + 5;
+/// Requested sizes of the small buffers, which the plan covers with two allowances only. A device
+/// counts each one rounded up to its granularity: 4 bytes on Lavapipe, a page of 64 KiB on DX12.
+///
+/// `DeviceInventory` of `forward/ledger.rs`: four status words, seven exact stocks and six masses for
+/// each of four species. An exact stock has 13 digits of one word.
+const LEDGER_STATE: u64 = 16 + 4 * (7 * 13 + 6) * 4;
+/// The ledger, the stand-in for an absent release (one particle) and the uniform of the one combining
+/// level that this capacity needs.
+const RESIDENT_CONTROL: &[u64] = &[LEDGER_STATE, 96, COMBINE_UNIFORM];
+const COMBINE_UNIFORM: u64 = 16;
+/// `create_buffer_init` fills a new buffer through an upload of equal size. The one of the combining
+/// uniform waits for the first submission, as `particles_upload` does.
+const CONSTRUCTOR_UPLOADS: &[u64] = &[COMBINE_UNIFORM];
+/// Uniforms of a release step, each with its upload: sampling domain and placement (`release.rs`), 20
+/// words of the predictor (`advection_resident.rs`), ledger audit with 12 words and one stock, particle
+/// queries and two samples (`shared_wind.rs`).
+const STEP_UNIFORMS: &[u64] = &[32, 16, 80, 48 + 4 * 13 * 4, 16, 48, 48];
+/// Uniforms of the scan of both analyses. Only the first step of a bracket has them, in one cohort.
+const QUALIFICATION_UNIFORMS: &[u64] = &[16, 16];
+/// The status of the shared heights, which the bracket keeps.
+const BRACKET_CONTROL: &[u64] = &[8];
+/// The verdict of the scan, which an adopted bracket keeps.
+const VERDICT: &[u64] = &[4];
+/// Placeholders of the height initializer (`shared_height.rs`), until the preparation is complete.
+const INITIALIZER_PLACEHOLDERS: &[u64] = &[4, 4, 4];
+/// Uniforms, each with its upload, of the initializer and of U/V and W for two analyses at once. A
+/// weather stream loads one at a time and needs less.
+const LOADING_UNIFORMS: &[u64] = &[16, 16, 48, 16, 48];
 /// Largest share of the estimate that the device may stay below it [percent].
 const UNUSED_PERCENT: u64 = 3;
 
@@ -382,24 +399,73 @@ fn rounding(
         .sum()
 }
 
-/// Translate a grouped control estimate into separately allocated DX12 buffers.
-fn control_rounding(
-    ctx: &GpuContext,
-    granularity: u64,
-    plan: &CohortPlan,
-    name: &str,
-    buffers: u64,
-) -> u64 {
-    if ctx.backend() != wgpu::Backend::Dx12 {
-        return 0;
+/// Counted bytes of separately allocated small buffers.
+fn small(granularity: u64, groups: &[&[u64]]) -> u64 {
+    let sizes = groups.iter().copied().flatten();
+    sizes.map(|size| size.next_multiple_of(granularity)).sum()
+}
+
+/// Small buffers of a release step of a driver, with those that it keeps.
+const RELEASE_CONTROL: &[&[u64]] = &[
+    RESIDENT_CONTROL,
+    CONSTRUCTOR_UPLOADS,
+    STEP_UNIFORMS,
+    STEP_UNIFORMS,
+    QUALIFICATION_UNIFORMS,
+    QUALIFICATION_UNIFORMS,
+];
+
+/// Small buffers of a preparation, with the one that the bracket keeps.
+const LOADING_CONTROL: &[&[u64]] = &[
+    BRACKET_CONTROL,
+    INITIALIZER_PLACEHOLDERS,
+    LOADING_UNIFORMS,
+    LOADING_UNIFORMS,
+];
+
+/// Counted bytes of the small buffers of a batch in each state that the phase plan distinguishes.
+struct BatchControl {
+    /// Between two phases.
+    kept: u64,
+    /// In a batch that has no completed submission yet.
+    constructed: u64,
+    preparation: u64,
+    transport: u64,
+}
+
+impl BatchControl {
+    fn new(granularity: u64, cohorts: u64) -> Self {
+        let small = |groups: &[&[u64]]| small(granularity, groups);
+        let kept = small(&[BRACKET_CONTROL, VERDICT]) + cohorts * small(&[RESIDENT_CONTROL]);
+        let constructed = kept + cohorts * small(&[CONSTRUCTOR_UPLOADS]);
+        Self {
+            kept,
+            constructed,
+            preparation: constructed
+                + small(&[INITIALIZER_PLACEHOLDERS, LOADING_UNIFORMS, LOADING_UNIFORMS]),
+            // The first ledger readback is recorded while all uploads of the step still wait for the
+            // device. It then frees them, so the cohorts never have two of these copies together.
+            transport: constructed
+                + cohorts * small(&[STEP_UNIFORMS, STEP_UNIFORMS])
+                + small(&[
+                    QUALIFICATION_UNIFORMS,
+                    QUALIFICATION_UNIFORMS,
+                    &[LEDGER_STATE],
+                ]),
+        }
     }
+}
+
+/// Bytes by which the counted small buffers exceed their allowance in the plan.
+fn control_rounding(granularity: u64, plan: &CohortPlan, name: &str, groups: &[&[u64]]) -> u64 {
     let control = plan
         .resources
         .iter()
         .find(|resource| resource.name == name)
         .expect("control estimate");
-    // Every control buffer of this fixture fits in one DX12 allocation page.
-    (buffers * granularity).saturating_sub(control.bytes_per_buffer)
+    let requested = small(1, groups);
+    assert!(requested <= control.bytes_per_buffer, "{name}: {requested}");
+    small(granularity, groups).saturating_sub(control.bytes_per_buffer)
 }
 
 fn assert_covered(state: &str, estimate: u64, rounding: u64, allocated: u64) {
@@ -446,13 +512,7 @@ fn test_cohort_plan_covers_device_memory_of_resident_drivers() {
     );
     let bracket_rounding = |plan: &CohortPlan| {
         rounding(granularity, plan, |r| r.owner == ResourceOwner::Shared)
-            + control_rounding(
-                &ctx,
-                granularity,
-                plan,
-                "preparation_control",
-                BRACKET_CONTROL_BUFFERS,
-            )
+            + control_rounding(granularity, plan, "preparation_control", &[BRACKET_CONTROL])
     };
     let load_only = loading.gpu.shared_bytes - planned.gpu.shared_bytes;
     let preparing = buffer_bytes(&ctx) - empty;
@@ -462,11 +522,10 @@ fn test_cohort_plan_covers_device_memory_of_resident_drivers() {
         r.lifetime == ResourceLifetime::Preparation
             || ["loading_winds", "loading_column_status", "target_heights"].contains(&r.name)
     }) + control_rounding(
-        &ctx,
         granularity,
         &loading,
         "preparation_control",
-        LOADING_CONTROL_BUFFERS,
+        LOADING_CONTROL,
     );
     println!(
         "two loading analyses: estimate {load_only}, rounding {load_rounding}, allocated {preparing}"
@@ -497,11 +556,10 @@ fn test_cohort_plan_covers_device_memory_of_resident_drivers() {
     let resident_rounding = rounding(granularity, &planned, |r| {
         r.owner == ResourceOwner::Cohort && r.lifetime == ResourceLifetime::Run
     }) + control_rounding(
-        &ctx,
         granularity,
         &planned,
         "ledger_and_step_control",
-        RESIDENT_CONTROL_BUFFERS,
+        &[RESIDENT_CONTROL],
     );
     let release_rounding = rounding(granularity, &planned, |r| {
         r.owner == ResourceOwner::Cohort
@@ -510,11 +568,10 @@ fn test_cohort_plan_covers_device_memory_of_resident_drivers() {
                 ResourceLifetime::Run | ResourceLifetime::Construction | ResourceLifetime::Release
             )
     }) + control_rounding(
-        &ctx,
         granularity,
         &planned,
         "ledger_and_step_control",
-        RELEASE_CONTROL_BUFFERS,
+        RELEASE_CONTROL,
     );
     for cohort in 0..2 {
         let mut driver = driver(&ctx);
@@ -574,6 +631,26 @@ const STAGGERED_END: &str = "20240101000012";
 /// The release begins in the second bracket and ends in the third one.
 const RELEASE: [&str; 2] = ["20240101000005", "20240101000009"];
 
+/// What a declared run can select beside its plan.
+#[derive(Clone, Copy, Debug)]
+struct RunOptions {
+    /// Complete analyses that stay between batches (#572).
+    cache: WeatherMemory,
+    /// Budget for host data that stay between batches (#662).
+    host_cache: Option<u64>,
+    /// Host part of the coming analysis during the steps (#573).
+    lookahead: bool,
+    /// Begin and end of the release. Equal times are one instant.
+    release: [&'static str; 2],
+}
+
+const PLAIN: RunOptions = RunOptions {
+    cache: WeatherMemory::NONE,
+    host_cache: None,
+    lookahead: false,
+    release: RELEASE,
+};
+
 /// Analyses from memory. Each read, the start of a preparation, notes the live buffer bytes.
 struct CountedSource {
     context: Arc<GpuContext>,
@@ -619,8 +696,7 @@ struct BracketTrace {
 fn run_counted(
     ctx: &Arc<GpuContext>,
     plan: &CohortPlan,
-    cache: WeatherMemory,
-    lookahead: bool,
+    options: RunOptions,
 ) -> (CohortRunResult, Vec<Vec<BracketTrace>>, u64) {
     let at_read = Arc::new(Mutex::new(Vec::new()));
     let epochs = (0..ANALYSES).map(|index| START_SECONDS + index * CADENCE);
@@ -632,14 +708,23 @@ fn run_counted(
     let [start, end] = [FIRST_STEP, STAGGERED_END].map(|text| time(text).unix_seconds());
     let stream = WeatherStream::new(Arc::clone(ctx), source, start, end);
     let mut weather = pollster::block_on(stream).expect("weather stream");
-    weather.set_cache_budget(cache).expect("cache budget");
-    if lookahead {
+    weather
+        .set_cache_budget(options.cache)
+        .expect("cache budget");
+    if let Some(bytes) = options.host_cache {
+        weather = weather.with_host_cache(bytes);
+    }
+    if options.lookahead {
         weather = weather.with_host_lookahead(u64::MAX);
     }
-    let [begin, finish] = RELEASE.map(time);
-    let window = ReleaseProfile::UniformWindow {
-        start: begin,
-        end: finish,
+    let [begin, finish] = options.release.map(time);
+    let profile = if begin == finish {
+        ReleaseProfile::Instant { at: begin }
+    } else {
+        ReleaseProfile::UniformWindow {
+            start: begin,
+            end: finish,
+        }
     };
     let particles = u32::try_from(plan.logical_particles).expect("population");
     let setup = CohortRunSetup {
@@ -647,7 +732,7 @@ fn run_counted(
             end_timestamp: STAGGERED_END.into(),
             ..config(&species())
         },
-        releases: vec![release(window, particles)],
+        releases: vec![release(profile, particles)],
         species: vec![species()],
         release_grid: release_grid(),
         mode: ForwardTimeLoopMode::DeterministicAdvectionOnly,
@@ -696,6 +781,13 @@ fn run_counted(
         }
         batches
     });
+    if let Some(state) = weather.host_cache_statistics() {
+        // An analysis that the cache of complete ones serves never asks for its host part.
+        if options.cache == WeatherMemory::NONE {
+            let later = batches.len() as u64 - 1;
+            assert_eq!(state.total.hits, later * ANALYSES as u64);
+        }
+    }
     let result = run.finish().expect("confirmed run");
     (result, batches, sampled.into_inner())
 }
@@ -758,7 +850,7 @@ fn test_cohort_plan_preparation_between_steps_matches_the_live_buffers() {
     assert_eq!((baseline.batch_count, phased.batch_count), (4, 2));
     assert_eq!(phased.max_resident_cohorts, 2);
 
-    let (expected, ..) = run_counted(&ctx, &baseline, WeatherMemory::NONE, false);
+    let (expected, ..) = run_counted(&ctx, &baseline, PLAIN);
     let (nx, ny, levels) = (between.nx, between.ny, between.levels);
     let volume = 4 * u64::from(nx) * u64::from(ny) * u64::from(levels);
     let column = 4 * u64::from(nx) * u64::from(ny);
@@ -780,7 +872,15 @@ fn test_cohort_plan_preparation_between_steps_matches_the_live_buffers() {
         let bytes = plan(&ctx, meteorology).gpu.batch_peak_bytes;
         let plan = plan_within(&ctx, meteorology, COHORTS, bytes);
         assert_eq!((plan.batch_count, plan.max_resident_cohorts), (2, 2));
-        let (result, batches, sampled) = run_counted(&ctx, &plan, cache, lookahead);
+        let (result, batches, sampled) = run_counted(
+            &ctx,
+            &plan,
+            RunOptions {
+                cache,
+                lookahead,
+                ..PLAIN
+            },
+        );
         assert_eq!(settled_bytes(&ctx), empty, "the run gives everything back");
 
         // The partition and the cache change no logical particle and no ledger boundary.
@@ -799,9 +899,7 @@ fn test_cohort_plan_preparation_between_steps_matches_the_live_buffers() {
 
         let cohorts = plan.max_resident_cohorts;
         let planned = |lifetimes: &[_]| rounded(&plan, granularity, cohorts, lifetimes);
-        // Heights and verdict of the bracket, and the resident control buffers of the cohorts.
-        let control =
-            granularity * (BRACKET_CONTROL_BUFFERS + 1 + cohorts * RESIDENT_CONTROL_BUFFERS);
+        let control = BatchControl::new(granularity, cohorts);
         for (index, trace) in batches.iter().enumerate() {
             let reads: Vec<_> = trace.iter().map(|bracket| bracket.at_read.len()).collect();
             let hits = cached && index > 0;
@@ -814,9 +912,7 @@ fn test_cohort_plan_preparation_between_steps_matches_the_live_buffers() {
                 let constructed = trace[0].at_read[0] - empty;
                 let uploads = planned(&[Construction]);
                 assert!(constructed > uploads);
-                assert!(
-                    constructed <= planned(&[Run, Construction]) + control + granularity * cohorts
-                );
+                assert!(constructed <= planned(&[Run, Construction]) + control.constructed);
             }
             // Later ones start with less than what the last step left: the lower analysis is gone.
             for pair in trace.windows(2).filter(|_| !lookahead) {
@@ -827,7 +923,7 @@ fn test_cohort_plan_preparation_between_steps_matches_the_live_buffers() {
             for bracket in trace {
                 let live = bracket.after_steps - empty;
                 assert!(
-                    live <= planned(&[Run]) + control,
+                    live <= planned(&[Run]) + control.kept,
                     "{live} between two phases"
                 );
             }
@@ -849,10 +945,8 @@ fn test_cohort_plan_preparation_between_steps_matches_the_live_buffers() {
             );
         }
 
-        let transients =
-            control + granularity * (LOADING_CONTROL_BUFFERS + cohorts * RELEASE_CONTROL_BUFFERS);
-        let peak =
-            planned(&[Run, Construction, Release]).max(planned(&[Run, Construction, Preparation]));
+        let bound = (planned(&[Run, Construction, Release]) + control.transport)
+            .max(planned(&[Run, Construction, Preparation]) + control.preparation);
         println!(
             "cached {cached}, lookahead {lookahead}: sampled {}, phase plan {}, all transients together {}, allocator {:?}",
             sampled - empty,
@@ -862,7 +956,105 @@ fn test_cohort_plan_preparation_between_steps_matches_the_live_buffers() {
                 .generate_allocator_report()
                 .map(|r| (r.total_allocated_bytes, r.total_reserved_bytes)),
         );
-        assert!(sampled - empty <= peak + transients);
+        assert!(sampled - empty <= bound);
+    }
+}
+
+/// The same exclusion for every release time and cache of a declared run: at the first step, in a
+/// later bracket, and over several brackets with the host cache of #662 (#663).
+///
+/// `run_counted` checks after each `next_bracket` and `run_timestep` that no transient is alive.
+#[test]
+fn test_cohort_plan_preparation_between_steps_holds_for_release_times_and_caches() {
+    use ResourceLifetime::{Construction, Preparation, Release, Run};
+    const COHORTS: u64 = 4;
+    const LATER: &str = "20240101000010";
+    let _alone = one_device_at_a_time();
+    let ctx = Arc::new(gpu_context::open().expect("the plan check requires an adapter"));
+    release_startup_upload(&ctx);
+    let granularity = allocation_granularity(&ctx);
+    let empty = settled_bytes(&ctx);
+    let unordered = Weather::new().residency();
+    let between = unordered.with_preparation_between_steps();
+    let budget = plan(&ctx, between).gpu.batch_peak_bytes;
+    let conservative = plan_within(&ctx, unordered, COHORTS, budget);
+    let columns = 4 * u64::from(between.nx) * u64::from(between.ny);
+    let analysis = columns * (3 * u64::from(between.levels) + 2);
+    let entries = |count: u64| WeatherMemory {
+        host_bytes: 1 << 40,
+        gpu_bytes: count * analysis,
+    };
+    let host_cache = Some(1 << 40);
+    let on_host = RunOptions {
+        host_cache,
+        ..PLAIN
+    };
+    let ahead = RunOptions {
+        lookahead: true,
+        ..PLAIN
+    };
+    let on_host_ahead = RunOptions {
+        lookahead: true,
+        ..on_host
+    };
+    // Two of four analyses stay on the device, the host cache serves the others.
+    let all = RunOptions {
+        cache: entries(2),
+        ..on_host_ahead
+    };
+    let complete = RunOptions {
+        cache: entries(ANALYSES as u64),
+        ..PLAIN
+    };
+    // The staggered release without the host cache is the test above.
+    for (release, cases) in [
+        (RELEASE, vec![on_host, on_host_ahead, all]),
+        (
+            [FIRST_STEP; 2],
+            vec![PLAIN, ahead, complete, on_host, on_host_ahead, all],
+        ),
+        (
+            [LATER; 2],
+            vec![PLAIN, ahead, complete, on_host, on_host_ahead, all],
+        ),
+    ] {
+        let reference = RunOptions { release, ..PLAIN };
+        let (expected, ..) = run_counted(&ctx, &conservative, reference);
+        for case in cases {
+            let case = RunOptions { release, ..case };
+            let meteorology = between
+                .with_weather_cache(case.cache, ANALYSES as u32)
+                .expect("cache in the plan");
+            let bytes = plan(&ctx, meteorology).gpu.batch_peak_bytes;
+            let plan = plan_within(&ctx, meteorology, COHORTS, bytes);
+            assert_eq!((plan.batch_count, plan.max_resident_cohorts), (2, 2));
+            let (result, batches, sampled) = run_counted(&ctx, &plan, case);
+            assert_eq!(settled_bytes(&ctx), empty, "{case:?}");
+            assert!(
+                bytemuck::cast_slice::<_, u8>(&result.particles)
+                    == bytemuck::cast_slice::<_, u8>(&expected.particles),
+                "{case:?}"
+            );
+            let audit = |run: &CohortRunResult| format!("{:?} {:?}", run.ledger, run.balances);
+            assert_eq!(audit(&result), audit(&expected), "{case:?}");
+
+            let cohorts = plan.max_resident_cohorts;
+            let planned = |lifetimes: &[_]| rounded(&plan, granularity, cohorts, lifetimes);
+            let control = BatchControl::new(granularity, cohorts);
+            for bracket in batches.iter().flatten() {
+                let live = bracket.after_steps - empty;
+                assert!(live <= planned(&[Run]) + control.kept, "{case:?}: {live}");
+            }
+            let transport = planned(&[Run, Construction, Release]) + control.transport;
+            let preparation = planned(&[Run, Construction, Preparation]) + control.preparation;
+            println!(
+                "{case:?}: sampled {}, phase plan {}, counted per {granularity} bytes at most \
+                 {transport} in the transport and {preparation} in the preparation",
+                sampled - empty,
+                plan.gpu.batch_peak_bytes
+            );
+            assert!(sampled - empty <= transport.max(preparation), "{case:?}");
+        }
     }
 }
 

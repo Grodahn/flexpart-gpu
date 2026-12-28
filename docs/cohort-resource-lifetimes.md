@@ -5,7 +5,8 @@ traces both and all other labels of the [inventory](../src/simulation/timeloop/c
 
 **Result:** in a run of `CohortRun` with one `WeatherStream` the two groups never exist together on the device. The planner uses this only if the
 request says so: `MeteorologyResidency::with_preparation_between_steps()`. Without the call, capacities, batches and peaks are those of before; a new report only has the
-lifetime `construction` and names the assumption. **No runner makes the call yet**, so the partitions of #612, #613 and #573 are unchanged. The hardware check is [open](#hardware-check-open).
+lifetime `construction` and names the assumption. [Declared simulations](dataset-simulations.md#workload) can
+[select it](#the-option-of-the-runner). It is off by default, so the partitions of #612, #613, #573 and #662 are unchanged. The hardware check is [open](#hardware-check-open).
 
 ## Which bytes
 
@@ -88,12 +89,37 @@ plan, because the horizon does not enter it without a cache.
 | --- | ---: | ---: | ---: |
 | As recorded in #613: three resident analyses and one loading | 1,756,555 | 29 | 1,717,986,784 |
 | The same with the statement | 2,269,112 | 23 | 1,717,986,900 |
-| Two resident analyses and one loading, with the statement | 2,397,714 | 21 | 1,717,986,768 |
 
-- The runner declares a third resident analysis for the U and V that the drivers keep. With the statement the loading one already stands for it, so two are enough.
-- 48 N L + 8 N = 314,947,048 bytes are excluded at the release. Preparations would fall from 493 to 391 or 357 in #613 (17 per batch), and from 4,901 to 3,887 or 3,549 in #614 (169 per batch).
+- 48 N L + 8 N = 314,947,048 bytes are excluded at the release. Preparations would fall from 493 to 391 in #613 (17 per batch), and from 4,901 to 3,887 in #614 (169 per batch).
+- **23 batches are a calculation, not a capacity that hardware has confirmed.** Part 2 below checks a smaller case. Europe itself needs its own accepted run.
 - A larger cohort uses more of the budget in the release step than any cohort before. The old plan had this part as an unintended reserve. That is why the hardware check comes first.
 - A new partition changes no result: index, mass, random address and ledger of a particle do not depend on it ([invariants](cohort-scheduler.md#invariants)).
+
+### Hypothesis, not implemented: two resident analyses
+
+The runner declares a third resident analysis for the U and V that the drivers keep. With the statement the loading one might already stand for it. Two would then be enough, and the calculation gives
+2,397,714 particles, 21 batches and 1,717,986,768 bytes. This is a separate optimisation. **No code uses it, no result above contains it**, and the maintainer decided on 2026-12-28 to keep three. It needs its own
+issue, live-buffer check and hardware evidence.
+
+## The option of the runner
+
+`"preparation_between_steps": true` in `resources` of a [declared simulation](dataset-simulations.md#workload). Absent or `false` is the conservative plan, and the declaration, its digest and its partition stay
+as they were. The receipt names the option in `workload.resources` and `plan.meteorology`; both keys are absent for the conservative plan. Reserve, margins and limits are the same.
+
+- **Why it is valid there:** `run_batches` is the only loop of the runner. One task alternates `next_bracket` and `run_timestep`, and every cohort is part of a `CohortBatch`.
+- **Fixed partition:** its budget is `batch_peak_bytes` of a plan for exactly the resident cohorts. For the conservative plan this is the sum `shared_bytes + n * cohort_peak_bytes` of before, byte for byte. With the
+  option the sum would be too large. The historical mode `cohorts` has no option and keeps the sum.
+
+| Combination | Status |
+| --- | --- |
+| No cache, #572 cache (complete, partial), #573 lookahead, #662 host cache, #662 with #573, all three | proven |
+| Release at the first step, in a later bracket | proven |
+| Release over several brackets | proven for `CohortRun`; a declared simulation has one instant only |
+| Several resident cohorts, several batches | proven |
+| Replicated weather, retained native uploads, no loading analysis | refused by the planner; cannot be declared |
+| Other physics, other sampling orders | not part of this proof; a new option needs its own row and check |
+
+A host cache hit skips reading, decoding and geometry. The device then does the same uploads, the same status wait and the same release of the uploads, so nothing in the table of the two waits changes.
 
 ## Evidence
 
@@ -106,9 +132,21 @@ plan, because the horizon does not enter it without a cache.
 | Larger phase, density, cache, unchanged parts and host | `test_cohort_plan_preparation_between_steps_uses_the_larger_phase`, `test_cohort_plan_third_analysis_stays_in_the_transport_phase` |
 | Exact budget, one byte less, refusal | `test_cohort_plan_preparation_between_steps_keeps_exact_budgets` |
 | Refused combinations | `test_cohort_plan_preparation_between_steps_needs_the_bracket_of_a_stream` |
+| The same handoffs and equal results for releases at the first step, in the last bracket and staggered, with host cache, lookahead, #572 cache and all together | `test_cohort_plan_preparation_between_steps_holds_for_release_times_and_caches` |
+| Runner: equal particles and ledger of both plans for each cache and lookahead, two release times, three batches | `test_dataset_run_with_phase_aware_plan_equals_the_conservative_plan` |
+| Runner: the same with two resident cohorts in two batches | `test_dataset_run_with_phase_aware_plan_keeps_resident_cohorts` |
+| Option absent: same declaration and budget; option set: same partition, host plan and reserve | `test_dataset_run_phase_aware_plan_is_optional_and_keeps_partitions` |
+| The two workloads of part 2 and their plans; both complete on software WGSL | `test_dataset_run_arms_of_663_differ_in_the_option_only`, `test_dataset_run_arms_of_663_are_equal_on_stage_b` (needs the dataset) |
 | The recorded #613 plan and the table above | `test_cohort_plan_europe_partition_changes_only_on_request` |
 
-The first two run on software WGSL. They count requested buffers and say nothing about blocks or dedicated memory of a graphics card.
+The device tests ran on software WGSL (WARP). In 15 combinations the sampled peak was between 41.2 and 65.7 MB.
+
+**The plan is reached, not only bounded.** With a complete #572 cache and a release at the first step, uploads of the constructors, release and cache exist together: 65,667,072 sampled bytes against a plan of
+62,620,328. The plan leaves small control buffers to the reserve or counts only their requested bytes, and DX12 counts every buffer in pages of 64 KiB. The large buffers rounded to pages give 62,849,024; the remaining 2,818,048 bytes
+are 43 pages, one for each small buffer of this step. On Lavapipe, which counts 4 bytes, the same step reached 62,600,404 bytes and stayed below the plan. There the small buffers are 7,020 bytes.
+It grows with the number of resident cohorts, not with particles or grid. The reserve must cover it, as before.
+
+They count requested buffers and say nothing about blocks or dedicated memory of a graphics card.
 
 ## Hardware check (open)
 
@@ -123,23 +161,37 @@ cargo test --release --locked --test cohort_plan_gpu -- --nocapture --test-threa
 
 Required: all tests pass on the hardware adapter that the output names. Keep the printed live bytes, sampled peak, allocator pair and phase plan.
 
-**Part 2, after a runner makes the statement.** Two workload files that differ from
-[`deterministic-stage-b-spread-v1.json`](../fixtures/scale/deterministic-stage-b-spread-v1.json) only in `id` and `resources`: the same device budget and reserve in both, chosen so that the
-old plan needs two batches and the new one needs one. Freeze both files and their plans (`m1-scale-run plan`) before the first run. Then, in the order A B B A, each in a new folder:
+**Part 2.** The accepted spread release of stage B, 24 h, 1,000,000 particles, `final_particles`, in one device budget of 1,282,000,000 bytes with the reserve of #612
+(600,000,000). Both declarations have `simulation_sha256` `dfe92e02…` and differ in `id` and the option only. They are frozen; the plans are calculated for the limits of the MX150:
+
+| Arm | Workload | Cohorts, batches | Weather preparations | Planned device peak |
+| --- | --- | --- | ---: | ---: |
+| A conservative | [conservative](../fixtures/scale/deterministic-stage-b-spread-663-conservative-v1.json) | 895,382 and 104,618, two batches | 18 | 681,999,928 |
+| B phase-aware | [phase-aware](../fixtures/scale/deterministic-stage-b-spread-663-phase-aware-v1.json) | 1 x 1,000,000, one batch | 9 | 681,284,020 |
+
+Build and variables are those of the [declared simulations](dataset-simulations.md#commands). `$PREPARED_B` holds `m1-scale-b`, `dataset_sha256` `6a4cdf97…`. First both plans, then the
+order A B B A, one process each; `$ARM` is `conservative` or `phase-aware`, `$N` the number of the run:
 
 ```powershell
-target/release/m1-scale-run.exe simulate <workload> $PREPARED_B/dataset.json out/663-<arm>-<n>
+target/release/m1-scale-run.exe plan "fixtures/scale/deterministic-stage-b-spread-663-$ARM-v1.json" $PREPARED_B/dataset.json "out/663-plan-$ARM"
+```
+
+```powershell
+target/release/m1-scale-run.exe simulate "fixtures/scale/deterministic-stage-b-spread-663-$ARM-v1.json" $PREPARED_B/dataset.json "out/663-$ARM-$N"
 ```
 
 | Required | Value |
 | --- | --- |
-| Final particles, ledger | equal in all runs |
+| Exit code, report | 0 and `receipt.json` in every run |
+| Final particles, every run | `d29ff2eac946c15b8f95125a40749049faa21b61ae06384b6a546774132292c3` |
+| Ledger, 97 boundaries, every run | `8a01c69f13ca2c109743ac11204debec7d52cb120e69fed5a981107716dba299` |
+| Plan and preparations | as in the table above |
 | Allocator, reserved | at most the configured device budget (the runner checks it) |
 | Process, dedicated | sampled from outside at least every 100 ms, at most the configured budget |
 | Report | planned peak, allocator used and reserved, dedicated and shared, for the first bracket, the release step and later brackets |
 
-- **Stop** at a memory error, a lost device, another digest, a missing receipt or a second process on the device. Do not raise a budget or lower the reserve to pass.
-- **Decision:** if one run exceeds the budget, no runner uses the statement for this device class until the excess is explained. A pass does not justify a smaller reserve.
+- **Stop** at a memory error, a lost device, another digest or plan, a missing receipt or a second process on the device. Do not raise a budget or lower the reserve to pass.
+- **Decision:** if one run exceeds the budget, no declaration for this device class uses the option until the excess is explained. A pass does not justify a smaller reserve.
 - Only then may #614 declare a partition from the new plan. Frozen files and receipts of #612, #613 and #573 stay as they are.
 
 ## Interface for later work
@@ -149,4 +201,4 @@ target/release/m1-scale-run.exe simulate <workload> $PREPARED_B/dataset.json out
   rows, so that a run without sorting keeps its plan.
 - **#664 (plan matrix):** `CohortPlan::new` needs no device. Hypothetical limits go into `CohortDeviceLimits`, budgets into `MemoryBudget` and `HostMemory`. Compute each
   case with and without `with_preparation_between_steps()` and name the variant; `plan.meteorology` records it.
-- **A runner that adopts the statement** calls it in its residency, can then declare two resident analyses, and must take the budget of a fixed partition from `batch_peak_bytes` of a plan for exactly these cohorts.
+- **Another runner that adopts the statement** needs the same loop, and must take the budget of a fixed partition from `batch_peak_bytes` of a plan for exactly these cohorts.

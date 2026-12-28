@@ -9,6 +9,10 @@ use super::{
     native_weather_tests::{stage, END_TEXT, STAMPS, START_TEXT, STEPS},
     *,
 };
+use std::{
+    io::{BufRead, BufReader},
+    process::{Command, Stdio},
+};
 
 const PARTICLES: u64 = 3000;
 const INTERVALS: u64 = STEPS as u64;
@@ -432,7 +436,89 @@ fn test_dataset_run_plan_reads_no_weather() {
 
     let failed = start(dataset.path(), &workload, false);
     assert!(failed.failure().contains("SHA-256"));
-    assert_eq!(failed.json("failure.json")["stage"], "simulation");
+    let failure = failed.json("failure.json");
+    assert_eq!(failure["stage"], "simulation");
+    assert_eq!(failure["prepared_brackets"], 0);
+    assert_eq!(failure["workload"]["resources"], workload["resources"]);
+    for name in [
+        "dataset",
+        "executable_sha256",
+        "adapter",
+        "plan",
+        "host_memory_before_run",
+    ] {
+        assert!(!failure[name].is_null(), "{name}");
+    }
+}
+
+/// A second run cannot replace the result of an earlier one, or leave a failure beside it.
+#[test]
+fn test_dataset_run_keeps_the_folder_of_an_earlier_run() {
+    let folder = tempfile::tempdir().expect("output");
+    let receipt = folder.path().join("receipt.json");
+    fs::write(&receipt, b"earlier").expect("receipt");
+    let request = Request {
+        plan_only: false,
+        workload: PathBuf::from("absent"),
+        dataset: PathBuf::from("absent"),
+        folder: folder.path().to_path_buf(),
+        geometry_workers: None,
+        hardware_only: false,
+    };
+    assert!(pollster::block_on(execute(&request)).is_err());
+    assert_eq!(fs::read(&receipt).expect("receipt"), b"earlier");
+    assert_eq!(fs::read_dir(folder.path()).expect("folder").count(), 1);
+}
+
+const KILLED_FOLDER: &str = "DATASET_RUN_KILLED_FOLDER";
+
+/// A process that is ended from outside cannot report. It must not look like a result or a failure.
+#[test]
+fn test_dataset_run_killed_process_leaves_no_report() {
+    let folder = tempfile::tempdir().expect("output");
+    let child = "dataset_run_tests::run_until_killed";
+    let mut process = Command::new(std::env::current_exe().expect("test program"))
+        .args(["--exact", child, "--ignored", "--nocapture"])
+        .env(KILLED_FOLDER, folder.path())
+        // The killed child cannot remove its dataset. The parent does it with the folder.
+        .envs(["TMPDIR", "TMP", "TEMP"].map(|name| (name, folder.path())))
+        .stdout(Stdio::null())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("child process");
+    let mut log = BufReader::new(process.stderr.take().expect("log")).lines();
+    let started = log.any(|line| line.expect("line").starts_with("bracket 1 of"));
+    process.kill().expect("the run was still going on");
+    let status = process.wait().expect("exit status");
+    assert!(started, "the transport did not start");
+    assert!(!status.success());
+    let run = folder.path().join("run");
+    assert!(run.is_dir());
+    for name in ["receipt.json", "failure.json", "plan.json", "ledger.json"] {
+        assert!(!run.join(name).exists(), "{name}");
+    }
+}
+
+/// The child of the test above. Steps of 10 s make the run much longer than the time to end it.
+#[test]
+#[ignore = "child process of test_dataset_run_killed_process_leaves_no_report"]
+fn run_until_killed() {
+    let folder = PathBuf::from(std::env::var_os(KILLED_FOLDER).expect("started by the parent"));
+    let dataset = dataset();
+    let mut declaration = workload(dataset.path());
+    declaration["simulation"]["dt_seconds"] = json!(10);
+    declaration["output"] = json!("ledger_only");
+    let path = folder.join("workload.json");
+    fs::write(&path, declaration.to_string()).expect("workload");
+    let request = Request {
+        plan_only: false,
+        workload: path,
+        dataset: dataset.path().join("dataset.json"),
+        folder: folder.join("run"),
+        geometry_workers: None,
+        hardware_only: false,
+    };
+    pollster::block_on(execute(&request)).expect("run");
 }
 
 /// Every declaration that does not fit the dataset, the physics or the budgets has no result.

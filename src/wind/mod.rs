@@ -95,36 +95,6 @@ impl WindFieldGrid {
 }
 
 // ---------------------------------------------------------------------------
-// Vertical coordinates
-// ---------------------------------------------------------------------------
-
-/// Hybrid sigma-pressure coordinate coefficients.
-///
-/// Corresponds to Fortran `com_mod.f90` lines 328-336:
-/// ```text
-/// akm(nwzmax), bkm(nwzmax)   — layer boundaries
-/// akz(nuvzmax), bkz(nuvzmax) — layer centres
-/// aknew(nzmax), bknew(nzmax) — interpolated levels
-/// ```
-///
-/// Pressure at a level is computed as:  p = ak + bk × p_surface.
-#[derive(Debug, Clone)]
-pub struct VerticalCoordinates {
-    /// A-coefficient at layer boundaries [Pa], length = `nwz`.
-    pub akm_pa: Array1<f32>,
-    /// B-coefficient at layer boundaries [dimensionless], length = `nwz`.
-    pub bkm: Array1<f32>,
-    /// A-coefficient at layer centres [Pa], length = `nuvz`.
-    pub akz_pa: Array1<f32>,
-    /// B-coefficient at layer centres [dimensionless], length = `nuvz`.
-    pub bkz: Array1<f32>,
-    /// A-coefficient at interpolated output levels [Pa], length = `nz`.
-    pub aknew_pa: Array1<f32>,
-    /// B-coefficient at interpolated output levels [dimensionless], length = `nz`.
-    pub bknew: Array1<f32>,
-}
-
-// ---------------------------------------------------------------------------
 // 3-D meteorological fields (one time level)
 // ---------------------------------------------------------------------------
 

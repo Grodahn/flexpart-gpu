@@ -642,11 +642,6 @@ impl ParticleBuffers {
         self.dispatch_count = count;
     }
 
-    /// Reset dispatch count to the full buffer capacity.
-    pub fn reset_dispatch_count(&mut self) {
-        self.dispatch_count = self.buffer_capacity;
-    }
-
     pub fn upload_particles(
         &self,
         ctx: &GpuContext,

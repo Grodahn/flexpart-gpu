@@ -52,7 +52,8 @@ The old cases, fixtures, generator and artifacts are unchanged. Their #52 report
 ## What the candidate resolves
 
 `tests/corpus_pbl_inputs_151.rs` runs the production PBL diagnostics on a device with the surface fields of the cases
-and reads the results back. Recorded on Microsoft Basic Render Driver (WARP, dx12, software WGSL):
+and reads the results back. Recorded on Microsoft Basic Render Driver (WARP, dx12, software WGSL) at commit `80c33936`.
+The diagnosis kernel and its host path for these fields are unchanged since then:
 
 | Case | u* [m/s] | 1/L [1/m] | Mixing height [m] | w* [m/s] | w* of the original [m/s] |
 | --- | --- | --- | --- | --- | --- |

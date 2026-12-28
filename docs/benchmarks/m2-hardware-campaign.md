@@ -93,3 +93,7 @@ The 41 processes need about 20 minutes, estimated from the times of [#612](../da
 | Direct, indexed and both combined arms give equal particles, ledger and population on the complete data; 18 hits, 7 workers | `test_dataset_run_arms_of_618_are_equal_on_stage_b` (needs the dataset) |
 | R, H, L and B are equal, A and P are equal | `test_dataset_run_arms_of_662_are_equal_on_stage_b`, `test_dataset_run_arms_of_663_are_equal_on_stage_b` |
 | Order, checks, criteria and failures of the tool | [`test_m2_hardware_campaign.py`](../../scripts/scale/test_m2_hardware_campaign.py), with a stand-in program |
+
+All ten arms of the ignored tests gave particles `5a888d78…` and ledger `23d83725…` on WARP (release build, 2026-12-28, `8eec7d58`). Compare such digests between release builds only:
+a debug build compiles the DX12 shaders without optimisation, and there the four arms of the first test agreed on `b5f906ef…` and `25b5a58e…`.
+WARP times say nothing about the hardware.

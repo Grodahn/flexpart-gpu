@@ -15,42 +15,61 @@ interval ends span 2018-12-19 20:00 UTC through 2019-01-10 05:00 UTC.
 | Planned request SHA-256 | `6798322b7e886a9f7f611e3240e8362ff67e5aed11da14c78be02b94cf442363` |
 | Raw data and request receipts | `ERA5/europe-2018-12/complete/` |
 | Prepared manifest | `Prepared/ERA5/europe-21d/dataset.json` |
-| Local run evidence | `Target/issue-611/` |
+| Local run evidence | `Target/issue-611/`, second check `Target/m2-completion/logs/611-*` |
 
 Paths are relative to [`FLEXPART_DATA_ROOT`](meteorological-data-storage.md).
 The [prepared dataset identity](era5-datasets.md#manifest) is calculated from
 the published manifest and binds the raw and prepared files.
 
-## Local run status
+## Verified state
 
-Acquisition started on 2026-12-26 at 19:27 UTC from source revision
-`0fe64eb7823705baa59984a82810367e5dd54944`. At preflight the data volume
-had 437,675,831,296 free bytes and the host reported 12 logical CPUs. The
-locked Docker environment reported 15,732,461,568 available bytes of RAM.
-The host uses CPython 3.12.10 and `cdsapi` 0.7.7 for acquisition. The
-preparation image reports Python 3.14.4, ecCodes 2.34.1 and gfortran 15.2.0.
-The local `flex_extract` checkout was clean at
-`e0005c99ac81d12faa45a8ff799debbd592b0dc0`. The existing Stage B
-`calc_etadot_fast.out` matched the executable hash given below.
+**The dataset is complete and verified.** The checks ran on 2026-12-27 and again, with the tools of `main`, on 2026-12-28.
+All of them only read the published folders.
 
-At 19:47 UTC the downloader had published eight GRIB files with receipts,
-totaling 616,428,934 GRIB bytes. An independent partial check at 19:38 UTC
-verified the six files then published against their request receipts and
-GRIB frame counts. The full raw verification, Europe preparation and
-Europe endpoint check are pending. The endpoint probe
-opened the existing 11-analysis Stage B dataset and decoded both endpoints
-using Rust 1.98.1 and ecCodes 2.34.1. The local
-`native-stage-b-smoke.json` records this separate check. The download log
-and partial verification are in `retrieve.log` and
-`partial-raw-verification.json` under the same evidence directory.
+| Check | Result |
+| --- | --- |
+| Raw data, `verify-raw` | `COMPLETE`, all 112 requests, 11,605,368,170 bytes GRIB |
+| Prepared data, `verify --declaration` | `COMPLETE`, 171 analyses, every file hashed, times and requests equal to the declaration |
+| **Dataset SHA-256** | `2fb54718feba3f3d7728735492228e866929f6a20ec695b3bef8a067ff5e5e0b` |
+| File SHA-256 of `dataset.json` | `6b7ccaa0c04b31d025ce644ec9bb969ad539ca1c386ad8c238a68855d1c1e931` |
+| [Native loader](#native-loader-handoff), first and last analysis | Read with ecCodes 2.34.1. File and `fort.15` hashes equal the manifest. |
+
+This proves the acquisition and preparation. It is no result of a simulation and no claim about FLEXPART parity.
+
+### Disk and time
+
+| Part | Size |
+| --- | ---: |
+| Raw GRIB files and 112 request receipts | 11,605,438,015 bytes |
+| 171 prepared analyses and the manifest | 11,416,198,635 bytes |
+| **Together** | **23,021,636,650 bytes** |
+
+The staging folder of the preparation is gone. Its peak size was not measured; the plan estimates 1.6 GB.
+
+| Work | Wall time | Source |
+| --- | ---: | --- |
+| Acquisition, 65 files, 2 parallel requests | 4 h 6 min | Start marker 2026-12-26 19:27:46 UTC to the last receipt before the interruption |
+| Acquisition, other 47 files | at least 24 min | First to last receipt on 2026-12-27, 07:43:12 to 08:07:35 UTC. The restart itself was not logged. |
+| Preparation, 4 workers | 1 h 24 min | Timer of the process, 5,050 s. It reused the one analysis of an earlier attempt that ended after 434 s with exit code 137. |
+
+No file arrived for 8 h 9 min between the two parts. None of these times is part of the
+[model runtime](benchmarks/europe-48h-50m-613.md).
+
+### Tools
+
+Host: CPython 3.12.10 and `cdsapi` 0.7.7 for the acquisition. Locked image of the preparation: Python 3.14.4, ecCodes 2.34.1,
+gfortran 15.2.0. `flex_extract` was clean at `e0005c99ac81d12faa45a8ff799debbd592b0dc0`, and `calc_etadot_fast.out` had the hash
+given below. The preparation scripts were those of `3c698127c3f8748672d3a9f887f9149bbdde03e7`.
 
 ## Plan and acquisition
+
+These commands repeat the work elsewhere. Where the dataset exists, only `verify-raw` and `verify` are needed.
 
 The plan has 112 raw requests. The estimated space requirement is
 11,605,368,170 bytes raw, 11,415,925,458 bytes prepared GRIB and
 1,602,341,600 bytes scratch, or 24,623,635,228 bytes in total. The largest
-estimated raw file is 527,603,440 bytes. At two preparation workers,
-the estimated memory requirement is 2,371,594,932 bytes. Check headroom
+estimated raw file is 527,603,440 bytes. At four preparation workers,
+the estimated memory requirement is 3,335,436,532 bytes. Check headroom
 on the data volume and available RAM before running.
 
 From the repository root in PowerShell, with the existing CDS credentials
@@ -60,7 +79,7 @@ available to the client and `cdsapi` installed:
 $declaration = 'fixtures/meteorology/era5-dataset-v1/europe-21d.json'
 $evidence = Join-Path $env:FLEXPART_DATA_ROOT 'Target/issue-611'
 New-Item -ItemType Directory -Force $evidence | Out-Null
-python scripts/scale/era5_dataset.py plan --jobs 2 $declaration > "$evidence/plan.json"
+python scripts/scale/era5_dataset.py plan --jobs 4 $declaration > "$evidence/plan.json"
 python scripts/scale/era5_dataset.py retrieve --jobs 2 $declaration
 python scripts/scale/era5_dataset.py verify-raw $declaration > "$evidence/verify-raw.json"
 ```
@@ -81,8 +100,7 @@ The verified Stage B executable with that hash can be reused. Set
 `$flexExtract` to the clean checkout and `$calcDirectory` to the folder
 containing the executable.
 
-Coordinate with #589, #612 and #613 before using the shared host. Wait for
-exclusive hardware timing to finish. Hold the shared lock for the
+Wait for exclusive hardware timing on the host to finish. Hold the shared lock for the
 preparation, including any build of the preprocessor on the host.
 Run the following with the raw verification complete and the executable
 available:
@@ -96,7 +114,7 @@ try {
     docker run --rm --pull never --network none -e FLEXPART_DATA_ROOT=/data `
         -v "${PWD}:/repo:ro" -v "${flexExtract}:/flex_extract:ro" `
         -v "${calcDirectory}:/calc:ro" -v "${env:FLEXPART_DATA_ROOT}:/data" `
-        $image python3 /repo/scripts/scale/prepare_era5_dataset.py --jobs 2 `
+        $image python3 /repo/scripts/scale/prepare_era5_dataset.py --jobs 4 `
         "/repo/$declaration" /calc/calc_etadot_fast.out /flex_extract
     if ($LASTEXITCODE -ne 0) { throw 'ERA5 preparation failed' }
     python scripts/scale/era5_dataset.py verify --declaration $declaration $manifest > "$evidence/verify-prepared.json"
@@ -161,9 +179,9 @@ Require exit status zero, 171 analyses and endpoint epochs
 verified manifest and the `fort15_sha256` values to its preparation evidence.
 Keep the probe output with the local run evidence.
 
-- #612 can use the declaration and manifest contract to develop the generic
-  runner independently of acquisition.
-- #613 uses the published manifest and its `dataset_sha256` for
-  2018-12-20 00:00 UTC through 2018-12-22 00:00 UTC.
-- #614 uses the same manifest and identity through 2019-01-10 00:00 UTC.
-  Keep the original manifest and GRIB files together for both consumers.
+## Consumers
+
+Both use the prepared manifest above with its dataset SHA-256. Keep the manifest and its GRIB files together.
+
+- [#613](benchmarks/europe-48h-50m-613.md) used 2018-12-20 00:00 UTC to 2018-12-22 00:00 UTC.
+- #614 uses the complete period to 2019-01-10 00:00 UTC.

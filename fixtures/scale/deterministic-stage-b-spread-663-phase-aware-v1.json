@@ -1,0 +1,51 @@
+{
+ "schema": "flexpart-gpu.deterministic-workload.v1",
+ "id": "M2-STAGE-B-SPREAD-663-PHASE-AWARE-v1",
+ "simulation": {
+  "dataset": {
+   "id": "m1-scale-b",
+   "dataset_sha256": "6a4cdf9747a76dfbc00333ccd53c26a6c2b1300ca25a4878f5dcdafa2c81a2f1"
+  },
+  "start_utc": "1994-10-23T18:00:00Z",
+  "end_utc": "1994-10-24T18:00:00Z",
+  "dt_seconds": 900,
+  "physics": "deterministic_advection",
+  "particles": 1000000,
+  "mass_kg": 100000.0,
+  "species": {
+   "file": "fixtures/corpus/fortran/ADV-ANA-001/SPECIES/SPECIES_024",
+   "sha256": "bca206e6b79baefbad0478d0e95ae21ef50a5958ee0463df159d3d0a63386020"
+  },
+  "release": {
+   "id": "DOMAIN-BOX",
+   "time_utc": "1994-10-23T18:00:00Z",
+   "geometry": {
+    "spread": {
+     "lon_deg": [
+      -9.5,
+      19.5
+     ],
+     "lat_deg": [
+      40.5,
+      59.5
+     ],
+     "z_m_agl": [
+      50.0,
+      9000.0
+     ],
+     "sampling_seed": 3
+    }
+   }
+  }
+ },
+ "resources": {
+  "host_budget_bytes": 4000000000,
+  "host_reserve_bytes": 1000000000,
+  "gpu_budget_bytes": 1282000000,
+  "gpu_reserve_bytes": 600000000,
+  "weather_cache": null,
+  "preparation_between_steps": true,
+  "partition": null
+ },
+ "output": "final_particles"
+}

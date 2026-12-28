@@ -268,6 +268,10 @@ pub struct MeteorologyResidency {
     /// Whether each analysis also has air density and its gradient (#625).
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub air_density: bool,
+    /// Whether each analysis is prepared and confirmed while no step of any resident cohort is in
+    /// flight. See [`Self::with_preparation_between_steps`].
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub preparation_between_steps: bool,
 }
 
 impl MeteorologyResidency {
@@ -285,7 +289,24 @@ impl MeteorologyResidency {
             cached_host_bytes: 0,
             native_uploads_retained: false,
             air_density: false,
+            preparation_between_steps: false,
         }
+    }
+
+    /// State that the uploads of a weather preparation never meet those of a release (#663).
+    ///
+    /// Valid only if one task alternates between
+    /// [`WeatherStream::next_bracket`](crate::simulation::weather::WeatherStream::next_bracket) and
+    /// [`CohortBatch::run_timestep`](super::cohorts::CohortBatch::run_timestep). The first returns
+    /// after the device has confirmed the preparation and its native uploads are released. The
+    /// second returns after the ledger readback of every cohort, which waits for all their steps.
+    /// A driver outside of a `CohortBatch` returns with its step in flight, so it must not use this.
+    ///
+    /// Only the device estimate changes. Without this call both groups are added.
+    #[must_use]
+    pub const fn with_preparation_between_steps(mut self) -> Self {
+        self.preparation_between_steps = true;
+        self
     }
 
     /// Count the fields of
@@ -336,6 +357,15 @@ impl MeteorologyResidency {
         Ok(columns)
     }
 
+    /// Whether these can be the analyses of one `WeatherStream`: it shares the bracket, loads one
+    /// analysis and releases the native uploads, which includes the wait for the device. The
+    /// loading one also stands for the third analysis that remains during the transport.
+    fn is_bracket_of_a_stream(&self) -> bool {
+        self.ownership == MeteorologyOwnership::SharedBracket
+            && self.loading_analyses > 0
+            && !self.native_uploads_retained
+    }
+
     fn validate(&self, limits: CohortDeviceLimits) -> Result<(), CohortPlanError> {
         let columns = self.columns()?;
         let groups = columns.div_ceil(u64::from(WORKGROUP_SIZE));
@@ -345,6 +375,8 @@ impl MeteorologyResidency {
             "a bracket needs two resident analyses"
         } else if groups > u64::from(limits.max_compute_workgroups_per_dimension) {
             "the wind preparation exceeds the workgroups of one dispatch dimension"
+        } else if self.preparation_between_steps && !self.is_bracket_of_a_stream() {
+            "only the shared bracket of a weather stream is prepared between two steps"
         } else {
             return Ok(());
         };
@@ -476,7 +508,8 @@ pub struct MemoryEstimate {
     pub cohort_fixed_bytes: u64,
     /// The other part, divided by the capacity and rounded up.
     pub bytes_per_particle: u64,
-    /// Largest sum over the shared and all cohort-owned resources of any resident batch.
+    /// Largest sum over the shared and all cohort-owned resources of any resident batch. It is below
+    /// the sum of the shared bytes and all cohort peaks if the request excludes a coincidence.
     pub batch_peak_bytes: u64,
 }
 
@@ -528,6 +561,7 @@ const ASSUMPTIONS: &[&str] = &[
     "sizes are requested bytes; the reserve must cover allocator blocks, pipelines and driver memory",
     "staging memory counts against the device and the host budget, because wgpu names no heap",
     "upload transients of all resident cohorts coincide, and one release can fill a whole cohort",
+    "release and weather uploads coincide on the device unless meteorology.preparation_between_steps is true",
     "a batch is dropped and the device is polled before the next batch is allocated",
     "a shared bracket needs drivers on one context that adopt it through one slot",
     "the host result of a cohort run (96 bytes per logical particle) is part of the declared bytes",
@@ -561,6 +595,7 @@ impl CohortPlan {
             resources: resources(&request.meteorology)?,
             caps: EffectiveBufferCaps::new(limits, request.per_buffer_margin)?,
             max_workgroups: limits.max_compute_workgroups_per_dimension,
+            preparation_between_steps: request.meteorology.preparation_between_steps,
             gpu: Usable::new(Some(request.gpu_budget), 0, "device memory budget")?,
             host: Usable::new(
                 request.host.budget,
@@ -624,10 +659,22 @@ impl Usable {
     }
 }
 
+/// Part of a run whose transient resources can exist together. `Run` resources are in every phase.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Phase {
+    /// Nothing excludes a preparation during a step.
+    Unordered,
+    /// One analysis is loaded while no step is in flight.
+    Preparation,
+    /// Steps, ledger and particle readback, without a preparation.
+    Transport,
+}
+
 struct MemoryModel {
     resources: Vec<Resource>,
     caps: EffectiveBufferCaps,
     max_workgroups: u32,
+    preparation_between_steps: bool,
     gpu: Usable,
     host: Usable,
 }
@@ -667,30 +714,52 @@ impl MemoryModel {
             .try_fold(0, |sum, resource| add(sum, resource.total_bytes(capacity)?))
     }
 
-    fn shared_bytes(&self, space: Space) -> Result<u64, CohortPlanError> {
+    /// Phases whose maximum is the peak of this memory.
+    ///
+    /// The host always adds everything: a driver keeps the sampling geometry of its latest release
+    /// until its next step, so on the host it does meet the next preparation.
+    fn phases(&self, space: Space) -> &'static [Phase] {
+        match space {
+            Space::Gpu if self.preparation_between_steps => &[Phase::Preparation, Phase::Transport],
+            Space::Gpu | Space::Host => &[Phase::Unordered],
+        }
+    }
+
+    fn shared_bytes(&self, space: Space, phase: Phase) -> Result<u64, CohortPlanError> {
         // Shared resources do not depend on the capacity.
-        let planned = self.sum(space, 0, |r| r.owner == ResourceOwner::Shared)?;
+        let planned = self.sum(space, 0, |r| {
+            r.owner == ResourceOwner::Shared
+                && (r.lifetime == ResourceLifetime::Run || phase != Phase::Transport)
+        })?;
         add(planned, self.usable(space).declared)
     }
 
-    /// Peak of one cohort over its exclusive phases, for the selected resources.
+    /// Peak of one cohort within `phase`, for the selected resources.
     fn cohort_peak(
         &self,
         space: Space,
+        phase: Phase,
         capacity: u64,
         select: impl Fn(&Resource) -> bool,
     ) -> Result<u64, CohortPlanError> {
-        use ResourceLifetime::{ParticleReadback, Preparation, Release, Run};
-        let phase = |lifetimes: &[ResourceLifetime]| {
+        use ResourceLifetime::{Construction, ParticleReadback, Preparation, Release, Run};
+        let held = |lifetimes: &[ResourceLifetime]| {
             self.sum(space, capacity, |r| {
                 r.owner == ResourceOwner::Cohort && lifetimes.contains(&r.lifetime) && select(r)
             })
         };
-        let transient = phase(&[Release])?.max(phase(&[ParticleReadback])?);
-        add(phase(&[Run, Preparation])?, transient)
+        if phase == Phase::Preparation {
+            return held(&[Run, Preparation, Construction]);
+        }
+        let transient = held(&[Construction, Release])?.max(held(&[ParticleReadback])?);
+        let kept: &[_] = match phase {
+            Phase::Transport => &[Run],
+            Phase::Unordered | Phase::Preparation => &[Run, Preparation],
+        };
+        add(held(kept)?, transient)
     }
 
-    /// Bytes of a batch of full cohorts and an optional partial one.
+    /// Bytes of a batch of full cohorts and an optional partial one in its largest phase.
     fn batch_peak(
         &self,
         space: Space,
@@ -698,9 +767,13 @@ impl MemoryModel {
         full: u64,
         partial: Option<u64>,
     ) -> Result<u64, CohortPlanError> {
-        let cohorts = multiply(self.cohort_peak(space, capacity, |_| true)?, full)?;
-        let partial = partial.map_or(Ok(0), |n| self.cohort_peak(space, n, |_| true))?;
-        add(self.shared_bytes(space)?, add(cohorts, partial)?)
+        self.phases(space).iter().try_fold(0, |peak, phase| {
+            let cohort = |slots| self.cohort_peak(space, *phase, slots, |_| true);
+            let cohorts = multiply(cohort(capacity)?, full)?;
+            let partial = partial.map_or(Ok(0), cohort)?;
+            let bytes = add(self.shared_bytes(space, *phase)?, add(cohorts, partial)?)?;
+            Ok(peak.max(bytes))
+        })
     }
 
     /// The first aggregate limit that a batch breaks.
@@ -791,11 +864,12 @@ impl MemoryModel {
     fn resident_full_cohorts(&self, capacity: u64) -> Result<u64, CohortPlanError> {
         let mut resident = u64::MAX;
         for (space, _) in SPACES {
-            let free = self
-                .usable(space)
-                .bytes()
-                .saturating_sub(self.shared_bytes(space)?);
-            resident = resident.min(free / self.cohort_peak(space, capacity, |_| true)?);
+            for phase in self.phases(space) {
+                let shared = self.shared_bytes(space, *phase)?;
+                let free = self.usable(space).bytes().saturating_sub(shared);
+                let cohort = self.cohort_peak(space, *phase, capacity, |_| true)?;
+                resident = resident.min(free / cohort);
+            }
         }
         Ok(resident)
     }
@@ -807,14 +881,18 @@ impl MemoryModel {
         batches: [(u64, Option<u64>); 2],
     ) -> Result<MemoryEstimate, CohortPlanError> {
         let usable = self.usable(space);
-        let cohort_peak_bytes = self.cohort_peak(space, capacity, |_| true)?;
-        let scaled = self.cohort_peak(space, capacity, Resource::grows_with_capacity)?;
+        // One cohort and the shared resources are reported by themselves, so without an exclusion.
+        let cohort_peak = |select: fn(&Resource) -> bool| {
+            self.cohort_peak(space, Phase::Unordered, capacity, select)
+        };
+        let cohort_peak_bytes = cohort_peak(|_| true)?;
+        let scaled = cohort_peak(Resource::grows_with_capacity)?;
         let [first, last] =
             batches.map(|(full, partial)| self.batch_peak(space, capacity, full, partial));
         Ok(MemoryEstimate {
             configured_bytes: usable.configured,
             reserve_bytes: usable.reserve,
-            shared_bytes: self.shared_bytes(space)?,
+            shared_bytes: self.shared_bytes(space, Phase::Unordered)?,
             cohort_resident_bytes: self.sum(space, capacity, |r| {
                 r.owner == ResourceOwner::Cohort && r.lifetime == ResourceLifetime::Run
             })?,

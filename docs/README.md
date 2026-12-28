@@ -21,6 +21,7 @@ Project-level entry points:
 | [GPU_CONTRACT.md](GPU_CONTRACT.md) | Normative repository-wide GPU execution, composition, transfer and validation contract |
 | [GPU_PIPELINE.md](GPU_PIPELINE.md) | Current and target end-to-end GPU data/calculation flow, residency and issue ownership |
 | [cohort-planning.md](cohort-planning.md) | Memory model and API that split a particle population into cohorts |
+| [cohort-resource-lifetimes.md](cohort-resource-lifetimes.md) | Lifetime of each planned resource, and which ones never coincide |
 | [cohort-scheduler.md](cohort-scheduler.md) | Execution of a population in cohorts: invariants, ledger, failures, limits |
 | [dataset-simulations.md](dataset-simulations.md) | Declared deterministic simulations on any prepared ERA5 dataset: workload, memory policy, receipt |
 | [architecture.md](architecture.md) | Project structure, CPU/GPU split, data flow |

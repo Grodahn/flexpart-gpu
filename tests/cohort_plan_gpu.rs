@@ -10,7 +10,8 @@
 mod gpu_context;
 
 use flexpart_gpu::gpu::buffers::wait_for_submitted_work;
-use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use flexpart_gpu::config::SpeciesConfig;
 use flexpart_gpu::coords::GridDomain;
@@ -30,10 +31,15 @@ use flexpart_gpu::meteorology::{FieldId, Snapshot, TemporalKind, VerticalStagger
 use flexpart_gpu::release::{
     ReleaseProfile, ReleaseQuantity, ReleaseSource, ReleaseSpec, ReleaseTime,
 };
+use flexpart_gpu::release_injection::ReleaseAllocationInput;
 use flexpart_gpu::simulation::cohort_plan::{
     CohortPlan, CohortPlanRequest, CohortRunFeatures, HostMemory, MemoryBudget,
     MeteorologyResidency, ResourceEstimate, ResourceLifetime, ResourceOwner, ResourcePlace,
     SafetyMargin,
+};
+use flexpart_gpu::simulation::cohorts::{CohortOutput, CohortRun, CohortRunResult, CohortRunSetup};
+use flexpart_gpu::simulation::weather::{
+    WeatherInput, WeatherMemory, WeatherReadError, WeatherSource, WeatherStream, WeatherTimeline,
 };
 use flexpart_gpu::simulation::{
     CanonicalMeteorologyBracket, CanonicalMeteorologySlot, ForwardStepForcing,
@@ -112,7 +118,12 @@ fn snapshot(seconds: i64) -> Snapshot {
 }
 
 fn runtime(snapshot: &Snapshot) -> VerticalTransformResult {
-    let motion = NativeVerticalMotion {
+    reconstruct_vertical_geometry_with_motion(snapshot, &resting_motion())
+        .expect("vertical geometry")
+}
+
+fn resting_motion() -> NativeVerticalMotion {
+    NativeVerticalMotion {
         kind: NativeVerticalMotionKind::PressureVelocityOmega,
         unit: NativeVerticalMotionUnit::PascalPerSecond,
         sign: NativeVerticalMotionSign::PositivePressureIncreasing,
@@ -121,8 +132,7 @@ fn runtime(snapshot: &Snapshot) -> VerticalTransformResult {
         provenance: NativeVerticalMotionProvenance {
             source_id: "#575 synthetic geometry".into(),
         },
-    };
-    reconstruct_vertical_geometry_with_motion(snapshot, &motion).expect("vertical geometry")
+    }
 }
 
 struct Weather {
@@ -205,41 +215,53 @@ impl Weather {
     }
 }
 
-/// A run whose first step releases the complete cohort.
-fn driver(ctx: &Arc<GpuContext>) -> ForwardTimeLoopDriver {
-    let species: SpeciesConfig =
-        serde_json::from_value(json!({"name": "gas", "raw": {"pdensity": "-0.9E+9"}}))
-            .expect("gas species");
-    let release: ReleaseSpec = serde_json::from_value(json!({
+fn species() -> SpeciesConfig {
+    serde_json::from_value(json!({"name": "gas", "raw": {"pdensity": "-0.9E+9"}}))
+        .expect("gas species")
+}
+
+fn time(text: &str) -> ReleaseTime {
+    ReleaseTime::parse_utc(text).expect("release time")
+}
+
+fn release(profile: ReleaseProfile, particle_count: u32) -> ReleaseSpec {
+    serde_json::from_value(json!({
         "schema": "flexpart-gpu.release-spec", "schema_version": 1, "release": {
             "id": "cohort-plan",
-            "profile": ReleaseProfile::Instant {
-                at: ReleaseTime::parse_utc(FIRST_STEP).expect("release time"),
-            },
+            "profile": profile,
             "horizontal_ref": "geographic_wgs84_degrees",
             "geometry": {"kind": "point", "lon_deg": 6.6875, "lat_deg": 50.25},
             "height": {"kind": "fixed", "reference": "agl", "height_m": 100.0},
-            "inventories": [{"species_id": species.name, "mass_slot": 0,
+            "inventories": [{"species_id": species().name, "mass_slot": 0,
                 "quantity": ReleaseQuantity::Mass { kg: 1.0 }}],
-            "particle_count": COHORT,
+            "particle_count": particle_count,
             "sampling_seed": null,
             "source": ReleaseSource::ExplicitV1 { source_id: "issue-575-fixture".into() },
         },
     }))
-    .expect("valid release");
+    .expect("valid release")
+}
+
+fn release_grid() -> GridDomain {
+    GridDomain {
+        xlon0: 6.0,
+        ylat0: 50.0,
+        dx: 0.25,
+        dy: 0.25,
+        nx: NX,
+        ny: NY,
+    }
+}
+
+/// A run whose first step releases the complete cohort.
+fn driver(ctx: &Arc<GpuContext>) -> ForwardTimeLoopDriver {
+    let at = time(FIRST_STEP);
     pollster::block_on(ForwardTimeLoopDriver::new_on_context(
         Arc::clone(ctx),
-        config(&species),
-        &[release],
-        &[species],
-        GridDomain {
-            xlon0: 6.0,
-            ylat0: 50.0,
-            dx: 0.25,
-            dy: 0.25,
-            nx: NX,
-            ny: NY,
-        },
+        config(&species()),
+        &[release(ReleaseProfile::Instant { at }, COHORT)],
+        &[species()],
+        release_grid(),
         COHORT as usize,
         ForwardTimeLoopMode::DeterministicAdvectionOnly,
     ))
@@ -262,8 +284,18 @@ fn config(species: &SpeciesConfig) -> ForwardTimeLoopConfig {
 }
 
 fn plan(ctx: &GpuContext, meteorology: MeteorologyResidency) -> CohortPlan {
+    plan_within(ctx, meteorology, 2, 1 << 40)
+}
+
+/// The plan for this number of full cohorts within a device budget.
+fn plan_within(
+    ctx: &GpuContext,
+    meteorology: MeteorologyResidency,
+    cohorts: u64,
+    configured_bytes: u64,
+) -> CohortPlan {
     CohortPlan::new(&CohortPlanRequest {
-        logical_particles: 2 * u64::from(COHORT),
+        logical_particles: cohorts * u64::from(COHORT),
         transport_intervals: 2,
         features: CohortRunFeatures::DETERMINISTIC,
         meteorology,
@@ -280,12 +312,18 @@ fn plan(ctx: &GpuContext, meteorology: MeteorologyResidency) -> CohortPlan {
                 - 96 * u64::from(COHORT),
         ),
         gpu_budget: MemoryBudget {
-            configured_bytes: 1 << 40,
+            configured_bytes,
             reserve: SafetyMargin::Bytes(0),
         },
         host: HostMemory::default(),
     })
     .expect("plan")
+}
+
+/// WARP can crash when two devices of one process work at the same time (`docs/development.md`).
+fn one_device_at_a_time() -> MutexGuard<'static, ()> {
+    static DEVICE: Mutex<()> = Mutex::new(());
+    DEVICE.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 /// Memory of all live buffers, without any wait for the device.
@@ -375,6 +413,7 @@ fn assert_covered(state: &str, estimate: u64, rounding: u64, allocated: u64) {
 
 #[test]
 fn test_cohort_plan_covers_device_memory_of_resident_drivers() {
+    let _alone = one_device_at_a_time();
     let ctx = Arc::new(gpu_context::open().expect("the plan check requires an adapter"));
     println!("adapter: {:?}", ctx.adapter_info());
     let weather = Weather::new();
@@ -420,7 +459,8 @@ fn test_cohort_plan_covers_device_memory_of_resident_drivers() {
     // The common heights and their status are created here too. Whether the uploads still exist
     // depends on the progress of the device, so only the upper limit is fixed.
     let load_rounding = rounding(granularity, &loading, |r| {
-        r.lifetime == ResourceLifetime::Preparation || r.name == "target_heights"
+        r.lifetime == ResourceLifetime::Preparation
+            || ["loading_winds", "loading_column_status", "target_heights"].contains(&r.name)
     }) + control_rounding(
         &ctx,
         granularity,
@@ -467,7 +507,7 @@ fn test_cohort_plan_covers_device_memory_of_resident_drivers() {
         r.owner == ResourceOwner::Cohort
             && matches!(
                 r.lifetime,
-                ResourceLifetime::Run | ResourceLifetime::Release
+                ResourceLifetime::Run | ResourceLifetime::Construction | ResourceLifetime::Release
             )
     }) + control_rounding(
         &ctx,
@@ -524,4 +564,344 @@ fn test_cohort_plan_covers_device_memory_of_resident_drivers() {
         left, granularity,
         "only the qualification word stays allocated"
     );
+}
+
+/// Seconds between two analyses of the staggered run, and the number of its analyses.
+const CADENCE: i64 = 4;
+const ANALYSES: i64 = 4;
+/// The run begins in the first bracket and has 11 transport steps of 1 s and the closing boundary.
+const STAGGERED_END: &str = "20240101000012";
+/// The release begins in the second bracket and ends in the third one.
+const RELEASE: [&str; 2] = ["20240101000005", "20240101000009"];
+
+/// Analyses from memory. Each read, the start of a preparation, notes the live buffer bytes.
+struct CountedSource {
+    context: Arc<GpuContext>,
+    timeline: WeatherTimeline,
+    at_read: Arc<Mutex<Vec<u64>>>,
+}
+
+impl WeatherSource for CountedSource {
+    fn timeline(&self) -> &WeatherTimeline {
+        &self.timeline
+    }
+
+    fn read(&mut self, index: usize) -> Result<WeatherInput, WeatherReadError> {
+        self.at_read
+            .lock()
+            .expect("notes")
+            .push(buffer_bytes(&self.context));
+        let epoch = self.timeline.epochs()[index];
+        let mut snapshot = snapshot(epoch);
+        // The stream wants one validity time for all fields, also for the static ones.
+        for field in &mut snapshot.fields {
+            field.time.valid_time_epoch_seconds = epoch;
+        }
+        Ok(WeatherInput {
+            snapshot,
+            interface_motion: resting_motion(),
+        })
+    }
+}
+
+/// Live buffer bytes of one bracket at the boundaries between preparation and transport.
+struct BracketTrace {
+    /// At the start of each preparation of this bracket; none if a cache served it.
+    at_read: Vec<u64>,
+    /// After the last step.
+    after_steps: u64,
+}
+
+/// Run all batches as `m1-scale-run` does, and check at each handoff that no transient is left.
+///
+/// Neither `next_bracket` nor `run_timestep` gets an additional wait. The explicit wait after it only
+/// shows that nothing remained to be freed.
+fn run_counted(
+    ctx: &Arc<GpuContext>,
+    plan: &CohortPlan,
+    cache: WeatherMemory,
+    lookahead: bool,
+) -> (CohortRunResult, Vec<Vec<BracketTrace>>, u64) {
+    let at_read = Arc::new(Mutex::new(Vec::new()));
+    let epochs = (0..ANALYSES).map(|index| START_SECONDS + index * CADENCE);
+    let source = CountedSource {
+        context: Arc::clone(ctx),
+        timeline: WeatherTimeline::new(epochs.collect(), CADENCE).expect("timeline"),
+        at_read: Arc::clone(&at_read),
+    };
+    let [start, end] = [FIRST_STEP, STAGGERED_END].map(|text| time(text).unix_seconds());
+    let stream = WeatherStream::new(Arc::clone(ctx), source, start, end);
+    let mut weather = pollster::block_on(stream).expect("weather stream");
+    weather.set_cache_budget(cache).expect("cache budget");
+    if lookahead {
+        weather = weather.with_host_lookahead(u64::MAX);
+    }
+    let [begin, finish] = RELEASE.map(time);
+    let window = ReleaseProfile::UniformWindow {
+        start: begin,
+        end: finish,
+    };
+    let particles = u32::try_from(plan.logical_particles).expect("population");
+    let setup = CohortRunSetup {
+        config: ForwardTimeLoopConfig {
+            end_timestamp: STAGGERED_END.into(),
+            ..config(&species())
+        },
+        releases: vec![release(window, particles)],
+        species: vec![species()],
+        release_grid: release_grid(),
+        mode: ForwardTimeLoopMode::DeterministicAdvectionOnly,
+        output: CohortOutput::FinalParticles,
+    };
+    let fresh = ReleaseAllocationInput::Fresh;
+    let mut run = CohortRun::admit(Arc::clone(ctx), setup, fresh, plan.clone()).expect("run");
+
+    let running = AtomicBool::new(true);
+    let sampled = AtomicU64::new(0);
+    let batches = std::thread::scope(|scope| {
+        // It can miss a peak, so it only refutes a plan that is too small.
+        scope.spawn(|| {
+            while running.load(Ordering::Relaxed) {
+                sampled.fetch_max(buffer_bytes(ctx), Ordering::Relaxed);
+                std::thread::yield_now();
+            }
+        });
+        // Stops the sampler also when an assertion below fails.
+        let _stop = StopOnDrop(&running);
+        let mut batches = Vec::new();
+        while let Some(mut batch) = pollster::block_on(run.next_batch()).expect("batch") {
+            let mut trace = Vec::new();
+            while let Some(bracket) = pollster::block_on(weather.next_bracket()).expect("bracket") {
+                assert_settled(ctx, "prepared bracket");
+                let end = bracket.analyses()[1].epoch();
+                let last = end == START_SECONDS + (ANALYSES - 1) * CADENCE;
+                let canonical = bracket.canonical().expect("canonical bracket");
+                let mut slot = CanonicalMeteorologySlot::default();
+                let owners = batch
+                    .prepare_canonical_meteorology(&canonical, &mut slot)
+                    .expect("adopted bracket");
+                while batch.has_remaining_steps() && (last || batch.current_time_seconds() < end) {
+                    let forcing = ForwardStepForcing::default();
+                    pollster::block_on(batch.run_timestep(&owners, &forcing)).expect("step");
+                    assert_settled(ctx, "completed step");
+                }
+                trace.push(BracketTrace {
+                    at_read: std::mem::take(&mut at_read.lock().expect("notes")),
+                    after_steps: buffer_bytes(ctx),
+                });
+            }
+            pollster::block_on(run.complete(batch)).expect("confirmed batch");
+            weather.restart().expect("next pass");
+            batches.push(trace);
+        }
+        batches
+    });
+    let result = run.finish().expect("confirmed run");
+    (result, batches, sampled.into_inner())
+}
+
+struct StopOnDrop<'a>(&'a AtomicBool);
+
+impl Drop for StopOnDrop<'_> {
+    fn drop(&mut self) {
+        self.0.store(false, Ordering::Relaxed);
+    }
+}
+
+/// The host has already waited for everything, so another wait frees nothing.
+fn assert_settled(ctx: &GpuContext, state: &str) {
+    let live = buffer_bytes(ctx);
+    assert_eq!(live, settled_bytes(ctx), "{state}: a transient is alive");
+}
+
+/// Planned bytes, rounded as the device counts them, of these lifetimes for `cohorts` cohorts.
+fn rounded(
+    plan: &CohortPlan,
+    granularity: u64,
+    cohorts: u64,
+    lifetimes: &[ResourceLifetime],
+) -> u64 {
+    let on_device = plan.resources.iter().filter(|r| {
+        lifetimes.contains(&r.lifetime)
+            && matches!(
+                r.place,
+                ResourcePlace::DeviceStorage | ResourcePlace::Staging
+            )
+    });
+    on_device
+        .map(|r| {
+            let owners = match r.owner {
+                ResourceOwner::Shared => 1,
+                ResourceOwner::Cohort => cohorts,
+            };
+            owners * r.buffers * r.bytes_per_buffer.next_multiple_of(granularity)
+        })
+        .sum()
+}
+
+/// The phase plan of #663 for staggered releases, several cohorts and batches, with and without cache.
+#[test]
+fn test_cohort_plan_preparation_between_steps_matches_the_live_buffers() {
+    use ResourceLifetime::{Construction, Preparation, Release, Run};
+    const COHORTS: u64 = 4;
+    let _alone = one_device_at_a_time();
+    let ctx = Arc::new(gpu_context::open().expect("the plan check requires an adapter"));
+    release_startup_upload(&ctx);
+    let granularity = allocation_granularity(&ctx);
+    let empty = settled_bytes(&ctx);
+    let unordered = Weather::new().residency();
+    let between = unordered.with_preparation_between_steps();
+    // Exactly the budget of two cohorts in the smaller phase plan.
+    let budget = plan(&ctx, between).gpu.batch_peak_bytes;
+    let baseline = plan_within(&ctx, unordered, COHORTS, budget);
+    let phased = plan_within(&ctx, between, COHORTS, budget);
+    assert_eq!((baseline.batch_count, phased.batch_count), (4, 2));
+    assert_eq!(phased.max_resident_cohorts, 2);
+
+    let (expected, ..) = run_counted(&ctx, &baseline, WeatherMemory::NONE, false);
+    let (nx, ny, levels) = (between.nx, between.ny, between.levels);
+    let volume = 4 * u64::from(nx) * u64::from(ny) * u64::from(levels);
+    let column = 4 * u64::from(nx) * u64::from(ny);
+    let analysis = 3 * volume + 2 * column;
+    let complete = WeatherMemory {
+        host_bytes: 1 << 40,
+        gpu_bytes: ANALYSES as u64 * analysis,
+    };
+    for (cache, lookahead) in [
+        (WeatherMemory::NONE, false),
+        (complete, false),
+        (WeatherMemory::NONE, true),
+    ] {
+        let cached = cache != WeatherMemory::NONE;
+        let meteorology = between
+            .with_weather_cache(cache, ANALYSES as u32)
+            .expect("cache in the plan");
+        // The cache needs memory of its own, so its plan gets the budget for the same partition.
+        let bytes = plan(&ctx, meteorology).gpu.batch_peak_bytes;
+        let plan = plan_within(&ctx, meteorology, COHORTS, bytes);
+        assert_eq!((plan.batch_count, plan.max_resident_cohorts), (2, 2));
+        let (result, batches, sampled) = run_counted(&ctx, &plan, cache, lookahead);
+        assert_eq!(settled_bytes(&ctx), empty, "the run gives everything back");
+
+        // The partition and the cache change no logical particle and no ledger boundary.
+        assert!(
+            bytemuck::cast_slice::<_, u8>(&result.particles)
+                == bytemuck::cast_slice::<_, u8>(&expected.particles)
+        );
+        assert_eq!(
+            format!("{:?}", result.ledger),
+            format!("{:?}", expected.ledger)
+        );
+        assert_eq!(
+            format!("{:?}", result.balances),
+            format!("{:?}", expected.balances)
+        );
+
+        let cohorts = plan.max_resident_cohorts;
+        let planned = |lifetimes: &[_]| rounded(&plan, granularity, cohorts, lifetimes);
+        // Heights and verdict of the bracket, and the resident control buffers of the cohorts.
+        let control =
+            granularity * (BRACKET_CONTROL_BUFFERS + 1 + cohorts * RESIDENT_CONTROL_BUFFERS);
+        for (index, trace) in batches.iter().enumerate() {
+            let reads: Vec<_> = trace.iter().map(|bracket| bracket.at_read.len()).collect();
+            let hits = cached && index > 0;
+            // The worker of a lookahead reads during the steps, so its notes mark no preparation.
+            if !lookahead {
+                assert_eq!(reads, if hits { [0; 3] } else { [2, 1, 1] });
+            }
+            // The uploads of the constructors do meet the first preparation.
+            if !hits {
+                let constructed = trace[0].at_read[0] - empty;
+                let uploads = planned(&[Construction]);
+                assert!(constructed > uploads);
+                assert!(
+                    constructed <= planned(&[Run, Construction]) + control + granularity * cohorts
+                );
+            }
+            // Later ones start with less than what the last step left: the lower analysis is gone.
+            for pair in trace.windows(2).filter(|_| !lookahead) {
+                for live in &pair[1].at_read {
+                    assert!(*live < pair[0].after_steps, "preparation after a step");
+                }
+            }
+            for bracket in trace {
+                let live = bracket.after_steps - empty;
+                assert!(
+                    live <= planned(&[Run]) + control,
+                    "{live} between two phases"
+                );
+            }
+            // No release payload exists after the last step of the first and the third bracket. The
+            // third one has U, V and their status of the first analysis in addition to its own two.
+            // Without them the plan would be too small. A cache holds all analyses after one pass.
+            let retained = trace[2].after_steps - trace[0].after_steps;
+            let first_winds =
+                2 * volume.next_multiple_of(granularity) + column.next_multiple_of(granularity);
+            if !cached {
+                assert_eq!(retained, first_winds, "winds of the first analysis");
+            }
+            println!(
+                "cached {cached}, lookahead {lookahead}, batch {index}: {:?} live after the steps of each bracket",
+                trace
+                    .iter()
+                    .map(|b| b.after_steps - empty)
+                    .collect::<Vec<_>>()
+            );
+        }
+
+        let transients =
+            control + granularity * (LOADING_CONTROL_BUFFERS + cohorts * RELEASE_CONTROL_BUFFERS);
+        let peak =
+            planned(&[Run, Construction, Release]).max(planned(&[Run, Construction, Preparation]));
+        println!(
+            "cached {cached}, lookahead {lookahead}: sampled {}, phase plan {}, all transients together {}, allocator {:?}",
+            sampled - empty,
+            plan.gpu.batch_peak_bytes,
+            planned(&[Run, Construction, Preparation, Release]),
+            ctx.device
+                .generate_allocator_report()
+                .map(|r| (r.total_allocated_bytes, r.total_reserved_bytes)),
+        );
+        assert!(sampled - empty <= peak + transients);
+    }
+}
+
+/// Counterexample: a driver by itself returns with its release step in flight, so a preparation
+/// that follows does meet the release. Only the unordered plan covers it.
+#[test]
+fn test_cohort_plan_release_of_a_single_driver_meets_the_next_preparation() {
+    let _alone = one_device_at_a_time();
+    let ctx = Arc::new(gpu_context::open().expect("the plan check requires an adapter"));
+    release_startup_upload(&ctx);
+    let weather = Weather::new();
+    let (bracket, winds) = weather.prepare(&ctx);
+    for w in &winds {
+        pollster::block_on(w.release_native_uploads(&ctx)).expect("complete preparation");
+    }
+    let mut driver = driver(&ctx);
+    let mut slot = CanonicalMeteorologySlot::default();
+    let prepared = driver
+        .prepare_canonical_meteorology(bracket, &mut slot)
+        .expect("canonical meteorology");
+    let owners = Arc::clone(prepared.resources());
+    let step = ForwardStepMeteorology::CanonicalOnly(&owners);
+    pollster::block_on(driver.run_timestep(step, &ForwardStepForcing::default())).expect("step");
+    let view = weather.runtimes[1].runtime_view().expect("runtime view");
+    let source = SharedHeightSource::upload(&ctx, &weather.snapshots[1], view).expect("source");
+    let together = buffer_bytes(&ctx);
+    let planned = plan(&ctx, weather.residency());
+    let bytes = |names: &[&str]| -> u64 {
+        let resources = planned.resources.iter();
+        let selected = resources.filter(|r| names.contains(&r.name));
+        selected.map(|r| r.bytes_per_buffer).sum()
+    };
+    let release = bytes(&[
+        "release_sampling",
+        "release_templates_upload",
+        "release_sampling_upload",
+    ]);
+    let upload = bytes(&["native_uv_upload", "native_uv_staging"]);
+    drop(source);
+    let without_transients = settled_bytes(&ctx);
+    assert!(together >= without_transients + release + upload);
 }

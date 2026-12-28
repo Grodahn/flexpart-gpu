@@ -506,7 +506,7 @@ fn deep_layers() -> crate::pbl::PblComputationOptions {
     }
 }
 
-/// Assign zero wind on the device. The third argument of the row is the direction.
+/// Assign zero wind on the device. The third entry of the row is the direction.
 fn calm(
     ctx: &GpuContext,
     owners: &crate::simulation::CanonicalMeteorologyResources<'_>,
@@ -667,7 +667,7 @@ fn backward_run(settling: bool) {
     let met = problem.times(&owners);
     let uniform = crate::simulation::ParticleForcingField::Uniform;
     let forcing = ForwardStepForcing {
-        wet_scavenging_coefficient_s_inv: vec![uniform(0.001); if settling { 1 } else { 2 }],
+        wet_scavenging_coefficient_s_inv: vec![uniform(0.001)],
         wet_precipitating_fraction: uniform(0.5),
         ..Default::default()
     };

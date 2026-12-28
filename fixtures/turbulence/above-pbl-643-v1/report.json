@@ -1,0 +1,293 @@
+{
+ "schema": "flexpart-gpu.above-pbl-report.v1",
+ "claim": "Original values and their registered rules. No candidate and no parity verdict.",
+ "routine": {
+  "rows": {
+   "troposphere": 144,
+   "transition": 288,
+   "stratosphere": 144
+  },
+  "values": 1728,
+  "equal_bits": 1728,
+  "largest_relative_difference": 0.0,
+  "rejected_rows_of_wrong_rules": {
+   "no-drift": 288,
+   "drift-everywhere": 288,
+   "reversed-weight": 168,
+   "velocity-mixture": 152,
+   "horizontal-noise-in-stratosphere": 96,
+   "vertical-noise-in-troposphere": 96,
+   "inclusive-lower-edge": 36,
+   "inclusive-upper-edge": 36,
+   "third-number-in-stratosphere": 96,
+   "fixed-step-300": 288
+  }
+ },
+ "sampling": {
+  "rows": 40,
+  "matches": {
+   "corner of the first field": 40,
+   "nearest point": 10,
+   "bilinear": 5,
+   "second memory field": 0,
+   "time interpolation": 8
+  },
+  "largest_difference_m": 9.15719e-05
+ },
+ "excursion": {
+  "rows": {
+   "L": 840,
+   "X": 46,
+   "A": 1116
+  },
+  "particle_seconds": 351600,
+  "largest_difference": {
+   "vertical_m": 0.000488281,
+   "horizontal_m_s": 9.30553e-07
+  },
+  "cases": {
+   "collapse-troposphere F300": {
+    "in_layer_steps": 24,
+    "exits_inside_interval": 0,
+    "steps_above": {
+     "troposphere": 24
+    },
+    "reentries": 16
+   },
+   "collapse-troposphere F75": {
+    "in_layer_steps": 48,
+    "exits_inside_interval": 0,
+    "steps_above": {
+     "troposphere": 24
+    },
+    "reentries": 16
+   },
+   "collapse-troposphere Adaptive": {
+    "in_layer_steps": 44,
+    "exits_inside_interval": 0,
+    "steps_above": {
+     "troposphere": 24
+    },
+    "reentries": 16
+   },
+   "collapse-transition F300": {
+    "in_layer_steps": 24,
+    "exits_inside_interval": 0,
+    "steps_above": {
+     "transition": 23,
+     "troposphere": 1
+    },
+    "reentries": 16
+   },
+   "collapse-transition F75": {
+    "in_layer_steps": 48,
+    "exits_inside_interval": 0,
+    "steps_above": {
+     "transition": 23,
+     "troposphere": 1
+    },
+    "reentries": 16
+   },
+   "collapse-transition Adaptive": {
+    "in_layer_steps": 44,
+    "exits_inside_interval": 0,
+    "steps_above": {
+     "transition": 23,
+     "troposphere": 1
+    },
+    "reentries": 16
+   },
+   "collapse-stratosphere F300": {
+    "in_layer_steps": 24,
+    "exits_inside_interval": 0,
+    "steps_above": {
+     "stratosphere": 24
+    },
+    "reentries": 16
+   },
+   "collapse-stratosphere F75": {
+    "in_layer_steps": 48,
+    "exits_inside_interval": 0,
+    "steps_above": {
+     "stratosphere": 24
+    },
+    "reentries": 16
+   },
+   "collapse-stratosphere Adaptive": {
+    "in_layer_steps": 27,
+    "exits_inside_interval": 0,
+    "steps_above": {
+     "stratosphere": 24
+    },
+    "reentries": 16
+   },
+   "wind-exit F300": {
+    "in_layer_steps": 32,
+    "exits_inside_interval": 0,
+    "steps_above": {
+     "troposphere": 24
+    },
+    "reentries": 8
+   },
+   "wind-exit F75": {
+    "in_layer_steps": 85,
+    "exits_inside_interval": 7,
+    "steps_above": {
+     "troposphere": 31
+    },
+    "reentries": 8
+   },
+   "wind-exit Adaptive": {
+    "in_layer_steps": 333,
+    "exits_inside_interval": 7,
+    "steps_above": {
+     "troposphere": 31
+    },
+    "reentries": 8
+   },
+   "wind-exit-backward F300": {
+    "in_layer_steps": 32,
+    "exits_inside_interval": 0,
+    "steps_above": {
+     "troposphere": 24
+    },
+    "reentries": 8
+   },
+   "wind-exit-backward F75": {
+    "in_layer_steps": 84,
+    "exits_inside_interval": 8,
+    "steps_above": {
+     "troposphere": 32
+    },
+    "reentries": 8
+   },
+   "wind-exit-backward Adaptive": {
+    "in_layer_steps": 202,
+    "exits_inside_interval": 8,
+    "steps_above": {
+     "troposphere": 32
+    },
+    "reentries": 8
+   },
+   "wind-through-tropopause F300": {
+    "in_layer_steps": 24,
+    "exits_inside_interval": 0,
+    "steps_above": {
+     "troposphere": 17,
+     "transition": 15,
+     "stratosphere": 8
+    },
+    "reentries": 8
+   },
+   "wind-through-tropopause F75": {
+    "in_layer_steps": 44,
+    "exits_inside_interval": 8,
+    "steps_above": {
+     "troposphere": 25,
+     "transition": 16,
+     "stratosphere": 8
+    },
+    "reentries": 8
+   },
+   "wind-through-tropopause Adaptive": {
+    "in_layer_steps": 99,
+    "exits_inside_interval": 8,
+    "steps_above": {
+     "troposphere": 24,
+     "transition": 16,
+     "stratosphere": 8
+    },
+    "reentries": 8
+   },
+   "above-only-forward F300": {
+    "in_layer_steps": 0,
+    "exits_inside_interval": 0,
+    "steps_above": {
+     "troposphere": 8,
+     "transition": 14,
+     "stratosphere": 6
+    },
+    "reentries": 0
+   },
+   "above-only-backward F300": {
+    "in_layer_steps": 0,
+    "exits_inside_interval": 0,
+    "steps_above": {
+     "troposphere": 10,
+     "transition": 12,
+     "stratosphere": 6
+    },
+    "reentries": 0
+   },
+   "above-only-900 F300": {
+    "in_layer_steps": 0,
+    "exits_inside_interval": 0,
+    "steps_above": {
+     "troposphere": 8,
+     "transition": 14,
+     "stratosphere": 6
+    },
+    "reentries": 0
+   },
+   "above-ground F300": {
+    "in_layer_steps": 16,
+    "exits_inside_interval": 0,
+    "steps_above": {
+     "troposphere": 8
+    },
+    "reentries": 8
+   },
+   "above-ground F75": {
+    "in_layer_steps": 40,
+    "exits_inside_interval": 0,
+    "steps_above": {
+     "troposphere": 8
+    },
+    "reentries": 8
+   },
+   "above-ground Adaptive": {
+    "in_layer_steps": 76,
+    "exits_inside_interval": 0,
+    "steps_above": {
+     "troposphere": 8
+    },
+    "reentries": 8
+   }
+  },
+  "sign_states_carried": {
+   "stratosphere": [
+    -1,
+    1
+   ],
+   "transition": [
+    -1,
+    1
+   ],
+   "troposphere": [
+    -1,
+    1
+   ]
+  },
+  "reentries_after": {
+   "stratosphere": 48,
+   "transition": 45,
+   "troposphere": 147
+  },
+  "first_local_step_after_reentry_s": {
+   "F300": [
+    300
+   ],
+   "F75": [
+    300
+   ],
+   "Adaptive": [
+    300
+   ]
+  },
+  "heights_after_ground_reflection_m": [
+   400.0,
+   700.0,
+   800.0
+  ]
+ }
+}

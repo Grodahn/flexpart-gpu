@@ -2014,6 +2014,9 @@ mod bracket_identity_tests;
 #[path = "density_adoption_tests.rs"]
 mod density_adoption_tests;
 
+#[path = "pbl_surface_tests.rs"]
+mod pbl_surface_tests;
+
 #[path = "wind_qualification_tests.rs"]
 mod wind_qualification_tests;
 
@@ -2031,6 +2034,9 @@ mod pass_completion_tests;
 
 #[path = "transport_scratch_tests.rs"]
 mod transport_scratch_tests;
+
+#[path = "turbulence_sign_tests.rs"]
+mod turbulence_sign_tests;
 
 #[path = "terminal_failure_tests.rs"]
 mod terminal_failure_tests;

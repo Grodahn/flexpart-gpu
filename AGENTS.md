@@ -62,6 +62,32 @@ proof unless the owning issue explicitly defines CPU parity as normative.
 
 ---
 
+## Software-first development and hardware qualification
+
+For normal implementation and functional verification, explicitly select a
+software-WGSL adapter (WARP on Windows/DX12 or Lavapipe on Vulkan, where
+available). This exercises the actual wgpu/WGSL device path, not a Rust CPU
+replacement. Follow the [GPU evidence contract](docs/GPU_CONTRACT.md#hardware-and-backend-policy)
+and [verification policy](docs/agent-validation.md#agent-workflow-policy).
+Do not wait for a physical GPU for a software-admissible implementation task.
+
+Separate functional implementation from hardware-specific verification or
+performance. When additional hardware evidence is required, create or reuse a
+bounded linked hardware follow-up after the software gate passes, with exact
+test commands, input/source/fixture identities, adapter/backend, unchanged
+criteria and required artifacts. Merge the functional implementation after
+its required checks pass only where the owning contract permits that split.
+Keep hardware acceptance explicitly pending; an existing hardware requirement
+is not waived by this policy. Obtain maintainer approval for any required
+re-slicing of an existing acceptance contract. Downstream work may proceed
+only when its own prerequisites are satisfied.
+
+Queue hardware checks for a single sequential hardware worker; see
+[hardware campaign coordination](docs/benchmarks.md#hardware-campaign-coordination).
+No routine implementation worker should reserve the physical GPU unnecessarily.
+CPU-heavy software tests and builds must also respect exclusive benchmark
+windows. Missing evidence, skipped execution and failures remain non-passing.
+
 ## Code Quality Standards
 
 ### Readability First
@@ -125,6 +151,34 @@ Closeness to FLEXPART is a tool for understanding and upgrades, not a goal.
   Never split fused kernels or add dispatches, transfers, buffers or wrappers for similarity.
 - A comment changes the content hash of the file. Before you edit, check that the file is not
   bound by a registration ([bindings](docs/agent/reference-semantics-inventory.md#source-bindings)).
+
+### Known numerical discrepancies in the reference
+
+FLEXPART 11.2 remains the pinned scientific parity oracle even when its
+implementation exhibits a documented numerical defect or questionable
+physical convention. Follow the [reference discrepancy policy](docs/GPU_CONTRACT.md#known-reference-discrepancies).
+Reproduce admissible finite reference behavior within the owning issue's
+registered comparison contract first. Do not silently correct a formula,
+unit convention, precision, or branch merely because a different result
+appears more mathematically accurate.
+
+When a discrepancy is discovered, record the pinned routine and source
+location, reproducer/evidence, affected scope and limitations in the owning
+issue. Create or reuse a bounded open reevaluation issue with the proposed
+investigation, upstream issue/MR link when known, and a revisit trigger.
+Annotate the owning implementation site with the intentional reference
+behavior and that issue number when implementing it; preserve source
+bindings and historical evidence. If that site does not yet exist, put the
+annotation obligation in its implementation issue. Do not report a suspected
+upstream defect as established or an upstream ticket as filed without evidence.
+
+Do not propagate invalid/nonfinite state or count a nonfinite comparison as
+passing merely to imitate the reference. Fail closed on the affected path
+under the current contract and preserve the original evidence. Any corrected
+finite behavior, altered scientific semantics or reference upgrade needs an
+explicitly authorized, separately versioned and qualified change. This policy
+does not extend supported physics, remove an existing gate or change a
+registered tolerance.
 
 ---
 

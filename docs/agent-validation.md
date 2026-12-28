@@ -93,8 +93,16 @@ Choose the smallest check that can falsify the issue's claim:
 ### Who runs what
 
 - **While developing:** the agent runs the affected tests only.
-- **Before the push:** the agent runs formatting, Clippy and the issue-owned hardware and
-  scientific evidence once on the stable state. CI has no hardware GPU and no Clippy step.
+- **Before the push:** the agent runs formatting, Clippy and the issue-owned
+  functional and scientific evidence once on the stable state, using explicit
+  software-WGSL by default for admissible device checks. CI has no hardware GPU
+  and no Clippy step. Hardware-specific verification follows the separate
+  [GPU qualification policy](GPU_CONTRACT.md#hardware-and-backend-policy) and
+  [hardware queue](benchmarks.md#hardware-campaign-coordination).
+  Run any hardware check that remains a binding pre-merge requirement; do not
+  silently reclassify it. If the owning contract permits a split, link the
+  pending hardware follow-up before merging the functional implementation.
+  Keep all applicable scientific gates and non-hardware checks mandatory.
   `python scripts/check_ci_test_coverage.py --local-commands` prints the Cargo tests that no
   CI job runs completely. They stay mandatory when the change can affect them.
 - **After the push:** the required CI runs the complete library suite and the software-WGSL

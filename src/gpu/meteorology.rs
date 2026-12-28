@@ -17,8 +17,10 @@
 
 use serde::{Deserialize, Serialize};
 mod interval_rates;
+pub mod pbl_surface;
 pub mod resident;
 mod shared_density;
+pub mod shared_density_sample;
 mod shared_uv;
 mod shared_w;
 pub(crate) mod shared_wind;
@@ -112,6 +114,9 @@ pub enum MeteorologyCompositionError {
     /// Explicit interval/reset metadata failed validation.
     #[error(transparent)]
     Interval(#[from] AccumulationError),
+    /// The PBL diagnosis of an analysis could not be encoded.
+    #[error(transparent)]
+    PblDiagnosis(#[from] super::GpuPblDiagnosticsError),
     /// Buffer transfer or readback failed.
     #[error("GPU buffer operation failed: {0}")]
     Buffer(#[from] super::GpuBufferError),
@@ -130,6 +135,17 @@ pub enum MeteorologyCompositionError {
     /// The native upload was released after its preparation, so nothing can be prepared from it.
     #[error("the native upload was released after its preparation: {0}")]
     NativeUploadReleased(&'static str),
+    /// Cells without a stress magnitude, which FLEXPART 11.2 fills before the PBL derivation (#649).
+    #[error(
+        "{cells} cells of the analysis at {valid_time_epoch_seconds} have a surface stress of zero; \
+         their fill (#649) is not implemented"
+    )]
+    ZeroSurfaceStress {
+        /// Valid time of the refused analysis.
+        valid_time_epoch_seconds: i64,
+        /// Number of its cells without a magnitude.
+        cells: usize,
+    },
     /// Provenance cannot be serialized.
     #[error(transparent)]
     Provenance(#[from] serde_json::Error),
@@ -476,7 +492,8 @@ impl<'ctx> CanonicalGpuField<'ctx> {
                     ));
                 }
             }
-            members.push(upload_member(ctx, snapshot, field, *runtime)?);
+            let hash = snapshot_sha256(snapshot)?;
+            members.push(upload_member(ctx, snapshot, field, *runtime, hash)?);
         }
         let time_series = match members[0].field.time.kind {
             TemporalKind::Instantaneous => {
@@ -677,8 +694,8 @@ fn upload_member<'ctx>(
     snapshot: &Snapshot,
     field: &Field,
     runtime: Option<VerticalRuntimeView<'ctx>>,
+    hash: String,
 ) -> Result<SourceMember<'ctx>, MeteorologyCompositionError> {
-    let hash = snapshot_sha256(snapshot)?;
     let grid = &snapshot.horizontal_grid;
     let horizontal_count = grid.nx * grid.ny;
     let mut columns = None;

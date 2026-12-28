@@ -771,6 +771,30 @@
    "comparison": "Exact raw bytes for regeneration. Tolerances and classes in registration.json; no acceptance rule and no parity verdict."
   },
   {
+   "id": "PHYS-RELEASE-STATE-635",
+   "title": "Common turbulent release state: original init_particle with a prescribed and with the default Gaussian table, and device readback (#635)",
+   "kind": "direct_routine_oracle",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "scripts/turbulence/release_state_oracle.f90",
+    "fixtures/turbulence/release-state-635-v1/"
+   ],
+   "sha256": "ba8e11845705617aa4c48a172d046a8b94894f920ab319e9da20b742c29b6ba7",
+   "comparison": "Exact raw bytes for regeneration and exact start records. Rules in registration.json; no production initialization and no parity verdict."
+  },
+  {
+   "id": "PHYS-TIMESTEP-ROUTE-630",
+   "title": "Local steps of the nine fixed arms and of the adaptive original inside one synchronization interval, from the unmodified advance, and device report of the diagnostic route (#630)",
+   "kind": "direct_routine_oracle",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "scripts/turbulence/timestep_route_oracle.f90",
+    "fixtures/turbulence/timestep-route-630-v1/"
+   ],
+   "sha256": "5cbfef6f5f72ee9705bedf39eee00bd947ed3b8d323ed2957fefe9bbbdd9320b",
+   "comparison": "Exact raw bytes for regeneration. One local step within the registered #62 tolerance. Rules in registration.json; no comparison between arms and no parity verdict."
+  },
+  {
    "id": "PHYS-DENSITY-GRADIENT-625",
    "title": "Air density, vertical density gradient and their particle interpolation on FLEXPART 11.2",
    "kind": "direct_routine_oracle",
@@ -782,6 +806,45 @@
    ],
    "sha256": "607c9873f06fb9108847b39ac3cb1ce4b78569f5d4ed2544cb0c67ebd4deeb05",
    "comparison": "Exact raw bytes for regeneration; binary32 replay in registration.json. Rules for the device fields (device-registration.json) and samples (sampling-registration.json); no device result."
+  },
+  {
+   "id": "PHYS-ZERO-STRESS-649",
+   "title": "Zero surface-stress pairs in the ECMWF reader of FLEXPART 11.2",
+   "kind": "direct_routine_oracle",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "scripts/turbulence/zero_stress_oracle.f90",
+    "scripts/turbulence/zero_stress_oracle.sh",
+    "fixtures/turbulence/zero-surface-stress-649-v1/"
+   ],
+   "sha256": "bfbf0e2edaf3c5e4a35b20fcf393cb4c0a6e8dd500ebf20c6bc43c026f0a4d10",
+   "comparison": "Exact raw bytes for regeneration; binary32 replay in registration.json. No device result."
+  },
+  {
+   "id": "PHYS-CONVECTIVE-PBL-63",
+   "title": "PBL derivation, skewed convective closure and CBLFLAG semantics of FLEXPART 11.2",
+   "kind": "direct_routine_oracle",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "scripts/turbulence/convective_oracle.f90",
+    "scripts/turbulence/convective_oracle.sh",
+    "fixtures/turbulence/convective-pbl-63-v1/"
+   ],
+   "sha256": "2a1468fb4ffdcb30f3862e8c6887da6cf1a0381d733fd6d8fc3442f433fea214",
+   "comparison": "Exact raw bytes for regeneration; binary32 replay in registration.json. No device result."
+  },
+  {
+   "id": "PHYS-ABOVE-PBL-643",
+   "title": "Transport above the boundary layer and the turbulent state across it on FLEXPART 11.2",
+   "kind": "direct_routine_oracle",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "scripts/turbulence/above_pbl_oracle.f90",
+    "scripts/turbulence/above_pbl_oracle.sh",
+    "fixtures/turbulence/above-pbl-643-v1/"
+   ],
+   "sha256": "3d4c0123cbf4f713e77cd615066c55bc558ebd574f9e13170a14c0291d0a2625",
+   "comparison": "Exact raw bytes for regeneration; binary32 replay and candidate rules in registration.json. No device result."
   },
   {
    "id": "PHYS-TOP-180",
@@ -869,6 +932,18 @@
    ],
    "sha256": "5b4baea26dcda759e93d4c62132575f0e9a80e08a9b301391ec79b985cf6068e",
    "comparison": "Bit identity with accepted paths of the candidate, not an original FLEXPART run. Timing never implies correctness."
+  },
+  {
+   "id": "WEATHER-LOOKAHEAD-573",
+   "title": "Workloads of the open hardware measurement of the weather lookahead: the point release of stage B with and without it (#573)",
+   "kind": "benchmark",
+   "basis": "project",
+   "paths": [
+    "fixtures/scale/deterministic-stage-b-point-573-lookahead-v1.json",
+    "fixtures/scale/deterministic-stage-b-point-573-synchronous-v1.json"
+   ],
+   "sha256": "3c1776177860c4fbd6015b576cae723f6bb211bcd479bbf34779fe2a66631f1f",
+   "comparison": "Declarations without a result. The expected digests are those of the accepted point run of #612, not of an original FLEXPART run."
   },
   {
    "id": "WGPU-CAPABILITIES-601",
@@ -1042,6 +1117,25 @@
    ],
    "sha256": "8d8000d4d097e785ba27b3ab147ba0c726b15fb5ba5338728cc225e366a104e7",
    "comparison": "Original reference integrity and exact logical repeatability; fixtures/corpus/thresholds.json only as diagnostics."
+  },
+  {
+   "id": "CORPUS-PBL-R2-151",
+   "title": "Corrected inputs of the stable/neutral/unstable PBL cases and what FLEXPART 11.2 resolves for them",
+   "kind": "full_executable",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "fixtures/corpus/case-revisions.json",
+    "fixtures/corpus/cases/PBL-STABLE-004-R2.json",
+    "fixtures/corpus/cases/PBL-NEUTRAL-005-R2.json",
+    "fixtures/corpus/cases/PBL-UNSTABLE-006-R2.json",
+    "fixtures/corpus/fortran/PBL-STABLE-004-R2/",
+    "fixtures/corpus/fortran/PBL-NEUTRAL-005-R2/",
+    "fixtures/corpus/fortran/PBL-UNSTABLE-006-R2/",
+    "fixtures/corpus/pbl-inputs-151-v1/",
+    "reference/oracle-meteorology/synthetic-grib-v2.json"
+   ],
+   "sha256": "565aa02a2e14bc288134ac3a46c447969f2707413ee2760f99c94cc25547605b",
+   "comparison": "Stored observation against cases, weather and the independent replay (scripts/corpus/pbl_case_inputs.py check). Input evidence only; #52 verdict INPUT_EQUIVALENCE_NOT_DEMONSTRATED."
   },
   {
    "id": "CORPUS-DEPO-007-008",
@@ -1257,7 +1351,7 @@
     "fixtures/corpus/README.md",
     "fixtures/corpus/cases/MIGRATION_NOTES.md"
    ],
-   "sha256": "bf4921e7caa441fd9d363347abcee83ed2e2c7fb2222cf8c807407eb5e8e8048"
+   "sha256": "7f5b9dadf8711713e18d78e7abf9b4cd9d5792739d32ecb1846fa7c4d5a97695"
   },
   {
    "id": "REFACTOR-TRANSCRIPTS",

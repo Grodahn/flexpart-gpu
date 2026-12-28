@@ -81,11 +81,11 @@ Line numbers are the start of the 11.2 routine. "Bound" means M1 source binding,
 - **Abandoned kernel labelled as production.** `particle_step.wgsl` (884 lines) calls itself
   the default production path. `gpu/mod.rs` records it as abandoned and no driver uses it.
   Removal belongs to #132; the label should be corrected now.
-- **Vertical boundary operations (open, #62).** The candidate reflects at `min_height_m = 0.01 m`
-  instead of 0, up to ten times per substep instead of once after a `mod(delz, h)` reduction, and
-  negates `turb_w` at once instead of carrying the sign in `cbt` into the next whole update. It has
-  no above-PBL path and no model-top action in the turbulence kernels. Classified and measured in
-  the [#62 report](../research/pbl-vertical-boundaries-62.md); #62 owns the production change.
+- **Vertical boundary operations (open, #62).** Inside the layer the candidate reflects as the
+  original: the sign is carried (#640), and one reflection at the ground or at `h` follows the
+  `mod(delz, h)` reduction (#641). The model top applies after the turbulence (#644). It has no
+  above-PBL path, and it brings a particle above `h` back into the layer (#642, #643). Classified and measured
+  in the [#62 report](../research/pbl-vertical-boundaries-62.md); #62 owns the production change.
 - `src/io/pbl_oracle.rs` and `tests/integration/pbl_vertical_parity.rs`, named in #62 and #63, do
   not exist at this baseline.
 
@@ -115,8 +115,8 @@ a reviewed entry, and probe sources may not change at all without new evidence.
   by the M1 run manifest and by release receipts and are excluded too.
 - Bound files hold 73 of the 303 citations. Their anchors are refreshed when the maintainer
   approves the next successor binding for another reason. Comments alone do not justify one.
-- Known stale comment: `particles/mod.rs` still calls `turb_w` a velocity in m/s. Since #500 it is
-  w/sigw without a unit, as `langevin_update.wgsl` says. Correct it with the next binding.
+- `particles/mod.rs` changed with #640 for another reason, so its stale comment on `turb_w` (w/sigw
+  since #500, not m/s) was corrected in the same step.
 - Turbulence, PBL, deposition, convection and gridding sources are not bound.
 
 ## Pilot: turbulence
@@ -197,8 +197,8 @@ The sections above keep the state of the baseline. Result of the slices:
 
 | Matrix rows | Disposition | Owner of the rest |
 | --- | --- | --- |
-| Turbulence, CBL | Done in #491 (A+B) | Substep done in #500; #62, #63, #64 |
-| PBL | Done in #495 (A) | #63, #113 |
+| Turbulence, CBL | Done in #491 (A+B) | Substep done in #500; #62, #64; #63 [crosswalk](../research/convective-pbl-63.md) with #668, #669 |
+| PBL | Done in #495 (A) | #113; #63 with #667 |
 | Dry and wet deposition | Done in #496 (A) | #33, #34, #36, #37 |
 | Control order, convection, sampling | Done in #497 (A) | #23 to #25, #34, #37, #39, #41 |
 | Unbound interpolation, vertical, precipitation, release, species, settling | Done in #498 (A, anchors) | None |

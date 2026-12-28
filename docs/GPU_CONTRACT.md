@@ -84,9 +84,42 @@ Execution provenance uses these classifications:
 - `not_executed`: the calculation-path value used when no adapter calculation
   ran and no GPU validation occurred; no adapter class is then present.
 
-A software WGSL adapter is allowed for explicitly designated functional and
-infrastructure tests. It is not a separate CPU reference implementation, but it
-must never be reported as hardware-GPU execution or performance evidence.
+Software WGSL is the default for ordinary development and functional
+verification, including issue-owned numerical reference comparisons and
+production-path functional tests whose contracts admit software execution.
+Explicitly select and verify the adapter and backend. It is not a separate
+CPU reference implementation or a silent production fallback, and must never
+be reported as hardware-GPU execution or performance evidence.
+
+A passing software result establishes only the tested claim on that adapter
+class. Hardware-specific numerical behavior, driver/backend compatibility,
+actual GPU memory capacity and allocation behavior, hardware performance,
+and explicitly hardware-qualified scientific claims require hardware evidence.
+All existing issue-owned oracle, input-equivalence, production-path,
+numerical, provenance and CI obligations remain in force.
+
+A functional implementation may merge before hardware qualification if its
+owning acceptance contract allows the split. Record implementation/software
+completion separately from hardware pending/pass/fail. If further hardware
+proof is required, create or reuse a linked, bounded verification issue with
+the implementation revision, software evidence, relevant source and fixture
+identities, commands, target adapters/backends, unchanged acceptance criteria
+and required artifacts. An existing explicit hardware gate remains binding
+unless the maintainer explicitly authorizes re-slicing it; do not close a
+hardware-dependent claim or start a dependent qualification on pending
+evidence. A separate hardware follow-up is not required for every change.
+
+Hardware qualification is scheduled independently of ordinary development;
+see [hardware campaign coordination](benchmarks.md#hardware-campaign-coordination).
+This is a workflow policy, not a change to the runtime's adapter-selection,
+fallback, or numerical behavior.
+
+Design for portable GPU calculation across supported adapters and memory
+budgets. The current MX150 is a useful constrained test device, not the
+architectural target or a universal VRAM ceiling. Preserve bounded execution,
+explicit memory admission and fail-closed behavior; do not hard-code its
+limits into general algorithms. Measure adapter-specific trade-offs before
+selecting optimizations.
 
 ## Execution, submission, and composition
 
@@ -285,6 +318,37 @@ contract). Otherwise the issue must declare finite absolute and relative
 tolerances derived from its scientific proof obligation.
 
 #91 defines no scientific tolerance values.
+
+### Known reference discrepancies
+
+The pinned, unmodified FLEXPART 11.2 is the scientific parity oracle.
+Observed finite numerical or dimensional inconsistencies in its implementation
+are not permission to change the production algorithm. Preserve the reference
+semantics within the owning issue's registered comparison rule for admitted
+finite inputs; this does not require universal bitwise equality or imply that
+every reference output is physically correct. A higher-precision replay,
+alternative formulation, or observational comparison can diagnose a reference
+limitation but does not replace the pinned parity oracle.
+
+For each such finding, retain reproducible reference evidence and record the
+affected original routine/revision, scope and limitations in the owning
+implementation issue and at the corresponding code site (once implemented).
+Create or reuse an open, scoped reevaluation issue, link it both ways and
+record upstream discussion when a concrete link exists. Revisit at an upstream
+response/fix, a proposed reference upgrade, or before qualification of an
+affected capability. The reevaluation issue does not itself authorize a fix.
+Finite reference-compatible work may proceed only if its own proof obligations
+pass. An intentional correction requires a separately authorized, versioned
+scientific contract and qualification; preserve existing oracle evidence and
+do not widen tolerances to hide a discrepancy.
+
+The [invalid and non-finite value policy](#invalid-and-non-finite-values) remains
+binding. For invalid or nonfinite original behavior, retain the evidence,
+explicitly reject the affected unsupported/invalid path and record a non-passing
+verdict. Never propagate NaN into a successful production particle state,
+silently sanitize it, or count a corrected finite result as parity with NaN.
+A known discrepancy alone neither admits unsupported physics nor waives a
+scientific, functional or hardware gate.
 
 ### Generic finite comparison
 

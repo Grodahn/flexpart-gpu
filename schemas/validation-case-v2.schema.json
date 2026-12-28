@@ -1410,6 +1410,26 @@
           "additionalProperties": false,
           "properties": {
             "id": {
+              "const": "flexpart-synthetic-grib-v2"
+            },
+            "version": {
+              "const": 2
+            },
+            "manifest_path": {
+              "const": "reference/oracle-meteorology/synthetic-grib-v2.json"
+            }
+          },
+          "required": [
+            "id",
+            "version",
+            "manifest_path"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "id": {
               "const": "real-weather-manifest-v1"
             },
             "version": {

@@ -845,3 +845,6 @@ fn test_m1_deterministic_ground_control() {
 
 #[path = "petterssen_x_tests.rs"]
 mod petterssen_x_tests;
+
+#[path = "turbulence_top_tests.rs"]
+mod turbulence_top_tests;

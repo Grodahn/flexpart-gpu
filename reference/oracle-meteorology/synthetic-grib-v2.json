@@ -1,0 +1,151 @@
+{
+  "id": "flexpart-synthetic-grib-v2",
+  "version": 2,
+  "description": "Synthetic weather of the corrected PBL corpus cases for FLEXPART 11.2 (#151). Horizontally uniform and constant in time. Every surface field that the original reads comes from the case; the column gives the boundary-layer height that the original derives. Report: docs/research/pbl-input-equivalence-151.md.",
+  "generator_path": "scripts/generate_pbl_grib.py",
+  "grid": {
+    "grid_type": "regular_ll_global",
+    "nx": 32,
+    "ny": 32,
+    "nz": 37,
+    "longitude_first_deg": 0,
+    "latitude_first_deg": 90,
+    "latitude_last_deg": -90
+  },
+  "temporal": {
+    "cadence_s": 10800,
+    "start_time_policy": "simulation_start_date_midnight",
+    "coverage_policy": "round_simulation_duration_up_to_cadence"
+  },
+  "hybrid_half_level_a_pa": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "hybrid_half_level_b": [
+    0,
+    0.05,
+    0.1,
+    0.15,
+    0.2,
+    0.25,
+    0.3,
+    0.35,
+    0.4,
+    0.45,
+    0.5,
+    0.55,
+    0.6,
+    0.64,
+    0.68,
+    0.71,
+    0.74,
+    0.77,
+    0.79,
+    0.81,
+    0.83,
+    0.85,
+    0.865,
+    0.88,
+    0.89,
+    0.9,
+    0.91,
+    0.92,
+    0.93,
+    0.94,
+    0.95,
+    0.96,
+    0.97,
+    0.98,
+    0.985,
+    0.99,
+    0.995,
+    1
+  ],
+  "upper_air_profile": {
+    "rule": "potential temperature linear in height below and above layer_top_m, from the 2 m temperature; specific humidity from the 2 m dew point, constant below layer_top_m, exponential above",
+    "kappa": 0.2857,
+    "cp_j_per_kg_k": 1004.6,
+    "gravity_m_per_s2": 9.81,
+    "temperature_floor_k": 215,
+    "humidity_scale_height_m": 2500,
+    "columns": {
+      "PBL-STABLE-004-R2": {
+        "layer_top_m": 480,
+        "gradient_below_k_per_m": 0.0001,
+        "gradient_above_k_per_m": 0.005
+      },
+      "PBL-NEUTRAL-005-R2": {
+        "layer_top_m": 1480,
+        "gradient_below_k_per_m": 0,
+        "gradient_above_k_per_m": 0.005
+      },
+      "PBL-UNSTABLE-006-R2": {
+        "layer_top_m": 1900,
+        "gradient_below_k_per_m": 0,
+        "gradient_above_k_per_m": 0.005
+      }
+    }
+  },
+  "fixed_surface_fields": {
+    "northward_surface_stress_n_m2": 0
+  },
+  "case_mapped_fields": [
+    "wind.u/v/w",
+    "surface.u10_m_s",
+    "surface.v10_m_s",
+    "surface.surface_pressure_pa",
+    "surface.temperature_2m_k",
+    "surface.dewpoint_2m_k",
+    "surface.sensible_heat_flux_w_m2 (positive upward; parameter 146 = -value)",
+    "surface.surface_stress_n_m2 (magnitude; parameter 180 = value)",
+    "surface.solar_radiation_w_m2",
+    "surface.precip_large_scale_mm_h",
+    "surface.precip_convective_mm_h"
+  ],
+  "derived_by_the_original": [
+    "surface.friction_velocity_m_s",
+    "surface.inv_obukhov_length_per_m",
+    "surface.convective_velocity_scale_m_s",
+    "surface.mixing_height_m"
+  ],
+  "known_representation_differences": [
+    "The candidate uses its case domain and fixed AGL wind levels; the oracle meteorology uses this global 37-level sigma grid. Both winds are uniform.",
+    "The candidate runner replaces the density column by constants and has no density gradient in the vertical drift."
+  ]
+}

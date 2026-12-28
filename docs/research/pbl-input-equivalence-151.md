@@ -1,0 +1,108 @@
+# Inputs of the stable, neutral and unstable PBL cases (#151)
+
+**Result:** the revised cases `PBL-STABLE-004-R2`, `PBL-NEUTRAL-005-R2` and `PBL-UNSTABLE-006-R2` run the intended
+turbulence regime in FLEXPART 11.2, and the case declares the values that the original derives.
+The #52 verdict stays `INPUT_EQUIVALENCE_NOT_DEMONSTRATED`. The open points and their owners are listed below.
+This report compares inputs. It makes no statement about transport parity.
+
+Reference: 11.2 `d511c8cf8877a7fd1e57c48308706d0930687a62`, `resolute-eccodes-2.34.1`, metre build (`eta=no`).
+
+## What was wrong in the first revision
+
+| Problem | Original | Effect in the recorded 11.2 runs |
+| --- | --- | --- |
+| The heat flux of the case (positive upward) was written unchanged into GRIB parameter 146 | reads it as positive downward (`getfields_mod.f90:1391-1457`) | the stable case ran unstable (L = -138.3 m), the unstable case ran stable (L = +18.4 m) |
+| The temperature column was upside down, 220 K at the lowest level | finds the mixing height on this column (`getfields_mod.f90:1459-1701`) | 4500 m, the upper limit, in all three cases; air density grew with height near the ground |
+| 2 m temperature, dew point, stress, radiation and pressure of the case were not written | reads them from the weather | u* = 0.341 m/s for stable and unstable alike |
+| The neutral heat flux was zero in every cell | drops heat flux and stress if one of them is zero everywhere, and uses a profile method (`windfields_mod.f90:2412-2437`) | u* = 0.01 m/s instead of the declared 0.35 m/s |
+| The mixing height was written as parameter 159 | does not use it for ECMWF weather | none; the candidate used 500, 1500 and 2000 m |
+
+The old cases, fixtures, generator and artifacts are unchanged. Their #52 reports keep every byte.
+
+## What changed
+
+- Weather profile [`flexpart-synthetic-grib-v2`](../../reference/oracle-meteorology/synthetic-grib-v2.json), written by
+  [`generate_pbl_grib.py`](../../scripts/generate_pbl_grib.py). Every surface field that the original reads comes from the
+  case. The heat flux changes sign once, there. A named column gives a mixed or stable layer below a stable one.
+- Three revised cases, listed in [`case-revisions.json`](../../fixtures/corpus/case-revisions.json). `corpus.json` keeps its bytes, because retained ensembles bind it.
+  They run only when selected by name.
+- The neutral case has a heat flux of -0.01 W/m2, so that the original keeps the stress.
+- u*, 1/L, w*, mixing height and tropopause height of a case are results of the original, not chosen values.
+- The #52 gate knows the new profile. Its verdict rules are unchanged.
+
+## What the original resolves
+
+[Registration](../../fixtures/corpus/pbl-inputs-151-v1/registration.json), committed before the first run;
+[observation](../../fixtures/corpus/pbl-inputs-151-v1/observation.json).
+
+| Case | u* [m/s] | L [m] | w* [m/s] | Mixing height [m] | Regime of all releases and local steps |
+| --- | --- | --- | --- | --- | --- |
+| `PBL-STABLE-004-R2` | 0.25327 | 72.87 | 0 | 484.1 | stable (1,000 and 440,387) |
+| `PBL-NEUTRAL-005-R2` | 0.40563 | 9999 | 0 | 1476.4 | neutral (500 and 131,449) |
+| `PBL-UNSTABLE-006-R2` | 0.31768 | -19.12 | 2.1640 | 2054.8 | unstable (1,000 and 199,970) |
+
+- `calcpar` gives one set of values for all 2,112 cell records of each run.
+- The wind at the particles is (5, -3, 0) m/s in every local step, within the registered rule.
+- The replay of the documented rule (#63) from the decoded weather gives the same values. The largest relative
+  difference is 1.2e-7; the registered rule allows 1e-4.
+- With the opposite flux sign the replay selects the other regime for the stable and the unstable case.
+- A pristine repeat and two observer runs give the concentration bytes of the archived pristine run.
+- Air density now falls with height. The quotient gradient/density is -8.2e-5 to -1.0e-4 per metre.
+
+## What the candidate resolves
+
+`tests/corpus_pbl_inputs_151.rs` runs the production PBL diagnostics on a device with the surface fields of the cases
+and reads the results back. Recorded on Microsoft Basic Render Driver (WARP, dx12, software WGSL) at commit `80c33936`.
+The diagnosis kernel and its host path for these fields are unchanged since then:
+
+| Case | u* [m/s] | 1/L [1/m] | Mixing height [m] | w* [m/s] | w* of the original [m/s] |
+| --- | --- | --- | --- | --- | --- |
+| `PBL-STABLE-004-R2` | 0.25327408 | 0.013723579 | 484.1166 | 0 | 0 |
+| `PBL-NEUTRAL-005-R2` | 0.40563303 | 0.00010001 | 1476.4421 | 0 | 0 |
+| `PBL-UNSTABLE-006-R2` | 0.31767586 | -0.052296452 | 2054.8499 | 2.0429733 | 2.1639946 |
+
+u*, 1/L and mixing height have the bits of the original and select the intended regime. w* of the unstable case is
+5.6 % lower (#667). CI does not run this test.
+
+## Open fields of the #52 gate
+
+All other 16 fields are equivalent, before and after.
+
+| Field | Candidate | Original | Evidence for the revised cases | Still open |
+| --- | --- | --- | --- | --- |
+| `meteorology.oracle_transformation` | declared case values | GRIB on 37 sigma levels, then `calcpar` | decoded weather, `calcpar` values and values at the particles equal the case | the gate has no intake for this evidence |
+| `meteorology.candidate_transformation` | uniform fields; provided u*, 1/L and mixing height | the same values, derived | device readback equals them bit for bit | w* of the unstable case (#667); density quotient 0 in the corpus runner |
+| `domain_grid` | 32 x 32 cells of 0.1 degrees | global 32 x 32 grid | every field is horizontally uniform; one set of values in all cells | gate intake (#673); uniform fields alone do not prove equal grids |
+| `vertical_coordinate` | 8 fixed heights | 37 sigma levels | wind is constant with height and equal at the particles | the density quotient depends on the column |
+| `representation_differences` | see the case file | see the case file | limitations are named with their owners | each named limitation |
+
+The original adds the density quotient to its vertical drift. The candidate has a producer for it (#625), but the
+corpus runner still uses the legacy diagnostic step with a constant of zero. The runner moves to the canonical
+driver in #520; the canonical turbulence inputs belong to #113.
+
+Two further differences are no input of the weather. The original draws a turbulent velocity at release and the
+candidate starts at rest (#650). Local and outer time steps are compared in #630.
+
+## What has to happen before the gate can pass
+
+1. **Evidence intake (#673).** For a case with turbulence the gate sets five fields to "not demonstrated" in every case,
+   whatever the inputs are. #151 asks for the unchanged gate, so no evidence can lead to `INPUT_EQUIVALENT` today.
+   How the gate accepts evidence is a decision about the #52 contract and was not taken here.
+2. **Density quotient** in the corpus runner: #520 and #113, with the fields of #625.
+3. **w\*** as in the original for the unstable case: #667.
+4. **Initial turbulent state**: #650.
+
+An ensemble of originals (#57) also needs a seed admission for the revised cases. The current
+[admission list](../corpus-stochastic-admissions-11.2-v1.json) covers the earlier ones only.
+
+## Reproduce
+
+```bash
+scripts/run-corpus.sh oracle PBL-STABLE-004-R2          # also -005-R2 and -006-R2; prints the run directory
+python scripts/corpus/pbl_case_inputs.py observe --data-root <data root> --output <new directory> \
+    --archives <stable run> <neutral run> <unstable run>
+python scripts/corpus/pbl_case_inputs.py report <new directory>
+python scripts/corpus/pbl_case_inputs.py check           # offline
+python scripts/corpus/test_pbl_case_inputs.py            # offline, also runs the #52 gate
+cargo test --test corpus_pbl_inputs_151 -- --nocapture   # device required
+```

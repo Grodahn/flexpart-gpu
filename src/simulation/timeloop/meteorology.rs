@@ -1,16 +1,22 @@
 //! Explicit legacy and validated canonical meteorology preparation handoffs.
 
+use crate::gpu::meteorology::pbl_surface::{
+    CanonicalPblSurface, ValidatedPblSurface, PBL_SURFACE_FIELDS,
+};
 use crate::gpu::meteorology::shared_wind::SharedWindQualification;
 use crate::gpu::meteorology::{
     validate_runtime_binding, CanonicalGpuField, MeteorologyCompositionError,
     MeteorologyTimeSelection,
 };
 use crate::gpu::{
+    encode_pbl_diagnostics_gpu_with_kernel, pbl::PblDiagnosis, vertical_geometry_identity,
+    GpuContext, SurfaceFieldBuffer,
+};
+use crate::gpu::{
     shared_height::PreparedSharedHeightUv,
     shared_height_density::{PreparedSharedHeightDensity, SharedHeightDensityIdentity},
     shared_height_w::PreparedSharedHeightW,
 };
-use crate::gpu::{vertical_geometry_identity, GpuContext};
 use crate::meteorology::{
     temporal::{RequestedSampleTime, ValidatedTemporalSeries},
     vertical::{
@@ -19,6 +25,7 @@ use crate::meteorology::{
     FieldId, HorizontalGrid, HorizontalStaggering, Requirements, Snapshot, SnapshotRef,
     SnapshotSource, VerticalStaggering,
 };
+use crate::simulation::timeloop::error::TimeLoopError;
 use crate::wind::{SurfaceFields, WindField3D};
 use serde::Serialize;
 use std::sync::Arc;
@@ -35,7 +42,8 @@ pub struct MetTimeBracket<'a> {
     pub wind_t0: &'a WindField3D,
     /// 3-D met field at upper timestamp bound.
     pub wind_t1: &'a WindField3D,
-    /// 2-D surface field at lower timestamp bound.
+    /// 2-D surface field at lower timestamp bound. The drivers read neither surface field if
+    /// `canonical` carries the surface input of the PBL diagnosis (#113).
     pub surface_t0: &'a SurfaceFields,
     /// 2-D surface field at upper timestamp bound.
     pub surface_t1: &'a SurfaceFields,
@@ -85,6 +93,10 @@ pub struct CanonicalMeteorologyIdentity {
     /// Thermodynamic lineage of the density pair; absent unless the run asked for it (#625).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub density: Option<[SharedHeightDensityIdentity; 2]>,
+    /// Surface fields of the PBL diagnosis from the same sources; absent unless the run asked for
+    /// them (#113).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pbl_surface: Option<[FieldId; PBL_SURFACE_FIELDS.len()]>,
 }
 
 /// Caller-owned, canonical-valid source pair and its exact derived #30 geometry.
@@ -113,6 +125,7 @@ pub struct CanonicalMeteorologyBracket<'source> {
     /// One series per checked component of `sources`, in U/V/W order.
     time_series: Vec<ValidatedTemporalSeries>,
     prepared_vector: Option<PreparedCanonicalVector>,
+    pbl_surface: Option<ValidatedPblSurface>,
 }
 
 #[derive(Clone)]
@@ -207,12 +220,14 @@ impl<'source> CanonicalMeteorologyBracket<'source> {
                 geometry_provenance: runtimes.map(|r| r.provenance().clone()),
                 motion_provenance: [motions[0].clone(), motions[1].clone()],
                 density: None,
+                pbl_surface: None,
             },
             prepared_vector: Some(PreparedCanonicalVector {
                 uv,
                 w,
                 density: None,
             }),
+            pbl_surface: None,
             sources,
         })
     }
@@ -241,6 +256,19 @@ impl<'source> CanonicalMeteorologyBracket<'source> {
         }
         self.identity.density = Some(density.each_ref().map(|d| d.source_identity().clone()));
         vector.density = Some(density);
+        Ok(self)
+    }
+
+    /// Diagnose the PBL from the canonical surface fields of the same two analyses (#113).
+    ///
+    /// Only a run with turbulence asks for them. The drivers then read no host surface field. A
+    /// bracket without them needs no further meteorology or memory, and its identity does not change.
+    /// # Errors
+    /// Rejects an analysis without one of the [`PBL_SURFACE_FIELDS`], fluxes that are not point
+    /// values, and cells with a surface stress of zero (#649).
+    pub fn with_pbl_surface(mut self) -> Result<Self, MeteorologyCompositionError> {
+        self.pbl_surface = Some(ValidatedPblSurface::new(&self.sources)?);
+        self.identity.pbl_surface = Some(PBL_SURFACE_FIELDS);
         Ok(self)
     }
 
@@ -316,6 +344,7 @@ impl<'source> CanonicalMeteorologyBracket<'source> {
             runtimes,
             time_series,
             prepared_vector: None,
+            pbl_surface: None,
             identity: CanonicalMeteorologyIdentity {
                 field_ids: CANONICAL_WIND_FIELDS,
                 source_snapshot_sha256: sources.each_ref().map(|s| s.sha256().to_string()),
@@ -324,6 +353,7 @@ impl<'source> CanonicalMeteorologyBracket<'source> {
                 geometry_provenance: runtimes.map(|r| r.provenance().clone()),
                 motion_provenance: [motions[0].clone(), motions[1].clone()],
                 density: None,
+                pbl_surface: None,
             },
             sources,
         })
@@ -392,6 +422,7 @@ pub struct CanonicalMeteorologyResources<'source> {
     bracket: CanonicalMeteorologyBracket<'source>,
     fields: [CanonicalGpuField<'source>; 3],
     density: Option<[CanonicalGpuField<'source>; 2]>,
+    pbl_surface: Option<CanonicalPblSurface>,
     /// Device verdict of the prepared vector; the native diagnostic pair has none (#476).
     qualification: Option<SharedWindQualification>,
 }
@@ -451,11 +482,64 @@ impl<'source> CanonicalMeteorologyResources<'source> {
             ))
     }
 
+    /// Canonical input of the PBL diagnosis, if the bracket was built with it (#113).
+    #[must_use]
+    pub fn pbl_surface(&self) -> Option<&CanonicalPblSurface> {
+        self.pbl_surface.as_ref()
+    }
+
+    /// Whether the diagnosis of this step takes the canonical input instead of host fields.
+    /// # Errors
+    /// The diagnostic host replacement of the PBL kernel cannot read canonical device fields.
+    pub(crate) fn drives_pbl(
+        &self,
+        use_gpu_pbl: bool,
+    ) -> Result<bool, MeteorologyCompositionError> {
+        if self.pbl_surface.is_some() && !use_gpu_pbl {
+            return Err(MeteorologyCompositionError::Unsupported(
+                "FLEXPART_GPU_PBL_CPU cannot replace the PBL diagnosis of canonical surface fields",
+            ));
+        }
+        Ok(self.pbl_surface.is_some())
+    }
+
     /// Borrow source/time/geometry metadata and resolve subsequent step selections.
     #[must_use]
     pub fn bracket(&self) -> &CanonicalMeteorologyBracket<'source> {
         &self.bracket
     }
+}
+
+/// Record the PBL diagnosis of one step.
+///
+/// A bracket with canonical surface fields derives the grids at both analyses and interpolates them
+/// to the current time, as FLEXPART 11.2 does. Otherwise the input is `host`, which the driver has
+/// blended and filled before.
+/// # Errors
+/// Rejects canonical surface fields without a resolved step time, and errors of their stages.
+pub(super) fn encode_pbl_diagnosis(
+    context: &GpuContext,
+    canonical: Option<&CanonicalMeteorologyResources<'_>>,
+    times: Option<CanonicalMeteorologyStepTimes>,
+    host: &SurfaceFieldBuffer,
+    diagnosis: PblDiagnosis<'_>,
+    encoder: &mut wgpu::CommandEncoder,
+) -> Result<(), TimeLoopError> {
+    let Some(surface) = canonical.and_then(CanonicalMeteorologyResources::pbl_surface) else {
+        encode_pbl_diagnostics_gpu_with_kernel(
+            context,
+            host,
+            diagnosis.output,
+            diagnosis.options,
+            diagnosis.kernel,
+            encoder,
+        )?;
+        return Ok(());
+    };
+    let times = times.ok_or(MeteorologyCompositionError::Missing(
+        "step time of the canonical PBL surface",
+    ))?;
+    Ok(surface.encode(context, times.current, diagnosis, encoder)?)
 }
 
 /// One caller-held bracket slot, reused by either actual driver preparation boundary.
@@ -604,6 +688,14 @@ impl<'source> CanonicalMeteorologySlot<'source> {
             )?),
             _ => None,
         };
+        let pbl_surface = bracket
+            .pbl_surface
+            .as_ref()
+            .map(|validated| {
+                let previous = self.resources.as_ref().and_then(|r| r.pbl_surface());
+                CanonicalPblSurface::upload(context, &bracket.sources, validated, previous)
+            })
+            .transpose()?;
         let qualification = bracket
             .prepared_vector
             .is_some()
@@ -613,6 +705,7 @@ impl<'source> CanonicalMeteorologySlot<'source> {
             bracket,
             fields,
             density,
+            pbl_surface,
             qualification,
         });
         for field in resources

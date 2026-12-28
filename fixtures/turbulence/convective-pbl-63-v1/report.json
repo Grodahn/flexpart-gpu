@@ -1,0 +1,307 @@
+{
+  "columns": {
+    "barely-unstable": {
+      "h_m": 802.301,
+      "oli_per_m": -0.00010001,
+      "ustar_m_s": 0.502603,
+      "wstar_m_s": 0.064576
+    },
+    "calm-unstable": {
+      "h_m": 1603.04,
+      "oli_per_m": -1.13213e+21,
+      "ustar_m_s": 1e-08,
+      "wstar_m_s": 1.727
+    },
+    "deep-unstable": {
+      "h_m": 4500.0,
+      "oli_per_m": -0.14717,
+      "ustar_m_s": 0.299659,
+      "wstar_m_s": 3.78986
+    },
+    "elevated-unstable-layer": {
+      "h_m": 638.643,
+      "oli_per_m": 0.81409,
+      "ustar_m_s": 0.0410795,
+      "wstar_m_s": 0.0
+    },
+    "neutral": {
+      "h_m": 802.301,
+      "oli_per_m": 0.00010001,
+      "ustar_m_s": 0.502603,
+      "wstar_m_s": 0.0
+    },
+    "orography": {
+      "h_m": 1895.4,
+      "oli_per_m": -0.0503836,
+      "ustar_m_s": 0.323023,
+      "wstar_m_s": 1.99358
+    },
+    "orography-limited": {
+      "h_m": 1626.52,
+      "oli_per_m": 0.00493861,
+      "ustar_m_s": 0.40903,
+      "wstar_m_s": 0.0
+    },
+    "shallow-stable": {
+      "h_m": 100.0,
+      "oli_per_m": 1.73932,
+      "ustar_m_s": 0.0634829,
+      "wstar_m_s": 0.0
+    },
+    "shallow-unstable": {
+      "h_m": 100.0,
+      "oli_per_m": -0.0755682,
+      "ustar_m_s": 0.0906176,
+      "wstar_m_s": 0.154026
+    },
+    "stable": {
+      "h_m": 313.529,
+      "oli_per_m": 0.00493861,
+      "ustar_m_s": 0.40903,
+      "wstar_m_s": 0.0
+    },
+    "strongly-unstable": {
+      "h_m": 2859.99,
+      "oli_per_m": -0.492971,
+      "ustar_m_s": 0.209891,
+      "wstar_m_s": 3.30635
+    },
+    "unstable": {
+      "h_m": 1645.4,
+      "oli_per_m": -0.0503836,
+      "ustar_m_s": 0.323023,
+      "wstar_m_s": 1.99358
+    }
+  },
+  "density": {
+    "doubled": "equal bits",
+    "quotient_diffusion": "equal bits",
+    "quotient_drift_expectation": "NOT MET",
+    "quotient_drift_rows_outside_the_rule": [
+      261,
+      271,
+      275,
+      286
+    ],
+    "quotient_largest_relative_drift_difference": 0.42,
+    "rows": 30
+  },
+  "drift_against_binary64": {
+    "4_to_6_sigma": {
+      "largest_relative_difference": 1.3,
+      "rows": 45,
+      "rows_above_1e-4": 26
+    },
+    "below_4_sigma": {
+      "largest_relative_difference": 3e-05,
+      "rows": 188,
+      "rows_above_1e-4": 0
+    },
+    "outside_both_plumes": {
+      "largest_relative_difference": 1.1,
+      "rows": 28,
+      "rows_above_1e-4": 28
+    }
+  },
+  "negative_controls": {
+    "excess_beyond_kinetic_limit": {
+      "failures": 1,
+      "section": "P"
+    },
+    "fixed_substeps": {
+      "failures": 6,
+      "section": "O"
+    },
+    "gaussian_without_quadratic_term": {
+      "failures": 673,
+      "section": "T"
+    },
+    "layer_may_be_unstable": {
+      "failures": 1,
+      "section": "P"
+    },
+    "neutral_profile": {
+      "failures": 8,
+      "section": "F"
+    },
+    "no_excess_temperature": {
+      "failures": 10,
+      "section": "P"
+    },
+    "no_friction_in_shear": {
+      "failures": 6,
+      "section": "P"
+    },
+    "no_sign": {
+      "failures": 947,
+      "section": "T"
+    },
+    "no_transition": {
+      "failures": 531,
+      "section": "C"
+    },
+    "normalized_displacement": {
+      "failures": 1137,
+      "section": "T"
+    },
+    "option_ignored": {
+      "failures": 2277,
+      "section": "T"
+    },
+    "physical_velocity_step": {
+      "failures": 1,
+      "section": "A"
+    },
+    "refreshed_noise_scale": {
+      "failures": 112,
+      "section": "T"
+    },
+    "sign_in_reinit": {
+      "failures": 81,
+      "section": "T"
+    },
+    "threshold_included": {
+      "failures": 55,
+      "section": "T"
+    },
+    "wstar_from_limited_height": {
+      "failures": 2,
+      "section": "P"
+    },
+    "wstar_with_density": {
+      "failures": 8,
+      "section": "P"
+    }
+  },
+  "new_velocities_at_the_end_of_a_call": {
+    "backward": 7,
+    "long-substep": 6,
+    "option-on": 11
+  },
+  "next_local_step_s": {
+    "CBLFLAG 0 gradient-limit": 3,
+    "CBLFLAG 0 time-scale-limit": 16,
+    "CBLFLAG 0 velocity-limit": 10,
+    "CBLFLAG 1 gradient-limit": 4,
+    "CBLFLAG 1 time-scale-limit": 16,
+    "CBLFLAG 1 velocity-limit": 10
+  },
+  "nonfinite_release_velocities": {
+    "skewed-above-5": 20
+  },
+  "options": {
+    "active-corpus": {
+      "cblflag": 1,
+      "ifine": 11,
+      "lsynctime": 300,
+      "method": 1,
+      "mintime": 1,
+      "turbswitch": true
+    },
+    "active-large": {
+      "cblflag": 1,
+      "ifine": 6,
+      "lsynctime": 1200,
+      "method": 1,
+      "mintime": 1,
+      "turbswitch": true
+    },
+    "active-sufficient": {
+      "cblflag": 1,
+      "ifine": 1,
+      "lsynctime": 1200,
+      "method": 1,
+      "mintime": 1,
+      "turbswitch": true
+    },
+    "active-upstream-default": {
+      "cblflag": 1,
+      "ifine": 11,
+      "lsynctime": 900,
+      "method": 1,
+      "mintime": 1,
+      "turbswitch": true
+    },
+    "corpus": {
+      "cblflag": 0,
+      "ifine": 4,
+      "lsynctime": 300,
+      "method": 1,
+      "mintime": 1,
+      "turbswitch": true
+    },
+    "upstream-default": {
+      "cblflag": 0,
+      "ifine": 1,
+      "lsynctime": 900,
+      "method": 0,
+      "mintime": 900,
+      "turbswitch": false
+    }
+  },
+  "schema": "flexpart-gpu.convective-pbl-report.v1",
+  "sections": {
+    "A": {
+      "equal_words": 6,
+      "largest_relative_difference": 0.0,
+      "rows": 6,
+      "title": "local time step",
+      "values": 6
+    },
+    "C": {
+      "equal_words": 2344,
+      "largest_relative_difference": 0.0,
+      "rows": 293,
+      "title": "closure",
+      "values": 2344
+    },
+    "F": {
+      "equal_words": 12,
+      "largest_relative_difference": 0.0,
+      "rows": 6,
+      "title": "flux profile",
+      "values": 12
+    },
+    "I": {
+      "equal_words": 80,
+      "largest_relative_difference": 0.0,
+      "rows": 80,
+      "title": "release",
+      "values": 80
+    },
+    "O": {
+      "equal_words": 12,
+      "largest_relative_difference": 0.0,
+      "rows": 6,
+      "title": "options",
+      "values": 12
+    },
+    "P": {
+      "equal_words": 41,
+      "largest_relative_difference": 8.5e-08,
+      "rows": 12,
+      "title": "columns",
+      "values": 48
+    },
+    "R": {
+      "equal_words": 144,
+      "largest_relative_difference": 0.0,
+      "rows": 144,
+      "title": "new velocity",
+      "values": 144
+    },
+    "T": {
+      "equal_words": 4225,
+      "largest_relative_difference": 0.0,
+      "rows": 845,
+      "title": "turbulence step",
+      "values": 4225
+    }
+  },
+  "substeps_with_nonfinite_height": {
+    "backward skewed-above-5": 2,
+    "long-substep skewed-above-5": 2,
+    "option-on skewed-above-5": 6
+  },
+  "verdict": "The documented rules give the original inside the registered rule. No candidate and no device result."
+}

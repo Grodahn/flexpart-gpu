@@ -167,9 +167,10 @@ target from different snapshots, grids or contexts; no column with ps > 100000 P
 samples height before time, the original time before height. On common heights both are the same
 bilinear form; only rounding differs. The existing rules cover rounding.
 
-**Handoff.** With CBL off, one `f32` for each particle is enough: the quotient. With CBL on, density
-and gradient are both needed. The [split](../../src/gpu/cbl.rs) CBL kernel must therefore not
-receive only the quotient.
+**Handoff.** With CBL off, one `f32` for each particle is enough: the quotient. With CBL on, the
+formula also depends only on the quotient, but the binary32 proof is not complete
+([#63 evidence](convective-pbl-63.md#density-lane-d3-of-625)). Until #669 decides, the [split](../../src/gpu/cbl.rs) CBL
+kernel must not receive only the quotient.
 
 ## Originals
 
@@ -284,17 +285,46 @@ a sample without interpolation in time, height or horizontal position.
 - Another grid, another device and a time outside the bracket are rejected.
 - Evidence level: isolated device stages with a test consumer. No Langevin step reads the fields.
 
+## Sampler of the bracketing heights (#647)
+
+[`shared_density_sample.rs`](../../src/gpu/meteorology/shared_density_sample.rs) and
+[its kernel](../../src/shaders/shared_height_density_sample.wgsl). It is the sibling of the wind sampler
+[`shared_height_wind_sample.wgsl`](../../src/shaders/shared_height_wind_sample.wgsl) (#471): one dispatch finds the two
+heights of a lane once and reads eight nodes for each field and analysis.
+
+- **Input.** The pair of `density_fields()`, an instantaneous time, and the lanes and status words of a
+  `ResidentQueryBatch`. Its reset and the producer of its lanes come first in the same encoder.
+- **Output.** `vec2(density, gradient)` for each lane, and the status of the batch: the shared fatal word and one #171
+  reason for both fields. A consumer stops if the fatal word is set. The kernel forms no quotient.
+- **Memory.** 8 bytes per lane for the samples and 32 bytes of parameters, next to the 36 bytes per lane of the query
+  batch. Nothing depends on the number of heights: the device counts two new buffers and one bind group, so one
+  dispatch, at 4 and at 138 heights. The scalar route of one field needs 18 and 286.
+- **Failed columns.** The same dispatch reads the status of the run target and of every column of both analyses. A column
+  without the complete status sets the fatal word, also far from all lanes. The preparation gives that status only to
+  finite columns, so values outside the stencils are not read again. The scalar route reads them all; this is the only
+  difference, and it needs a value that changed after its preparation.
+
+**Result.** All 344 `SAMPLE` rows have the bits of the scalar route, so the shares of the registered rule are those of
+package C. At 4, 13 and 138 heights with random fields, values and lane reasons have equal bits for both ends, exact
+heights and their neighbours in binary32, the interior, both analyses and times between them.
+
+| Adapter | Evidence |
+| --- | --- |
+| WARP, software WGSL | all of the above; `density-sampler.json` of the test names the adapter |
+| Hardware adapter | **pending**, owned by [#647](https://github.com/Grodahn/flexpart-gpu/issues/647) |
+
+Evidence level: isolated device stage with a test consumer. No run uses the sampler, so the deterministic path has no
+new pipeline, buffer or dispatch.
+
 ## Handoff to D and E
 
 **D gets** `CanonicalMeteorologyResources::density_fields()`: density and gradient, in this order, or an error. A run asks
 for them with `WeatherStream::with_air_density`, only if its physics needs them. The values are kg/m3 and kg/m4.
 
-**D must decide the sampler first.** `ResidentQueryBatch` is a correct reference, but not a production route: it samples
-every height of the column. For L heights it holds 44 L bytes per lane, field and analysis and needs L + 1 sampling
-dispatches. With 138 heights, two fields and two analyses that is 24 kB per particle and 556 dispatches for one time, and D
-samples again in each pass of the PBL loop. A direct sampler reads eight nodes, like the wind sampler in
-[`advection_predictor_query.wgsl`](../../src/shaders/advection_predictor_query.wgsl). It can reuse the cases, the rule and
-the tests of C.
+**D samples with [the sampler of #647](#sampler-of-the-bracketing-heights-647).** `ResidentQueryBatch` is a correct
+reference, but not a production route: it samples every height of the column. For L heights it holds 44 L bytes per lane,
+field and analysis and needs L + 1 sampling dispatches. With 138 heights, two fields and two analyses that is 24 kB per
+particle and 556 dispatches for one time, calculated from its buffers, and D samples again in each pass of the PBL loop.
 
 **D also needs** P6 and P7 of #113, the substep rule of #630, and the decision D3 for CBL. It must not form the quotient on
 the grid. An absent field or a failed lane ends the step.
@@ -351,7 +381,7 @@ Each package is one pull request with one claim.
 The run time of these fields was not measured.
 
 - Work: one preparation for each analysis, like U/V and W. Sampling is the only cost for each step,
-  and the route of C is [too large for production](#handoff-to-d-and-e).
+  and [its sampler](#sampler-of-the-bracketing-heights-647) needs 8 bytes per lane and one dispatch for each time.
 - Memory: two more fields. In the stage B setup the retained U, V and W take 16.3 MB
   ([weather cache](../weather-cache.md)); both fields add [10.86 MB](#package-b-adoption) for each analysis.
 - An analysis stays valid for two brackets. The existing in-process retention already covers this.
@@ -369,8 +399,8 @@ The run time of these fields was not measured.
 | --- | --- | --- | --- |
 | D1 | Decided: Tv is computed on the device from T and q | #625 A | - |
 | D2 | Decided: rounding bound instead of the generic rule | #625 A | - |
-| D3 | Second lane or fail closed when CBL is active | #625 D with #63 | D for CBL |
+| D3 | Second lane or fail closed when CBL is active. [Evidence of #63](convective-pbl-63.md#density-lane-d3-of-625): the formula needs only the quotient, the binary32 proof is not complete. Fail closed until #669 | #625 D with #63 | D for CBL |
 | D4 | First column when no ps > 100000 Pa | #184 | high-altitude domains only |
 | B1 | PBL values on particle lanes (P6) and standard mode on native weather (P7) | #113 | D, E |
-| B3 | A sampler that reads only the eight nodes of a particle | #625 D | D |
+| B3 | Done: a sampler that reads only the eight nodes of a particle | [#647](#sampler-of-the-bracketing-heights-647) | - |
 | B2 | Fixed or adaptive number of substeps. It decides how often D samples the height again | #630 | sampling rule of D |

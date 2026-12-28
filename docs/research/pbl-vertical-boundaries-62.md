@@ -5,6 +5,10 @@ the ground, at the mixing height and at the uppermost model level, what the cand
 #500, and which of the differences belong to which production package. It changes no production
 kernel and gives no parity verdict.
 
+The preparation describes the candidate before #640. What a package has adopted since then stands in
+[Sign state adopted](#sign-state-adopted-640), [Reflection adopted](#reflection-adopted-641) and
+[Model top adopted](#model-top-adopted-644).
+
 - **Reference.** FLEXPART 11.2, commit `d511c8cf8877a7fd1e57c48308706d0930687a62`, environment
   `resolute-eccodes-2.34.1`, built with `eta=no`.
 - **Candidate.** Revision `dda921cb` (after PR #629), production kernels unchanged.
@@ -89,8 +93,7 @@ excursion above the PBL. A released particle starts at `icbt = 1` (`initialise_m
 - there is no above-PBL path and no model-top action in the turbulence kernels. The model top is
   owned by the advection kernels (`advection_corrector.wgsl:121`, `placed_z = top - top_margin_m`).
 
-Two documentation defects were found on the way and are not repaired here, because the files are
-bound by registered content hashes: `src/particles/mod.rs:131-133` still calls `turb_w` a velocity
+Two defects were found on the way and are not repaired here (both are since #640): `src/particles/mod.rs:131-133` still calls `turb_w` a velocity
 in m/s, which PR #629 made wrong, and `src/shaders/convective_mixing.wgsl:116` writes a level index
 into the same `cbt` word that the turbulence loop uses as a sign state. #62's mandatory-reading
 list also names `src/io/pbl_oracle.rs` and `tests/integration/pbl_vertical_parity.rs`, which do not
@@ -209,6 +212,92 @@ The A rows of the original, neutral regime, `h = 800 m`, `height(nz) = 9521.8437
 
 The model-top rows reproduce the frozen #180/#198 authority from a second, independent driver.
 
+## Sign state adopted (#640)
+
+Package A is in the production kernels. A reflection leaves `cbt = -1`, a substep without one leaves
+`cbt = 1`, and the sign multiplies the complete next update. `turb_w` itself is no longer negated.
+
+| Claim | Evidence | Result |
+| --- | --- | --- |
+| The kernel carries the sign as `turbulence_mod.f90:89-92,136-146,164-174` | `tests/turbulence_boundaries_62.rs`, production kernel with the registered random numbers | Classes `top-near` and `carried-sign`: sign equal in all 396 traced substeps; height and velocity inside the registered tolerance in 390 |
+| The fused and the separated kernel are the same | the same test, unchanged kernels | Equal bits; the end of each call follows the same rule against the original |
+| A released particle starts at 1 (`initialise_mod.f90:705`) | `turbulence_sign_tests.rs`, forward driver without turbulence | Every released record on the device holds 1 |
+| The sign survives a time step | the same file, forward driver with turbulence over five steps | If the sign of a particle is replaced after step *n*, only the sign of its `turb_w` changes in step *n* + 1. With the observed sign every record keeps its bits. |
+| `cbt` has one meaning | `convective_mixing.wgsl` and its host counterpart no longer write a level index; no code read it | `tests/convection_chain.rs` keeps the sign |
+
+**Six rows stay open until #641**: `fine4` step 2 lanes 48 (substeps 3 and 4) and 51 (substep 2), and
+`coarse1` step 2 lanes 36, 51 and 61. Each follows a ground reflection, which the candidate still makes
+at 0.01 m, so the particle ends 0.02 m too high. The attribution above already shows them for B1 alone
+(5 and 1 rows). If the kernel also reflects at 0, both classes are completely inside the tolerance. The
+registered tolerance is not changed. The sign may differ in the class `overshoot`, where the
+`mod` reduction (B3) is missing. #641 closed these rows and that class.
+
+The classification of this document needs the kernels before #640. `vertical_boundaries.py compare`
+reads their raw values only; the test that wrote them is in the revision `18b830c1`.
+
+## Reflection adopted (#641)
+
+Package B is in the production kernels. A displacement with `|delz| > h` becomes `mod(delz, h)`, and
+one reflection at 0 or at `h` follows. There is no minimum height, and inside the layer nothing is
+clamped. Both kernels compile the same function, `displace_in_layer` in `langevin_update.wgsl`.
+
+| Claim | Evidence | Result |
+| --- | --- | --- |
+| The kernel reflects as `turbulence_mod.f90:159-174` | `tests/turbulence_boundaries_62.rs`, production kernel with the registered random numbers, all 792 traced substeps of the four lane classes | Sign equal in all; velocity memory inside the registered tolerance in all; height in 790 |
+| One reflection per substep | a counter at each reflection of the production text | One in exactly the 177 substeps in which the original reflects (101 at the ground, 76 at `h`), none elsewhere; 11 `mod` reductions |
+| No height leaves the layer | the same rows | Every height is in `[0, h]` |
+| The unchanged kernels do the same | fused and separated kernel with their generator | Equal bits; the end of each call passes the same check |
+| The driver uses it | `turbulence_sign_tests.rs`, forward driver, releases at 0.5 m and 0.5 m below the mixing height | Heights stay in `[0, h]`, also below 0.01 m; none is exactly 0.01 m; the mass is conserved |
+
+The two rows outside are the cancellations that the attribution names: `coarse1` step 2, lanes 23 and 60,
+with 2.0e-3 m and 5.1e-3 m. The tolerance is not changed. The six rows that #640 left open are inside.
+
+**Particles above `h`.** The original never enters this routine above `h`. The candidate has no transport
+there, so a substep can start above `h` after the wind or after a drop of `h`. One reflection at `h` would
+place a particle above `2h` below the ground. For such a start the candidate keeps its former treatment,
+up to ten reflections and a clamp, now with the ground at 0. #642 and #643 own the replacement.
+
+**The option.** `langevin_min_height_m` is gone from the driver configuration, and the kernels ignore its
+former uniform word. The candidate profile `candidate-forward-timeloop-v1` still contains
+`min_height_m`, because the case manifests and stored evidence bind this version. The loader accepts
+only the recorded 0.01 and reports the field as retired. Results of runs with turbulence are therefore
+tied to the revision of the candidate and not to the profile version alone.
+
+Software WGSL (WARP, D3D12). No concentration comparison and no parity claim.
+
+## Model top adopted (#644)
+
+Package E is in both production drivers. After all turbulent substeps of a step, one pass applies the
+frozen rule of #180/#198 to the displacement of the turbulence:
+[`turbulence_model_top.wgsl`](../../src/shaders/turbulence_model_top.wgsl). It runs before deposition and
+decay. The Langevin kernels and the advection kernels are unchanged.
+
+| Claim | Evidence | Result |
+| --- | --- | --- |
+| Forward placement as `advance_mod.f90:871-898` | `turbulence_top_tests.rs`, the pass on declared heights around `height(nz)`, against row `A model-top` | The exact stored value 9521.8427734375 m for every live particle at or above the top; no other word changes |
+| Backward with settling stops | the same, against row `A model-top-backward-settling` | The trajectory ends, its height stays beyond the top, and the record names the step |
+| One constant | the corrector of the advection and the pass on the same control buffer, with the original margin and with 1 m | Equal bits in both cases. In production the pass binds the control buffer of the advection step. |
+| The check runs in each step of the forward driver | releases 5 m below the top, `h` 200 m above it, no wind, four steps of 600 s | No particle ends a step at or above `height(nz)`, particles are placed in every step, and the mass is conserved. With `h` 1 m below the top no height exceeds `h`. |
+| The check runs in the backward driver | the same problem with deposition, two steps | With settling, particles end with reason 2, keep their mass in that step and do not change later. Without settling they are placed. |
+| An unusable height or top is an error | the pass with NaN, a target that is not ready and an infinite top | The fatal word of the run is raised and no particle changes |
+
+**When it acts.** Inside the layer the turbulence reflects at `h`, so only a run with `h > height(nz)` can
+reach the top here. The default limit of `h` is 4500 m. The tests raise the option `hmix_max_m`.
+
+**A stop is not an error of the run.** #644 asks that the stop "surfaces as a step failure". The contract
+that it adopts says the opposite: `nstop` ends one trajectory, keeps its mass and is separate from a fatal
+status ([#203](settling-stop-203.md)). The drivers follow that contract. The stop is visible in the
+retirement record, in the cleared live flag and in the particle count of the step report.
+
+**Difference.** The original checks the sum of the turbulent and the mean displacement once per iteration.
+The candidate moves with the wind first and with the turbulence after it, and checks each part. #630 owns
+the composition of the step. The diagnostic path without canonical meteorology has no `height(nz)` and
+therefore no check.
+
+Software WGSL: the complete set runs in CI on Lavapipe (Vulkan), also with validation and with compaction.
+WARP (D3D12) ran it before the last merge of main, except for the backward run without settling.
+No concentration comparison and no parity claim.
+
 ## Interface to #630
 
 Which boundary operation runs at which cadence, and what adaptive step control changes about it:
@@ -249,7 +338,7 @@ prerequisite of the rest; E is independent of A–D.
 | [**A** (#640)](https://github.com/Grodahn/flexpart-gpu/issues/640) — sign state | The candidate carries the forbidden-state sign in `cbt` and multiplies the complete next vertical update by it, across substeps and calls. | `langevin_update.wgsl`, the substep loop of `langevin_fused.wgsl` and `langevin.wgsl`, release initialisation of `cbt = 1`, the `cbt` collision with `convective_mixing.wgsl` | B1 rows of this fixture, `v1` and `v7` | — |
 | [**B** (#641)](https://github.com/Grodahn/flexpart-gpu/issues/641) — reflection point and count | The candidate reflects at 0, reduces `|delz| > h` by `mod(delz, h)` and reflects at most once per substep, without a clamp. | the same substep loop, `min_height_m` in `config.rs` and the candidate profile | B2 and B3 rows, `v2`, `v4`, `v7` | A (the sign enters the same expression) |
 | [**C** (#642)](https://github.com/Grodahn/flexpart-gpu/issues/642) — permeable PBL top | A particle that the mean wind carries above `h` leaves the PBL regime instead of being reflected, and the rest of the interval is integrated above it. | the forward driver's regime decision, a new above-PBL step | A rows `escape`, `escape-slow` | A, B; registers a #630 dependency for the escape time |
-| [**D** (#643)](https://github.com/Grodahn/flexpart-gpu/issues/643) — above-PBL transport and state | Above the PBL the candidate performs the `turbulence_above_pbl` step (`wp = 0` below the tropopause, transition band, stratosphere) and leaves `turbvel` and `cbt` untouched. | a new above-PBL kernel, driver composition | A rows `above-start`, `reentry`; `turbulence_mod.f90:187-227` | C |
+| [**D** (#643)](https://github.com/Grodahn/flexpart-gpu/issues/643) — above-PBL transport and state | Above the PBL the candidate performs the `turbulence_above_pbl` step (`wp = 0` below the tropopause, transition band, stratosphere) and leaves `turbvel` and `cbt` untouched. | a new above-PBL kernel, driver composition | A rows `above-start`, `reentry`; `turbulence_mod.f90:187-227`; [originals of all branches](above-pbl-references-643.md) | C |
 | [**E** (#644)](https://github.com/Grodahn/flexpart-gpu/issues/644) — model top in the turbulence path | The turbulence path applies the same `pushpartdown` semantics as the advection path, including the backward-with-settling stop. | the turbulence step of the forward and backward driver | A rows `model-top`, `model-top-backward-settling`; `fixtures/transport/top-boundary-v3` | — |
 
 Each package needs, beyond its fixture rows: a device test on the production kernel, proof of
@@ -277,8 +366,10 @@ behaviour that this document does not name — in particular the CBL closure (#6
 ```sh
 python scripts/turbulence/vertical_boundaries.py check          # stored evidence, no GPU
 python scripts/gate_oracle.py --help                            # group turbulence-boundary
-cargo test --test turbulence_boundaries_62 -- --nocapture       # hold gpu-measurement.lock
+cargo test --test turbulence_boundaries_62 -- --nocapture       # production kernels since #641
 ```
+
+The classification of the kernels before #640, on a checkout of `18b830c1`:
 
 ```sh
 FLEXPART_GPU_VERTICAL_BOUNDARY_REPORT=device.json cargo test --test turbulence_boundaries_62

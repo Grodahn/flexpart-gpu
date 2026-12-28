@@ -128,8 +128,8 @@ pub struct Particle {
     /// Ported from `com_mod.f90:694` (`vs`).
     pub turb_v: f32,
 
-    /// Turbulent w-velocity fluctuation [m/s].
-    /// Ported from `com_mod.f90:694` (`ws`).
+    /// Turbulent vertical velocity divided by its standard deviation, `w/sigw` [-].
+    /// `part%turbvel%w` of FLEXPART 11.2; the update is in `langevin_update.wgsl`.
     pub turb_w: f32,
 
     // ── Temporal fields ──────────────────────────────────────────────
@@ -158,9 +158,12 @@ pub struct Particle {
     /// Ported from `com_mod.f90:678` (`nclass`).
     pub class: i32,
 
-    /// Convective boundary layer (CBL) flag.
-    /// Ported from `com_mod.f90:695` (`cbt`). Widened from `i16` to `i32`
-    /// for GPU-friendly alignment.
+    /// Sign that the next vertical turbulence update is multiplied by: `-1` after a
+    /// reflection at the ground or at the mixing height, otherwise `1`.
+    ///
+    /// `part%icbt` of FLEXPART 11.2 (`particle_mod.f90:71`), widened from 16 bits. Every live
+    /// particle has one of the two values. Zero would erase its vertical turbulence. Only the
+    /// turbulence kernels change it; the semantics are in `langevin_update.wgsl`.
     pub cbt: i32,
 
     /// Explicit padding to bring struct size to 96 bytes (multiple of 16).
@@ -173,7 +176,8 @@ impl Particle {
 
     /// Create a new active particle from the given initial parameters.
     ///
-    /// Velocity, turbulence, and time-step fields are initialized to zero.
+    /// Velocity, turbulence, and time-step fields are initialized to zero. The reflection
+    /// sign starts at `1`, as in FLEXPART 11.2 (`initialise_mod.f90:705`).
     /// The particle is marked active via [`FLAG_ACTIVE`].
     #[must_use]
     pub fn new(init: &ParticleInit) -> Self {
@@ -197,7 +201,7 @@ impl Particle {
             time_split: 0,
             release_point: init.release_point,
             class: init.class,
-            cbt: 0,
+            cbt: 1,
             pad0: 0,
         }
     }
@@ -769,6 +773,12 @@ mod tests {
     fn test_particle_new_is_active() {
         let p = Particle::new(&sample_init());
         assert!(p.is_active());
+    }
+
+    /// A zero sign would erase the first vertical turbulence update of a release (#640).
+    #[test]
+    fn test_particle_new_starts_without_a_reflection() {
+        assert_eq!(Particle::new(&sample_init()).cbt, 1);
     }
 
     #[test]

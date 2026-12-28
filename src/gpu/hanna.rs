@@ -628,7 +628,7 @@ mod tests {
                 // Hash the finite normalized handoff, including both dispatches,
                 // so different PBL/RNG/substep inputs cannot share a particle-only identity.
                 let mut input_hash = Sha256::new();
-                input_hash.update(b"hanna-langevin-prefix-139-v1");
+                input_hash.update(b"hanna-langevin-prefix-139-v2");
                 input_hash.update(8_u32.to_le_bytes());
                 input_hash.update(bytemuck::cast_slice::<Particle, u8>(&particles));
                 input_hash.update(bytemuck::bytes_of(&HannaDispatchParams {
@@ -647,7 +647,6 @@ mod tests {
                 input_hash.update(step.dt_seconds.to_le_bytes());
                 input_hash.update(step.rho_grad_over_rho.to_le_bytes());
                 input_hash.update(step.n_substeps.to_le_bytes());
-                input_hash.update(step.min_height_m.to_le_bytes());
                 input_hash.update(bytemuck::cast_slice::<HannaParams, u8>(&sentinel));
                 let input_sha256 = format!("{:x}", input_hash.finalize());
                 assert!(

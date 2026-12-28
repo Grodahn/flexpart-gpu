@@ -6,10 +6,12 @@ use crate::gpu::advection_resident::{
     ResidentTransportStatus,
 };
 use crate::gpu::buffers::wait_for_submission;
+use crate::gpu::pbl::PblDiagnosis;
 use crate::gpu::retirement_records::RetirementRecords;
+use crate::gpu::turbulence_top::TurbulenceTopKernel;
 use crate::gpu::{
     encode_decay_gpu_with_kernel, encode_dry_deposition_probability_gpu_with_kernel,
-    encode_hanna_params_gpu_with_kernel, encode_pbl_diagnostics_gpu_with_kernel,
+    encode_hanna_params_gpu_with_kernel,
     encode_update_particles_turbulence_langevin_gpu_with_hanna_output_and_kernel,
     encode_wet_deposition_probability_gpu_with_kernel, AdvectionDualWindDispatchKernel,
     DecayDispatchKernel, DecayStepParams, DryDepositionDispatchKernel, DryDepositionIoBuffers,
@@ -34,7 +36,7 @@ use crate::simulation::timeloop::forcing::{
     cast_species_lanes, materialize_species_forcing_into, ForwardStepForcing,
 };
 use crate::simulation::timeloop::meteorology::{
-    CanonicalMeteorologyBracket, CanonicalMeteorologySlot, MetTimeBracket,
+    encode_pbl_diagnosis, CanonicalMeteorologyBracket, CanonicalMeteorologySlot, MetTimeBracket,
     PreparedCanonicalMeteorology,
 };
 use crate::simulation::timeloop::options::is_gpu_pbl_enabled;
@@ -100,6 +102,7 @@ pub struct BackwardTimeLoopDriver {
     hanna_params_output: HannaParamsOutputBuffer,
     hanna_dispatch_kernel: HannaDispatchKernel,
     langevin_dispatch_kernel: LangevinDispatchKernel,
+    turbulence_top_kernel: TurbulenceTopKernel,
     dry_deposition_io: DryDepositionIoBuffers,
     dry_deposition_dispatch_kernel: DryDepositionDispatchKernel,
     wet_deposition_io: WetDepositionIoBuffers,
@@ -256,6 +259,15 @@ impl BackwardTimeLoopDriver {
         .expect("corrected readback")
     }
 
+    /// PBL grids of the last submitted step.
+    #[cfg(test)]
+    pub(crate) async fn test_pbl_state(&self) -> crate::pbl::PblState {
+        self.pbl_buffers
+            .download_state(&self.gpu_context)
+            .await
+            .unwrap()
+    }
+
     #[cfg(test)]
     pub(crate) async fn test_advection_state(
         &self,
@@ -383,6 +395,7 @@ impl BackwardTimeLoopDriver {
         let hanna_params_output = HannaParamsOutputBuffer::new(&gpu_context, particle_capacity)?;
         let hanna_dispatch_kernel = HannaDispatchKernel::new(&gpu_context);
         let langevin_dispatch_kernel = LangevinDispatchKernel::new(&gpu_context);
+        let turbulence_top_kernel = TurbulenceTopKernel::new(&gpu_context);
 
         let zeros = vec![0.0_f32; particle_capacity];
         let zeros_species = vec![[0.0_f32; MAX_SPECIES]; particle_capacity];
@@ -425,6 +438,7 @@ impl BackwardTimeLoopDriver {
             hanna_params_output,
             hanna_dispatch_kernel,
             langevin_dispatch_kernel,
+            turbulence_top_kernel,
             dry_deposition_io,
             dry_deposition_dispatch_kernel,
             wet_deposition_io,
@@ -566,6 +580,12 @@ impl BackwardTimeLoopDriver {
                 );
             }
         }
+        // O-04: GPU PBL by default; CPU fallback with FLEXPART_GPU_PBL_CPU=1.
+        let use_gpu_pbl = is_gpu_pbl_enabled();
+        let canonical_pbl = match met.canonical {
+            Some(canonical) => canonical.drives_pbl(use_gpu_pbl)?,
+            None => false,
+        };
         let times = met
             .canonical
             .map(|canonical| {
@@ -589,30 +609,29 @@ impl BackwardTimeLoopDriver {
             self.upload_dual_wind_if_bracket_changed(met)?;
         }
 
-        let interpolated_surface = interpolate_surface_fields_linear(
-            met.surface_t0,
-            met.surface_t1,
-            met.time_t0_seconds,
-            met.time_t1_seconds,
-            self.current_time_seconds,
-            self.config.time_bounds_behavior,
-        )?;
-
-        // O-04: GPU PBL by default; CPU fallback with FLEXPART_GPU_PBL_CPU=1.
-        let use_gpu_pbl = is_gpu_pbl_enabled();
-        if use_gpu_pbl {
-            self.surface_field_buffer
-                .upload(&self.gpu_context, &interpolated_surface)?;
-        } else {
-            let computed_pbl = compute_pbl_parameters_from_met(
-                PblMetInputGrids {
-                    surface: &interpolated_surface,
-                    profile: None,
-                },
-                self.config.pbl_options,
+        if !canonical_pbl {
+            let interpolated_surface = interpolate_surface_fields_linear(
+                met.surface_t0,
+                met.surface_t1,
+                met.time_t0_seconds,
+                met.time_t1_seconds,
+                self.current_time_seconds,
+                self.config.time_bounds_behavior,
             )?;
-            self.pbl_buffers
-                .upload_state(&self.gpu_context, &computed_pbl.pbl_state)?;
+            if use_gpu_pbl {
+                self.surface_field_buffer
+                    .upload(&self.gpu_context, &interpolated_surface)?;
+            } else {
+                let computed_pbl = compute_pbl_parameters_from_met(
+                    PblMetInputGrids {
+                        surface: &interpolated_surface,
+                        profile: None,
+                    },
+                    self.config.pbl_options,
+                )?;
+                self.pbl_buffers
+                    .upload_state(&self.gpu_context, &computed_pbl.pbl_state)?;
+            }
         }
 
         let dt_seconds = timestep_seconds_f32(self.config.timestep_seconds)?;
@@ -674,12 +693,16 @@ impl BackwardTimeLoopDriver {
                     });
 
             if use_gpu_pbl {
-                encode_pbl_diagnostics_gpu_with_kernel(
+                encode_pbl_diagnosis(
                     &self.gpu_context,
+                    met.canonical,
+                    times,
                     &self.surface_field_buffer,
-                    &self.pbl_buffers,
-                    &self.config.pbl_options,
-                    &self.pbl_dispatch_kernel,
+                    PblDiagnosis {
+                        kernel: &self.pbl_dispatch_kernel,
+                        options: &self.config.pbl_options,
+                        output: &self.pbl_buffers,
+                    },
                     &mut encoder,
                 )?;
             }
@@ -752,7 +775,6 @@ impl BackwardTimeLoopDriver {
                 dt_seconds,
                 rho_grad_over_rho: forcing.rho_grad_over_rho,
                 n_substeps: 4,
-                min_height_m: 0.01,
             };
 
             encode_hanna_params_gpu_with_kernel(
@@ -775,6 +797,16 @@ impl BackwardTimeLoopDriver {
                     &self.langevin_dispatch_kernel,
                     &mut encoder,
                 )?;
+
+            // The top applies to the displacement of the turbulence as to that of the wind (#644).
+            if let Some(step) = &advection {
+                self.turbulence_top_kernel.encode(
+                    &self.gpu_context,
+                    physics_particles,
+                    step,
+                    &mut encoder,
+                );
+            }
 
             if !skip_dry_deposition {
                 encode_dry_deposition_probability_gpu_with_kernel(

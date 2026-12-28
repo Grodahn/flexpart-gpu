@@ -3,6 +3,148 @@
 Track physics-affecting changes to flexpart-gpu. Every PR that modifies
 shaders, physics kernels, or advection logic must add an entry here.
 
+## Model top after the turbulence (#644)
+
+**Impact**: runs in which the mixing height exceeds the uppermost model level. The default limit of
+the mixing height is 4500 m, so runs with a higher model top do not change. Runs without turbulence do not execute the pass.
+**Files**: `src/shaders/turbulence_model_top.wgsl`, `src/gpu/turbulence_top.rs`, `src/gpu/advection_resident.rs`,
+`src/simulation/timeloop/{forward,backward}.rs`, `src/simulation/timeloop/forward/operators.rs`
+
+The turbulence could leave a particle at or above `height(nz)` until the next advection. Now the rule of
+`pushpartdown` (`advance_mod.f90:625,871-898`), which the advection already follows (#198), also applies after the
+turbulence of each step. The particle is placed at `height(nz) - 100*eps`. A backward run with settling ends the
+trajectory instead. Margin, stop route and records are the buffers of the advection step.
+
+**Deviation**: the candidate checks the displacements of the wind and of the turbulence one after the other, not
+their sum (#630).
+
+**Validation**: the placement and the stop equal the two `advance` rows of the unmodified 11.2 routine. The forward
+and the backward driver show both routes with a mixing height above the top. Software WGSL.
+[Evidence](research/pbl-vertical-boundaries-62.md#model-top-adopted-644). No parity claim.
+
+## Originals of the transport above the boundary layer (#643)
+
+**Impact**: none. Original results and preregistered candidate rules only; no shader or driver changes.
+**Files**: `docs/research/above-pbl-references-643.md`, `scripts/turbulence/above_pbl.py`
+
+The originals cover troposphere, transition band and stratosphere (`turbulence_mod.f90:187-227`) and the turbulent state of
+a particle that leaves the boundary layer and enters it again. The state keeps its bits. The tropopause is read at one
+grid point of the first memory field, without interpolation.
+
+**Validation**: a binary32 replay gives the 1728 velocities of the unmodified routine with equal bits, and every
+registered expectation for `advance` is met. No device result and no parity claim.
+
+## PBL grids derived at the analyses and then interpolated (#113, package P5)
+
+**Impact**: none on existing runs. Only a bracket built with `with_pbl_surface` changes; no runner uses it yet.
+**Files**: `src/gpu/meteorology/pbl_surface.rs`, `src/shaders/pbl_mixing_height_bracket.wgsl`, `src/simulation/timeloop/`
+
+With canonical surface fields both drivers derive u\*, w\*, 1/L and the mixing height at the time of each analysis and interpolate
+the results, as `calcpar` and `interpol_pbl` of 11.2 do (`getfields_mod.f90:188-282`, `interpol_mod.f90:719-750`). Before, they
+derived from blended fluxes. The mixing height is the larger of both analyses (`interpol_mod.f90:1142-1150`), not an interpolation.
+No equation changed. The host path keeps its order. The fill of zero stress pairs (#649, Z-2) stays open and such an analysis
+stays refused. [Contract](canonical-timeloop-meteorology.md#surface-input-of-the-pbl-diagnosis-113).
+
+**Validation**: the grids of each analysis have the bits of the host path at this time; the interpolation meets the tolerance of the
+temporal contract (#74, #89); a constructed case separates both orders; both production drivers on software WGSL (WARP). No
+comparison with 11.2 and no parity claim.
+
+## PBL diagnosis from canonical surface fields (#113, package P4)
+
+**Impact**: none on existing runs. Only a bracket built with `with_pbl_surface` uses the new input; no runner does yet.
+**Files**: `src/shaders/pbl_surface_input.wgsl`, `src/gpu/meteorology/pbl_surface.rs`, `src/simulation/timeloop/`
+
+The forward and the backward driver can diagnose the PBL from the canonical surface fields of a bracket instead of
+host-packed cells. The device forms the stress magnitude (`windfields_mod.f90:2407`). The equations and the order (blend, then
+derive) are unchanged; 11.2 derives first (P5). An analysis with a missing flux or with a cell without stress is refused
+(#649, Z-1). [Contract](canonical-timeloop-meteorology.md#surface-input-of-the-pbl-diagnosis-113).
+
+**Validation**: equal inputs give equal bits in all seven PBL grids and in the particles of both drivers, compared with the
+host path on software WGSL (WARP). No comparison with 11.2 and no parity claim.
+
+## Corrected inputs of the PBL corpus cases (#151)
+
+**Impact**: none on the production path. New case revisions and their weather for the original; no shader or driver change.
+**Files**: `scripts/generate_pbl_grib.py`, `reference/oracle-meteorology/synthetic-grib-v2.json`, `fixtures/corpus/cases/PBL-*-R2.json`
+
+The first revision gave the original the wrong sign of the heat flux and an inverted temperature column. The stable and
+the unstable case each ran the other regime, with a mixing height of 4500 m. In the new revisions the original runs the
+intended regime, and the case declares the values that it derives.
+
+**Validation**: unmodified 11.2 runs with a logging observer, and an independent replay of the documented rule. The
+[#52 verdict](research/pbl-input-equivalence-151.md) stays `INPUT_EQUIVALENCE_NOT_DEMONSTRATED`. No parity claim.
+
+## Originals of the unstable and convective boundary layer (#63)
+
+**Impact**: none. Crosswalk and original results only; no shader or driver changes.
+**Files**: `docs/research/convective-pbl-63.md`, `scripts/turbulence/convective_pbl.py`
+
+The crosswalk separates what the supported `CBLFLAG=0` path still lacks (#667, #668) from the skewed closure of `CBLFLAG=1` (#669).
+Just above `-h/L = 5` the original gives NaN velocities, and its binary32 drift is badly conditioned far from both plumes.
+
+**Validation**: the documented rules give the unmodified 11.2 routines in 1392 prescribed rows. One registered expectation about the
+density quotient is not met and stays recorded. No device result and no parity claim.
+
+## One reflection at the ground or at the mixing height (#641)
+
+**Impact**: every run with turbulence inside the boundary layer changes. Runs without turbulence do not.
+**Files**: `src/shaders/{langevin_update,langevin_fused,langevin}.wgsl`, `src/simulation/timeloop/config.rs`,
+`src/physics/langevin.rs`, `src/validation/candidate_physics.rs`
+
+A turbulent displacement larger than the mixing height h is first reduced to `mod(delz, h)`. The particle is then
+reflected at most once, at 0 or at h, and not clamped (`turbulence_mod.f90:159-174`). Before, it was reflected up to
+ten times between 0.01 m and h, which lifted it by 0.02 m at every ground reflection. The option
+`langevin_min_height_m` is removed. Version 1 of the candidate profile records its value as retired.
+
+**Deviation**: a particle that starts a substep above h is still brought back into the layer, because the transport
+above the boundary layer is missing (#642, #643). The original does not enter this routine there.
+
+**Validation**: against the unmodified 11.2 routine the sign and the velocity memory of all 792 traced substeps are
+inside the registered tolerance, and the height in 790. The other two are the registered cancellations. A run of the
+production forward driver stays in the layer and conserves mass. Software WGSL.
+[Evidence](research/pbl-vertical-boundaries-62.md#reflection-adopted-641). No parity claim.
+
+## Reflection sign carried into the next turbulence update (#640)
+
+**Impact**: every run with turbulence inside the boundary layer changes. Runs without turbulence do not.
+**Files**: `src/shaders/{langevin_update,langevin_fused,langevin,convective_mixing}.wgsl`, `src/particles/mod.rs`,
+`src/physics/convection.rs`
+
+A reflection at the ground or at the mixing height no longer flips `turb_w` at once. It leaves the sign -1 in
+`Particle::cbt`, and the sign multiplies the complete next vertical update: memory, noise and drift
+(`turbulence_mod.f90:89-92,136-146,164-174`). The sign is particle state, so it also reaches the next time step.
+A released particle starts at +1 (`initialise_mod.f90:705`); it was 0 and unread before. The standalone convective
+mixing no longer writes a level index into the same word. Layout, bindings, dispatches and random numbers are unchanged.
+
+**Validation**: in the lane classes `top-near` and `carried-sign` the sign equals the unmodified 11.2 routine in all
+396 traced substeps. Height and velocity are inside the registered tolerance in 390; the other six follow a ground
+reflection at 0.01 m and belong to #641. A run of the production forward driver shows that the sign after a step is
+the one that the next step consumes. Software WGSL. [Evidence](research/pbl-vertical-boundaries-62.md#sign-state-adopted-640).
+No parity claim.
+
+## Owner of the zero stress fill (#649)
+
+**Impact**: none. Contract and originals only; no consumer reads the fluxes yet.
+**Files**: `docs/research/zero-surface-stress-649.md`, `scripts/turbulence/zero_stress.py`
+
+The original fills cells with zero in both stress components from their neighbours, in place and in scan order
+(`windfields_mod.f90:2371-2410`). The PBL derivation for each source analysis will own this step (#113 P5). The decoder stays unchanged.
+
+**Validation**: the documented rule gives every word of the original reader in 15 prescribed cases and in all 11 stage B
+analyses, which have no such pair. No device result and no parity claim.
+
+## Air density and its gradient from the bracketing heights only (#647)
+
+**Impact**: none on existing runs. No run uses the sampler yet; the Langevin drift still uses the run-wide scalar.
+**Files**: `src/shaders/shared_height_density_sample.wgsl`, `src/gpu/meteorology/shared_density_sample.rs`
+
+One dispatch samples both fields of both analyses at the particle lanes, as `interpol_mod.f90` (782-783, 798-799,
+879-880, 909-924) does: separately, with the same weights, without a quotient. Height comes before time, as in all
+samplers here. [Contract](research/air-density-gradient-625.md#sampler-of-the-bracketing-heights-647).
+
+**Validation**: equal bits with the scalar route at 4, 13 and 138 heights and for all 344 original samples of #625, on
+software WGSL (WARP). The hardware run is pending. Isolated device stage; no parity claim.
+
 ## Resident samples of air density and its gradient (#625, package C)
 
 **Impact**: none. Tests and evidence for existing sampling stages; no shader changed.
@@ -21,7 +163,7 @@ Sensible heat flux, both surface stress components and solar radiation become ca
 `windfields_mod.f90` (2175-2213), negative solar radiation is zero. The heat flux is positive upward here.
 
 **Deviation**: the original fills zero stress pairs from their neighbours (2371-2410). The decoder does not and
-counts them, because the owner is undecided (#8).
+counts them. The owner was decided later (#649).
 
 **Validation**: all 11 stage B analyses equal an independent ecCodes decode bit for bit, two of them in CI.
 Decoder evidence only. [Rules](prepared-flex-extract-decoder.md#surface-fluxes).

@@ -78,6 +78,7 @@ Each particle carries (96 bytes, C-layout):
 | `time` | i32 | simulation time [s] |
 | `timestep` | i32 | integration timestep [s] |
 | `release_point` | i32 | source index |
+| `cbt` | i32 | sign of the next vertical turbulence update, −1 after a reflection, otherwise 1 |
 
 The split `cell + frac` representation avoids float32 precision loss at large
 grid coordinates.

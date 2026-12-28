@@ -865,6 +865,19 @@ impl ResidentAdvectionStep {
             .collect()
     }
 
+    /// Heights of the run \[m AGL\], their status and the control words of this step.
+    ///
+    /// The turbulence applies the same model top to its displacement (#644) and binds the same
+    /// buffers, so margin, stop route and record tag exist once.
+    pub(crate) fn top_boundary(&self) -> [&wgpu::Buffer; 3] {
+        let [heights, status] = self
+            .boundary
+            .target
+            .resident()
+            .map(PreparedBuffer::read_only);
+        [heights, status, &self.params]
+    }
+
     /// Publish the private copy of a backward step only after whole-step device eligibility.
     pub(crate) fn encode_commit(
         &self,

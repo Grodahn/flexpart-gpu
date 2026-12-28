@@ -5,10 +5,11 @@ use super::ledger::{ForwardMassLedger, Population};
 use super::meteorology::PreparedMeteorology;
 use super::ForwardTimeLoopDriver;
 use crate::gpu::advection_resident::{ResidentAdvectionStep, ResidentTransportScratch};
+use crate::gpu::pbl::PblDiagnosis;
 use crate::gpu::{
     encode_compaction_with_reorder, encode_decay_gpu_with_kernel,
     encode_dry_deposition_probability_gpu_with_kernel, encode_hanna_params_gpu_with_kernel,
-    encode_langevin_fused_gpu, encode_pbl_diagnostics_gpu_with_kernel,
+    encode_langevin_fused_gpu,
     encode_update_particles_turbulence_langevin_gpu_with_hanna_output_and_kernel,
     encode_wet_deposition_probability_gpu_with_kernel, DecayStepParams, DryDepositionStepParams,
     WetDepositionStepParams,
@@ -19,7 +20,7 @@ use crate::simulation::timeloop::config::ForwardTimeLoopMode;
 use crate::simulation::timeloop::error::TimeLoopError;
 use crate::simulation::timeloop::forcing::ForwardStepForcing;
 use crate::simulation::timeloop::meteorology::{
-    CanonicalMeteorologyResources, CanonicalMeteorologyStepTimes,
+    encode_pbl_diagnosis, CanonicalMeteorologyResources, CanonicalMeteorologyStepTimes,
 };
 use std::time::{Duration, Instant};
 
@@ -144,12 +145,16 @@ impl ForwardTimeLoopDriver {
             // ── PBL diagnostics (both paths) ────────────────────────
             if standard && use_gpu_pbl {
                 record!("pbl-diagnostics");
-                encode_pbl_diagnostics_gpu_with_kernel(
+                encode_pbl_diagnosis(
                     &self.gpu_context,
+                    canonical,
+                    times,
                     &self.surface_field_buffer,
-                    &self.pbl_buffers[self.pbl_write_index],
-                    &self.config.pbl_options,
-                    &self.pbl_dispatch_kernel,
+                    PblDiagnosis {
+                        kernel: &self.pbl_dispatch_kernel,
+                        options: &self.config.pbl_options,
+                        output: &self.pbl_buffers[self.pbl_write_index],
+                    },
                     &mut encoder,
                 )?;
             }
@@ -207,7 +212,6 @@ impl ForwardTimeLoopDriver {
                 dt_seconds: step_dt_seconds,
                 rho_grad_over_rho: forcing.rho_grad_over_rho,
                 n_substeps: self.config.langevin_vertical_substeps,
-                min_height_m: self.config.langevin_min_height_m,
             };
 
             let next_philox_counter = if !standard {
@@ -258,6 +262,17 @@ impl ForwardTimeLoopDriver {
                     &mut encoder,
                 )?
             };
+
+            // The top applies to the displacement of the turbulence as to that of the wind (#644).
+            if let (Some(step), Some(kernel)) = (&advection, &self.turbulence_top_kernel) {
+                record!("turbulence-model-top");
+                kernel.encode(
+                    &self.gpu_context,
+                    &self.particle_buffers,
+                    step,
+                    &mut encoder,
+                );
+            }
 
             // ── Deposition (both paths) ──────────────────────────────
             if let Some(dry) = self

@@ -34,9 +34,17 @@ tracer would not stay well mixed.
 
 The vertical component is integrated as w/σ\_w, and the drift is the one that belongs to this
 form. The update is split into `n_substeps` (at most 4). In each substep the particle is displaced
-by w and reflected at the ground and at the mixing height. The next substep uses the vertical
-profile at the height before this displacement, as in the original
-([comparison](../research/turbulence-substep-500.md)).
+by w. A displacement larger than the mixing height h is first reduced to its remainder after
+division by h. The particle is then reflected at most once, at the ground or at h
+([comparison](../research/pbl-vertical-boundaries-62.md#reflection-adopted-641)). The next substep
+uses the vertical profile at the height before this displacement, as in the original
+([comparison](../research/turbulence-substep-500.md)). A reflection does not change w itself. It
+reverses the sign of the complete next update, also across time steps
+([comparison](../research/pbl-vertical-boundaries-62.md#sign-state-adopted-640)).
+
+After the substeps the model top applies to the particle as it does after the wind
+([owner](../../src/shaders/turbulence_model_top.wgsl),
+[comparison](../research/pbl-vertical-boundaries-62.md#model-top-adopted-644)).
 
 ## 2. Turbulence Profiles
 

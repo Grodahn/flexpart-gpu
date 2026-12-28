@@ -89,6 +89,40 @@ precision/adaptive-PBL routes and operational provider decoding remain unsupport
 No full FLEXPART production parity is claimed; scenario-8 trajectory precision
 remains without an approved comparison policy (#204).
 
+## Surface input of the PBL diagnosis (#113)
+
+`CanonicalMeteorologyBracket::with_pbl_surface` adds the surface fields of its own two snapshots to a bracket. Only a run
+with turbulence asks for them. The forward and the backward driver then diagnose the PBL from these fields and read no
+host surface field, also if the `MetTimeBracket` has some.
+
+| Item | Rule |
+| --- | --- |
+| Fields | surface pressure, 2 m temperature, 10 m wind, both stress components, sensible heat flux, solar radiation |
+| Identity | snapshots, times and grid of the bracket. `CanonicalMeteorologyIdentity::pbl_surface` names the fields |
+| Path | #76 upload per bracket; [`pbl_surface_input.wgsl`](../src/shaders/pbl_surface_input.wgsl) forms the input cells of each analysis and the stress magnitude; [`pbl_diagnostics.wgsl`](../src/shaders/pbl_diagnostics.wgsl), unchanged, derives the PBL grids of each analysis; the #89 kernel interpolates them |
+| Order | derive at the time of each analysis, then interpolate the results, as FLEXPART 11.2 does (`getfields_mod.f90:188-282`, `interpol_mod.f90:719-750`). The other order is not reachable with canonical fields. The host path still blends first |
+| Interpolated | u\*, w\*, 1/L, both fluxes and the stress magnitude: linear in time. At the time of an analysis they are the values of this analysis |
+| Mixing height | the larger of both analyses at every time, also at the time of an analysis: 11.2 does not interpolate it (`interpolhmix` is `.false.`). [`pbl_mixing_height_bracket.wgsl`](../src/shaders/pbl_mixing_height_bracket.wgsl) owns the rule. Today both have the fallback height |
+| Not provided | u\*, 1/L and mixing height: the kernel derives the first two and uses its fallback for the third, as before |
+
+The request fails before any upload if an analysis
+
+- lacks one of the fields, or a flux is not a point value;
+- has a heat flux of zero in every cell;
+- has a cell without a stress magnitude: both components zero, or so small that the sum of their squares is not a normal
+  binary32 number. The fill of such cells is open ([Z-2](research/zero-surface-stress-649.md#handoff-to-113)).
+
+`FLEXPART_GPU_PBL_CPU=1` cannot replace this diagnosis: the step ends with an error.
+
+- **Without the request** a run has no further pipeline, upload, buffer or dispatch, and its identity has no new key.
+- Every step derives both analyses again, so no step depends on the submission of an earlier one. `CanonicalPblSurface::derived` lends
+  the grids of both analyses to a later sampler (P6).
+- Memory: 232 bytes per column for each bracket. The [plan](cohort-planning.md) does not count them yet, because no
+  weather stream asks for them. [P7](pbl-turbulence-meteorology-migration.md#p7-standard-mode-entry-on-the-native-weather-stream) must add them.
+- Evidence: [tests](../src/gpu/meteorology/pbl_surface_tests.rs) on software WGSL. The grids of each analysis have the bits of the
+  host path at this time. A constructed case shows the order: for heat fluxes of +128 and -128 W/m² the old order gives w\* = 0 and
+  1/L = 0 at the middle time, the new order gives half of w\* and an unstable 1/L. This is no comparison with 11.2.
+
 ## Air density and its gradient (#625)
 
 Only physics that reads them asks for them. `WeatherStream::with_air_density` then prepares both fields for each
@@ -99,7 +133,7 @@ analysis in the submission of U, V and W, and `CanonicalMeteorologyBracket::with
 | --- | --- |
 | Snapshot, #30 geometry, time, grid, `SharedHeightTarget`, GPU context | The pair must come from exactly the U/V owner of the bracket, compared as an object. Equal bytes of another preparation are refused. That owner is checked against snapshot and geometry like the winds. |
 | Temperature, humidity, 2 m values, level coefficients, algorithm | digests in `CanonicalMeteorologyIdentity::density` and in the `density` part of every query |
-| Device status | Every query requires status 2 of the target and of all columns, and finite values of **both** fields |
+| Device status | Every query requires status 2 of the target and of all columns. The scalar route also reads all values of **both** fields, the [particle sampler](research/air-density-gradient-625.md#sampler-of-the-bracketing-heights-647) only the nodes that it uses |
 
 - **Without the request** a run has no further pipeline, upload, buffer or dispatch. Its identity and its plan have no new
   key. The [tests](../tests/weather_stream.rs) count this on the device.

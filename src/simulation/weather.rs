@@ -11,6 +11,10 @@
 //! that, therefore at most two prepared analyses exist at the same time, plus those that an
 //! optional cache keeps within its budget ([`WeatherStream::set_cache_budget`], #572).
 //!
+//! The stream reads an analysis when its bracket is requested. With
+//! [`WeatherStream::with_host_lookahead`] one thread does the host part of the coming analysis before
+//! that (#573). The upload and all device work stay with the caller of `next_bracket`.
+//!
 //! The first analysis of the run defines the heights of all others (`verttransform_init` of the
 //! original works on the first field, too). [`WeatherStream::restart`] keeps this target.
 //!
@@ -19,11 +23,13 @@
 mod cache;
 #[cfg(feature = "eccodes")]
 mod dataset_manifest;
+mod lookahead;
 #[cfg(feature = "eccodes")]
 mod prepared_dataset;
 pub use cache::{WeatherCacheCounts, WeatherCacheStatistics, WeatherMemory};
 #[cfg(feature = "eccodes")]
 pub use dataset_manifest::{dataset_sha256, DatasetIdentity};
+pub use lookahead::{WeatherLookaheadStatistics, WeatherLookaheadTimes};
 #[cfg(feature = "eccodes")]
 pub use prepared_dataset::{DeclaredAnalysis, PreparedDatasetError, PreparedDatasetSource};
 
@@ -43,15 +49,16 @@ use crate::gpu::{
 };
 use crate::meteorology::{
     vertical::{
-        reconstruct_vertical_geometry_with_workers, GeometryWorkers, NativeVerticalMotion,
-        VerticalTransformError, VerticalTransformResult,
+        GeometryWorkers, NativeVerticalMotion, VerticalTransformError, VerticalTransformResult,
     },
-    HorizontalGrid, IdentifiedSnapshot, Snapshot, VerticalCoordinate,
+    IdentifiedSnapshot, Snapshot,
 };
 use cache::WeatherCache;
+use lookahead::{prepare_on_host, AnalysisSpace, HostAnalysis, HostTask, Lookahead};
 use serde::Serialize;
 use std::{
-    sync::{Arc, Weak},
+    ops::Deref,
+    sync::{Arc, Mutex, Weak},
     time::Instant,
 };
 use thiserror::Error;
@@ -107,6 +114,12 @@ pub enum WeatherError {
     /// Every analysis of a run has the same fields, so the request comes before the first one.
     #[error("air density must be requested before the first analysis is prepared")]
     LateDensityRequest,
+    /// The lookahead could not start, ended with a panic or exceeded its budget (#573).
+    #[error("lookahead for the analysis at {epoch} s: {reason}")]
+    Lookahead { epoch: i64, reason: String },
+    /// The stream gave up an analysis that it had started ahead. No request returns this.
+    #[error("the lookahead for the analysis at {0} s was cancelled")]
+    Cancelled(i64),
     /// An earlier failure has ended the stream.
     #[error("the weather stream has failed before")]
     Failed,
@@ -292,20 +305,26 @@ pub struct WeatherRecord {
     pub geometry_ms: f64,
     pub upload_encode_submit_ms: f64,
     pub device_wait_and_status_ms: f64,
+    /// Present only if the host part ran ahead. Then the first three times are inside of
+    /// `worker_ms` and overlap the work of the caller.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub lookahead: Option<WeatherLookaheadTimes>,
 }
 
 /// Loads, prepares and lends the analyses of one run, in ascending time.
 pub struct WeatherStream<S> {
     context: Arc<GpuContext>,
-    source: S,
+    /// Shared with the worker of the lookahead only.
+    source: Arc<Mutex<S>>,
+    timeline: WeatherTimeline,
     uv: SharedHeightPreparer,
     w: SharedHeightWPreparer,
     /// Present only if the physics of the run reads the density.
     density: Option<SharedHeightDensityPreparer>,
     geometry_workers: GeometryWorkers,
     target: Option<SharedHeightTarget>,
-    /// Grid and coordinate of the first analysis, which all others must have.
-    space: Option<(HorizontalGrid, VerticalCoordinate)>,
+    /// `None` before the first analysis.
+    space: Option<Arc<AnalysisSpace>>,
     first: usize,
     last: usize,
     /// Earlier analysis of the next bracket.
@@ -314,6 +333,8 @@ pub struct WeatherStream<S> {
     upper: Option<Arc<PreparedWeather>>,
     lent: Vec<Weak<PreparedWeather>>,
     cache: WeatherCache,
+    /// `None` is the synchronous reference path.
+    lookahead: Option<Lookahead<S>>,
     records: Vec<WeatherRecord>,
     failed: bool,
 }
@@ -330,7 +351,8 @@ impl<S: WeatherSource> WeatherStream<S> {
         start: i64,
         end: i64,
     ) -> Result<Self, WeatherError> {
-        let (first, last) = source.timeline().cover(start, end)?;
+        let timeline = source.timeline().clone();
+        let (first, last) = timeline.cover(start, end)?;
         let uv = SharedHeightPreparer::new(&context)
             .await
             .map_err(WeatherError::Device)?;
@@ -339,7 +361,8 @@ impl<S: WeatherSource> WeatherStream<S> {
             .map_err(WeatherError::Device)?;
         Ok(Self {
             context,
-            source,
+            source: Arc::new(Mutex::new(source)),
+            timeline,
             uv,
             w,
             density: None,
@@ -352,6 +375,7 @@ impl<S: WeatherSource> WeatherStream<S> {
             upper: None,
             lent: Vec::new(),
             cache: WeatherCache::default(),
+            lookahead: None,
             records: Vec::new(),
             failed: false,
         })
@@ -364,6 +388,31 @@ impl<S: WeatherSource> WeatherStream<S> {
     pub fn with_geometry_workers(mut self, workers: GeometryWorkers) -> Self {
         self.geometry_workers = workers;
         self
+    }
+
+    /// Prepare the host part of the coming analysis on one thread, while the caller uses the last
+    /// bracket (#573).
+    ///
+    /// Reading, verification, identity and geometry of exactly one analysis run ahead. Without this
+    /// call they run inside of [`Self::next_bracket`], which is the reference: results, their order
+    /// and errors are the same. `host_budget_bytes` limits the finished analysis that waits
+    /// ([`PreparedWeather::memory`]). One that does not fit is prepared without a lookahead.
+    ///
+    /// The device work does not change, and no analysis more exists on the device. The host holds
+    /// three analyses during the transport instead of two. The memory of the reader comes on top.
+    #[must_use]
+    pub fn with_host_lookahead(mut self, host_budget_bytes: u64) -> Self
+    where
+        S: Send + 'static,
+    {
+        self.lookahead = Some(Lookahead::new(host_budget_bytes));
+        self
+    }
+
+    /// Counters of the lookahead, or `None` without one.
+    #[must_use]
+    pub fn lookahead_statistics(&self) -> Option<WeatherLookaheadStatistics> {
+        self.lookahead.as_ref().map(Lookahead::statistics)
     }
 
     /// Also prepare air density and its vertical gradient for each analysis (#625).
@@ -433,12 +482,28 @@ impl<S: WeatherSource> WeatherStream<S> {
         self.require_released()?;
         self.failed = true;
         let analyses = self.advance().await;
-        if analyses.is_err() {
-            self.cache.clear();
+        let started = analyses.and_then(|analyses| self.look_ahead().map(|()| analyses));
+        if started.is_err() {
+            self.release_all();
         }
-        let analyses = analyses?;
+        let analyses = started?;
         self.failed = false;
         Ok(Some(WeatherBracket { analyses }))
+    }
+
+    /// Start the host part of the analysis that the next bracket adds, unless the cache has it.
+    fn look_ahead(&mut self) -> Result<(), WeatherError> {
+        let index = self.position + 1;
+        if index > self.last || self.cache.contains(index) {
+            return Ok(());
+        }
+        let task = self.host_task(index);
+        // All analyses of a run have one grid and one coordinate, therefore also one size.
+        let expected = self.upper.as_ref().map(|upper| upper.memory().host_bytes);
+        match (&mut self.lookahead, expected) {
+            (Some(lookahead), Some(bytes)) => lookahead.start(&self.source, task, bytes),
+            _ => Ok(()),
+        }
     }
 
     async fn advance(&mut self) -> Result<[Arc<PreparedWeather>; 2], WeatherError> {
@@ -468,6 +533,9 @@ impl<S: WeatherSource> WeatherStream<S> {
                 return Err(WeatherError::StillInUse(upper.epoch));
             }
         }
+        if let Some(lookahead) = &mut self.lookahead {
+            lookahead.cancel();
+        }
         self.upper = None;
         self.position = self.first;
         self.cache.start_pass();
@@ -492,10 +560,10 @@ impl<S: WeatherSource> WeatherStream<S> {
         &self.records
     }
 
-    /// The source with what it recorded.
+    /// The source with what it recorded. While a lookahead reads, this waits for the end of the read.
     #[must_use]
-    pub fn source(&self) -> &S {
-        &self.source
+    pub fn source(&self) -> impl Deref<Target = S> + '_ {
+        lookahead::lock(&self.source)
     }
 
     /// Heights of the run \[m AGL\], or `None` before the first bracket.
@@ -519,10 +587,17 @@ impl<S: WeatherSource> WeatherStream<S> {
     /// A failed stream lends nothing again, so it also keeps nothing.
     fn require_usable(&mut self) -> Result<(), WeatherError> {
         if self.failed {
-            self.cache.clear();
+            self.release_all();
             return Err(WeatherError::Failed);
         }
         Ok(())
+    }
+
+    fn release_all(&mut self) {
+        self.cache.clear();
+        if let Some(lookahead) = &mut self.lookahead {
+            lookahead.cancel();
+        }
     }
 
     /// Only the later analysis of the last bracket may still have an owner outside of the stream
@@ -542,7 +617,7 @@ impl<S: WeatherSource> WeatherStream<S> {
 
     /// The analysis from the cache, or from the source if the cache has none that is reusable.
     async fn obtain(&mut self, index: usize) -> Result<Arc<PreparedWeather>, WeatherError> {
-        let epoch = self.source.timeline().epochs()[index];
+        let epoch = self.timeline.epochs()[index];
         let mut records = self.records.iter().rev();
         let record = records.find(|record| record.epoch_s == epoch);
         let (context, target) = (&self.context, self.target.as_ref());
@@ -562,29 +637,40 @@ impl<S: WeatherSource> WeatherStream<S> {
         Ok(analysis)
     }
 
-    async fn load(&mut self, index: usize) -> Result<Arc<PreparedWeather>, WeatherError> {
-        let epoch = self.source.timeline().epochs()[index];
-        let timer = Instant::now();
-        let input = self
-            .source
-            .read(index)
-            .map_err(|source| WeatherError::Read { epoch, source })?;
-        let read_ms = milliseconds(timer);
-        self.require_consistent(epoch, &input.snapshot)?;
+    fn host_task(&self, index: usize) -> HostTask {
+        HostTask {
+            index,
+            epoch: self.timeline.epochs()[index],
+            space: self.space.clone(),
+            geometry_workers: self.geometry_workers,
+        }
+    }
 
-        let geometry_error = |source| WeatherError::Geometry { epoch, source };
-        let timer = Instant::now();
-        // The one identity of this analysis. Every bracket that adopts it uses this value.
-        let snapshot = IdentifiedSnapshot::new(input.snapshot).map_err(geometry_error)?;
-        let identity_ms = milliseconds(timer);
-        let timer = Instant::now();
-        let geometry = reconstruct_vertical_geometry_with_workers(
-            &snapshot,
-            &input.interface_motion,
-            self.geometry_workers,
-        )
-        .map_err(geometry_error)?;
-        let geometry_ms = milliseconds(timer);
+    /// The host part of an analysis, from the lookahead or, if that has none, computed now.
+    fn host_part(&mut self, index: usize) -> Result<HostAnalysis, WeatherError> {
+        let ahead = match &mut self.lookahead {
+            Some(lookahead) => lookahead.take(index)?,
+            None => None,
+        };
+        let analysis = match ahead {
+            Some(analysis) => analysis,
+            None => prepare_on_host(&self.source, &self.host_task(index), || false)?,
+        };
+        self.space
+            .get_or_insert_with(|| Arc::new(AnalysisSpace::of(&analysis.snapshot)));
+        Ok(analysis)
+    }
+
+    async fn load(&mut self, index: usize) -> Result<Arc<PreparedWeather>, WeatherError> {
+        let epoch = self.timeline.epochs()[index];
+        let HostAnalysis {
+            snapshot,
+            geometry,
+            read_ms,
+            identity_ms,
+            geometry_ms,
+            lookahead,
+        } = self.host_part(index)?;
 
         let preparation_error = |source| WeatherError::Preparation { epoch, source };
         let timer = Instant::now();
@@ -632,6 +718,7 @@ impl<S: WeatherSource> WeatherStream<S> {
             geometry_ms,
             upload_encode_submit_ms,
             device_wait_and_status_ms: milliseconds(timer),
+            lookahead,
         });
         Ok(Arc::new(PreparedWeather {
             epoch,
@@ -682,27 +769,6 @@ impl<S: WeatherSource> WeatherStream<S> {
         };
         context.submit(encoder.finish())?;
         Ok(Preparations { uv, w, density })
-    }
-
-    fn require_consistent(&mut self, epoch: i64, snapshot: &Snapshot) -> Result<(), WeatherError> {
-        let error = |property| Err(WeatherError::Inconsistent { epoch, property });
-        let mut times = snapshot.fields.iter().map(|field| &field.time);
-        if !times.all(|time| time.valid_time_epoch_seconds == epoch) {
-            return error("validity time");
-        }
-        let (grid, vertical) = self.space.get_or_insert_with(|| {
-            (
-                snapshot.horizontal_grid.clone(),
-                snapshot.vertical_coordinate.clone(),
-            )
-        });
-        if *grid != snapshot.horizontal_grid {
-            return error("horizontal grid");
-        }
-        if *vertical != snapshot.vertical_coordinate {
-            return error("vertical coordinate");
-        }
-        Ok(())
     }
 }
 

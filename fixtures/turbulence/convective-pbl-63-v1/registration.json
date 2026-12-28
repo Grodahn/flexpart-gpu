@@ -1,0 +1,156 @@
+{
+  "schema": "flexpart-gpu.convective-pbl-registration.v1",
+  "issue": 63,
+  "status": "Registered before the first original run.",
+  "amendments": [
+    "After the first run: the control diffusion_constant_2 is removed. The constant C0 cancels in drift and diffusion, so another value is not a wrong rule. It changed one value of section C beyond the rule, by rounding.",
+    "After the first run: the replay of max(30, NaN) gives 30, as the compiled original does. This concerns only lanes that were already non-finite. Cases, bounds and all other controls are unchanged.",
+    "After the first run: the registered density expectation is NOT met for the quotient. Diffusion keeps its bits, but the drift of some rows leaves the replay rule. The expectation stays as registered and the report names the rows. The report also compares the drift with the same rule in binary64, as a diagnosis without a bound."
+  ],
+  "statement": "Original references of the unstable and convective boundary layer. No candidate and no device result, no acceptance rule for a candidate and no parity verdict. A package that implements a part registers its device rule before its first device value.",
+  "reference": {
+    "version": "11.2",
+    "commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "environment": "resolute-eccodes-2.34.1",
+    "build": "eta=no",
+    "routines": [
+      "getfields_mod::calcpar", "getfields_mod::obukhov", "getfields_mod::richardson", "pbl_profile_mod::pbl_profile",
+      "cbl_mod::cbl", "cbl_mod::reinit_particle", "cbl_mod::init_cbl_vel", "turbulence_mod::turbulence_pbl",
+      "advance_mod::advance", "readoptions_mod::readcommand"
+    ]
+  },
+  "criteria": {
+    "regeneration": "Two independent links and runs give the same bytes. The technical gate repeats this.",
+    "replay": "The rule of the source crosswalk, written independently in Python and evaluated in binary32, gives the original. Integers, flags and the places of non-finite values are equal. A finite value is equal if |r-o| <= 1e-4 * max(|r|,|o|), or if |r-o| <= the absolute bound of its quantity.",
+    "absolute": {"height_m": 0.001, "velocity_m_s": 0.0001, "gradient_per_s": 1e-08, "other": 0.0},
+    "basis": "The bounds of the #62 and #500 registrations. The replay repeats the operations of the original, so a difference comes only from the last digit of pow, exp, sin, log and erf.",
+    "controls": "Each wrong rule in negative_controls fails in the named section.",
+    "density": "If density and gradient are multiplied by 2, drift and diffusion keep their bits. If they are replaced by 1 and gradient/density, they stay inside the replay rule.",
+    "failure": "A column without a stable layer stops the original."
+  },
+  "negative_controls": {
+    "threshold_included": "T", "no_transition": "C", "gaussian_without_quadratic_term": "T",
+    "normalized_displacement": "T", "sign_in_reinit": "T", "refreshed_noise_scale": "T", "no_sign": "T",
+    "option_ignored": "T", "wstar_from_limited_height": "P", "no_excess_temperature": "P", "layer_may_be_unstable": "P",
+    "no_friction_in_shear": "P", "wstar_with_density": "P", "excess_beyond_kinetic_limit": "P",
+    "physical_velocity_step": "A", "fixed_substeps": "O", "neutral_profile": "F"
+  },
+  "columns": {
+    "unit": "theta and 2 m values in K, wind in m/s, stress in N/m2, heat flux in W/m2 positive downward, orography excess in m. Level 1 is the surface. T = theta * eta^0.2857, rounded to 0.01 K.",
+    "eta": [1.0, 0.998, 0.992, 0.98, 0.96, 0.93, 0.89, 0.83, 0.75, 0.65, 0.5, 0.3],
+    "surface_pressure_pa": 100000.0,
+    "humidity": [0.008, 0.008, 0.008, 0.007, 0.007, 0.006, 0.006, 0.004, 0.003, 0.002, 0.0005, 0.0001],
+    "wind_u": [3.0, 3.5, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 12.0, 14.0, 18.0, 25.0],
+    "wind_v": [-1.0, -1.0, -1.5, -2.0, -2.0, -2.5, -3.0, -3.0, -3.0, -4.0, -5.0, -6.0],
+    "cases": {
+      "stable": {"theta": [290, 290.05, 290.1, 290.4, 291, 292, 294, 298, 302, 307, 314, 335], "t2": 290.0, "td2": 284.0, "stress": 0.2, "flux": 30.0, "purpose": "stable control"},
+      "neutral": {"theta": [292, 292, 292, 292, 292, 292.1, 293.5, 297, 301, 306, 314, 335], "t2": 292.0, "td2": 283.0, "stress": 0.3, "flux": 0.0, "purpose": "zero heat flux: L = +9999 m and w* = 0"},
+      "unstable": {"theta": [301, 300, 299.8, 299.7, 299.7, 299.8, 300, 303, 307, 311, 318, 337], "t2": 301.0, "td2": 288.0, "stress": 0.12, "flux": -150.0, "purpose": "convective layer below an inversion, excess temperature iterated"},
+      "strongly-unstable": {"theta": [305, 302, 301.4, 301.2, 301.1, 301.1, 301.2, 301.6, 306, 311, 318, 337], "t2": 305.0, "td2": 288.0, "stress": 0.05, "flux": -400.0, "purpose": "free convection"},
+      "barely-unstable": {"theta": [292, 292, 292, 292, 292, 292.1, 293.5, 297, 301, 306, 314, 335], "t2": 292.0, "td2": 283.0, "stress": 0.3, "flux": -0.01, "purpose": "L limited to -9999 m, w* not zero"},
+      "calm-unstable": {"theta": [301, 300, 299.8, 299.7, 299.7, 299.8, 300, 303, 307, 311, 318, 337], "t2": 301.0, "td2": 288.0, "stress": 0.0, "flux": -100.0, "purpose": "zero stress: u* = 1e-8 m/s is a value"},
+      "shallow-stable": {"theta": [280, 283, 288, 291, 293.5, 295, 297, 300, 303, 307, 314, 335], "t2": 280.0, "td2": 276.0, "stress": 0.005, "flux": 40.0, "purpose": "height below the minimum of 100 m"},
+      "shallow-unstable": {"theta": [285, 285.2, 289, 291, 293.5, 295, 297, 300, 303, 307, 314, 335], "t2": 285.0, "td2": 280.0, "stress": 0.01, "flux": -5.0, "purpose": "w* uses the height before the minimum is applied"},
+      "deep-unstable": {"theta": [312, 310, 309.8, 309.7, 309.6, 309.6, 309.6, 309.6, 309.6, 309.7, 316, 340], "t2": 312.0, "td2": 275.0, "stress": 0.1, "flux": -350.0, "purpose": "height above the maximum of 4500 m, w* uses the height before the limit"},
+      "elevated-unstable-layer": {"theta": [292, 292, 292, 292.2, 293.6, 293.3, 293.5, 297, 301, 306, 314, 335], "t2": 292.6, "td2": 283.0, "stress": 0.002, "flux": 5.0, "wind_u": [3, 3.5, 9, 14, 18, 5, 5, 6, 8, 12, 18, 25], "purpose": "critical Richardson number first exceeded in an unstable layer"},
+      "orography": {"theta": [301, 300, 299.8, 299.7, 299.7, 299.8, 300, 303, 307, 311, 318, 337], "t2": 301.0, "td2": 288.0, "stress": 0.12, "flux": -150.0, "excess": 250.0, "purpose": "orography excess added after w*"},
+      "orography-limited": {"theta": [290, 290.05, 290.1, 290.4, 291, 292, 294, 298, 302, 307, 314, 335], "t2": 290.0, "td2": 284.0, "stress": 0.2, "flux": 30.0, "excess": 3000.0, "purpose": "orography excess limited by the kinetic energy"}
+    },
+    "failure": {"theta": [330, 320, 319, 318, 317, 316, 315, 314, 313, 312, 311, 310], "t2": 330.0, "td2": 288.0, "stress": 0.1, "flux": -100.0, "purpose": "no level with Ri > 0.25 above a non-unstable layer"}
+  },
+  "flux_profile": {
+    "columns": ["ps_pa", "td2_k", "z1_m", "t2_k", "t1_k", "wind_10m", "wind_1"],
+    "cases": {
+      "no-shear": [100000, 283, 60, 290, 290, 5, 5.0005],
+      "neutral": [100000, 283, 60, 290, 289.44, 5, 7],
+      "unstable": [100000, 288, 60, 300, 298.5, 4, 5],
+      "strongly-unstable": [100000, 288, 60, 305, 301, 2, 2.4],
+      "stable": [100000, 278, 60, 285, 285.2, 3, 8],
+      "stable-no-convergence": [100000, 270, 60, 275, 279, 1.5, 2.5]
+    }
+  },
+  "regimes": {
+    "unit": "ratio = h/L as binary32 of h/ol. '+' or '-' takes the next L that makes the magnitude of the ratio larger or smaller than the bound.",
+    "ustar": 0.3,
+    "h_m": 960.0,
+    "wstar": "0.3 * (-ratio/0.4)^(1/3), rounded to 0.001 m/s; zero for L > 0",
+    "states": {
+      "stable": [5.0, ""],
+      "stable-at-1": [1.0, ""],
+      "neutral-below-1": [1.0, "-"],
+      "neutral-above-minus-1": [-1.0, "-"],
+      "unstable-at-1": [-1.0, ""],
+      "unstable-3": [-3.0, ""],
+      "gaussian-at-5": [-5.0, ""],
+      "skewed-above-5": [-5.0, "+"],
+      "skewed-6": [-6.0, ""],
+      "skewed-10": [-10.0, ""],
+      "skewed-at-15": [-15.0, ""],
+      "skewed-40": [-40.0, ""],
+      "skewed-240": [-240.0, ""]
+    }
+  },
+  "closure": {
+    "states": ["skewed-above-5", "skewed-6", "skewed-10", "skewed-at-15", "skewed-40", "skewed-240"],
+    "zeta": [0.0, 0.001, 0.1, 0.5, 0.9, 1.0],
+    "w_m_s": [-3.0, -0.8, 0.0, 0.5, 2.5],
+    "density": [1.15, -0.0001],
+    "backward": {"states": ["skewed-6", "skewed-40"], "zeta": [0.1, 0.9]},
+    "scaled": {"states": ["skewed-6", "skewed-40"], "zeta": [0.1, 0.5, 0.9]},
+    "outside": {"states": ["skewed-40"], "zeta": [0.5], "w_m_s": [-20.0, 9.0, 40.0]}
+  },
+  "reinit": {
+    "states": ["skewed-above-5", "skewed-6", "skewed-40"],
+    "zeta": [0.1, 0.6],
+    "w_m_s": [2.0, -2.0, "0", "-0"],
+    "noise": {"first": [0.3], "rejected-up": [-3.5, -4.0, 0.7], "rejected-down": [3.5, 4.0, -0.7]},
+    "directions": [1, -1]
+  },
+  "release": {
+    "states": ["skewed-above-5", "skewed-6", "skewed-40", "skewed-240"],
+    "zeta": [0.05, 0.5],
+    "seeds": [1, 2, 3, 4, 5],
+    "directions": [1, -1]
+  },
+  "turbulence": {
+    "lanes": [
+      {"zeta": 0.002, "w": -0.8, "icbt": 1, "purpose": "ground"},
+      {"zeta": 0.3, "w": 0.7, "icbt": 1, "purpose": "interior"},
+      {"zeta": 0.4, "w": 0.9, "icbt": -1, "purpose": "carried sign"},
+      {"zeta": 0.998, "w": 1.2, "icbt": 1, "purpose": "mixing height"},
+      {"zeta": 0.5, "w": 40.0, "icbt": -1, "purpose": "outside both plumes: new velocity"}
+    ],
+    "noise": [0.41, -1.32, 0.87, 0.05, -0.63, 1.9, -0.28, -2.1, 0.74, 1.15, -0.96, 0.33],
+    "groups": [
+      {"id": "option-on", "option": 1, "direction": 1, "substeps": 3, "steps": 2, "dtf_s": 8.0, "density": 1.15, "gradient": -0.0001},
+      {"id": "option-off", "option": 0, "direction": 1, "substeps": 3, "steps": 1, "dtf_s": 8.0, "density": 1.15, "gradient": -0.0001},
+      {"id": "backward", "option": 1, "direction": -1, "substeps": 2, "steps": 1, "dtf_s": 8.0, "density": 1.15, "gradient": -0.0001},
+      {"id": "long-substep", "option": 1, "direction": 1, "substeps": 2, "steps": 1, "dtf_s": 64.0, "density": 1.15, "gradient": -0.0001}
+    ]
+  },
+  "local_step": {
+    "note": "advance with one local step, constant fields, no wind, rannumb zero, CTL 5.",
+    "sync_s": 4,
+    "ifine": 11,
+    "ustar": 0.3,
+    "wstar": 2.5,
+    "obukhov_m": -40.0,
+    "h_m": 1000.0,
+    "cases": {
+      "velocity-limit": [500.0, 6.0],
+      "time-scale-limit": [500.0, 0.4],
+      "gradient-limit": [3.0, 0.4]
+    }
+  },
+  "options": {
+    "columns": ["CBLFLAG", "CTL", "IFINE", "LSYNCTIME"],
+    "cases": {
+      "upstream-default": [0, -5.0, 4, 900],
+      "corpus": [0, 5.0, 4, 300],
+      "active-upstream-default": [1, -5.0, 4, 900],
+      "active-corpus": [1, 5.0, 4, 300],
+      "active-large": [1, 10.0, 4, 1800],
+      "active-sufficient": [1, 50.0, 1, 1200]
+    }
+  }
+}

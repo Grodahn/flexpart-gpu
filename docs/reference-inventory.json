@@ -922,6 +922,18 @@
    "comparison": "Input declaration, receipts and timing of a deterministic engineering run; no FLEXPART comparison."
   },
   {
+   "id": "EUROPE-CAMPAIGN-614",
+   "title": "Frozen workload, rules and template of the open execution of the Europe 21 days / 50M campaign (#614)",
+   "kind": "input_definition",
+   "basis": "project",
+   "paths": [
+    "fixtures/scale/europe-21d-50m-614-v1.json",
+    "fixtures/scale/europe-21d-50m-614-execution-template.json"
+   ],
+   "sha256": "065c22df4a500eb152f518cb27b99054ea0a99895962785c40bace961855b22a",
+   "comparison": "Input declaration of a deterministic engineering run that has not run; no FLEXPART comparison."
+  },
+  {
    "id": "DATASET-SIMULATIONS-612",
    "title": "Receipt of the declared simulations on stage B: partitions, cache, output policy and bitwise repetition of the established releases (#612)",
    "kind": "benchmark",

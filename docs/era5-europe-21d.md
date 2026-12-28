@@ -184,4 +184,4 @@ Keep the probe output with the local run evidence.
 Both use the prepared manifest above with its dataset SHA-256. Keep the manifest and its GRIB files together.
 
 - [#613](benchmarks/europe-48h-50m-613.md) used 2018-12-20 00:00 UTC to 2018-12-22 00:00 UTC.
-- #614 uses the complete period to 2019-01-10 00:00 UTC.
+- [#614](benchmarks/europe-21d-50m-614.md) uses the complete period to 2019-01-10 00:00 UTC. It is prepared and has not run.

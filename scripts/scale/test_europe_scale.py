@@ -1,9 +1,15 @@
 #!/usr/bin/env python3
-"""Offline checks of the Europe campaign (#613): the frozen file and the evaluation with synthetic receipts."""
+"""Offline checks of the Europe campaigns (#613, #614): the frozen files and the evaluation with synthetic receipts."""
+import contextlib
 import copy
 import hashlib
+import io
 import json
+from pathlib import Path
+import sys
+import tempfile
 import unittest
+from unittest import mock
 import zipfile
 
 import europe_scale as europe
@@ -81,7 +87,6 @@ class CampaignTest(unittest.TestCase):
             with self.subTest(path), self.assertRaises(ValueError):
                 europe.check(changed)
 
-
     def test_arms_differ_only_in_the_cache(self):
         plain, cached = (europe.workload(CAMPAIGN, arm, DATASET) for arm in ("uncached", "cached"))
         self.assertEqual(plain["simulation"], cached["simulation"])
@@ -134,6 +139,296 @@ class EvaluationTest(unittest.TestCase):
         runs[2]["ledger_sha256"] = "other"
         with self.assertRaises(ValueError):
             europe.compare(CAMPAIGN, runs)
+
+
+# ---------------------------------------------------------------- 21 days (#614)
+
+LONG = json.loads(europe.CAMPAIGN_21D.read_bytes())
+TEMPLATE = json.loads((europe.ROOT / "fixtures/scale/europe-21d-50m-614-execution-template.json").read_bytes())
+LONG_STEPS, WINDOW, ANALYSES = 2016, 192, 169
+# Cost of a living and of an empty slot in one step [ns], about that of #613.
+LIVING_NS, EMPTY_NS = 128.0, 18.0
+ADAPTER = {"name": "Synthetic adapter", "driver_info": "1.0"}
+
+
+def execution():
+    """A complete execution. All values are synthetic and qualify nothing."""
+    value = copy.deepcopy(TEMPLATE)
+    value["id"] = "synthetic"
+    value["program"] = {"executable_sha256": "e" * 64, "source_revision": "a" * 40}
+    value["adapter"] = dict(ADAPTER)
+    value["resources"] |= {"host_budget_bytes": 12_000_000_000, "host_reserve_bytes": 1_200_000_000,
+                           "gpu_budget_bytes": 2 ** 31, "gpu_reserve_bytes": 429_496_730}
+    value["stop"]["available_host_bytes_at_start"] = 14_000_000_000
+    value["decisions"] = {name: "synthetic" for name in value["decisions"]}
+    return value
+
+
+def bound():
+    return europe.bind_execution(LONG, execution())
+
+
+def shrinking():
+    """Living particles at the start of each interval: the population of #613, then almost all leave."""
+    with zipfile.ZipFile(europe.CAMPAIGN.with_suffix("") / "runs.zip") as runs:
+        living = json.loads(runs.read("uncached-1/receipt.json"))["population"]
+    counts = [*living["active_by_interval"], living["final_active"]]
+    while len(counts) <= LONG_STEPS:
+        counts.append(counts[-1] * 997 // 1000)
+    return counts
+
+
+def long_run(living=None, slot_ns=(LIVING_NS, EMPTY_NS), batches=5, campaign=None):
+    """Receipt, ledger and samples of a synthetic process over 21 days."""
+    living, campaign = living or shrinking(), campaign or bound()
+    ledger_steps = []
+    for index, live in enumerate(living):
+        after = living[index + 1] if index < LONG_STEPS else live
+        rows = [("release", TOTAL if index == 0 else 0, live), ("sample", 0, live), ("horizontal_exit", live - after, after),
+                ("close", 0, after)]
+        ledger_steps.append({"time_seconds": 900 * index, "species": [[
+            {"phase": phase, "transfer_kg": moved * MASS, "airborne_kg": left * MASS} for phase, moved, left in rows]]})
+    ledger = json.dumps({"steps": ledger_steps}).encode()
+    size = TOTAL // batches
+    step_ms = [(live * slot_ns[0] + TOTAL * slot_ns[1]) / 1e6 / batches for live in living[:-1]] + [4.0]
+    rows = [{"cohorts": [{"start": size * i, "end": size * (i + 1)}], "step_ms": step_ms, "weather_ms": 2300.0 * ANALYSES,
+             "adoption_ms": 6000.0, "transport_with_ledger_readback_ms": sum(step_ms), "allocation_ms": 150.0,
+             "confirmation_and_particle_readback_ms": 10.0, "horizon_ms": 2300.0 * ANALYSES + 6000.0 + sum(step_ms),
+             "weather_cache": {"hits": 0, "misses": ANALYSES, "prepared": ANALYSES, "evictions": 0}} for i in range(batches)]
+    stages = {"weather": sum(r["weather_ms"] for r in rows), "bracket_adoption": sum(r["adoption_ms"] for r in rows),
+              "transport_with_ledger_readback": sum(r["transport_with_ledger_readback_ms"] for r in rows)}
+    model, start = sum(stages.values()) + 1000, europe.seconds(LONG["simulation"]["start_utc"])
+    raw = {"state": "COMPLETE", "adapter": ADAPTER | {"backend": "vulkan"}, "executable_sha256": "e" * 64, "batches": rows,
+           "workload": europe.workload(campaign, "synthetic", LONG["dataset"]["dataset_sha256"]),
+           "plan": {"batch_count": batches, "cohort_capacity": size}, "process_wall_ms": model + 700,
+           "timing": {"model_wall_ms": model, "startup": {}, "stages_ms": stages, "weather_parts_ms": {"geometry": 5.0}},
+           "weather": {"preparations": batches * ANALYSES,
+                       "cache": {"total": {"hits": 0, "misses": batches * ANALYSES, "prepared": batches * ANALYSES, "evictions": 0}},
+                       "records": [{"epoch_s": start + 10_800 * i} for _ in range(batches) for i in range(ANALYSES)]},
+           "ledger": {"state": "PASS", "sha256": europe.sha256(ledger)},
+           "population": {"active_by_interval": living[:-1],
+                          "exits_by_interval": [a - b for a, b in zip(living, living[1:])]},
+           "particle_steps": {"active": sum(living[:-1]), "dispatched": TOTAL * LONG_STEPS},
+           "memory": {"host_peak_resident_bytes": 1_600_000_000},
+           "cohort_execution": {"ledger_readbacks": batches * 2017, "adopted_brackets": batches * (ANALYSES - 1)}, "unmeasured": {}}
+    return copy.deepcopy(raw), ledger, samples(raw["process_wall_ms"] / 1000)
+
+
+def samples(end, growth=1.0, gap=16, builds=0):
+    """One sample every 16 s. ``growth`` is the working set at the end over that at the start."""
+    lines = [",".join(europe.SAMPLES)]
+    for i in range(1, int(end / 16)):
+        if i == 50 and gap > 16:
+            continue
+        time = i * 16 + (gap - 16 if i > 50 else 0)
+        if time < end:
+            working = int(1.0e9 * (1 + (growth - 1) * time / end)) + i % 7 * 3_000_000
+            lines.append(f"{time}.0,{i},{969_000_000 + (400_000_000 if i == 3 else 0)},84000000,{working},16000000000,"
+                         f"{builds if i == 9 else 0},1695,68,50")
+    return "\n".join(lines) + "\n"
+
+
+def judged(*runs):
+    """The complete additional report of synthetic processes."""
+    campaign = bound()
+    return europe.long_report(campaign, [
+        (raw, europe.evaluate(campaign, LONG["dataset"]["dataset_sha256"], raw, ledger), rows) for raw, ledger, rows in runs])
+
+
+class LongCampaignTest(unittest.TestCase):
+    def test_workload_is_that_of_613_over_21_days(self):
+        facts = europe.check(LONG)
+        self.assertEqual((facts["intervals"], facts["boundaries"], facts["analyses_per_pass"]), (LONG_STEPS, 2017, ANALYSES))
+        s = LONG["simulation"]
+        self.assertEqual((s["particles"], s["mass_kg"], s["dt_seconds"], LONG["output"]), (TOTAL, 5e6, 900, "ledger_only"))
+        self.assertEqual((s["start_utc"], s["end_utc"]), ("2018-12-20T00:00:00Z", "2019-01-10T00:00:00Z"))
+        self.assertEqual((s["release"]["id"], s["release"]["geometry"]["spread"]["sampling_seed"]), ("EUROPE-BOX", 3))
+        self.assertEqual({k for k in s if s[k] != CAMPAIGN["simulation"][k]}, {"end_utc"})
+        retained = json.loads((europe.CAMPAIGN.with_suffix("") / "report.json").read_bytes())
+        self.assertEqual(LONG["dataset"]["dataset_sha256"], retained["dataset_sha256"])
+
+    def test_changed_workload_is_refused(self):
+        for path, value in ((("simulation", "particles"), 1_000_000), (("simulation", "mass_kg"), 1.0),
+                            (("simulation", "release", "geometry", "spread", "sampling_seed"), 4),
+                            (("simulation", "dt_seconds"), 450), (("simulation", "end_utc"), "2019-01-10T06:00:00Z"),
+                            (("output",), "final_particles"), (("dataset", "request_sha256"), "0" * 64),
+                            (("baseline", "campaign_sha256"), "0" * 64), (("budget",), {})):
+            changed = copy.deepcopy(LONG)
+            target = changed
+            for key in path[:-1]:
+                target = target[key]
+            target[path[-1]] = value
+            with self.subTest(path), self.assertRaises(ValueError):
+                europe.check(changed)
+
+    def test_nothing_runs_before_the_execution_is_decided(self):
+        with self.assertRaisesRegex(ValueError, "open until the hardware qualification"):
+            europe.workload(LONG, "synthetic", LONG["dataset"]["dataset_sha256"])
+        self.assertEqual(TEMPLATE["campaign"]["sha256"], europe.sha256(europe.CAMPAIGN_21D.read_bytes()))
+        with self.assertRaises(ValueError):
+            europe.bind_execution(LONG, TEMPLATE)
+        with self.assertRaises(ValueError):
+            europe.bind_execution(CAMPAIGN, execution())
+        self.assertEqual(europe.arms(bound()), {"synthetic": execution()["resources"]})
+        changes = [(("decisions", name), None) for name in TEMPLATE["decisions"]]
+        changes += [(("stop", name), None) for name in TEMPLATE["stop"]]
+        changes += [(("resources", f"{place}_{part}_bytes"), None) for place in ("host", "gpu") for part in ("budget", "reserve")]
+        changes += [(("program", "executable_sha256"), None), (("program", "source_revision"), "main"), (("adapter", "name"), None),
+                    (("adapter", "driver_info"), None), (("id",), None), (("resources", "gpu_reserve_bytes"), 2 ** 31),
+                    (("resources", "transport_order"), "cell_index"), (("retry",), True)]
+        for path, value in changes:
+            changed = execution()
+            target = changed
+            for key in path[:-1]:
+                target = target[key]
+            target[path[-1]] = value
+            with self.subTest(path), self.assertRaises(ValueError):
+                europe.bind_execution(LONG, changed)
+
+    def test_another_dataset_is_refused(self):
+        with self.assertRaises(ValueError):
+            europe.workload(bound(), "synthetic", DATASET)
+
+    def test_estimate_needs_more_than_the_limit_of_613(self):
+        expected = europe.estimate(LONG, 29)
+        low, high = expected["model_s"]
+        self.assertGreater(low, CAMPAIGN["stop"]["process_seconds"])
+        self.assertLess(high, TEMPLATE["stop"]["process_seconds"])
+        self.assertAlmostEqual(expected["weather_s"], 29 * ANALYSES * 2.32, delta=60)
+
+
+class LongEvaluationTest(unittest.TestCase):
+    def test_course_and_balance_follow_from_the_ledger(self):
+        living = shrinking()
+        report = judged(long_run(living))
+        days = report["details"][0]["course"]["days"]
+        self.assertEqual((report["state"], len(days)), ("PASS", 21))
+        self.assertEqual(sum(day["active_steps"] for day in days), sum(living[:-1]))
+        self.assertEqual(sum(day["dispatched_steps"] for day in days), TOTAL * LONG_STEPS)
+        self.assertEqual(sum(day["exits"] for day in days) + days[-1]["living_at_end"], TOTAL)
+        self.assertEqual([day["living_at_end"] for day in days], living[96::96])
+        first = next(i for i, live in enumerate(living) if live < TOTAL / 2)
+        self.assertEqual(report["details"][0]["course"]["hours_above_the_load_limit"], first / 4)
+
+    def test_empty_domain_has_no_cost_for_a_living_particle(self):
+        living = [TOTAL if i < 96 else 0 for i in range(LONG_STEPS + 1)]
+        report = judged(long_run(living))
+        self.assertIsNone(report["details"][0]["course"]["days"][-1]["ns_per_active_step"])
+        self.assertEqual(report["against_baseline"]["common_period"]["finding"], "none")
+
+    def test_fewer_living_particles_are_no_better_performance(self):
+        report = judged(long_run(), long_run())
+        days, compared = report["details"][0]["course"]["days"], report["against_baseline"]
+        # The dispatched cost falls to less than half, although the code costs the same.
+        self.assertLess(days[-1]["ns_per_dispatched_step"], days[0]["ns_per_dispatched_step"] / 2)
+        self.assertLess(compared["whole_run"]["relative_to_baseline"]["transport_ns_per_dispatched_step"], 0.7)
+        self.assertGreater(days[-1]["ns_per_active_step"], days[0]["ns_per_active_step"])
+        self.assertTrue(compared["common_period"]["equal_population"])
+        self.assertEqual(compared["common_period"]["finding"], "none")
+        self.assertFalse(compared["whole_run"]["comparable_load"])
+        self.assertTrue(any("load was not sustained" in text for text in report["limitations"]))
+
+    def test_only_the_common_period_gives_a_time_finding(self):
+        faster, slower = (100.0, 10.0), (170.0, 25.0)
+        self.assertEqual(judged(long_run(slot_ns=faster), long_run(slot_ns=faster))["against_baseline"]["common_period"]["finding"],
+                         "faster")
+        self.assertEqual(judged(long_run(slot_ns=slower), long_run(slot_ns=slower))["against_baseline"]["common_period"]["finding"],
+                         "slower")
+        single = judged(long_run(slot_ns=faster))["against_baseline"]["common_period"]
+        self.assertEqual((single["finding"], single["equal_population"]), ("none", True))
+        other = [TOTAL - 1 if i else TOTAL for i in range(LONG_STEPS + 1)]
+        foreign = judged(long_run(other, faster), long_run(other, faster))["against_baseline"]["common_period"]
+        self.assertEqual((foreign["finding"], foreign["equal_population"], foreign["transport_time_saved_share"]), ("none", False, None))
+
+    def test_batches_show_a_drift(self):
+        raw, _, _ = long_run()
+        self.assertEqual(europe.batch_costs(raw)["last_to_first_full_batch"], 1)
+        raw["batches"][-1]["horizon_ms"] *= 1.5
+        self.assertAlmostEqual(europe.batch_costs(raw)["last_to_first_full_batch"], 1.5)
+
+    def test_weather_counters_explain_every_analysis(self):
+        raw, _, _ = long_run()
+        costs = europe.weather_costs(bound(), raw)
+        self.assertEqual((costs["requested"], costs["repeated_device_preparations"]), (845, 676))
+        self.assertAlmostEqual(costs["stood_still_s_per_requested_analysis"], 2.3)
+        hosted = copy.deepcopy(raw)
+        hosted["weather_host_cache"] = {"statistics": {"total": {"hits": 120, "misses": 725}}, "avoided_host_preparations": 120}
+        hosted["weather_lookahead"] = {"overlapped_ms": 1.0}
+        costs = europe.weather_costs(bound(), hosted)
+        self.assertEqual((costs["device_preparations"], costs["host_preparations"]), (845, 725))
+        self.assertTrue(costs["parts_overlap_the_transport"])
+        cached = copy.deepcopy(raw)
+        for batch in cached["batches"][1:]:
+            batch["weather_cache"] |= {"hits": 30, "misses": 139, "prepared": 139}
+        cached["weather"] |= {"preparations": 725, "records": cached["weather"]["records"][:725],
+                              "cache": {"total": {"hits": 120, "misses": 725, "prepared": 725}}}
+        self.assertEqual(europe.weather_costs(bound(), cached)["repeated_device_preparations"], 556)
+
+        def lost(r): r["weather"]["records"].pop()
+        def missing_time(r): r["weather"]["records"] = [x for x in r["weather"]["records"] if x["epoch_s"] % 86_400]
+        def pass_short(r): r["batches"][2]["weather_cache"]["misses"] -= 1
+        def total_wrong(r): r["weather"]["cache"]["total"]["hits"] += 1
+        def host_wrong(r): r["weather_host_cache"] = {"statistics": {"total": {"hits": 1, "misses": 1}}, "avoided_host_preparations": 1}
+        for change in (lost, missing_time, pass_short, total_wrong, host_wrong):
+            changed = copy.deepcopy(raw)
+            change(changed)
+            with self.subTest(change.__name__), self.assertRaises(ValueError):
+                europe.weather_costs(bound(), changed)
+
+    def test_memory_must_be_seen_and_steady(self):
+        raw, ledger, _ = long_run()
+        end = raw["process_wall_ms"] / 1000
+        for rows, state, memory in ((samples(end), "PASS", "STEADY"), (samples(end, growth=1.4), "FAIL", "GROWING"),
+                                    (samples(end, gap=900), "INCOMPLETE", "UNMEASURED"),
+                                    (samples(end / 2), "INCOMPLETE", "UNMEASURED"), (samples(0), "INCOMPLETE", "UNMEASURED"),
+                                    (samples(end, builds=1), "INCOMPLETE", "STEADY")):
+            report = judged((raw, ledger, rows))
+            with self.subTest(state=state, memory=memory):
+                self.assertEqual((report["state"], report["details"][0]["memory"]["state"]), (state, memory))
+        with self.assertRaises(ValueError):
+            europe.read_samples("seconds\n1\n")
+
+    def test_incomplete_or_foreign_runs_are_refused(self):
+        def program(r): r["executable_sha256"] = "f" * 64
+        def adapter(r): r["adapter"]["driver_info"] = "2.0"
+        def software(r): r["adapter"]["name"] = "WARP"
+        def short(r): r["batches"][0]["step_ms"].pop()
+        def lost_batch(r): r["batches"].pop()
+        def option(r): r["workload"]["resources"]["preparation_between_steps"] = True
+        def budget(r): r["workload"]["resources"]["gpu_budget_bytes"] += 1
+        def horizon(r): r["workload"]["simulation"]["end_utc"] = "2018-12-22T00:00:00Z"
+        def dispatched(r): r["particle_steps"]["dispatched"] = r["particle_steps"]["active"]
+        for change in (program, adapter, software, short, lost_batch, option, budget, horizon, dispatched):
+            raw, ledger, rows = long_run()
+            change(raw)
+            with self.subTest(change.__name__), self.assertRaises(ValueError):
+                judged((raw, ledger, rows))
+
+    def test_report_needs_accepted_processes(self):
+        raw, ledger, rows = long_run()
+        with tempfile.TemporaryDirectory() as folder:
+            folder = Path(folder)
+            (folder / "run").mkdir()
+            receipt = json.dumps(raw).encode()
+            outcome = {"state": "ACCEPTED", "exit_code": 0, "receipt_sha256": europe.sha256(receipt),
+                       "samples_sha256": europe.sha256(rows.encode())}
+            for name, data in (("run/receipt.json", receipt), ("run/ledger.json", ledger), ("samples.csv", rows.encode()),
+                               ("execution.json", json.dumps(execution()).encode())):
+                (folder / name).write_bytes(data)
+
+            def report(name, **changes):
+                (folder / "outcome.json").write_text(json.dumps(outcome | changes), encoding="utf-8")
+                command = ["europe_scale.py", "--execution", str(folder / "execution.json"), "report", str(folder / name), str(folder)]
+                with mock.patch.object(sys, "argv", command), contextlib.redirect_stdout(io.StringIO()):
+                    europe.main()
+                return json.loads((folder / name).read_bytes())
+            written = report("report.json")
+            self.assertEqual((written["schema"], written["state"]), ("flexpart-gpu.europe-scale-report.v2", "PASS"))
+            self.assertEqual(written["comparison"]["model_s"]["synthetic"]["processes"], 1)
+            self.assertFalse(written["comparison"]["sustained_load"])
+            for index, changes in enumerate(({"state": "FAILED"}, {"exit_code": 1}, {"receipt_sha256": "0"}, {"samples_sha256": "0"})):
+                with self.subTest(changes), self.assertRaises(ValueError):
+                    report(f"{index}.json", **changes)
 
 
 if __name__ == "__main__":

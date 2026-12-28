@@ -143,7 +143,8 @@ The device tests ran on software WGSL (WARP). In 15 combinations the sampled pea
 
 **The plan is reached, not only bounded.** With a complete #572 cache and a release at the first step, uploads of the constructors, release and cache exist together: 65,667,072 sampled bytes against a plan of
 62,620,328. The plan leaves small control buffers to the reserve or counts only their requested bytes, and DX12 counts every buffer in pages of 64 KiB. The large buffers rounded to pages give 62,849,024; the remaining 2,818,048 bytes
-are 43 pages, and the inventory of the test allows 66 small buffers there. It grows with the number of resident cohorts, not with particles or grid. The reserve must cover it, as before.
+are 43 pages, one for each small buffer of this step. On Lavapipe, which counts 4 bytes, the same step reached 62,600,404 bytes and stayed below the plan. There the small buffers are 7,020 bytes.
+It grows with the number of resident cohorts, not with particles or grid. The reserve must cover it, as before.
 
 They count requested buffers and say nothing about blocks or dedicated memory of a graphics card.
 

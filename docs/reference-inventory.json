@@ -985,7 +985,7 @@
   },
   {
    "id": "M2-COMBINED-WORKLOADS",
-   "title": "Workloads with all M2 transport options together, not yet in the campaign registry: the spread release of stage B in three batches with host cache, lookahead and cell index order, with both cohort plans (#573, #618, #662, #663)",
+   "title": "Workloads with all M2 transport options together, series 154 of the campaign registry version 2: the spread release of stage B in three batches with host cache, lookahead and cell index order, with both cohort plans (#573, #618, #662, #663)",
    "kind": "benchmark",
    "basis": "project",
    "paths": [
@@ -1012,9 +1012,10 @@
    "kind": "benchmark",
    "basis": "project",
    "paths": [
-    "fixtures/benchmarks/m2-hardware-campaign-v1.json"
+    "fixtures/benchmarks/m2-hardware-campaign-v1.json",
+    "fixtures/benchmarks/m2-hardware-campaign-v2.json"
    ],
-   "sha256": "8f10d602b06376d60e7e86de9425dc7605638f96a095d33fb7cbd07d0fb58590",
+   "sha256": "ff461a56b98021851c27393ce3c202bf2c93d5993d0b85f0c93e0a51962dad41",
    "comparison": "Transcription of registered protocols without a result. The expected digests are those of the accepted #612 runs, not of an original FLEXPART run."
   },
   {

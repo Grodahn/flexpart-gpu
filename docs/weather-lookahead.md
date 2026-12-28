@@ -121,8 +121,11 @@ target/release/m1-scale-run.exe simulate fixtures/scale/deterministic-stage-b-po
 | Report | `process_wall_ms`, `model_wall_ms`, `stages_ms`, `worker_ms`, `wait_ms`, `overlapped_ms`, host and allocator peaks, dedicated device memory from outside |
 
 - **Stop** at another digest, another plan, a missing receipt, a lost device or a second process on the device. Do not raise a budget to pass.
-- **Decision:** a meaningful benefit keeps the option. Without one the synchronous path stays the only recommendation, and the rejection is
-  written here. The issue names no number for "meaningful", so the maintainer fixes it before the first run.
+- **Decision** (criterion of the maintainer, 2026-12-28, registered before the first run): `process_wall_ms` of the lookahead arm is at least 5 % shorter than that
+  of the synchronous arm, with identical simulation results and unchanged budgets. The actual overlap is proven separately. Otherwise the synchronous path stays the
+  recommendation, and the rejection is written here.
+- **Still open:** the order above is an example, and the criterion names no statistic over the repetitions.
+  [Phase F](benchmarks/m2-hardware-campaign.md#decisions-that-phase-f-must-supply) fixes both before the first run.
 
 ## Not included
 

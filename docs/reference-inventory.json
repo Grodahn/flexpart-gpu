@@ -995,6 +995,17 @@
    "comparison": "Declaration without a result. The expected digests are those of the accepted spread run of #612, not of an original FLEXPART run."
   },
   {
+   "id": "M2-HARDWARE-CAMPAIGN-154",
+   "title": "Registry of the open M2 hardware campaign: protocols of #573, #618, #662 and #663 for one sequential execution (#154, phase F)",
+   "kind": "benchmark",
+   "basis": "project",
+   "paths": [
+    "fixtures/benchmarks/m2-hardware-campaign-v1.json"
+   ],
+   "sha256": "8f10d602b06376d60e7e86de9425dc7605638f96a095d33fb7cbd07d0fb58590",
+   "comparison": "Transcription of registered protocols without a result. The expected digests are those of the accepted #612 runs, not of an original FLEXPART run."
+  },
+  {
    "id": "MEMORY-CLASS-PLANS-664",
    "title": "Calculated cohort and cache plans of the Europe shapes for several device and host memory budgets, from the production planner (#664)",
    "kind": "benchmark",

@@ -154,6 +154,12 @@ mod tests {
         let mut descriptor = wgpu::InstanceDescriptor::new_without_display_handle();
         descriptor.backends = wgpu::Backends::NOOP;
         descriptor.backend_options.noop.enable = true;
+        descriptor.backend_options.noop.limits = Some(wgpu::Limits {
+            max_buffer_size: i64::MAX as u64,
+            ..wgpu::Limits::unlimited()
+        });
+        // The validation of indirect calls would limit every buffer to 4 GiB.
+        descriptor.flags = wgpu::InstanceFlags::empty();
         let instance = wgpu::Instance::new(descriptor);
         let adapter = pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
             ..Default::default()
@@ -168,11 +174,12 @@ mod tests {
             .0
     }
 
-    /// Ask for more bytes than an address space has. `wgpu` itself reports the missing memory.
+    /// Ask for the largest buffer that this device admits, which is larger than an address space.
+    /// `wgpu` itself reports the missing memory.
     fn exhaust_memory(device: &wgpu::Device, mapped_at_creation: bool) -> wgpu::Buffer {
         device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("too large"),
-            size: 1 << 63,
+            size: device.limits().max_buffer_size & !(wgpu::COPY_BUFFER_ALIGNMENT - 1),
             usage: wgpu::BufferUsages::STORAGE,
             mapped_at_creation,
         })

@@ -31,7 +31,9 @@ This is about inputs only. It says nothing about transport parity.
 | `representation_differences` | all of the above | No open limitation in the case, **and** the four other fields follow from the same record, all fields are constant between analyses that cover the run, all particles start in the same turbulent state, and every declared difference has a check |
 
 The [form for resolved inputs](../schemas/resolved-inputs-v1.schema.json) is the same for both programs. No program
-writes it yet.
+writes it yet. The checker binds such a file and evaluates its values, but it cannot see whether the program measured
+them correctly. That proof belongs to the package that adds the export. The export comes from an earlier run of
+the same executable, because the scored run has it as an input.
 
 ## Use
 

@@ -199,14 +199,14 @@ first; no status below is a completion claim.
 | --- | --- | --- |
 | `wind_u`, `wind_v` for transport | MIGRATED (#112/#184/#188, not this issue) | — |
 | `surface_pressure`, `temperature2m`, `wind_u10m`, `wind_v10m` into A-1 | MIGRATED on request, both drivers ([P4](#p4-feed-pbl-diagnosis-from-canonical-fields-through-76)); no runner asks yet | P7 for a runner |
-| `dewpoint2m` into A-1 | NOT APPLICABLE: the kernel uses dry density and does not read it | — |
+| `dewpoint2m` | MIGRATED on request: virtual temperature at 2 m (#667) | P7 for a runner |
 | `sensible_heat_flux`, `surface_stress_eastward`, `surface_stress_northward` into A-1 | MIGRATED on request (P4), for datasets with fluxes (#624); zero stress pairs are filled (P5) | P7 for a runner |
 | `surface_solar_radiation` | MIGRATED on request (P4); the kernel only passes it on | scientific ownership #114 |
 | `friction_velocity`, `inverse_obukhov_length`, `convective_velocity_scale` | Derived at the source times and interpolated in time on request ([P5](#p5-derive-the-diagnostics-at-source-times-and-interpolate-the-derived-quantities)); the sample at the particle is BLOCKED | [P6](#p6-sample-pbl-diagnostics-on-resident-particle-lanes) |
 | `mixing_height` | Larger of both analyses on request (P5); the sample at the particle is BLOCKED | P6 for the handoff, #63 for the derivation semantics (E-5) |
 | `air_density`, `density_gradient` | BLOCKED | #625; GPU producer, canonical adoption and a sampler for particle lanes (#647) exist, the handoff is open: [#625 contract](research/air-density-gradient-625.md) |
 | `tropopause_height` | NOT APPLICABLE while #62 is open | no consumer exists (F8) |
-| `temperature`, `specific_humidity` for PBL | NOT APPLICABLE at this stage | only a Richardson mixing height would consume them (#63) |
+| `temperature`, `specific_humidity` for PBL | MIGRATED on request: the Richardson mixing height reads the native columns (#667) | P7 for a runner |
 | A-2/A-3 particle-level PBL lookup | BLOCKED | P6 (E-3) |
 | A-4 substep orchestration | NOT APPLICABLE to this migration | #500 owns the differences |
 | A-5 transport coupling | MIGRATED | — |
@@ -374,6 +374,7 @@ Packages are deliberately small enough to be implemented and proven one at a tim
   the old order; it goes with the legacy removal (#117, #132).
 - **Z-2 and Z-3** are implemented on the same path: [device result](research/zero-surface-stress-649.md#device-result-113). Neither real
   dataset has such a cell.
+- **#667** moved the derivation into the preparation of an analysis and replaced its formulas by those of `calcpar`, without orography excess.
 
 ### P6 Sample PBL diagnostics on resident particle lanes
 

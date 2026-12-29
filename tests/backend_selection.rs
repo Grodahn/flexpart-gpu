@@ -8,9 +8,11 @@ use std::ffi::OsStr;
 use std::process::{Command, Output};
 
 use flexpart_gpu::gpu::{
-    GpuAdapterClass, GpuContext, GpuPreflightRecord, SOFTWARE_ADAPTER_ENV,
-    SOFTWARE_ADAPTER_ENV_ALIAS,
+    GpuAdapterClass, GpuPreflightRecord, SOFTWARE_ADAPTER_ENV, SOFTWARE_ADAPTER_ENV_ALIAS,
 };
+
+#[path = "support/gpu_context.rs"]
+mod gpu_context;
 
 const BACKENDS: [(&str, wgpu::Backends); 4] = [
     ("vulkan", wgpu::Backends::VULKAN),
@@ -44,7 +46,7 @@ fn run(
 #[ignore = "subprocess entry point for the backend-selection tests"]
 fn gpu_context_probe() {
     env_logger::init();
-    pollster::block_on(GpuContext::new()).unwrap_or_else(|error| panic!("{error}"));
+    gpu_context::open().unwrap_or_else(|error| panic!("{error}"));
 }
 
 fn probe_context(backend: &str) -> Output {

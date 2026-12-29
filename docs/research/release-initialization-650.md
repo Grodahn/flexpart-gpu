@@ -122,18 +122,25 @@ slots of the batch are written. A run without turbulence has no such pass.
 | First step proposal | adaptive steps only | [#630](https://github.com/Grodahn/flexpart-gpu/issues/630) | blocked. The fixed step of the candidate does not read it |
 | Turbulent velocities along the wind | meaning of `turb_u`, `turb_v` | [#7](https://github.com/Grodahn/flexpart-gpu/issues/7) | open; see the [limits of #635](common-release-state-635.md#limits-and-handoff) |
 
-## Open maintainer decision: equal initial states for #151
+## Decision: equal initial states for #151
 
-The [field evidence check](../input-field-evidence.md) asks for equal bits of all initial velocities. Two independent random draws can never meet
-this. No option is chosen here.
+Two independent random draws never have equal bits. The maintainer chose option B on 2026-12-29, because it is closest to the original:
+**two draws count as equal if both meet the registered distribution rule above.** Both programs run as in production. "Equal input" then means
+equal distribution, not equal bits, and the ensembles of #64 must carry the additional spread.
 
-| Option | Consequence |
+The [input evidence check](../input-field-evidence.md#initial-turbulent-velocities-744) accepts such a pair since
+[#744](https://github.com/Grodahn/flexpart-gpu/issues/744). The ensemble of the candidate needs the production initialization of #650, so no case has a
+record yet.
+
+| Considered alternative | Why not |
 | --- | --- |
-| A. One prescribed state for both programs | The check stays as it is and the comparison has no difference at the start. Both programs need an injection, so the original run is no longer the pristine start. The production draw is not part of the comparison and needs its own proof |
-| B. Two draws count as equal if both meet the registered distribution rule | Both programs run as in production. The check has to accept a distribution record instead of a hash. "Equal input" then means equal distribution, and the ensembles must carry the additional spread |
-| C. The initial state is no input but part of the turbulence model | The check drops the condition. Only the ensembles of #64 can then find an error of the initial state, mixed with all other effects |
+| A. One prescribed state for both programs | No difference at the start, but both programs need an injection, so the original run is no longer the pristine start. The production draw would need its own proof |
+| C. The initial state is no input but part of the turbulence model | Only the ensembles of #64 could then find an error of the initial state, mixed with all other effects |
 
 ## Findings outside this package
+
+The two suspected defects of the original are recorded in [#740](https://github.com/Grodahn/flexpart-gpu/issues/740), the transport numbers in
+[#739](https://github.com/Grodahn/flexpart-gpu/issues/739).
 
 - **Suspected defect of the original (source, not run).** `restart.bin` does not contain `icbt`. The type gives it no default value (`particle_mod.f90:70-71`),
   and only `init_particle` and the turbulence step assign it. After a restart, a continued particle in the layer multiplies its first vertical update by an

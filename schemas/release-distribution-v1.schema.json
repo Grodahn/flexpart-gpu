@@ -1,0 +1,102 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "schemas/release-distribution-v1.schema.json",
+  "title": "FLEXPART-GPU distribution record for the initial turbulent velocities v1",
+  "description": "Issue #744. Names two independent ensembles of initial turbulent velocities and the rule of #650 for one case. scripts/corpus/release_distribution.py recomputes the results from the ensembles and refuses a record with other ones. It serves no other quantity.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "case_id", "case_sha256", "rule", "original", "candidate"],
+  "properties": {
+    "schema": {"const": "flexpart-gpu.release-distribution.v1"},
+    "case_id": {"type": "string", "minLength": 1},
+    "case_sha256": {"$ref": "#/$defs/sha256"},
+    "rule": {
+      "type": "object",
+      "description": "The registered metrics and limits. Every value has to equal the registration.",
+      "additionalProperties": false,
+      "required": ["registration_sha256", "tests", "family_false_alarm", "cells", "particles_per_cell", "largest_normalized"],
+      "properties": {
+        "registration_sha256": {"$ref": "#/$defs/sha256"},
+        "tests": {"type": "integer"},
+        "family_false_alarm": {"type": "number"},
+        "cells": {"type": "integer"},
+        "particles_per_cell": {"type": "integer"},
+        "largest_normalized": {"type": "number"}
+      }
+    },
+    "original": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["program", "revision", "environment", "executable_sha256", "release_state", "stream", "ensemble_sha256", "results"],
+      "properties": {
+        "program": {"const": "FLEXPART"},
+        "revision": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+        "environment": {"type": "string", "minLength": 1},
+        "executable_sha256": {"$ref": "#/$defs/sha256", "description": "The pristine program whose objects the ensemble driver links."},
+        "release_state": {"$ref": "#/$defs/release_state"},
+        "stream": {"$ref": "#/$defs/stream"},
+        "ensemble_sha256": {"$ref": "#/$defs/sha256"},
+        "results": {"$ref": "#/$defs/results"}
+      }
+    },
+    "candidate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["program", "revision", "executable_sha256", "runtime_adapter", "release_state", "stream", "ensemble_sha256", "results"],
+      "properties": {
+        "program": {"type": "string", "minLength": 1},
+        "revision": {"type": "string", "minLength": 1},
+        "executable_sha256": {"$ref": "#/$defs/sha256", "description": "The program that wrote the ensemble. It may be a device test of the same revision."},
+        "runtime_adapter": {"type": "string", "minLength": 1},
+        "release_state": {"$ref": "#/$defs/release_state"},
+        "stream": {"$ref": "#/$defs/stream"},
+        "ensemble_sha256": {"$ref": "#/$defs/sha256"},
+        "results": {"$ref": "#/$defs/results"}
+      }
+    }
+  },
+  "$defs": {
+    "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "release_state": {
+      "type": "object",
+      "description": "The state of the case run, as in the resolved inputs of the same program.",
+      "additionalProperties": false,
+      "required": ["count", "turbulent_velocity_sha256"],
+      "properties": {
+        "count": {"type": "integer", "minimum": 1},
+        "turbulent_velocity_sha256": {"$ref": "#/$defs/sha256"}
+      }
+    },
+    "stream": {
+      "type": "object",
+      "description": "Candidate seed: the two key words, then the four words of the base counter.",
+      "additionalProperties": false,
+      "required": ["generator", "seed"],
+      "properties": {
+        "generator": {"type": "string", "minLength": 1},
+        "seed": {"type": "array", "minItems": 1, "items": {"type": "integer"}}
+      }
+    },
+    "results": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tests", "level", "failed", "cells_outside_range", "smallest_p"],
+      "properties": {
+        "tests": {"type": "integer"},
+        "level": {"type": "number"},
+        "failed": {"type": "array", "items": {"type": "string"}},
+        "cells_outside_range": {"type": "array", "items": {"type": "integer"}},
+        "smallest_p": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["test", "value", "p"],
+          "properties": {
+            "test": {"type": "string"},
+            "value": {"type": "number"},
+            "p": {"type": "number"}
+          }
+        }
+      }
+    }
+  }
+}

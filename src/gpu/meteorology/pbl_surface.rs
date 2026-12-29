@@ -20,6 +20,7 @@ use super::{
 };
 use crate::gpu::{
     pbl::PblDiagnosis,
+    pbl_sample::PblAnalyses,
     shared_height::PreparedSharedHeightUv,
     temporal::{
         create_temporal_uniform_buffer, encode_temporal_blend, TemporalBlendOutput,
@@ -111,9 +112,6 @@ fn linear_grids(pbl: &PblBuffers) -> [&wgpu::Buffer; 6] {
         &pbl.surfstr,
     ]
 }
-
-/// Derived grids of the earlier and the later analysis, their valid times and their grid.
-pub(crate) type PblAnalyses<'a> = ([&'a PblBuffers; 2], [i64; 2], &'a HorizontalGrid);
 
 /// Pipelines of the interpolation. Consecutive brackets of a run share them.
 struct PblSurfaceKernels {
@@ -213,8 +211,11 @@ impl CanonicalPblSurface {
         let surface = surface.ok_or(MeteorologyCompositionError::Missing(
             "PBL grids, which this bracket was not asked for",
         ))?;
-        let grids = surface.prepared.each_ref().map(|pbl| pbl.grids());
-        Ok((grids, surface.valid_times, &surface.horizontal_grid))
+        Ok(PblAnalyses {
+            values: surface.prepared.each_ref().map(|pbl| pbl.grids()),
+            grid: &surface.horizontal_grid,
+            valid_epoch_seconds: surface.valid_times,
+        })
     }
 
     /// Record the interpolation of the PBL grids to one time.
@@ -263,7 +264,7 @@ impl CanonicalPblSurface {
             )?;
         }
         let cells = grid_u32(bracket.element_count)?;
-        let ([lower, upper], _, _) = Self::analyses(Some(self))?;
+        let [lower, upper] = Self::analyses(Some(self))?.values;
         self.kernels.mixing_height.encode(
             ctx,
             &[

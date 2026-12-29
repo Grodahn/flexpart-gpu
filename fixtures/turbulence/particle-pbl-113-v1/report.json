@@ -1,0 +1,36 @@
+{
+  "cases": {
+    "cancelling-space": {
+      "queries": 12,
+      "words_changed_by_time_before_space": 8,
+      "zero_inverse_lengths": 6
+    },
+    "cancelling-time": {
+      "queries": 10,
+      "words_changed_by_time_before_space": 4,
+      "zero_inverse_lengths": 2
+    },
+    "distinct": {
+      "queries": 60,
+      "words_changed_by_time_before_space": 65,
+      "zero_inverse_lengths": 0
+    },
+    "height": {
+      "queries": 48,
+      "words_changed_by_time_before_space": 30,
+      "zero_inverse_lengths": 2
+    },
+    "limits": {
+      "queries": 20,
+      "words_changed_by_time_before_space": 16,
+      "zero_inverse_lengths": 0
+    },
+    "uniform": {
+      "queries": 12,
+      "words_changed_by_time_before_space": 3,
+      "zero_inverse_lengths": 0
+    }
+  },
+  "schema": "flexpart-gpu.particle-pbl-report.v1",
+  "verdict": "The documented rule gives every word of the original. No device result."
+}

@@ -82,6 +82,7 @@ ROUTINE_OUTPUTS = {
     "timestep-route": [("fixtures/turbulence/timestep-route-630-v1/output.txt", "output.txt")],
     "turbulence-boundary": [("fixtures/turbulence/vertical-boundaries-62-v1/output.txt", "output.txt")],
     "zero-surface-stress": [("fixtures/turbulence/zero-surface-stress-649-v1/output", "output")],
+    "particle-pbl": [("fixtures/turbulence/particle-pbl-113-v1/output", "output")],
     "convective-pbl": [(f"fixtures/turbulence/convective-pbl-63-v1/{name}", name) for name in ("output.txt", "failure.txt")],
     "above-pbl": [("fixtures/turbulence/above-pbl-643-v1/output.txt", "output.txt")],
     "tropopause": [("fixtures/meteorology/tropopause-651-v1/output.txt", "output.txt")],
@@ -233,6 +234,10 @@ def run_zero_surface_stress(work, _checkout):
     routine_probe(work, "zero-surface-stress", ["bash", f"{SCRIPTS}/turbulence/zero_stress_oracle.sh"])
 
 
+def run_particle_pbl(work, _checkout):
+    routine_probe(work, "particle-pbl", ["bash", f"{SCRIPTS}/turbulence/particle_pbl_oracle.sh"])
+
+
 def run_convective_pbl(work, _checkout):
     routine_probe(work, "convective-pbl", ["bash", f"{SCRIPTS}/turbulence/convective_oracle.sh"])
 
@@ -252,7 +257,7 @@ GROUPS = {"met-a": run_met_a, "met-b": run_met_b, "met-c": run_met_c, "darain": 
           "timestep-route": run_timestep_route,
           "turbulence-boundary": run_turbulence_boundary, "zero-surface-stress": run_zero_surface_stress,
           "convective-pbl": run_convective_pbl, "above-pbl": run_above_pbl,
-          "tropopause": run_tropopause}
+          "tropopause": run_tropopause, "particle-pbl": run_particle_pbl}
 
 
 def run_groups(work, status_path, checkout):

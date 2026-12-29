@@ -885,10 +885,17 @@ fn test_pbl_surface_exists_only_on_request() {
     let (reused, with) = prepare(requested.clone()).unwrap();
     assert!(!reused && with.pbl_surface().is_some());
     assert!(prepare(requested).unwrap().0, "one adoption per bracket");
-    let (grids, times, grid) = CanonicalPblSurface::analyses(with.pbl_surface()).unwrap();
-    assert_eq!(times, [START_SECONDS, START_SECONDS + SPAN_SECONDS]);
-    assert_eq!(*grid, weather.snapshots[1].horizontal_grid);
-    for (grids, prepared) in grids.iter().zip(with.pbl_surface().unwrap().prepared()) {
+    let analyses = CanonicalPblSurface::analyses(with.pbl_surface()).unwrap();
+    assert_eq!(
+        analyses.valid_epoch_seconds,
+        [START_SECONDS, START_SECONDS + SPAN_SECONDS]
+    );
+    assert_eq!(*analyses.grid, weather.snapshots[1].horizontal_grid);
+    for (grids, prepared) in analyses
+        .values
+        .iter()
+        .zip(with.pbl_surface().unwrap().prepared())
+    {
         assert!(std::ptr::eq(*grids, prepared.grids()));
     }
     assert!(with.drives_pbl(true).unwrap());

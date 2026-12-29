@@ -1206,6 +1206,7 @@ pub struct PblBuffers {
     pub sshf: wgpu::Buffer,
     pub ssr: wgpu::Buffer,
     pub surfstr: wgpu::Buffer,
+    owner_context: std::sync::Arc<()>,
     cell_count: usize,
 }
 
@@ -1226,8 +1227,14 @@ impl PblBuffers {
             sshf: create_storage_buffer_from_pod(&ctx.device, "pbl_sshf", &host.sshf),
             ssr: create_storage_buffer_from_pod(&ctx.device, "pbl_ssr", &host.ssr),
             surfstr: create_storage_buffer_from_pod(&ctx.device, "pbl_surfstr", &host.surfstr),
+            owner_context: std::sync::Arc::clone(&ctx.identity),
             cell_count: host.cell_count(),
         }
+    }
+
+    /// Whether these grids live on the device of `ctx`.
+    pub(crate) fn belongs_to(&self, ctx: &GpuContext) -> bool {
+        std::sync::Arc::ptr_eq(&self.owner_context, &ctx.identity)
     }
 
     #[must_use]

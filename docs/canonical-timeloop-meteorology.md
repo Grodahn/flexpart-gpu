@@ -125,7 +125,8 @@ other U/V owners and grids whose status nobody has read. So no particle uses a r
 - **Unsupported**: the subgrid orography excess (`LSUBGRID=1`). There is no canonical input for it.
 - The native uploads end with the preparation. The grids and the selection of each column stay: 32 bytes per column and analysis, in the
   [plan](cohort-planning.md) and in the [cache](weather-cache.md). Density and PBL grids share one upload of temperature and humidity.
-- `CanonicalPblSurface::analyses` lends the grids of both analyses, their times and their horizontal grid to a later sampler (P6).
+- `CanonicalPblSurface::analyses` lends the grids of both analyses, their times and their horizontal grid to the
+  [sampler at the particles](../src/gpu/pbl_sample.rs) (P6). No driver calls it yet.
 - An analysis without a zero pair needs nothing for the fill. One with a pair needs a dispatch with its parameters for each band of
   columns, about 3,200 cells, and the run one pipeline. `PreparedPblSurface::read_zero_stress_evidence` reads the pairs before and the
   zeros after it.

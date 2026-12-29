@@ -188,7 +188,8 @@ def exchanged_analyses(case, memory, query):
 def interpolated_length(case, memory, query):
     lengths = [{cell: (*v[:2], length(v[2]), v[3]) for cell, v in values.items()} for values in memory]
     ustar, wstar, _, height = replay(case, memory, query)
-    return ustar, wstar, f32(1 / interpolated(case, lengths, query, 2)), height
+    mean = interpolated(case, lengths, query, 2)
+    return ustar, wstar, f32(1 / mean) if mean != 0 else math.inf, height
 
 
 def interpolated_height(case, memory, query):

@@ -1251,6 +1251,17 @@
    "comparison": "Stored observation against cases, weather and the independent replay (scripts/corpus/pbl_case_inputs.py check). Input evidence only; #52 verdict INPUT_EQUIVALENCE_NOT_DEMONSTRATED."
   },
   {
+   "id": "CORPUS-FIELD-EVIDENCE-673",
+   "title": "Evidence records of the PBL cases for the #52 gate and the archived manifests of their original runs",
+   "kind": "full_executable",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "fixtures/corpus/field-evidence-673-v1/"
+   ],
+   "sha256": "18bf1b9b5b3bc386473544334347e7dfbc19dfb8424abaf35c77f9fbee2cb762",
+   "comparison": "scripts/corpus/field_evidence.py derives meteorology.oracle_transformation from the bound artifacts. Input evidence only; #52 verdict INPUT_EQUIVALENCE_NOT_DEMONSTRATED."
+  },
+  {
    "id": "CORPUS-DEPO-007-008",
    "title": "Dry and wet deposition corpus cases (FLEXPART 11.2)",
    "kind": "full_executable",

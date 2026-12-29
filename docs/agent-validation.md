@@ -92,21 +92,32 @@ Choose the smallest check that can falsify the issue's claim:
 
 ### Who runs what
 
-- **While developing:** the agent runs the affected tests only.
-- **Before the push:** the agent runs formatting, Clippy and the issue-owned
-  functional and scientific evidence once on the stable state, using explicit
-  software-WGSL by default for admissible device checks. CI has no hardware GPU
-  and no Clippy step. Hardware-specific verification follows the separate
-  [GPU qualification policy](GPU_CONTRACT.md#hardware-and-backend-policy) and
-  [hardware queue](benchmarks.md#hardware-campaign-coordination).
-  Run any hardware check that remains a binding pre-merge requirement; do not
-  silently reclassify it. If the owning contract permits a split, link the
-  pending hardware follow-up before merging the functional implementation.
-  Keep all applicable scientific gates and non-hardware checks mandatory.
-  `python scripts/check_ci_test_coverage.py --local-commands` prints the Cargo tests that no
-  CI job runs completely. They stay mandatory when the change can affect them.
-- **After the push:** the required CI runs the complete library suite and the software-WGSL
-  regressions. A complete local `cargo test` in addition is not necessary.
+- **While developing:** run affected tests only. Use local physical Vulkan
+  for admissible WGSL checks; WARP is optional, not the default. CPU-only
+  checks can proceed independently. Coordinate local GPU use through the
+  [shared hardware lock](benchmarks.md#hardware-campaign-coordination).
+- **Before the push:** run formatting, Clippy and issue-owned functional and
+  scientific evidence once on the stable state. Prefer the actual local
+  hardware for eligible device regressions, including large runs. Record the
+  candidate revision, relevant source/input/fixture identities, command,
+  adapter/backend/driver, exit status, elapsed time and evidence paths. Verify
+  actual adapter provenance; use software only when explicit and admissible.
+  Do not repeat equivalent local tests on both adapters without a separate
+  proof obligation. CI has no hardware GPU and no Clippy step.
+  Follow the [GPU qualification policy](GPU_CONTRACT.md#hardware-and-backend-policy)
+  for formal hardware/adapter-specific verification. Run binding pre-merge
+  gates; do not silently reclassify them. If a split is authorized, link the
+  pending qualification. Keep all applicable scientific and host checks.
+  `python scripts/check_ci_test_coverage.py --local-commands` prints the Cargo
+  tests that no CI job runs completely. They stay mandatory when affected.
+- **After the push:** existing required CI (including full software-WGSL
+  regressions) remains binding during transition. A complete local
+  `cargo test` in addition is not necessary unless the owning gate requires it.
+  [#724](https://github.com/Grodahn/flexpart-gpu/issues/724) owns mapping each
+  eligible hosted regression to a revision-bound, enforced local hardware
+  gate, retaining compact independent Lavapipe smoke on PRs and complete
+  software regression at defined periodic and milestone boundaries. No gate
+  moves until the replacement is qualified and its coverage verified.
 - A passing check is not repeated while its inputs are unchanged.
 - **Complete advection matrix:** the library tests use a [reduced scenario set](ci-gates.md#8-regular-and-exhaustive-test-scope).
   Run the exhaustive mode for a scientific qualification and for a change of wgpu, of the

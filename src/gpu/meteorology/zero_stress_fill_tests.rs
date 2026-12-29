@@ -316,7 +316,62 @@ fn assert_canonical_fields_unchanged(
     }
 }
 
-/// The bands of a large grid run in the order of the scan.
+/// The scan of the original on the host, with the largest rounding difference of each cell.
+struct HostScan {
+    /// Eastward and northward component, x fastest.
+    stress: [Vec<f32>; 2],
+    bound: [Vec<f64>; 2],
+    /// Loop iterations of a kernel that scans the complete grid, up to and with each cell: one for a
+    /// column, one for a cell and one for each neighbour of a zero pair.
+    iterations: Vec<usize>,
+}
+
+/// Position in the order of the scan of a cell that is stored x fastest.
+fn scan_position(cell: usize, (nx, ny): (usize, usize)) -> usize {
+    (cell % nx) * ny + cell / nx
+}
+
+/// `windfields_mod.f90:2371-2410` in place, independent of the kernel and of its bands.
+fn host_scan(raw: &[Vec<f32>; 2], (nx, ny): (usize, usize)) -> HostScan {
+    const UNIT: f64 = f32::EPSILON as f64;
+    let mut scan = HostScan {
+        stress: raw.clone(),
+        bound: [0, 1].map(|_| vec![0.0; nx * ny]),
+        iterations: vec![0; nx * ny],
+    };
+    let mut iterations = 0;
+    for x in 0..nx {
+        iterations += 1;
+        for y in 0..ny {
+            iterations += 1;
+            let cell = x + nx * y;
+            if raw[0][cell] == 0.0 && raw[1][cell] == 0.0 {
+                let columns = x.saturating_sub(1)..(x + 2).min(nx);
+                let near = columns.flat_map(|i| {
+                    let rows = y.saturating_sub(1)..(y + 2).min(ny);
+                    rows.map(move |j| i + nx * j)
+                });
+                let near: Vec<usize> = near.filter(|other| *other != cell).collect();
+                iterations += near.len();
+                let count = near.len() as f64;
+                for (values, bounds) in scan.stress.iter_mut().zip(&mut scan.bound) {
+                    let sum: f32 = near.iter().map(|other| values[*other]).sum();
+                    values[cell] = sum / near.len() as f32;
+                    // Sums of 1 ULP on the device and half of one here, in any order; a quotient of
+                    // 2.5 and half of one.
+                    let size: f64 = near.iter().map(|o| f64::from(values[*o]).abs()).sum();
+                    let before: f64 = near.iter().map(|other| bounds[*other]).sum();
+                    let rounding = (2.0 * 1.5 * (count - 1.0) + 3.0) * UNIT;
+                    bounds[cell] = (before + rounding * (size + before)) / count;
+                }
+            }
+            scan.iterations[cell] = iterations;
+        }
+    }
+    scan
+}
+
+/// The bands of a large grid run in the order of the scan and give the scan of the host.
 #[test]
 fn test_zero_stress_fill_does_not_depend_on_its_bands() {
     let ctx = pollster::block_on(GpuContext::new()).expect("required WGSL adapter");
@@ -332,24 +387,53 @@ fn test_zero_stress_fill_does_not_depend_on_its_bands() {
     let snapshots = [0, 1]
         .map(|analysis| surface_snapshot(large, analysis, [&stress[0], &stress[1]], |_| 50.0));
     let surface = upload(&ctx, &snapshots);
-    let whole = fill(&ctx, &surface, large, 0, ONE_BAND);
-    assert!(whole[2].iter().any(|word| *word != 0));
-    for band in [1, 10 * large.1, 100 * large.1 + 7] {
-        assert!(fill(&ctx, &surface, large, 0, band) == whole, "{band}");
+    let host = host_scan(&stress, large);
+    let still_zero = |c: &usize| host.stress[0][*c] == 0.0 && host.stress[1][*c] == 0.0;
+    assert!((0..count).any(|c| still_zero(&c)) && !(0..count).all(|c| still_zero(&c)));
+
+    let bands = [1, 10 * large.1, 100 * large.1 + 7, ONE_BAND];
+    let results = bands.map(|band| fill(&ctx, &surface, large, 0, band));
+    let mut wrong_bands = Vec::new();
+    for (band, result) in bands.iter().zip(&results) {
+        let is_wrong = |cell: &usize| {
+            (0..2).any(|component| {
+                let value = f64::from(f32::from_bits(result[component][*cell]));
+                let expected = f64::from(host.stress[component][*cell]);
+                (value - expected).abs() > host.bound[component][*cell]
+            })
+        };
+        let mut wrong: Vec<usize> = (0..count).filter(is_wrong).collect();
+        wrong.sort_by_key(|cell| scan_position(*cell, large));
+        let Some(first) = wrong.first() else {
+            continue;
+        };
+        wrong_bands.push(*band);
+        let from = scan_position(*first, large);
+        let unfilled = |cell: &&usize| [0, 1].map(|c| result[c][**cell] << 1) == [0, 0];
+        let pairs_after = (0..count).filter(|cell| {
+            let pair = stress[0][*cell] == 0.0 && stress[1][*cell] == 0.0;
+            pair && scan_position(*cell, large) > from
+        });
+        println!(
+            "ZERO-STRESS-113 band of {band} cells differs from the host scan in {} cells. First: \
+             ({}, {}), position {from} of {count}, device {:?}, host {:?}, loop iterations before \
+             it {} and with it {}, of {} in the complete scan. Of {} zero pairs after it {} stay \
+             unfilled.",
+            wrong.len(),
+            first % large.0,
+            first / large.0,
+            [0, 1].map(|c| f32::from_bits(result[c][*first])),
+            [0, 1].map(|c| host.stress[c][*first]),
+            host.iterations[*first] - 9,
+            host.iterations[*first],
+            host.iterations.iter().max().unwrap(),
+            pairs_after.count(),
+            wrong[1..].iter().filter(unfilled).count(),
+        );
     }
-    // Diagnostic only: time of one fill in a submission of its own.
-    let mut encoder = ctx.device.create_command_encoder(&Default::default());
-    surface
-        .encode_stress_fill(&ctx, ONE_BAND, &mut encoder)
-        .unwrap();
-    wait_for_submitted_work(&ctx).unwrap();
-    let start = std::time::Instant::now();
-    ctx.submit(encoder.finish()).unwrap();
-    wait_for_submitted_work(&ctx).unwrap();
-    println!(
-        "ZERO-STRESS-113 scan of {count} cells: {:?}",
-        start.elapsed()
-    );
+    assert!(wrong_bands.is_empty(), "bands of {wrong_bands:?} cells");
+    // One device rounds in the same way for every band.
+    assert!(results.iter().all(|result| *result == results[0]));
 }
 
 /// Resources of one bracket and of one step: buffers, their bytes, pipelines and bind groups. Every

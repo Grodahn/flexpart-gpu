@@ -4,6 +4,8 @@
 //! `preparation.json` and no `member.f32`. This module declares, plans and reports. Weather, release,
 //! cohorts, ledger and cache are the production components that the mode `cohorts` also uses, and both
 //! go through [`run_batches`]. `docs/dataset-simulations.md` owns the format and the memory policy.
+//! [`HostWeatherPlan`] decides from the budgets on the lookahead and the host cache, so a workload
+//! cannot select them.
 //!
 //! `receipt.json` is written last, and only for a run that [`CohortRun::finish`] has confirmed. Every
 //! error leaves `failure.json`. A process that a panic or the system ends leaves no report.
@@ -25,12 +27,14 @@ use flexpart_gpu::{
     release_injection::ReleaseAllocationInput,
     simulation::{
         cohort_plan::{
-            CohortDeviceLimits, CohortPlan, CohortPlanRequest, CohortRunFeatures, HostMemory,
-            MemoryBudget, MeteorologyResidency, SafetyMargin, BUFFER_POLICY_CEILING_BYTES,
+            CohortDeviceLimits, CohortPlan, CohortPlanError, CohortPlanRequest, CohortRunFeatures,
+            HostMemory, MemoryBudget, MeteorologyResidency, SafetyMargin,
+            BUFFER_POLICY_CEILING_BYTES,
         },
         cohorts::{CohortOutput, CohortRun, CohortRunResult, CohortRunSetup},
         weather::{
-            PreparedDatasetSource, WeatherBracket, WeatherMemory, WeatherSource, WeatherStream,
+            HostWeatherDemand, HostWeatherPlan, PreparedDatasetSource, WeatherBracket,
+            WeatherMemory, WeatherSource, WeatherStream,
         },
         ForwardTimeLoopConfig, ForwardTimeLoopMode, TransportSamplingOrder,
     },
@@ -56,9 +60,6 @@ const VALUE_BYTES: u64 = 4;
 /// Planes of a canonical snapshot at the surface, and its fields on model levels (T, U, V, q).
 const SURFACE_PLANES: u64 = 6;
 const MODEL_LEVEL_FIELDS: u64 = 4;
-/// Analyses whose snapshot and geometry the host holds: the bracket and the one that loads, which
-/// with a lookahead is there during the transport already.
-const HOST_ANALYSES: u64 = 3;
 
 /// A complete declaration. Everything that can change a result is in `simulation`.
 #[derive(Deserialize)]
@@ -178,12 +179,6 @@ struct Resources {
     gpu_reserve_bytes: u64,
     /// Absent or null: every batch prepares all analyses.
     weather_cache: Option<CacheBudget>,
-    /// Absent or null: every analysis is read when its bracket is needed.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    weather_lookahead: Option<HostBudget>,
-    /// Absent or null: every batch reads and reconstructs all analyses that `weather_cache` has not.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    weather_host_cache: Option<HostBudget>,
     /// Absent or false: the plan adds the uploads of a release and of a weather preparation. True: it
     /// uses that [`run_batches`] never lets them meet on the device (#663).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -200,14 +195,6 @@ struct Resources {
 struct CacheBudget {
     host_bytes: u64,
     gpu_bytes: u64,
-}
-
-/// Host memory for the one analysis that waits for its bracket (#573), or for the host data that stay
-/// between the batches (#662).
-#[derive(Deserialize, Serialize, Clone, Copy)]
-#[serde(deny_unknown_fields)]
-struct HostBudget {
-    host_bytes: u64,
 }
 
 /// Another order of the transport sampler (#618). The driver admits it for stage B only.
@@ -330,7 +317,7 @@ impl WeatherShape {
         (snapshot + geometry) * self.columns() * VALUE_BYTES
     }
 
-    /// Host memory of the run that the planner cannot know [bytes].
+    /// Host memory of the run that the planner cannot know, without prepared analyses [bytes].
     fn declared_host_bytes(&self, particles: u64, output: Output) -> u64 {
         let motion = (u64::from(self.levels) + 1) * self.columns() * VALUE_BYTES;
         let result = match output {
@@ -338,7 +325,7 @@ impl WeatherShape {
             // The result can move once to a buffer of twice its size. Then the file is formatted.
             Output::FinalParticles => particles * (3 * PARTICLE_BYTES + PARTICLE_FILE_BYTES),
         };
-        HOST_ANALYSES * self.analysis_host_bytes() + motion + self.largest_file_bytes + result
+        motion + self.largest_file_bytes + result
     }
 
     fn residency(&self, resources: &Resources) -> Result<MeteorologyResidency> {
@@ -360,7 +347,7 @@ impl WeatherShape {
     }
 }
 
-/// The automatic plan of #575 within the declared budgets, or a smaller partition of it.
+/// The one plan of a run: its cohorts, and what the host budget admits for its weather.
 fn plan(
     limits: CohortDeviceLimits,
     shape: &WeatherShape,
@@ -368,21 +355,42 @@ fn plan(
     intervals: u64,
     output: Output,
     resources: &Resources,
+) -> Result<(CohortPlan, HostWeatherPlan)> {
+    let analysis_host_bytes = shape.analysis_host_bytes();
+    let residency = shape.residency(resources)?;
+    let demand = HostWeatherDemand {
+        analysis_host_bytes,
+        analyses_per_pass: shape.horizon,
+        complete_cache_entries: residency.complete_cache_entries(
+            resources.cache(),
+            analysis_host_bytes,
+            shape.horizon,
+        )?,
+    };
+    HostWeatherPlan::admit(demand, |weather_host_bytes| {
+        cohort_plan(
+            limits,
+            shape,
+            particles,
+            intervals,
+            output,
+            resources,
+            weather_host_bytes,
+        )
+    })
+}
+
+/// The automatic plan of #575 within the declared budgets, or a smaller partition of it, beside
+/// prepared analyses of `weather_host_bytes`.
+fn cohort_plan(
+    limits: CohortDeviceLimits,
+    shape: &WeatherShape,
+    particles: u64,
+    intervals: u64,
+    output: Output,
+    resources: &Resources,
+    weather_host_bytes: u64,
 ) -> Result<CohortPlan> {
-    let needed = shape.analysis_host_bytes();
-    for (name, budget) in [
-        // The plan always contains the memory of this analysis.
-        ("lookahead", resources.weather_lookahead),
-        ("host cache", resources.weather_host_cache),
-    ] {
-        if let Some(HostBudget { host_bytes }) = budget {
-            ensure!(
-                host_bytes >= needed,
-                "the {name} needs {needed} bytes on the host for one analysis, its budget is {host_bytes}"
-            );
-        }
-    }
-    let host_cache_bytes = resources.weather_host_cache.map_or(0, |b| b.host_bytes);
     let request = |particles, gpu_bytes, per_buffer_margin| -> Result<CohortPlanRequest> {
         Ok(CohortPlanRequest {
             logical_particles: particles,
@@ -401,8 +409,8 @@ fn plan(
             host: HostMemory {
                 declared_fixed_bytes: shape
                     .declared_host_bytes(u64::from(u32::try_from(particles)?), output)
-                    .checked_add(host_cache_bytes)
-                    .context("host cache budget")?,
+                    .checked_add(weather_host_bytes)
+                    .ok_or(CohortPlanError::SizeOverflow("host weather"))?,
                 budget: Some(MemoryBudget {
                     configured_bytes: resources.host_budget_bytes,
                     reserve: SafetyMargin::Bytes(resources.host_reserve_bytes),
@@ -764,12 +772,6 @@ async fn run(request: &Request, progress: &mut Progress) -> Result<()> {
     if let Some(workers) = request.geometry_workers {
         weather = weather.with_geometry_workers(workers);
     }
-    if let Some(lookahead) = workload.resources.weather_lookahead {
-        weather = weather.with_host_lookahead(lookahead.host_bytes);
-    }
-    if let Some(cache) = workload.resources.weather_host_cache {
-        weather = weather.with_host_cache(cache.host_bytes);
-    }
     let preparer_ms = milliseconds(timer);
     let shape = WeatherShape {
         nx: u32::try_from(grid.nx)?,
@@ -779,7 +781,7 @@ async fn run(request: &Request, progress: &mut Progress) -> Result<()> {
         largest_file_bytes,
     };
     let population = u64::from(simulation.particles);
-    let plan = plan(
+    let (plan, host_weather) = plan(
         (&ctx.device.limits()).into(),
         &shape,
         population,
@@ -788,7 +790,9 @@ async fn run(request: &Request, progress: &mut Progress) -> Result<()> {
         &workload.resources,
     )?;
     let physical = host_memory::physical()?;
+    weather = weather.with_host_plan(&host_weather);
     progress.fact("plan", json!(plan));
+    progress.fact("host_weather_plan", json!(host_weather));
     progress.fact(
         "dataset",
         json!({"identity": simulation.dataset, "grid": grid, "model_levels": shape.levels,
@@ -1034,39 +1038,19 @@ mod memory_class_plans;
 #[cfg(test)]
 const GPU_BUDGET_663: u64 = 1_282_000_000;
 
-/// Arms of the hardware comparison of #662: name, host cache, lookahead.
+/// One batch, so no cache: the point release of #573.
 #[cfg(test)]
-pub(super) const ARMS_662: [(&str, bool, bool); 4] = [
-    ("reference", false, false),
-    ("host-cache", true, false),
-    ("lookahead", false, true),
-    ("both", true, true),
-];
+pub(super) const CANONICAL_POINT: &str = "fixtures/scale/deterministic-stage-b-point-v1.json";
 
-/// Committed workload of such an arm.
+/// Three sequential batches: the spread release of #662.
 #[cfg(test)]
-pub(super) fn arm_662(arm: &str) -> String {
-    format!("fixtures/scale/deterministic-stage-b-spread-662-{arm}-v1.json")
-}
+pub(super) const CANONICAL_BATCHES: &str =
+    "fixtures/scale/deterministic-stage-b-spread-batches-v1.json";
 
 /// Workload of the indexed arm of #618. The direct arm is the accepted spread release of stage B.
 #[cfg(test)]
 pub(super) const INDEXED_ARM_618: &str =
     "fixtures/scale/deterministic-stage-b-spread-618-cell-index-v1.json";
-
-/// Workloads with all options together (`docs/benchmarks/m2-hardware-campaign.md`): path, and whether
-/// the plan is the phase-aware one.
-#[cfg(test)]
-pub(super) const COMBINED_ARMS: [(&str, bool); 2] = [
-    (
-        "fixtures/scale/deterministic-stage-b-spread-m2-combined-v1.json",
-        false,
-    ),
-    (
-        "fixtures/scale/deterministic-stage-b-spread-m2-combined-phase-aware-v1.json",
-        true,
-    ),
-];
 
 #[cfg(test)]
 mod tests {
@@ -1104,14 +1088,20 @@ mod tests {
         gpu_budget_bytes: 2 * GIB,
         gpu_reserve_bytes: GIB / 2,
         weather_cache: None,
-        weather_lookahead: None,
-        weather_host_cache: None,
         preparation_between_steps: false,
         transport_order: None,
         partition: None,
     };
 
     fn planned(particles: u64, output: Output, resources: Resources) -> Result<CohortPlan> {
+        planned_weather(particles, output, resources).map(|(plan, _)| plan)
+    }
+
+    fn planned_weather(
+        particles: u64,
+        output: Output,
+        resources: Resources,
+    ) -> Result<(CohortPlan, HostWeatherPlan)> {
         plan(LIMITS, &STAGE_B, particles, 96, output, &resources)
     }
 
@@ -1210,71 +1200,54 @@ mod tests {
         let mut oversized = RESOURCES;
         oversized.weather_cache = cache(7 * GIB, 147_600_000);
         assert!(planned(1_000_000, Output::LedgerOnly, oversized).is_err());
-
-        // The lookahead uses the memory of the loading analysis, which every plan contains.
-        let ahead = |host_bytes| {
-            let mut resources = RESOURCES;
-            resources.weather_lookahead = Some(HostBudget { host_bytes });
-            planned(1_000_000, Output::LedgerOnly, resources)
-        };
-        let needed = STAGE_B.analysis_host_bytes();
-        assert_eq!(ahead(needed).expect("lookahead"), automatic);
-        assert!(ahead(needed - 1).is_err());
-
-        // The host cache adds its complete budget once and changes nothing on the device.
-        let on_host = |host_bytes, lookahead: Option<u64>| {
-            let mut resources = RESOURCES;
-            resources.weather_host_cache = Some(HostBudget { host_bytes });
-            resources.weather_lookahead = lookahead.map(|host_bytes| HostBudget { host_bytes });
-            planned(1_000_000, Output::LedgerOnly, resources)
-        };
-        let cached = on_host(540_000_000, None).expect("host cache");
-        assert_eq!(cached.gpu, automatic.gpu);
-        assert_eq!(cached.meteorology, automatic.meteorology);
-        assert_eq!(
-            cached.host.batch_peak_bytes,
-            automatic.host.batch_peak_bytes + 540_000_000
-        );
-        assert_eq!(on_host(540_000_000, Some(needed)).expect("both"), cached);
-        for refused in [needed - 1, 7 * GIB, u64::MAX] {
-            assert!(on_host(refused, None).is_err(), "{refused}");
-        }
     }
 
-    /// The four arms of the registered hardware comparison differ in the two options only. All have
-    /// the three batches of the accepted sequential run of #612.
+    /// The canonical workloads have no option. Their plans admit what the registered runs of #573 and
+    /// #662 had, with the partition of those runs. The removed keys of these runs are refused.
     #[test]
-    fn test_dataset_run_arms_of_662_differ_in_the_host_options_only() {
+    fn test_dataset_run_canonical_workloads_admit_the_qualified_options() {
         let read = |path: &str| -> Value {
             serde_json::from_slice(&fs::read(path).expect(path)).expect(path)
         };
-        let baseline = declaration();
-        let mut plans = Vec::new();
-        for (arm, host_cache, lookahead) in ARMS_662 {
-            let mut found = read(&arm_662(arm));
-            assert_eq!(found["simulation"], baseline["simulation"], "{arm}");
-            assert_eq!(found["output"], "final_particles", "{arm}");
-            let workload: Workload = serde_json::from_value(found.clone()).expect(arm);
-            assert_eq!(workload.period().expect(arm).intervals(), 96);
-            let plan = planned(1_000_000, workload.output, workload.resources).expect(arm);
-            assert_eq!((plan.batch_count, plan.cohort_count), (3, 3), "{arm}");
-            assert_eq!(plan.cohort_capacity, 400_000, "{arm}");
-            plans.push(plan.host.batch_peak_bytes - if host_cache { 540_000_000 } else { 0 });
-            let resources = found["resources"].as_object_mut().expect("resources");
-            let host_bytes = |entry: Option<Value>| entry.map(|entry| entry["host_bytes"].clone());
-            let options = ["weather_host_cache", "weather_lookahead"];
-            let options = options.map(|name| host_bytes(resources.remove(name)));
-            let expected = [
-                host_cache.then(|| json!(540_000_000)),
-                lookahead.then(|| json!(60_000_000)),
-            ];
-            assert_eq!(options, expected, "{arm}");
-            let mut others = baseline["resources"].clone();
-            others["partition"] =
-                json!({"max_cohort_particles": 400_000, "max_resident_cohorts": 1});
-            assert_eq!(found["resources"], others, "{arm}");
+        let analysis = STAGE_B.analysis_host_bytes();
+        for (path, registered, batches, entries) in [
+            (
+                CANONICAL_POINT,
+                "fixtures/scale/deterministic-stage-b-point-573-lookahead-v1.json",
+                1,
+                0,
+            ),
+            (
+                CANONICAL_BATCHES,
+                "fixtures/scale/deterministic-stage-b-spread-662-both-v1.json",
+                3,
+                9,
+            ),
+        ] {
+            let found = read(path);
+            let workload: Workload = serde_json::from_value(found.clone()).expect(path);
+            assert_eq!(workload.period().expect(path).intervals(), 96);
+            let (plan, weather) =
+                planned_weather(1_000_000, workload.output, workload.resources).expect(path);
+            assert_eq!(plan.batch_count, batches, "{path}");
+            assert_eq!(weather.lookahead.host_bytes, analysis, "{path}");
+            assert_eq!(weather.lookahead.expected_analyses, 7, "{path}");
+            assert_eq!(weather.host_cache.entries, entries, "{path}");
+            assert_eq!(weather.host_cache.host_bytes, entries * analysis, "{path}");
+
+            let mut registered = read(registered);
+            let old = serde_json::from_value::<Workload>(registered.clone()).err();
+            let old = old.expect("a removed key").to_string();
+            assert!(old.contains("unknown field `weather_"), "{old}");
+            let resources = registered["resources"].as_object_mut().expect("resources");
+            assert!(resources.remove("weather_lookahead").is_some());
+            assert_eq!(
+                resources.remove("weather_host_cache").is_some(),
+                entries > 0
+            );
+            registered["id"] = found["id"].clone();
+            assert_eq!(found, registered, "{path}");
         }
-        assert!(plans.iter().all(|bytes| *bytes == plans[0]), "{plans:?}");
     }
 
     /// The indexed arm of #618 differs from the accepted workload in one key. Its plan has the same
@@ -1319,38 +1292,6 @@ mod tests {
         assert!(serde_json::from_value::<TransportOrder>(json!("tile")).is_err());
     }
 
-    /// The combined arms add the cell index order, and one of them the phase-aware plan, to the arm of
-    /// #662 with host cache and lookahead. Partition and host plan stay the same.
-    #[test]
-    fn test_dataset_run_combined_arms_add_the_order_and_the_plan_only() {
-        let read = |path: &str| -> Value {
-            serde_json::from_slice(&fs::read(path).expect(path)).expect(path)
-        };
-        let both = read(&arm_662("both"));
-        let plan = |arm: &Value| {
-            let arm: Workload = serde_json::from_value(arm.clone()).expect("workload");
-            planned(1_000_000, arm.output, arm.resources).expect("plan")
-        };
-        let expected = plan(&both);
-        let peaks = COMBINED_ARMS.map(|(path, phase_aware)| {
-            let mut arm = read(path);
-            let found = plan(&arm);
-            assert_eq!((found.batch_count, found.cohort_capacity), (3, 400_000));
-            assert_eq!(found.host, expected.host, "{path}");
-            let resources = arm["resources"].as_object_mut().expect("resources");
-            let order = resources.remove("transport_order");
-            assert_eq!(order, Some(json!("cell_index")), "{path}");
-            let option = resources.remove("preparation_between_steps");
-            assert_eq!(option, phase_aware.then_some(json!(true)), "{path}");
-            arm["id"] = both["id"].clone();
-            assert_eq!(arm, both, "{path}");
-            found.gpu.batch_peak_bytes
-        });
-        // 400,000 slot numbers with two proof words, the cursors and the control words.
-        assert_eq!(peaks[0] - expected.gpu.batch_peak_bytes, 1_640_260);
-        assert!(peaks[1] < peaks[0]);
-    }
-
     /// Calculated plans of the host cache for Europe in docs/weather-cache.md. No run.
     #[test]
     fn test_dataset_run_host_cache_plans_for_europe() {
@@ -1365,40 +1306,28 @@ mod tests {
         /// Planned host peak of the accepted run of #613.
         const WITHOUT_CACHE: u64 = 2_146_891_062;
         assert_eq!(EUROPE.analysis_host_bytes(), ENTRY);
-        for (host_budget_bytes, entries) in [
+        for (host_budget_bytes, affordable) in [
             (8_000_000_000, 16),
             (12_000_000_000, 30),
             (16_000_000_000, 43),
         ] {
             // Budgets of #613 with another host budget.
-            let resources = |entries: u64| Resources {
+            let resources = Resources {
                 host_budget_bytes,
                 host_reserve_bytes: 1_200_000_000,
                 gpu_budget_bytes: 2_147_483_648,
                 gpu_reserve_bytes: 429_496_730,
                 weather_cache: None,
-                weather_lookahead: Some(HostBudget { host_bytes: ENTRY }),
-                weather_host_cache: Some(HostBudget {
-                    host_bytes: entries * ENTRY,
-                }),
                 preparation_between_steps: false,
                 transport_order: None,
                 partition: None,
             };
-            let europe = |shape: &WeatherShape, entries| {
-                let resources = resources(entries);
-                plan(
-                    LIMITS,
-                    shape,
-                    50_000_000,
-                    192,
-                    Output::LedgerOnly,
-                    &resources,
-                )
-            };
             for horizon in [17, 169] {
                 let shape = WeatherShape { horizon, ..EUROPE };
-                let plan = europe(&shape, entries).expect("plan");
+                let output = Output::LedgerOnly;
+                let (plan, weather) =
+                    plan(LIMITS, &shape, 50_000_000, 192, output, &resources).expect("plan");
+                let entries = affordable.min(u64::from(horizon));
                 println!(
                     "HOST-CACHE-662 budget {host_budget_bytes}, horizon {horizon}: {} batches, {} bytes",
                     plan.batch_count, plan.host.batch_peak_bytes
@@ -1407,8 +1336,9 @@ mod tests {
                 assert_eq!(plan.batch_count, 29);
                 assert_eq!(plan.cohort_capacity, 1_756_555);
                 assert_eq!(plan.host.batch_peak_bytes, WITHOUT_CACHE + entries * ENTRY);
-                let larger = europe(&shape, entries + 1);
-                assert!(!larger.is_ok_and(|plan| plan.batch_count == 29));
+                assert_eq!(weather.lookahead.host_bytes, ENTRY);
+                assert_eq!(weather.host_cache.entries, entries);
+                assert_eq!(weather.free_before_cache_bytes / ENTRY, affordable);
             }
         }
     }

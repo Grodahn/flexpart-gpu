@@ -2,7 +2,7 @@
 
 [`WeatherStream`](../src/simulation/weather.rs) can [keep prepared analyses](../src/simulation/weather/cache.rs) for the
 next pass over the same horizon. Sequential batches of the [cohort scheduler](cohort-scheduler.md) then do not prepare the
-same weather again. The cache changes how often an analysis is prepared, and nothing else. It is off by default.
+same weather again. The cache changes how often an analysis is prepared, and nothing else. The first tier is off by default.
 [Measurements](benchmarks/weather-cache-572.md)
 
 There are two tiers. This part is about complete analyses on host and device. The [host cache](#host-cache-662) keeps only the
@@ -118,10 +118,11 @@ planner, rain and other fields of full physics. #167 owns the persistent cache (
 [`with_host_cache(host_budget_bytes)`](../src/simulation/weather/host_cache.rs) keeps the result of `prepare_on_host` in memory for
 the next pass. A hit does no read, hash, decoding, identity or geometry. The ordinary upload and device preparation follow.
 It is for cards on which the first tier takes the memory of the particles ([Europe](benchmarks/europe-48h-50m-613.md#the-arm-with-the-cache)).
-It is off by default, and the uncached path is the reference.
+A declared simulation gets it automatically: the [host plan](weather-host-plan.md) gives it the host memory that nothing else needs. With one batch
+there is no second pass, so there is no cache.
 
-**Status:** equality, limits and failures are proven on software WGSL. There is **no measured benefit yet**; the
-[measurement on hardware](#hardware-measurement-of-the-host-cache-open) is open. With one batch there is no second pass and no hit.
+**Status: adopted for stage B on the MX150.** The [registered measurement](#hardware-measurement-of-the-host-cache-open) passed with 41.4 % less process time and
+exact results. Europe is not qualified.
 
 ## What an entry is
 
@@ -154,7 +155,7 @@ It is off by default, and the uncached path is the reference.
 - Admission is that of the first tier, for [its reason](#which-analyses-stay): the first *C* of *N* analyses, without replacement. *B* passes
   need *N + (B - 1)(N - C)* host preparations and always *B N* device preparations.
 - The budget counts every entry completely, also one that the bracket uses. That is one allocation, not a copy.
-- An analysis without room is prepared the ordinary way and counted in `over_budget`. A declared simulation refuses a budget below one analysis.
+- An analysis without room is prepared the ordinary way and counted in `over_budget`. The [host plan](weather-host-plan.md) gives whole analyses only.
 - The plan contains the complete budget once, in `HostMemory::declared_fixed_bytes`, in addition to the three analyses of bracket and loading.
   So it counts up to three analyses more than exist. The plan of the device does not change.
 
@@ -182,7 +183,8 @@ Host preparations, counted by [this test](../src/simulation/weather/host_cache.r
 
 ## Plans for Europe
 
-**Calculated, no run.** 50,000,000 particles, `ledger_only`, budgets of [#613](benchmarks/europe-48h-50m-613.md) with 1.2 GB host reserve.
+**Calculated, no run.** 50,000,000 particles, `ledger_only`, budgets of [#613](benchmarks/europe-48h-50m-613.md) with 1.2 GB host reserve. These are the entries that the
+[host plan](weather-host-plan.md) admits, at most one horizon.
 `test_dataset_run_host_cache_plans_for_europe` repeats them. The plan has 29 batches in every row, as without a cache.
 
 | Host budget | Entries that fit | Cache | Planned host peak | Host preparations 48 h | 21 days |
@@ -208,8 +210,9 @@ Host preparations, counted by [this test](../src/simulation/weather/host_cache.r
 | Early restart and cancelled worker | `test_weather_host_cache_survives_an_early_restart` |
 | Both tiers share no analysis | `test_weather_host_cache_and_device_cache_share_no_analysis` |
 | Equal particles, ledgers and balances for three releases and partitions, 0 to 3 of 3 entries, with and without lookahead | `test_cohort_run_with_weather_host_cache_equals_the_uncached_run` |
-| Native files: equal `particles.bin` and `ledger.json`, exact counters, budget once in the plan | `test_dataset_run_with_host_cache_equals_the_uncached_run`, `test_dataset_run_plan_keeps_every_byte_within_the_budgets` |
-| The four registered workloads on the complete stage B data | `test_dataset_run_arms_of_662_are_equal_on_stage_b`, result below |
+| Native files: equal `particles.bin` and `ledger.json`, exact counters, memory once in the plan | `test_dataset_run_equals_the_ordinary_driver_for_every_host_budget`, `test_dataset_run_canonical_workloads_admit_the_qualified_options` |
+| Three batches on the complete stage B data against the synchronous plan | `test_dataset_run_canonical_batches_equal_the_synchronous_plan_on_stage_b` |
+| The four registered workloads on the complete stage B data | `test_dataset_run_arms_of_662_are_equal_on_stage_b` at `3f718187`, result below |
 
 **Stage B on software WGSL** (2026-12-28, WARP on DX12, 1,000,000 particles, 24 h, 3 batches, all four workloads in one process):
 
@@ -224,6 +227,20 @@ Host preparations, counted by [this test](../src/simulation/weather/host_cache.r
 This is regression evidence against the uncached path. It is no FLEXPART parity.
 
 ## Hardware measurement of the host cache (open)
+
+**Closed: passed on 2026-12-28.** The title stays, because the frozen [registries](benchmarks/m2-hardware-campaign.md) link to it. The protocol below is the registered one.
+Its workloads select the arms with keys that the runner no longer has, so they run only at the measured revision `b7c43927`
+([reproduction](weather-host-plan.md#historical-arms)).
+
+| Arm | `process_wall_ms`, median of 3 (range) | Ratio to R | Host peak, median [bytes] |
+| --- | ---: | ---: | ---: |
+| R reference | 37,745 (37,715 to 40,111) | 1 | 481,124,352 |
+| H host cache | 22,124 (22,027 to 22,890) | **0.586** | 913,293,312 |
+| L lookahead | 28,461 (28,322 to 28,917) | 0.754 | 495,718,400 |
+| B both | 18,332 (18,258 to 18,443) | 0.486 | 913,190,912 |
+
+All twelve runs had the required digests, plans and counters, and equal device memory. GeForce MX150, Vulkan, driver 582.42. Raw evidence:
+[#662](https://github.com/Grodahn/flexpart-gpu/issues/662).
 
 [#662](https://github.com/Grodahn/flexpart-gpu/issues/662) owns it, as one task for the [hardware queue](benchmarks.md#hardware-campaign-coordination). It also shows
 the lookahead in several batches. The one-batch workloads of [#573](weather-lookahead.md#hardware-measurement-open) stay as they are.

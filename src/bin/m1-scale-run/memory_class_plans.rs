@@ -1,7 +1,8 @@
 //! Offline matrix of cohort and cache plans for the Europe shapes in several memory classes (#664).
 //!
-//! It calls [`plan`], the function of the modes `plan` and `simulate`, with declared limits instead of
-//! an opened device. There is no second estimator. Only a run can qualify a plan on hardware.
+//! It calls [`cohort_plan`], from which [`plan`] of the modes `plan` and `simulate` has its partition,
+//! with declared limits instead of an opened device and with a declared number of analyses on the host.
+//! There is no second estimator. Only a run can qualify a plan on hardware.
 //! `docs/benchmarks/memory-class-plans-664.md` owns the interpretation. To write the file again after
 //! an accepted change of the planner, set `FLEXPART_WRITE_MEMORY_CLASS_PLANS=1` for the matrix test.
 
@@ -114,31 +115,21 @@ impl Case {
             gpu_budget_bytes: device,
             gpu_reserve_bytes: reserve(device, self.device_reserve_percent),
             weather_cache: None,
-            weather_lookahead: None,
-            weather_host_cache: None,
             preparation_between_steps: self.phase_aware,
             transport_order: None,
             partition: None,
         };
-        match weather {
-            Weather::None => {}
-            Weather::DeviceCache(entries) => {
-                resources.weather_cache = Some(CacheBudget {
-                    host_bytes: entries * entry_host,
-                    gpu_bytes: entries * analysis_device_bytes(),
-                });
-            }
-            Weather::HostCache(entries) => {
-                resources.weather_host_cache = Some(HostBudget {
-                    host_bytes: entries * entry_host,
-                });
-            }
+        if let Weather::DeviceCache(entries) = weather {
+            resources.weather_cache = Some(CacheBudget {
+                host_bytes: entries * entry_host,
+                gpu_bytes: entries * analysis_device_bytes(),
+            });
         }
         resources
     }
 
     fn plan(self, shape: Shape, weather: Weather) -> Result<CohortPlan, CohortPlanError> {
-        planned(shape, self.limits, &self.resources(weather))
+        planned(shape, self.limits, &self.resources(weather), weather)
     }
 
     /// What is known about this plan apart from the calculation.
@@ -235,21 +226,30 @@ impl Case {
     }
 }
 
-/// [`plan`] for the population of #613. Only a refusal of the planner is a result.
+/// Bracket and coming analysis, which every line has on the host.
+const HOST_ANALYSES: u64 = 3;
+
+/// [`cohort_plan`] for the population of #613. Only a refusal of the planner is a result.
 fn planned(
     shape: Shape,
     limits: CohortDeviceLimits,
     resources: &Resources,
+    weather: Weather,
 ) -> Result<CohortPlan, CohortPlanError> {
+    let host_analyses = match weather {
+        Weather::HostCache(entries) => HOST_ANALYSES + entries,
+        Weather::None | Weather::DeviceCache(_) => HOST_ANALYSES,
+    };
     let simulation = population();
     let intervals = (shape.seconds / simulation.dt_seconds).unsigned_abs();
-    plan(
+    cohort_plan(
         limits,
         &shape.weather(),
         u64::from(simulation.particles),
         intervals,
         Output::LedgerOnly,
         resources,
+        host_analyses * shape.weather().analysis_host_bytes(),
     )
     .map_err(|error| error.downcast().expect("a refusal of the planner"))
 }
@@ -464,7 +464,7 @@ fn cell_index_order() -> Value {
     };
     let mut resources = Case::new(8, 64, false).resources(Weather::None);
     resources.transport_order = Some(TransportOrder::CellIndex);
-    let plan = plan(
+    let (plan, _) = plan(
         LIMITS_613,
         &stage_b,
         1_000_000,
@@ -479,7 +479,8 @@ fn cell_index_order() -> Value {
         .filter(|r| r.name.starts_with("cell_index"))
         .map(|r| (r.name.to_owned(), json!(r.bytes_per_buffer)))
         .collect();
-    let europe = planned(HOURS_48, LIMITS_613, &resources).expect_err("stage B only");
+    let europe =
+        planned(HOURS_48, LIMITS_613, &resources, Weather::None).expect_err("stage B only");
     assert!(matches!(europe, CohortPlanError::CellIndexOrder(_)));
     json!({"stage_b_1m_particles_bytes": added, "europe": europe.to_string()})
 }
@@ -673,7 +674,7 @@ fn test_memory_class_plans_refuse_invalid_limits() {
     let with = |change: fn(&mut Resources, &mut CohortDeviceLimits)| {
         let (mut resources, mut limits) = (valid, LIMITS_613);
         change(&mut resources, &mut limits);
-        planned(HOURS_48, limits, &resources)
+        planned(HOURS_48, limits, &resources, Weather::None)
     };
     assert!(with(|_, _| {}).is_ok());
     for (name, refused) in [
@@ -717,23 +718,44 @@ fn test_memory_class_plans_refuse_invalid_limits() {
     assert!(row["infeasible"].is_string(), "{row}");
     assert_eq!(row.get("batches"), None);
     assert_eq!(row["21d"].get("device_preparations"), None);
-
-    // One byte less than an analysis is no cache.
-    let mut small = case.resources(Weather::HostCache(1));
-    small.weather_host_cache.as_mut().expect("cache").host_bytes -= 1;
-    let shape = HOURS_48.weather();
-    assert!(plan(LIMITS_613, &shape, 1, 1, Output::LedgerOnly, &small).is_err());
 }
 
-/// The lookahead of #573 changes no plan, so the matrix has no lines for it.
+/// The canonical plan of every class has the partition of the line without a cache, the lookahead and
+/// as many entries as this partition leaves room for. So the matrix also shows what a run gets.
 #[test]
-fn test_memory_class_plans_do_not_depend_on_the_lookahead() {
+fn test_memory_class_plans_have_the_partition_of_the_canonical_plan() {
     for device_gib in DEVICE_GIB {
-        let mut resources = Case::new(device_gib, HOST_GB_613, true).resources(Weather::None);
-        let without = planned(DAYS_21, LIMITS_613, &resources).expect("plan");
-        resources.weather_lookahead = Some(HostBudget {
-            host_bytes: DAYS_21.weather().analysis_host_bytes(),
-        });
-        assert_eq!(planned(DAYS_21, LIMITS_613, &resources), Ok(without));
+        for host_gb in HOST_GB {
+            for (phase_aware, shape) in [false, true].into_iter().flat_map(|p| BOTH.map(|s| (p, s)))
+            {
+                let case = Case::new(device_gib, host_gb, phase_aware);
+                let line = case.plan(shape, Weather::None).expect("plan");
+                let (found, weather) = plan(
+                    case.limits,
+                    &shape.weather(),
+                    u64::from(population().particles),
+                    (shape.seconds / population().dt_seconds).unsigned_abs(),
+                    Output::LedgerOnly,
+                    &case.resources(Weather::None),
+                )
+                .expect("plan");
+                assert_eq!(found.cohort_capacity, line.cohort_capacity);
+                assert_eq!(found.batch_count, line.batch_count);
+                assert_eq!(found.gpu, line.gpu);
+                let bytes = weather.analysis_host_bytes;
+                assert_eq!(weather.lookahead.host_bytes, bytes);
+                let free = weather.free_before_cache_bytes;
+                let expected = if line.batch_count > 1 {
+                    (free / bytes).min(shape.analyses())
+                } else {
+                    0
+                };
+                assert_eq!(weather.host_cache.entries, expected);
+                assert_eq!(
+                    found.host.batch_peak_bytes,
+                    line.host.batch_peak_bytes + expected * bytes
+                );
+            }
+        }
     }
 }

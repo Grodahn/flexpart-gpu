@@ -2,10 +2,10 @@
 
 [`WeatherStream`](../src/simulation/weather.rs) can [prepare the coming analysis on the host](../src/simulation/weather/lookahead.rs)
 while the device moves the particles through the current bracket. This changes when the host works, and nothing else.
-It is off by default. The path without it is the reference.
+A declared simulation has it whenever the [host plan](weather-host-plan.md) has room for one more analysis. The path without it is the reference.
 
-**Status:** equality, order, failures and lifetime are proven on software WGSL. There is **no measured benefit yet**. The
-measurement on hardware is open in [#573](https://github.com/Grodahn/flexpart-gpu/issues/573). The reason for the work is the
+**Status: adopted for stage B on the MX150.** The [registered measurement](#hardware-measurement-open) passed with 15.6 % less process time and exact
+results. Europe is not qualified. The reason for the work was the
 [Europe run](benchmarks/europe-48h-50m-613.md#bottlenecks-and-recommendation): 2.3 s of preparation and 2.8 s of transport alternate
 in each bracket.
 
@@ -14,8 +14,7 @@ let mut weather = WeatherStream::new(context, source, start, end).await?
     .with_host_lookahead(host_budget_bytes); // the source must be `Send + 'static`
 ```
 
-A [declared simulation](dataset-simulations.md) has the key `resources.weather_lookahead`:
-`{"host_bytes": 60000000}`. Absent or `null` means no lookahead.
+A [declared simulation](dataset-simulations.md) has no key for it. Its receipt says in `host_weather_plan` whether the lookahead was admitted, and why not.
 
 ## What runs where
 
@@ -58,8 +57,7 @@ A [declared simulation](dataset-simulations.md) has the key `resources.weather_l
   prepared the ordinary way and counted in `over_budget`.
 - The file, its decoded fields and the native motion are not in this budget. They exist without a lookahead too, but then not
   during the transport.
-- The plan of a declared simulation always contains three analyses, one file and one native motion on the host. A lookahead
-  therefore changes neither plan nor partition. A budget below one analysis is refused.
+- The plan of a declared simulation contains three analyses with a lookahead and two without, and one file and one native motion on the host.
 - Other callers add the third analysis to `HostMemory::declared_fixed_bytes`. The
   [residency on the device](cohort-planning.md) does not change.
 
@@ -85,11 +83,26 @@ Times on a software adapter say nothing about the benefit: device and worker the
 | Drop and early restart end the worker, and a restarted pass is complete | `test_weather_lookahead_cancellation_ends_its_worker`, `test_weather_lookahead_stops_before_the_next_step` |
 | Equal particles, ledgers, balances and order for three releases and partitions, with and without a cache | `test_cohort_run_with_weather_lookahead_equals_the_synchronous_run` |
 | A damaged coming analysis leaves no result | `test_cohort_run_with_damaged_lookahead_has_no_result` |
-| Native files: equal `particles.bin` and `ledger.json`, equal plan, for one and three batches | `test_dataset_run_with_lookahead_equals_the_synchronous_run` |
+| Native files: equal `particles.bin` and `ledger.json` for one and three batches, with and without it | `test_dataset_run_equals_the_ordinary_driver_for_every_host_budget` |
+| A damaged coming analysis ends a declared simulation, which is not repeated without the lookahead | `test_dataset_run_with_a_damaged_coming_analysis_fails_without_a_retry` |
 
 This is regression evidence against the synchronous path. It is no FLEXPART parity.
 
 ## Hardware measurement (open)
+
+**Closed: passed on 2026-12-28.** The title stays, because the frozen [registries](benchmarks/m2-hardware-campaign.md) link to it. The protocol below is the registered one.
+Its lookahead workload has a key that the runner no longer has, so it runs only at the measured revision `b7c43927`
+([reproduction](weather-host-plan.md#historical-arms)). The maintainer fixed the order A B B A A B and the median before the first run.
+
+| | Synchronous | Lookahead |
+| --- | ---: | ---: |
+| `process_wall_ms`, median of 3 | 12,789 | **10,789** (ratio 0.844) |
+| All values | 12,789 / 12,949 / 12,721 | 10,620 / 10,789 / 10,815 |
+| `overlapped_ms` | - | 2,387 (2,333 to 2,403) |
+| Host peak, median [bytes] | 672,653,312 | 672,501,760 |
+
+All six runs had the required digests, plans and counters, and equal device memory. GeForce MX150, Vulkan, driver 582.42. Raw evidence:
+[#573](https://github.com/Grodahn/flexpart-gpu/issues/573).
 
 [#573](https://github.com/Grodahn/flexpart-gpu/issues/573) owns it. It is one task for the
 [hardware queue](benchmarks.md#hardware-campaign-coordination). The question: does the overlap shorten the run on a real graphics card?

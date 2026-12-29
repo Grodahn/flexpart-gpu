@@ -177,3 +177,4 @@ cohorts. The plan does not contain them. Pass them in `HostMemory::declared_fixe
 
 `MeteorologyResidency::with_weather_cache` adds the [weather cache](weather-cache.md#plan) of #572. A lookahead (#573)
 raises `resident_analyses` or `loading_analyses`. The planner does not choose between more analyses and more cohorts.
+On the host the [host plan](weather-host-plan.md) admits lookahead and host cache beside the partition of this planner.

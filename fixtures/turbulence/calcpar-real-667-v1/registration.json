@@ -1,0 +1,28 @@
+{
+  "schema": "flexpart-gpu.calcpar-real-registration.v1",
+  "issue": 667,
+  "status": "Registered before the first original and the first device value of these columns.",
+  "statement": "Rule for the GPU derivation of u*, 1/L, Richardson mixing height and w* against the unmodified calcpar for real ERA5 columns. Isolated derivation against the original routine; no model run and no parity verdict.",
+  "reference": {"version": "11.2", "commit": "d511c8cf8877a7fd1e57c48308706d0930687a62", "environment": "resolute-eccodes-2.34.1"},
+  "dataset": {
+    "path": "Prepared/ERA5/m1-scale-b-pbl-fluxes",
+    "root": "FLEXPART_DATA_ROOT",
+    "dataset_sha256": "e3fd201b16a20b62452e1b8561ceb28df5dbb7fe1f6882f266a33c1921aa57b2",
+    "manifest": "fixtures/meteorology/era5-dataset-v1/m1-scale-b-pbl-fluxes.dataset.json",
+    "note": "Contains modified Copernicus Climate Change Service information 2026, ERA5 Complete, DOI 10.24381/cds.143582cf, CC BY 4.0. The columns are not committed; columns_sha256 in cases.json binds them."
+  },
+  "sample": {
+    "x": [0, 30, 60, 90, 120],
+    "y": [0, 20, 40, 60, 80],
+    "analyses": "all 11",
+    "basis": "A regular grid that does not depend on any result: 275 columns."
+  },
+  "criteria": {
+    "paths": "Rounding can change a comparison (level, sublevel, branch of the mean temperature) when its distance from the bound is not larger than the largest rounding difference. cases.json holds the result of each combination of outcomes that rounding admits, from the replay in binary64.",
+    "device": "The status is 2 and one path has the same level, sublevel and number of iterations and |device - value| <= bound for u* [m/s], 1/L [1/m], w* [m/s] and height [m]. A bound of 0 demands the same number. A path without a stable layer demands status 5.",
+    "original": "The four words of the original meet the bounds of one path. The original does not write its selection.",
+    "direct": "In a column with one path also |device - original| <= bound.",
+    "no_exclusion": "Every column of the sample is in scope. A column that meets no path is a failure."
+  },
+  "basis": "First-order propagation of the documented error of each operation with the epsilons of ../convective-pbl-63-v1/device-registration-667.json, both evaluations together. calcpar_device.py derives it."
+}

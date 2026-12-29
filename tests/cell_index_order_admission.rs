@@ -1,4 +1,4 @@
-//! Admission of the opt-in cell index order without any device (#618).
+//! Admission of the cell index order without any device (#618).
 //!
 //! One test in its own process, because the selected backend comes from the process environment.
 

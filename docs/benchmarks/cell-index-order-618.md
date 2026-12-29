@@ -1,8 +1,9 @@
 # Cell index order of the transport sampler (#618)
 
-The opt-in order is integrated and equal to the direct order on software WGSL. **Its benefit is not measured.**
-The [contract](../resident-advection.md#cell-index-order-opt-in-618) says what it does and which run may select it.
-The [prototype of #589](wind-sampling-589.md) needed 17 % less transport time. That number is an expectation, not a result of this code.
+**Adopted for one workload.** The accepted spread release of stage B in one cohort has this order on the GeForce MX150 without any key: 18 % less transport time and 12 % less process time
+([result](#result-on-the-consolidated-program)). Every other run is direct. In three batches the gain did not reach the process.
+The [contract](../resident-advection.md#cell-index-order-618) says what it does and which run may select it.
+The [prototype of #589](wind-sampling-589.md) needed 17 % less transport time. That number was the expectation for this code.
 
 ## Evidence on software WGSL
 
@@ -26,11 +27,16 @@ The [prototype of #589](wind-sampling-589.md) needed 17 % less transport time. T
 
 This is regression evidence against the direct order. It is no FLEXPART parity and says nothing about time.
 
+The two ignored tests of the complete data ran until `23b95756`. Now `test_dataset_run_canonical_partitions_are_equal_on_stage_b` has the canonical workloads.
+
 ## Hardware measurement (open)
 
-**State:** the first gate failed on 2026-12-28, so nothing else of this protocol ran ([#618](https://github.com/Grodahn/flexpart-gpu/issues/618)). The test expected 44,272 more bytes and the MX150 counted 44,512, because
+**State: passed on 2026-12-29** at `3f718187` ([report](https://github.com/Grodahn/flexpart-gpu/issues/618#issuecomment-8176478370)): transport time 0.822, process time 0.921 of the direct order, all digests and all
+cases of #466 and #446 exact. **It runs only at this revision or up to `23b95756`**, because the present runner refuses the key of arm I. The text below is the unchanged protocol.
+
+The first gate had failed on 2026-12-28, so nothing else of this protocol ran then ([#618](https://github.com/Grodahn/flexpart-gpu/issues/618)). The test expected 44,272 more bytes and the MX150 counted 44,512, because
 this driver aligns the uniform buffer of the order to 256 bytes and not to 16 ([cause](../cohort-resource-lifetimes.md#what-a-device-counts-for-one-buffer)). The test now uses the size that the device counts for each buffer
-and still requires equality. **The complete series must run again.** Criteria did not change.
+and still requires equality. Criteria did not change.
 
 [#618](https://github.com/Grodahn/flexpart-gpu/issues/618) owns it, as one task of the [hardware queue](../benchmarks.md#hardware-campaign-coordination).
 Fixed before any hardware run of this code.
@@ -89,3 +95,103 @@ target/release/m1-scale-run.exe simulate "fixtures/scale/deterministic-stage-b-$
   budget to pass. An interrupted round is kept and the whole series starts again.
 - **Decision:** below the threshold the order stays an option without a recommendation, and the result is written here. A pass holds for this workload and
   device only. Another grid, population or an automatic choice needs its own issue.
+
+## Decision on the consolidated program
+
+The qualification above ran at `3f718187`, before the automatic [host plan](../weather-host-plan.md) and the [device plan](../cohort-resource-lifetimes.md) of #573, #662 and #663. The gain
+must exist on top of them. **These rules were committed before the first run.**
+
+**Program:** `23b95756`, unchanged, one executable for all runs. Device, driver, dataset and required digests are those of the measurement above. Two arms of a pair differ only in
+`resources.transport_order`. Every process has the automatic weather plan, the same budgets and the same reserve.
+
+| Pair | Direct | Indexed | Purpose |
+| --- | --- | --- | --- |
+| One batch | [accepted spread release](../../fixtures/scale/deterministic-stage-b-spread-v1.json) | [registered arm](../../fixtures/scale/deterministic-stage-b-spread-618-cell-index-v1.json) | adoption |
+| Three batches | [batch workload](../../fixtures/scale/deterministic-stage-b-spread-batches-v1.json) | the same with the key | adoption for this partition, with host cache and lookahead |
+| Point | [point release](../../fixtures/scale/deterministic-stage-b-point-v1.json) | the same with the key | report only: the particles are together already, so the difference is the net cost of the order |
+
+- **Order** for each pair: D I, I D, D I. One process each, under `gpu-measurement.lock`, without a build, a software adapter or another measurement beside it.
+- **Then**, not timed: one run with `--observe-allocator` for both arms of the first two pairs, and the plan of the [device budget workload](../../fixtures/scale/deterministic-stage-b-spread-device-budget-v1.json) with and without the order.
+
+| Required in every spread run, another value stops the series | Value |
+| --- | --- |
+| Final particles and ledger, hashed again | `d29ff2ea…` and `8a01c69f…` as registered above, 97 boundaries |
+| Plan of a pair | equal cohorts, batches, host plan and reserve; device peak higher by the bytes of the order only (4,040,260 for 1,000,000 slots) |
+| Batches, host cache hits | 1 and 0; 3 and 18 |
+| Allocator reserved, and dedicated memory from outside with no gap above 100 ms | at most the device budget |
+
+The two point runs of a pair must agree with each other.
+
+**Adoption criteria, for each spread pair by itself:**
+
+1. The median transport time of I is at most **0.90** of D. This is the registered criterion.
+2. The median `process_wall_ms` of I is at most **0.95** of D. The two consolidations before accepted 1.05 as an unchanged time, so a gain has to be larger than this margin. Transport is about 70 %
+   of the process now, so a gain of 10 % there can give 7 %. A gain that does not reach the process is no reason for a second canonical strategy.
+3. No resource regression: reserved and dedicated memory of I exceed D by at most 256 MiB, the extra block that #589 saw, and stay within the budget. The number of batches does not grow.
+
+**What follows from the result:**
+
+| One batch | Three batches | Decision |
+| --- | --- | --- |
+| meets all | meets all | the order is canonical for both measured partitions |
+| meets all | exact, but misses criterion 1 or 2 | canonical for one cohort only; several batches stay direct |
+| misses one | any | no adoption. The option is removed, the direct order stays |
+
+- **Scope of an adoption:** exactly the measured conditions as facts of the run (grid, heights, step, intervals, population, release, partition, device). No threshold between measured points is derived, and
+  nothing changes the order during a run.
+- **A partition has priority over the order:** if the buffers of the order do not fit into the partition that the run has without them, the run is direct.
+- A missed criterion is not repeated or tuned. An interruption from outside repeats the complete pair, and the first attempt is reported.
+
+### Result on the consolidated program
+
+2026-12-29, GeForce MX150, Vulkan, driver 582.42 ([receipt](../../fixtures/scale/cell-index-order-618-v1/receipt.json)). All 18 timed and 4 observed runs were exact, none was repeated. Medians of three runs [ms]:
+
+| Value | One batch, D | I | I / D | Three batches, D | I | I / D | Point, I / D |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| **Transport with ledger readback** (limit 0.90) | 9,607 | 7,877 | **0.820** | 10,061 | 8,592 | **0.854** | 1.083 |
+| **Complete process** (limit 0.95) | 13,485 | 11,853 | **0.879** | 18,404 | 17,579 | **0.9552** | 1.007 |
+| First weather bracket | 1,807 | 1,249 | 0.691 | 1,847 | 1,390 | 0.753 | 1.064 |
+| Last weather bracket | 785 | 870 | 1.108 | 842 | 904 | 1.074 | 1.089 |
+| Particle steps per second, dispatched [million] | 9.99 | 12.19 | 1.220 | 9.54 | 11.17 | 1.171 | 0.923 |
+| Particle steps per second, active [million] | 6.85 | 8.35 | 1.220 | 6.54 | 7.66 | 1.171 | 0.923 |
+
+| Memory [bytes] | One batch, D | I | Three batches, D | I |
+| --- | ---: | ---: | ---: | ---: |
+| Planned device peak | 681,284,020 | 685,324,280 | 312,606,336 | 314,246,596 |
+| Allocator reserved, observed run | 915,751,936 | 915,751,936 | 541,716,480 | 541,716,480 |
+| Dedicated, from outside | 860,958,720 | 860,958,720 | 485,625,856 | 485,625,856 |
+| Host peak, median | 672,862,208 | 675,336,192 | 913,448,960 | 917,692,416 |
+
+**Decision by the rules above:**
+
+- **One batch: adopted.** All three criteria are met.
+- **Three batches: direct.** Criterion 2 is missed by half a percentage point and stays missed. The transport saves 1,469 ms, but 585 ms of it are lost, because the run then waits longer for the
+  weather: the lookahead has less transport to hide behind. The rule was fixed before, so there is no second series and no other limit.
+- **Net cost of the order:** the point release has nothing to gain and needs 207 ms more, 2.2 ms for each step. This is why a point release is direct.
+- **Smaller device budget:** with 1,282,000,000 bytes the order would need cohorts of 994,624 particles, so two batches instead of one. This run is direct.
+- The gain in the process is larger than the 7.9 % of the first qualification, because the lookahead already shortened the rest of the process. Gains of different options must not be added.
+
+### Check of the canonical order
+
+Rules, committed before the first run. P is the present program without a key, D and I are the arms above with the program of `23b95756`. Order D I P, P D I, I P D for the spread release in one
+batch and in three, one process each, under the same conditions and with the same required values. Then P once with `--observe-allocator` for both.
+
+| Required | One batch | Three batches | Device budget workload, plan only |
+| --- | --- | --- | --- |
+| `transport_order.effective` of P | `cell_index` | `slot` | `slot` |
+| Plan and host plan of P equal those of | I | D | D |
+| Median transport and process time of P | at most 0.90 and 0.95 of D, and 1.05 of I | at most 1.05 of D | - |
+
+**Passed on 2026-12-29** with revision `3d21779b` and the device and driver above ([receipt](../../fixtures/scale/cell-index-order-618-v1/receipt.json), `canonical_series`). All 20 runs were exact and the plans as required. Medians of three runs [ms]:
+
+| Value | One batch, D | I | P | P / D | P / I | Three batches, D | I | P | P / D |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Transport | 9,587 | 7,874 | 7,880 | 0.822 | 1.001 | 10,069 | 8,594 | 10,070 | 1.000 |
+| Process | 13,401 | 11,771 | 11,760 | 0.878 | 0.999 | 18,291 | 17,464 | 18,331 | 1.002 |
+
+- P has the memory of I in one batch (planned 685,324,280, reserved 915,751,936 in the observed run, dedicated 860,958,720 bytes) and that of D in three (312,606,336, 541,716,480 and 485,625,856).
+- The first process of P was slower in both pairs (12,622 and 19,305 ms), its transport was not. The reason was not examined.
+- In three batches I has 0.9548 of the process time of D, again above the limit. The decision stays.
+- A first start stopped in the third plan command, because the script named a program file that did not exist. Nothing had been measured.
+- On the same device: `cell_index_order` 10 of 10, 24 cases of #466 with `accepted adapter true, accepted values true`, 5 cases of #446 without a differing value, `dataset_run_tests` 10 of 10, and the canonical
+  workloads on the complete data equal in both orders.

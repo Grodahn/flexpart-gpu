@@ -51,27 +51,47 @@ stencil. The host only decides whether a scan is encoded again, never whether a 
 A preparation that is submitted after the first step of its bracket leaves the bracket rejected.
 See the [measurements](benchmarks/wind-qualification-476-v1.md).
 
-### Cell index order (opt-in, #618)
+### Cell index order (#618)
 
-`ForwardTimeLoopConfig::transport_sampling_order` selects the order in which the sampler visits the slots.
-The default is one slot after the other. With `CellIndex`, three kernels build a permutation of all slots in
-every step: count the slots of each grid cell, form the prefix sums, write the slot numbers. The predictor and
+`ForwardTimeLoopConfig::transport_sampling_order` tells the driver in which order the sampler visits the slots. The declared runner
+[decides it](#which-run-has-it); every other caller has the direct order, one slot after the other. With `CellIndex`, three kernels build
+a permutation of all slots in every step: count the slots of each grid cell, form the prefix sums, write the slot numbers. The predictor and
 the corrector sample use this order. They read and publish by the original slot, so no particle moves and no
 result depends on the order. All passes are in the encoder of the step, without a submission, wait or readback
 between them. The [indexed entry point](../src/shaders/shared_height_wind_sample_indexed.wgsl) shares the module
 of the direct sampler, so there is one implementation of the sample.
 
 - **Admission.** Only deterministic forward transport of one release on the stage B grid (121 x 81 columns, 138
-  heights, steps of 900 s), with at most 1,000,000 particles and 96 intervals, because only this workload was
-  [measured](benchmarks/wind-sampling-589.md). [`sampling_order.rs`](../src/simulation/timeloop/sampling_order.rs)
-  owns the list. Everything else is refused by name before a device is opened, the heights before the first step
-  is encoded. There is no fallback to the direct order.
+  heights, steps of 900 s), with at most 1,000,000 particles and 96 intervals, because equal results are proven there.
+  [`sampling_order.rs`](../src/simulation/timeloop/sampling_order.rs) owns the list. A driver or plan with the order outside of it is refused
+  by name before a device is opened, the heights before the first step is encoded. There is no fallback to the direct order.
 - **Failure and proof of execution.** The histogram and the scatter count their slots on the device. The indexed
   sampler compares both numbers with the capacity and raises the fatal words of its stage if they differ. So a
-  missing pass or workgroup, or the order of an earlier step, rejects the run.
+  missing pass or workgroup, or the order of an earlier step, rejects the run. Nothing is repeated with the direct order.
 - **Memory.** The driver owns 4 bytes per slot and about 40 KB, which the [plan](cohort-planning.md#resources) lists.
   The sampler needs 12 storage bindings instead of 11.
-- **Benefit.** Not shown for this integration. The [hardware measurement](benchmarks/cell-index-order-618.md) is open.
+
+#### Which run has it
+
+A [declared simulation](dataset-simulations.md) has no key for the order. `plan_with_order` of the runner decides once, before any allocation:
+
+1. Plan the run with the direct order. This fixes the partition.
+2. Compare the facts of the run with the [measured run](benchmarks/cell-index-order-618.md#result-on-the-consolidated-program), `TransportRunFacts` in the same file.
+3. If all agree, plan again with the buffers of the order. If the run still has one cohort, it has the cell index order. Otherwise it is direct.
+
+| Fact | Qualified value |
+| --- | --- |
+| Adapter | GeForce MX150 by its PCI vendor and device, Vulkan |
+| Grid, heights, step | stage B, 138, 900 s |
+| Population, intervals | 1,000,000 and 96 |
+| Release | uniform box, 9.5 W to 19.5 E, 40.5 N to 59.5 N, 50 to 9000 m above ground, all at the start |
+| Partition | one cohort |
+
+- **Equalities, no thresholds.** The gain falls with the number of living particles and turns into a loss in the last weather bracket. It is not known where the limit is for another population, period or
+  release, so none is assumed. **Everything else is direct**, also Europe, a point release and other adapters. That is why the direct order stays.
+- **Several batches are direct.** The transport was 14.6 % faster in three batches too, but the process only 4.5 %, below the registered 5 %.
+- **Not a condition:** sampling seed, mass, and the weather itself. No result depends on the order. Another weather can change the gain. The driver version is not a condition either; it is 582.42 in the evidence.
+- `plan.json` and the receipt have the effective order and the first condition that was not met.
 
 The verdict lasts because only the preparation writes these buffers. The public accessors `u()`,
 `v()`, `w()`, `status()` and `heights()` lend raw handles that a caller could bind for writing.

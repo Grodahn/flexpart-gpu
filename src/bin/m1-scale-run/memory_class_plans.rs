@@ -116,7 +116,6 @@ impl Case {
             gpu_budget_bytes: device,
             gpu_reserve_bytes: reserve(device, self.device_reserve_percent),
             weather_cache: None,
-            transport_order: None,
             partition: None,
         };
         if let Weather::DeviceCache(entries) = weather {
@@ -238,6 +237,16 @@ fn planned(
     weather: Weather,
     phase_aware: bool,
 ) -> Result<CohortPlan, CohortPlanError> {
+    CohortPlan::new(&request(shape, limits, resources, weather, phase_aware))
+}
+
+fn request(
+    shape: Shape,
+    limits: CohortDeviceLimits,
+    resources: &Resources,
+    weather: Weather,
+    phase_aware: bool,
+) -> CohortPlanRequest {
     let host_analyses = match weather {
         Weather::HostCache(entries) => HOST_ANALYSES + entries,
         Weather::None | Weather::DeviceCache(_) => HOST_ANALYSES,
@@ -255,7 +264,7 @@ fn planned(
     )
     .expect("request");
     request.meteorology.preparation_between_steps = phase_aware;
-    CohortPlan::new(&request)
+    request
 }
 
 /// Values of the frozen campaign that this analysis needs.
@@ -466,8 +475,8 @@ fn cell_index_order() -> Value {
         horizon: 9,
         largest_file_bytes: 0,
     };
-    let mut resources = Case::new(8, 64, false).resources(Weather::None);
-    resources.transport_order = Some(TransportOrder::CellIndex);
+    let resources = Case::new(8, 64, false).resources(Weather::None);
+    let order = TransportSamplingOrder::CellIndex;
     let (plan, _) = plan(
         LIMITS_613,
         &stage_b,
@@ -475,6 +484,7 @@ fn cell_index_order() -> Value {
         96,
         Output::LedgerOnly,
         &resources,
+        order,
     )
     .expect("stage B");
     let added: Map<_, _> = plan
@@ -483,8 +493,9 @@ fn cell_index_order() -> Value {
         .filter(|r| r.name.starts_with("cell_index"))
         .map(|r| (r.name.to_owned(), json!(r.bytes_per_buffer)))
         .collect();
-    let europe =
-        planned(HOURS_48, LIMITS_613, &resources, Weather::None, false).expect_err("stage B only");
+    let mut europe = request(HOURS_48, LIMITS_613, &resources, Weather::None, false);
+    europe.features.sampling_order = order;
+    let europe = CohortPlan::new(&europe).expect_err("stage B only");
     assert!(matches!(europe, CohortPlanError::CellIndexOrder(_)));
     json!({"stage_b_1m_particles_bytes": added, "europe": europe.to_string()})
 }
@@ -740,6 +751,7 @@ fn test_memory_class_plans_have_the_partition_of_the_canonical_plan() {
                     (shape.seconds / population().dt_seconds).unsigned_abs(),
                     Output::LedgerOnly,
                     &case.resources(Weather::None),
+                    TransportSamplingOrder::Slot,
                 )
                 .expect("plan");
                 assert_eq!(found.cohort_capacity, line.cohort_capacity);

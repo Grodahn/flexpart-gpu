@@ -35,7 +35,7 @@ use flexpart_gpu::{
             HostWeatherDemand, HostWeatherPlan, PreparedDatasetSource, WeatherBracket,
             WeatherMemory, WeatherSource, WeatherStream,
         },
-        ForwardTimeLoopConfig, ForwardTimeLoopMode, TransportSamplingOrder,
+        ForwardTimeLoopConfig, ForwardTimeLoopMode, TransportRunFacts, TransportSamplingOrder,
     },
     validation::mass_ledger::{LedgerPhase, LedgerStep},
 };
@@ -178,9 +178,6 @@ struct Resources {
     gpu_reserve_bytes: u64,
     /// Absent or null: every batch prepares all analyses.
     weather_cache: Option<CacheBudget>,
-    /// Absent or null: the transport sampler visits one slot after the other.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    transport_order: Option<TransportOrder>,
     /// Absent or null: the automatic plan of #575.
     partition: Option<Partition>,
 }
@@ -190,13 +187,6 @@ struct Resources {
 struct CacheBudget {
     host_bytes: u64,
     gpu_bytes: u64,
-}
-
-/// Another order of the transport sampler (#618). The driver admits it for stage B only.
-#[derive(Deserialize, Serialize, Clone, Copy)]
-#[serde(rename_all = "snake_case")]
-enum TransportOrder {
-    CellIndex,
 }
 
 /// Diagnostic limits below those of the automatic plan.
@@ -329,7 +319,55 @@ impl WeatherShape {
     }
 }
 
-/// The one plan of a run: its cohorts, and what the host budget admits for its weather.
+/// Order of the transport sampler of a run, and why (#618).
+#[derive(Debug, Serialize)]
+struct TransportOrder {
+    effective: TransportSamplingOrder,
+    reason: String,
+}
+
+/// The one plan of a run, with the order of its transport sampler.
+///
+/// The partition comes first. The cell index order is the normal one if it is qualified for the run in
+/// one cohort, and if the run still has one with its buffers. Otherwise the run is direct. This is
+/// decided once, before any allocation, and an error of the run later never changes it.
+fn plan_with_order(
+    limits: CohortDeviceLimits,
+    shape: &WeatherShape,
+    facts: &TransportRunFacts,
+    output: Output,
+    resources: &Resources,
+) -> Result<(CohortPlan, HostWeatherPlan, TransportOrder)> {
+    use TransportSamplingOrder::{CellIndex, Slot};
+    let planned = |order| {
+        let (particles, intervals) = (facts.particles, facts.intervals);
+        plan(
+            limits, shape, particles, intervals, output, resources, order,
+        )
+    };
+    let (direct, weather) = planned(Slot)?;
+    let reason = match facts.require_cell_index_qualification(direct.cohort_count) {
+        Err(reason) => reason.to_owned(),
+        Ok(()) => match planned(CellIndex) {
+            Ok((indexed, weather)) if indexed.cohort_count == 1 => {
+                let order = TransportOrder {
+                    effective: CellIndex,
+                    reason: "qualified for this run".into(),
+                };
+                return Ok((indexed, weather, order));
+            }
+            Ok(_) => "its buffers would need a second cohort".into(),
+            Err(error) => format!("its buffers have no plan: {error:#}"),
+        },
+    };
+    let order = TransportOrder {
+        effective: Slot,
+        reason,
+    };
+    Ok((direct, weather, order))
+}
+
+/// The cohorts for one order of the sampler, and what the host budget admits for the weather.
 fn plan(
     limits: CohortDeviceLimits,
     shape: &WeatherShape,
@@ -337,10 +375,11 @@ fn plan(
     intervals: u64,
     output: Output,
     resources: &Resources,
+    order: TransportSamplingOrder,
 ) -> Result<(CohortPlan, HostWeatherPlan)> {
     let analysis_host_bytes = shape.analysis_host_bytes();
     let request = |weather_host_bytes| {
-        plan_request(
+        let mut request = plan_request(
             limits,
             shape,
             particles,
@@ -348,7 +387,9 @@ fn plan(
             output,
             resources,
             weather_host_bytes,
-        )
+        )?;
+        request.features.sampling_order = order;
+        anyhow::Ok(request)
     };
     let demand = HostWeatherDemand {
         analysis_host_bytes,
@@ -364,8 +405,8 @@ fn plan(
     })
 }
 
-/// The complete budgets of `resources` for the population, beside prepared analyses of
-/// `weather_host_bytes`.
+/// The complete budgets of `resources` for the population with the direct order, beside prepared
+/// analyses of `weather_host_bytes`.
 fn plan_request(
     limits: CohortDeviceLimits,
     shape: &WeatherShape,
@@ -378,10 +419,7 @@ fn plan_request(
     Ok(CohortPlanRequest {
         logical_particles: particles,
         transport_intervals: intervals,
-        features: CohortRunFeatures {
-            sampling_order: resources.sampling_order(),
-            ..CohortRunFeatures::DETERMINISTIC
-        },
+        features: CohortRunFeatures::DETERMINISTIC,
         meteorology: batch_loop_residency(
             [shape.nx, shape.ny, shape.heights()],
             shape.horizon,
@@ -471,13 +509,6 @@ fn cohort_plan(request: &CohortPlanRequest, resources: &Resources) -> Result<Coh
 }
 
 impl Resources {
-    fn sampling_order(&self) -> TransportSamplingOrder {
-        match self.transport_order {
-            None => TransportSamplingOrder::Slot,
-            Some(TransportOrder::CellIndex) => TransportSamplingOrder::CellIndex,
-        }
-    }
-
     fn cache(&self) -> WeatherMemory {
         self.weather_cache
             .map_or(WeatherMemory::NONE, |cache| WeatherMemory {
@@ -701,6 +732,36 @@ fn run_inputs(
     )
 }
 
+/// What decides the order of the transport sampler.
+fn run_facts(
+    adapter: GpuAdapterEvidence,
+    simulation: &Simulation,
+    period: Period,
+    shape: &WeatherShape,
+    grid: GridDomain,
+) -> Result<TransportRunFacts> {
+    let release = &simulation.release;
+    Ok(TransportRunFacts {
+        adapter,
+        grid,
+        heights: shape.heights(),
+        timestep_seconds: period.dt,
+        intervals: period.intervals(),
+        particles: u64::from(simulation.particles),
+        release_box: match release.geometry {
+            Geometry::Point { .. } => None,
+            Geometry::Spread {
+                lon_deg,
+                lat_deg,
+                z_m_agl,
+                ..
+            } => Some([lon_deg, lat_deg, z_m_agl]),
+        },
+        released_at_start: ReleaseTime::parse_utc(&release.time_utc)?.unix_seconds()
+            == period.start,
+    })
+}
+
 async fn open_device(hardware_only: bool, progress: &mut Progress) -> Result<Arc<GpuContext>> {
     let ctx = Arc::new(GpuContext::new().await?);
     let adapter = GpuAdapterEvidence::from_context(&ctx);
@@ -779,12 +840,17 @@ async fn run(request: &Request, progress: &mut Progress) -> Result<()> {
         horizon: u32::try_from(weather.analyses_per_pass())?,
         largest_file_bytes,
     };
-    let population = u64::from(simulation.particles);
-    let (plan, host_weather) = plan(
+    let facts = run_facts(
+        GpuAdapterEvidence::from_context(&ctx),
+        simulation,
+        period,
+        &shape,
+        inputs.grid.clone(),
+    )?;
+    let (plan, host_weather, order) = plan_with_order(
         (&ctx.device.limits()).into(),
         &shape,
-        population,
-        period.intervals(),
+        &facts,
         workload.output,
         &workload.resources,
     )?;
@@ -792,6 +858,7 @@ async fn run(request: &Request, progress: &mut Progress) -> Result<()> {
     weather = weather.with_host_plan(&host_weather);
     progress.fact("plan", json!(plan));
     progress.fact("host_weather_plan", json!(host_weather));
+    progress.fact("transport_order", json!(order));
     progress.fact(
         "dataset",
         json!({"identity": simulation.dataset, "grid": grid, "model_levels": shape.levels,
@@ -808,7 +875,7 @@ async fn run(request: &Request, progress: &mut Progress) -> Result<()> {
         Arc::clone(&ctx),
         CohortRunSetup {
             config: ForwardTimeLoopConfig {
-                transport_sampling_order: workload.resources.sampling_order(),
+                transport_sampling_order: order.effective,
                 ..inputs.config
             },
             releases: inputs.releases,
@@ -1047,10 +1114,9 @@ pub(super) const CANONICAL_DEVICE_BUDGET: &str =
 pub(super) const CANONICAL_BATCHES: &str =
     "fixtures/scale/deterministic-stage-b-spread-batches-v1.json";
 
-/// Workload of the indexed arm of #618. The direct arm is the accepted spread release of stage B.
+/// One batch: the accepted spread release of stage B.
 #[cfg(test)]
-pub(super) const INDEXED_ARM_618: &str =
-    "fixtures/scale/deterministic-stage-b-spread-618-cell-index-v1.json";
+pub(super) const CANONICAL_SPREAD: &str = "fixtures/scale/deterministic-stage-b-spread-v1.json";
 
 #[cfg(test)]
 mod tests {
@@ -1088,7 +1154,6 @@ mod tests {
         gpu_budget_bytes: 2 * GIB,
         gpu_reserve_bytes: GIB / 2,
         weather_cache: None,
-        transport_order: None,
         partition: None,
     };
 
@@ -1101,7 +1166,8 @@ mod tests {
         output: Output,
         resources: Resources,
     ) -> Result<(CohortPlan, HostWeatherPlan)> {
-        plan(LIMITS, &STAGE_B, particles, 96, output, &resources)
+        let order = TransportSamplingOrder::Slot;
+        plan(LIMITS, &STAGE_B, particles, 96, output, &resources, order)
     }
 
     #[test]
@@ -1249,36 +1315,80 @@ mod tests {
         }
     }
 
-    /// The indexed arm of #618 differs from the accepted workload in one key. Its plan has the same
-    /// cohort and the buffers of the order.
+    /// Facts of a canonical workload on the adapter of the measurements.
+    fn facts_of(workload: &Workload) -> TransportRunFacts {
+        let adapter = json!({"name": "NVIDIA GeForce MX150", "backend": "vulkan",
+            "device_type": "discrete_gpu", "vendor_id": 0x10de, "device_id": 0x1c90,
+            "driver": "NVIDIA", "driver_info": "582.42", "adapter_class": "hardware_gpu",
+            "software_fallback_requested": false});
+        let grid = GridDomain {
+            xlon0: -10.0,
+            ylat0: 40.0,
+            dx: 0.25,
+            dy: 0.25,
+            nx: 121,
+            ny: 81,
+        };
+        run_facts(
+            serde_json::from_value(adapter).expect("adapter"),
+            &workload.simulation,
+            workload.period().expect("period"),
+            &STAGE_B,
+            grid,
+        )
+        .expect("facts")
+    }
+
+    /// The order of the sampler follows from the run (#618): the cell index order for the accepted
+    /// spread release, the direct one in three batches, where its buffers would need a second cohort,
+    /// for the point release and on every other adapter. It changes nothing else in the plan.
     #[test]
-    fn test_dataset_run_arms_of_618_differ_in_the_transport_order_only() {
-        let direct = declaration();
-        let read = fs::read(INDEXED_ARM_618).expect(INDEXED_ARM_618);
-        let mut indexed: Value = serde_json::from_slice(&read).expect(INDEXED_ARM_618);
-        let plans = [&direct, &indexed].map(|arm| {
-            let arm: Workload = serde_json::from_value(arm.clone()).expect("workload");
-            planned(1_000_000, arm.output, arm.resources).expect("plan")
-        });
-        assert_eq!(plans[1].cohort_capacity, 1_000_000);
-        assert_eq!(
-            plans[1].gpu.batch_peak_bytes - plans[0].gpu.batch_peak_bytes,
-            4_040_260
-        );
-        assert_eq!(plans[1].host, plans[0].host);
+    fn test_dataset_run_order_follows_from_the_run() {
+        use TransportSamplingOrder::{CellIndex, Slot};
+        for (path, effective, reason, added) in [
+            (CANONICAL_SPREAD, CellIndex, "qualified", 4_040_260),
+            (CANONICAL_BATCHES, Slot, "one cohort only", 0),
+            (CANONICAL_DEVICE_BUDGET, Slot, "need a second cohort", 0),
+            (CANONICAL_POINT, Slot, "release box", 0),
+        ] {
+            let bytes = fs::read(path).expect(path);
+            let workload: Workload = serde_json::from_slice(&bytes).expect(path);
+            let decide = |facts: &TransportRunFacts| {
+                let resources = &workload.resources;
+                plan_with_order(LIMITS, &STAGE_B, facts, workload.output, resources).expect(path)
+            };
+            let mut facts = facts_of(&workload);
+            let (plan, weather, order) = decide(&facts);
+            assert_eq!(order.effective, effective, "{path}: {}", order.reason);
+            assert!(order.reason.contains(reason), "{path}: {}", order.reason);
+            facts.adapter.device_id += 1;
+            let (direct, direct_weather, order) = decide(&facts);
+            assert_eq!(order.effective, Slot, "{path}");
+            assert!(order.reason.contains("adapter"), "{path}: {}", order.reason);
+            let peaks = [&plan, &direct].map(|plan| plan.gpu.batch_peak_bytes);
+            assert_eq!(peaks[0] - peaks[1], added, "{path}");
+            assert_eq!(plan.cohort_capacity, direct.cohort_capacity, "{path}");
+            assert_eq!(plan.batch_count, direct.batch_count, "{path}");
+            assert_eq!(plan.host, direct.host, "{path}");
+            assert_eq!(weather, direct_weather, "{path}");
+        }
+    }
+
+    /// The registered indexed arm of #618 had the removed key. It is refused, and without the key it is
+    /// the accepted workload.
+    #[test]
+    fn test_dataset_run_registered_arm_of_618_is_refused() {
+        let path = "fixtures/scale/deterministic-stage-b-spread-618-cell-index-v1.json";
+        let mut indexed: Value = serde_json::from_slice(&fs::read(path).expect(path)).expect(path);
+        let old = serde_json::from_value::<Workload>(indexed.clone()).err();
+        let old = old.expect("a removed key").to_string();
+        assert!(old.contains("unknown field `transport_order`"), "{old}");
         let resources = indexed["resources"].as_object_mut().expect("resources");
-        assert_eq!(
-            resources.remove("transport_order"),
-            Some(json!("cell_index"))
-        );
+        let removed = resources.remove("transport_order");
+        assert_eq!(removed, Some(json!("cell_index")));
+        let direct = declaration();
         indexed["id"] = direct["id"].clone();
         assert_eq!(indexed, direct);
-
-        // A larger population would need several cohorts and is not admitted.
-        let mut indexed = RESOURCES;
-        indexed.transport_order = Some(TransportOrder::CellIndex);
-        assert!(planned(1_000_001, Output::LedgerOnly, indexed).is_err());
-        assert!(serde_json::from_value::<TransportOrder>(json!("tile")).is_err());
     }
 
     /// Calculated plans of the host cache for Europe in docs/weather-cache.md. No run.
@@ -1308,14 +1418,14 @@ mod tests {
                 gpu_budget_bytes: 2_147_483_648,
                 gpu_reserve_bytes: 429_496_730,
                 weather_cache: None,
-                transport_order: None,
                 partition: None,
             };
             for horizon in [17, 169] {
                 let shape = WeatherShape { horizon, ..EUROPE };
                 let output = Output::LedgerOnly;
+                let order = TransportSamplingOrder::Slot;
                 let (plan, weather) =
-                    plan(LIMITS, &shape, 50_000_000, 192, output, &resources).expect("plan");
+                    plan(LIMITS, &shape, 50_000_000, 192, output, &resources, order).expect("plan");
                 let entries = affordable.min(u64::from(horizon));
                 println!(
                     "HOST-CACHE-662 budget {host_budget_bytes}, horizon {horizon}: {} batches, {} bytes",

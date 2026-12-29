@@ -116,21 +116,25 @@ fn winds(ctx: &GpuContext, bracket: &WeatherBracket) -> Vec<u32> {
     values.into_iter().map(f32::to_bits).collect()
 }
 
-/// Every level below the top cools by more than 0.002 K/m, so no level meets the criterion.
+/// The whole column cools by 0.0021 K/m, so no level is below the limit of 0.002 K/m.
+///
+/// The ground is warm, because the preparation of W refuses a column whose top is below the
+/// second-highest common height, about 70 km here.
 fn remove_tropopause(snapshot: &mut Snapshot, column: usize) {
-    /// 0.0025 K/m times the gas constant of dry air, divided by gravity.
-    const EXPONENT: f32 = 0.0025 * 287.05 / 9.81;
+    const GROUND_K: f32 = 320.0;
+    /// The lapse times the gas constant of dry air, divided by gravity.
+    const EXPONENT: f32 = 0.0021 * 287.05 / 9.81;
     let columns = snapshot.horizontal_grid.nx * snapshot.horizontal_grid.ny;
     let pressures = snapshot.vertical_coordinate.level_values.clone();
     for field in &mut snapshot.fields {
         match field.id {
             FieldId::SurfacePressure => field.values[column] = 100_000.0,
-            FieldId::Temperature2m => field.values[column] = 300.0,
+            FieldId::Temperature2m => field.values[column] = GROUND_K,
             FieldId::Dewpoint2m => field.values[column] = 200.0,
             FieldId::Temperature | FieldId::SpecificHumidity => {
                 let is_temperature = field.id == FieldId::Temperature;
                 for (level, pressure) in pressures.iter().enumerate() {
-                    let temperature = 300.0 * (pressure / 100_000.0).powf(EXPONENT);
+                    let temperature = GROUND_K * (pressure / 100_000.0).powf(EXPONENT);
                     let value = if is_temperature { temperature } else { 0.0 };
                     field.values[level * columns + column] = value;
                 }

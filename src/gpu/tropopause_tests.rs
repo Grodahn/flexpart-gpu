@@ -169,3 +169,86 @@ fn test_invalid_columns_have_no_tropopause() {
     assert!(height[..4].iter().all(|value| value.is_nan()));
     assert_eq!(height[4], 3000.0);
 }
+
+/// Largest number of levels, ground included, that the kernel accepts.
+const MOST_LEVELS: u32 = 489;
+
+/// The longest search is complete. A driver that ends the loops early would lose the last levels.
+#[test]
+fn test_longest_search_reaches_the_last_level() {
+    const COLUMNS: usize = 3 * WORKGROUP_SIZE as usize;
+    let ctx = context();
+    let levels = MOST_LEVELS as usize;
+    // Other spacings and other tops of the cooling layer, so that the columns of a workgroup diverge.
+    let spacing = |column: usize| 10.0 + (column % 7) as f32;
+    let heights: Vec<Vec<f32>> = (0..levels)
+        .map(|level| (0..COLUMNS).map(|c| level as f32 * spacing(c)).collect())
+        .collect();
+    let top_of_cooling = |column: usize| match column % 4 {
+        0 => f32::INFINITY,
+        part => 4000.0 + part as f32 * 250.0,
+    };
+    let temperatures: Vec<Vec<f32>> = heights
+        .iter()
+        .map(|row| {
+            let value = |(c, z): (usize, &f32)| 300.0 - z.min(top_of_cooling(c)) / 128.0;
+            row.iter().enumerate().map(value).collect()
+        })
+        .collect();
+    let (height, status) = run(&ctx, [1.0, 50.0, 0.0], &heights, &temperatures);
+    let mut counts = [0; 2];
+    for column in 0..COLUMNS {
+        let at = |field: &[Vec<f32>], level: usize| field[level][column];
+        let mut expected = None;
+        for k in 1..levels {
+            let z = at(&heights, k);
+            let above = (k..levels).find(|l| at(&heights, *l) - z > 2000.0);
+            let Some(l) = above.filter(|_| z >= 2500.0) else {
+                continue;
+            };
+            let cooling = at(&temperatures, k) - at(&temperatures, l);
+            if cooling / (at(&heights, l) - z) < LIMIT_K_PER_M {
+                expected = Some(z);
+                break;
+            }
+        }
+        counts[usize::from(expected.is_none())] += 1;
+        assert_result(
+            &format!("column {column}"),
+            expected,
+            height[column],
+            status[column],
+        );
+    }
+    assert!(counts.iter().all(|count| *count > 0), "{counts:?}");
+}
+
+#[test]
+fn test_more_levels_than_one_invocation_can_visit_are_refused() {
+    assert!(loop_iterations(MOST_LEVELS) <= LOOP_ITERATIONS);
+    assert!(loop_iterations(MOST_LEVELS + 1) > LOOP_ITERATIONS);
+    assert!(loop_iterations(138) < LOOP_ITERATIONS / 3, "ERA5");
+    let ctx = context();
+    let buffer = ctx.device.create_buffer(&wgpu::BufferDescriptor {
+        label: None,
+        size: u64::from(MOST_LEVELS + 1) * 16,
+        usage: wgpu::BufferUsages::STORAGE,
+        mapped_at_creation: false,
+    });
+    let parameters = Parameters {
+        columns: 1,
+        levels: MOST_LEVELS + 1,
+        nx: 1,
+        padding: 0,
+        south_latitude: 50.0,
+        latitude_step: 1.0,
+        padding1: [0; 2],
+    };
+    let mut encoder = ctx
+        .device
+        .create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
+    let preparer = TropopausePreparer::new(&ctx).unwrap();
+    let error = preparer.encode(&ctx, [&buffer, &buffer], parameters, &mut encoder);
+    let error = error.err().expect("too many levels").to_string();
+    assert!(error.contains("too many levels"), "{error}");
+}

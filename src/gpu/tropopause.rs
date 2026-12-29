@@ -10,21 +10,27 @@
 //! belongs to the consumer (#643). See `docs/research/tropopause-height-651.md`.
 //!
 //! Encoding never submits, polls or downloads. Status of a column, written last:
-//! 0 = not executed, 1 = started, 2 = height is valid, 3 = invalid input, 4 = no tropopause. A run
-//! that reads a column without status 2 must fail (#737).
+//! 0 = not executed, 1 = started, 2 = height is valid, 3 = invalid input, 4 = no tropopause.
+//!
+//! Status 4 is a fact about a column and no failure of the preparation: the original continues, and a
+//! particle may never read this column. The consumer (#643) must check the status of each column that
+//! it reads and end the run at one without status 2 (#737).
 
 use super::{
     buffers::GpuBufferError,
     error_scopes::DeviceErrorScopes,
     meteorology::MeteorologyCompositionError,
-    shared_height::{validate_shared_height_limits, PreparedBuffer, PreparedSharedHeightMetadata},
+    shared_height::{
+        validate_shared_height_limits, PreparedBuffer, PreparedSharedHeightMetadata,
+        PreparedSharedHeightUv,
+    },
     shared_height_density::{SharedHeightDensityIdentity, SharedHeightDensitySource},
     GpuContext,
 };
 use crate::meteorology::{FieldId, HorizontalGrid, Unit, VerticalReference};
 use bytemuck::{Pod, Zeroable};
 use serde::Serialize;
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 use wgpu::util::DeviceExt;
 
 type Error = MeteorologyCompositionError;
@@ -34,6 +40,21 @@ pub const TROPOPAUSE_SHADER: &str = include_str!("../shaders/tropopause_height.w
 /// Identity of the derivation: thermal criterion of `calcpar` on canonical level heights.
 pub const TROPOPAUSE_ALGORITHM_ID: &str = "flexpart11_calcpar_thermal_tropopause_v1";
 const WORKGROUP_SIZE: u32 = 64;
+/// Largest number of loop iterations in one invocation of the kernel, all loops together.
+///
+/// Mesa's software drivers end all loops after 65535 iterations without an error, and the search would
+/// miss levels (`docs/research/zero-surface-stress-649.md`). This is half of it, as for the PBL kernels.
+const LOOP_ITERATIONS: u32 = 1 << 15;
+
+/// Loop iterations of `tropopause_height.wgsl` in the worst case for columns of `levels` levels.
+///
+/// The checks and the search over the candidates visit each level once. For each candidate the inner loop
+/// has one pass that ends it. Its other passes raise `above`, less than `levels` times in one column. A
+/// driver that runs the columns of a workgroup together can need them for each column in turn.
+const fn loop_iterations(levels: u32) -> u32 {
+    levels.saturating_mul(3 + WORKGROUP_SIZE)
+}
+
 /// The height of the column is valid.
 pub const TROPOPAUSE_STATUS_COMPLETE: u32 = 2;
 /// No level meets the criterion. There is no height for this column.
@@ -44,6 +65,8 @@ pub struct PreparedTropopause {
     source: SharedHeightDensitySource,
     height: PreparedBuffer,
     status: PreparedBuffer,
+    /// Columns without a tropopause. Set after the host has read a final status of every column.
+    missing: OnceLock<usize>,
 }
 
 /// Physical contract of the prepared field.
@@ -152,6 +175,7 @@ impl TropopausePreparer {
             source: source.clone(),
             height,
             status,
+            missing: OnceLock::new(),
         })
     }
 
@@ -165,6 +189,11 @@ impl TropopausePreparer {
     ) -> Result<[PreparedBuffer; 2], Error> {
         let limits = ctx.device.limits();
         validate_shared_height_limits(&limits, parameters.columns, parameters.levels)?;
+        if loop_iterations(parameters.levels) > LOOP_ITERATIONS {
+            return Err(Error::Unsupported(
+                "the search for the tropopause has too many levels for one invocation",
+            ));
+        }
         let output = [
             "prepared tropopause height m AGL",
             "tropopause column status",
@@ -244,7 +273,33 @@ impl PreparedTropopause {
         if count(TROPOPAUSE_STATUS_COMPLETE) + missing != status.len() {
             return Err(Error::IncompletePreparation("tropopause height"));
         }
-        Ok(missing)
+        Ok(*self.missing.get_or_init(|| missing))
+    }
+
+    /// Give up the shared temperature and humidity, if no other preparation has done it.
+    /// # Errors
+    /// [`Self::confirm`] has not succeeded.
+    pub(crate) fn release_native_uploads(&self) -> Result<(), Error> {
+        if !self.is_confirmed() {
+            return Err(Error::IncompletePreparation("tropopause height"));
+        }
+        self.source.release_columns();
+        Ok(())
+    }
+
+    /// Whether the device has completed every column of this preparation.
+    pub(crate) fn is_confirmed(&self) -> bool {
+        self.missing.get().is_some()
+    }
+
+    /// Whether this field was prepared from exactly this U/V owner.
+    pub(crate) fn uses(&self, uv: &Arc<PreparedSharedHeightUv>) -> bool {
+        Arc::ptr_eq(self.source.uv(), uv)
+    }
+
+    /// Buffers that stay after the release of the native uploads.
+    pub(crate) fn resident(&self) -> [&PreparedBuffer; 2] {
+        [&self.height, &self.status]
     }
 
     /// Explicit readback of the heights for validation. A column without status 2 has no number.

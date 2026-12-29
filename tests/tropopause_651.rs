@@ -1,12 +1,14 @@
 //! #651: the tropopause producer on real ERA5 columns against the 11.2 originals.
 //!
-//! Isolated preparation from a canonical snapshot. There is no weather stream and no consumer. The
-//! rules are in `device-registration.json`, committed before the first device value. The kernel tests
-//! are in `src/gpu/tropopause_tests.rs`.
+//! The isolated preparation from a canonical snapshot, and the same through the weather stream of a run.
+//! There is no consumer. The rules are in `device-registration.json`, committed before the first device
+//! value. The kernel tests are in `src/gpu/tropopause_tests.rs`.
 #[path = "support/gpu_context.rs"]
 mod gpu_context;
 #[path = "support/tropopause.rs"]
 mod original;
+#[path = "support/tropopause_stream.rs"]
+mod stream;
 
 use flexpart_gpu::gpu::evidence::GpuEvidenceSchema;
 use flexpart_gpu::gpu::{
@@ -216,7 +218,7 @@ fn test_real_columns_have_the_tropopause_of_the_original() {
     };
     let directory = std::path::Path::new("target/ci-gate/tropopause-651");
     std::fs::create_dir_all(directory).unwrap();
-    let report = json!({"scope": "isolated producer; no weather stream, no consumer",
+    let report = json!({"scope": "isolated preparation; no weather stream, no consumer",
         "columns": expected.len(), "gpu_evidence": evidence, "different": different});
     std::fs::write(
         directory.join("device.json"),

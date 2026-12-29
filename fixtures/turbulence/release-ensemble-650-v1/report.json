@@ -1,0 +1,120 @@
+{
+  "calibration_sha256": "f8af603eafecba3c0440a9def21c8ea6400dfb5cbb8e1baa8888161f85cd8cc9",
+  "claim": "Unmodified original routines on synthetic fields. No candidate and no parity verdict.",
+  "detectable_difference": {
+    "one_cell": {
+      "correlation": 0.027206597491761318,
+      "mean_in_sigma": 0.02713859501773736,
+      "sigma_relative": 0.018852137876303066
+    },
+    "pooled": {
+      "correlation": 0.007024713266170671,
+      "mean_in_sigma": 0.007007155102877625,
+      "sigma_relative": 0.004867601069021856
+    }
+  },
+  "ensemble": {
+    "different_start_positions": 904970,
+    "expected_different_start_positions": 906733.0111908907,
+    "index_uniformity_p": 0.22456610321797166,
+    "passes": true,
+    "releases": 983040,
+    "releases_with_other_bits": 0,
+    "verdict": {
+      "cells_outside_range": [],
+      "failed": [],
+      "level": 3.5087719298245615e-06,
+      "smallest_p": {
+        "p": 0.008259232045358725,
+        "test": "11/variance/w",
+        "value": -0.014227148149436708
+      },
+      "tests": 285
+    }
+  },
+  "issue": 650,
+  "model_runs_630": {
+    "PBL-NEUTRAL-005": {
+      "calls": 500,
+      "particle_intervals": 6000,
+      "particles": 500
+    },
+    "PBL-STABLE-004": {
+      "calls": 1000,
+      "particle_intervals": 12000,
+      "particles": 1000
+    },
+    "PBL-UNSTABLE-006": {
+      "calls": 1000,
+      "particle_intervals": 12000,
+      "particles": 1000
+    }
+  },
+  "profile": {
+    "above": 32,
+    "rows": 80,
+    "rows_rejecting_wrong_rule": {
+      "first_analysis_only": 24,
+      "interpolated_mixing_height": 80,
+      "interpolated_obukhov_length": 48,
+      "layer_without_edge": 16,
+      "nearest_point": 48
+    },
+    "rows_that_differ_from_the_crosswalk": []
+  },
+  "reference_distribution": {
+    "fourth_moment": 2.891491007274759,
+    "limited_share": 0.0026997960632601918,
+    "second_moment": 0.9950072780344535
+  },
+  "schema": "flexpart-gpu.release-ensemble-report.v1",
+  "sha256": {
+    "input.txt": "2fea4d66b178ffe16083c316eb70ecb709ad918317a8c9e4a197623bb6905e76",
+    "output.txt": "2f0491b3cdc02744f12d8b4806a7f01c82ad1636b1a2e92d811feeb579ca3118",
+    "registration.json": "f61d8979549847b07c1deda0c876a83bd898b633eb54ebc004b3278216ebb9b2"
+  },
+  "table": {
+    "entries": 6000000,
+    "largest": [
+      3.0,
+      3.0,
+      3.0
+    ],
+    "limited_share": [
+      0.0026778337796389633,
+      0.0026778337796389633,
+      0.0026778337796389633
+    ],
+    "mean": [
+      0.0007249079946744686,
+      0.0007249026837060188,
+      0.0007247195922337133
+    ],
+    "mean_deviation_in_standard_errors": [
+      1.7801038918780252,
+      1.7800908501186896,
+      1.7796412456932795
+    ],
+    "n": 5999999,
+    "neighbour_correlation": [
+      -0.0004895520150574092,
+      -0.0004894511391838831,
+      -0.0004895230722117587
+    ],
+    "pair_correlation": [
+      -0.000489445306912643,
+      0.00013308827347077663,
+      -0.0004892281885607548
+    ],
+    "second_moment": [
+      0.9956673880174527,
+      0.9956674466932429,
+      0.9956680176571826
+    ],
+    "second_moment_deviation_in_standard_errors": [
+      1.1725983015623613,
+      1.1727025313630528,
+      1.173716773479017
+    ]
+  }
+}

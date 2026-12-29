@@ -975,9 +975,10 @@
    "kind": "benchmark",
    "basis": "project",
    "paths": [
+    "fixtures/scale/canonical-device-plan-663-v1/",
     "fixtures/scale/deterministic-stage-b-spread-device-budget-v1.json"
    ],
-   "sha256": "3e3efa6fffa6b32827099774034fd2592142f6f9062edcce5255178699339cab",
+   "sha256": "e039e7484fd67c30f2bbcfd5610198ecba23045277b0d57bd263b9fc98fdacf1",
    "comparison": "Bit identity with accepted paths of the candidate, not an original FLEXPART run. Timing never implies correctness."
   },
   {

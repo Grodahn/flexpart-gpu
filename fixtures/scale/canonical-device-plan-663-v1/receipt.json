@@ -1,0 +1,534 @@
+{
+ "schema": "flexpart-gpu.canonical-device-plan-check.v1",
+ "issues": [
+  663
+ ],
+ "protocol": "docs/cohort-resource-lifetimes.md#check-of-the-canonical-plan",
+ "verdict": "PASS",
+ "adapter": {
+  "name": "NVIDIA GeForce MX150",
+  "backend": "vulkan",
+  "driver_info": "582.42"
+ },
+ "programs": {
+  "present": {
+   "source_revision": "e56289678a435f5cc9fbeaa0085dfc197d8381ee",
+   "executable_sha256": "1c9e3df0a22406a999a3aedf5d2489c3ca49517f8051617c291d0921a2982e42"
+  },
+  "former": {
+   "source_revision": "ec50cb57c975d09ebb92b133935ea10005244620",
+   "executable_sha256": "7cf363e479e68b0d14e986a0842433d5543dd50eb90f11a29d2cca012531c55a"
+  }
+ },
+ "dataset": {
+  "id": "m1-scale-b",
+  "dataset_sha256": "6a4cdf9747a76dfbc00333ccd53c26a6c2b1300ca25a4878f5dcdafa2c81a2f1"
+ },
+ "workloads": {
+  "canonical": "fixtures/scale/deterministic-stage-b-spread-device-budget-v1.json",
+  "phase-aware": "fixtures/scale/deterministic-stage-b-spread-663-phase-aware-v1.json",
+  "conservative": "fixtures/scale/deterministic-stage-b-spread-663-conservative-v1.json",
+  "batches": "fixtures/scale/deterministic-stage-b-spread-batches-v1.json"
+ },
+ "required": {
+  "final_particles_sha256": "d29ff2eac946c15b8f95125a40749049faa21b61ae06384b6a546774132292c3",
+  "ledger_sha256": "8a01c69f13ca2c109743ac11204debec7d52cb120e69fed5a981107716dba299",
+  "max_time_ratio": 1.05,
+  "max_sample_gap_ms": 100
+ },
+ "median_process_wall_ms": {
+  "canonical": 13551.3297,
+  "phase-aware": 13549.1934,
+  "conservative": 15317.98385,
+  "batches": 18633.0363
+ },
+ "time_ratio_canonical_to_phase_aware": 1.000157669902328,
+ "plans": {
+  "conservative": {
+   "batches": 2,
+   "cohort_capacity": 895382,
+   "last_cohort_particles": 104618,
+   "device_preparations": 18,
+   "planned_device_peak_bytes": 681999928,
+   "device_budget_bytes": 1282000000,
+   "host_weather_plan": {
+    "analyses_per_pass": 9,
+    "analysis_host_bytes": 59511672,
+    "batches": 2,
+    "expected_host_preparations": 9,
+    "free_before_cache_bytes": 1979909730,
+    "host_budget_bytes": 4000000000,
+    "host_cache": {
+     "decision": "admitted",
+     "entries": 9,
+     "expected_hits": 9,
+     "host_bytes": 535605048,
+     "reusable_analyses": 9
+    },
+    "host_reserve_bytes": 1000000000,
+    "lookahead": {
+     "decision": "admitted",
+     "expected_analyses": 7,
+     "host_bytes": 59511672
+    },
+    "planned_host_peak_bytes": 1555695318
+   }
+  },
+  "phase-aware": {
+   "batches": 1,
+   "cohort_capacity": 1000000,
+   "last_cohort_particles": 1000000,
+   "device_preparations": 9,
+   "planned_device_peak_bytes": 681284020,
+   "device_budget_bytes": 1282000000,
+   "host_weather_plan": {
+    "analyses_per_pass": 9,
+    "analysis_host_bytes": 59511672,
+    "batches": 1,
+    "expected_host_preparations": 9,
+    "free_before_cache_bytes": 1928019202,
+    "host_budget_bytes": 4000000000,
+    "host_cache": {
+     "decision": "single_batch",
+     "entries": 0,
+     "expected_hits": 0,
+     "host_bytes": 0,
+     "reusable_analyses": 9
+    },
+    "host_reserve_bytes": 1000000000,
+    "lookahead": {
+     "decision": "admitted",
+     "expected_analyses": 7,
+     "host_bytes": 59511672
+    },
+    "planned_host_peak_bytes": 1071980798
+   }
+  },
+  "canonical": {
+   "batches": 1,
+   "cohort_capacity": 1000000,
+   "last_cohort_particles": 1000000,
+   "device_preparations": 9,
+   "planned_device_peak_bytes": 681284020,
+   "device_budget_bytes": 1282000000,
+   "host_weather_plan": {
+    "analyses_per_pass": 9,
+    "analysis_host_bytes": 59511672,
+    "batches": 1,
+    "expected_host_preparations": 9,
+    "free_before_cache_bytes": 1928019202,
+    "host_budget_bytes": 4000000000,
+    "host_cache": {
+     "decision": "single_batch",
+     "entries": 0,
+     "expected_hits": 0,
+     "host_bytes": 0,
+     "reusable_analyses": 9
+    },
+    "host_reserve_bytes": 1000000000,
+    "lookahead": {
+     "decision": "admitted",
+     "expected_analyses": 7,
+     "host_bytes": 59511672
+    },
+    "planned_host_peak_bytes": 1071980798
+   }
+  },
+  "batches": {
+   "batches": 3,
+   "cohort_capacity": 400000,
+   "last_cohort_particles": 200000,
+   "device_preparations": 27,
+   "planned_device_peak_bytes": 312606336,
+   "device_budget_bytes": 2000000000,
+   "host_weather_plan": {
+    "analyses_per_pass": 9,
+    "analysis_host_bytes": 59511672,
+    "batches": 3,
+    "expected_host_preparations": 9,
+    "free_before_cache_bytes": 2225619202,
+    "host_budget_bytes": 4000000000,
+    "host_cache": {
+     "decision": "admitted",
+     "entries": 9,
+     "expected_hits": 18,
+     "host_bytes": 535605048,
+     "reusable_analyses": 9
+    },
+    "host_reserve_bytes": 1000000000,
+    "lookahead": {
+     "decision": "admitted",
+     "expected_analyses": 7,
+     "host_bytes": 59511672
+    },
+    "planned_host_peak_bytes": 1309985846
+   }
+  }
+ },
+ "runs": [
+  {
+   "order": 1,
+   "program": "former",
+   "workload": "conservative",
+   "observed_allocator": false,
+   "process_wall_ms": 15810.8066,
+   "host_cache_hits": 9,
+   "device_allocator_peak": {
+    "allocated_bytes": 251377664,
+    "reserved_bytes": 503316480,
+    "samples": 16
+   },
+   "host_peak_resident_bytes": 1150832640,
+   "outside_peak_bytes": {
+    "dedicated": 576364544,
+    "shared": 217362432,
+    "working_set": 1090138112
+   },
+   "largest_sample_gap_ms": 45.59999999999942,
+   "receipt_sha256": "89956ab36a5c7a6ae1dd0ddb8bc8377da8142eb8a5936e0d356adbf59645ed1f"
+  },
+  {
+   "order": 2,
+   "program": "former",
+   "workload": "phase-aware",
+   "observed_allocator": false,
+   "process_wall_ms": 13549.7281,
+   "host_cache_hits": 0,
+   "device_allocator_peak": {
+    "allocated_bytes": 275488720,
+    "reserved_bytes": 503316480,
+    "samples": 8
+   },
+   "host_peak_resident_bytes": 672751616,
+   "outside_peak_bytes": {
+    "dedicated": 860958720,
+    "shared": 217362432,
+    "working_set": 620138496
+   },
+   "largest_sample_gap_ms": 46.00000000000026,
+   "receipt_sha256": "f5eb6d3340a676b492361119ceaadbd559417ed728b6c30c27f12dcde1ce3b69"
+  },
+  {
+   "order": 3,
+   "program": "present",
+   "workload": "canonical",
+   "observed_allocator": false,
+   "process_wall_ms": 14391.064999999999,
+   "host_cache_hits": 0,
+   "device_allocator_peak": {
+    "allocated_bytes": 275488720,
+    "reserved_bytes": 503316480,
+    "samples": 8
+   },
+   "host_peak_resident_bytes": 705261568,
+   "outside_peak_bytes": {
+    "dedicated": 860958720,
+    "shared": 217362432,
+    "working_set": 643358720
+   },
+   "largest_sample_gap_ms": 45.499999999999986,
+   "receipt_sha256": "533a150bff9bcdd51b4cc27f693e940a3d624a7e0907ff95b27f2d0034d4a82d"
+  },
+  {
+   "order": 4,
+   "program": "present",
+   "workload": "canonical",
+   "observed_allocator": false,
+   "process_wall_ms": 13530.7749,
+   "host_cache_hits": 0,
+   "device_allocator_peak": {
+    "allocated_bytes": 275488720,
+    "reserved_bytes": 503316480,
+    "samples": 8
+   },
+   "host_peak_resident_bytes": 672456704,
+   "outside_peak_bytes": {
+    "dedicated": 860958720,
+    "shared": 217362432,
+    "working_set": 624869376
+   },
+   "largest_sample_gap_ms": 45.099999999999696,
+   "receipt_sha256": "b86c723351e07daeedb5e8bbfd96f438236b076221d83a42e5d35acfb018fcd0"
+  },
+  {
+   "order": 5,
+   "program": "former",
+   "workload": "phase-aware",
+   "observed_allocator": false,
+   "process_wall_ms": 13511.5924,
+   "host_cache_hits": 0,
+   "device_allocator_peak": {
+    "allocated_bytes": 275488720,
+    "reserved_bytes": 503316480,
+    "samples": 8
+   },
+   "host_peak_resident_bytes": 672583680,
+   "outside_peak_bytes": {
+    "dedicated": 860958720,
+    "shared": 217362432,
+    "working_set": 643309568
+   },
+   "largest_sample_gap_ms": 45.10000000000147,
+   "receipt_sha256": "28709afbc344b0c24a9f8f8ee43a2ffe48f6b33a10b90d9fa9a4517951746563"
+  },
+  {
+   "order": 6,
+   "program": "former",
+   "workload": "phase-aware",
+   "observed_allocator": false,
+   "process_wall_ms": 13549.1934,
+   "host_cache_hits": 0,
+   "device_allocator_peak": {
+    "allocated_bytes": 275488720,
+    "reserved_bytes": 503316480,
+    "samples": 8
+   },
+   "host_peak_resident_bytes": 672890880,
+   "outside_peak_bytes": {
+    "dedicated": 860958720,
+    "shared": 217362432,
+    "working_set": 672890880
+   },
+   "largest_sample_gap_ms": 46.200000000000685,
+   "receipt_sha256": "b5c70f445549b976b78de034def9afdfa47c61f21f35af1962bdefcb2404e606"
+  },
+  {
+   "order": 7,
+   "program": "present",
+   "workload": "canonical",
+   "observed_allocator": false,
+   "process_wall_ms": 13551.3297,
+   "host_cache_hits": 0,
+   "device_allocator_peak": {
+    "allocated_bytes": 275488720,
+    "reserved_bytes": 503316480,
+    "samples": 8
+   },
+   "host_peak_resident_bytes": 672595968,
+   "outside_peak_bytes": {
+    "dedicated": 860958720,
+    "shared": 217362432,
+    "working_set": 618188800
+   },
+   "largest_sample_gap_ms": 46.10000000000003,
+   "receipt_sha256": "9a4d42ecd0e98c4fd3af1bc3bf1f996739fc1c613e3c0001e764c78ee812886a"
+  },
+  {
+   "order": 8,
+   "program": "former",
+   "workload": "conservative",
+   "observed_allocator": false,
+   "process_wall_ms": 14825.161100000001,
+   "host_cache_hits": 9,
+   "device_allocator_peak": {
+    "allocated_bytes": 251377664,
+    "reserved_bytes": 503316480,
+    "samples": 16
+   },
+   "host_peak_resident_bytes": 1119477760,
+   "outside_peak_bytes": {
+    "dedicated": 576364544,
+    "shared": 217362432,
+    "working_set": 1101123584
+   },
+   "largest_sample_gap_ms": 45.50000000000054,
+   "receipt_sha256": "17b5ce12d19d0f5fbdb667de1e6b71f5a1ba9f4a2a911d9806ad0de8ab79ce93"
+  },
+  {
+   "order": 9,
+   "program": "present",
+   "workload": "batches",
+   "observed_allocator": false,
+   "process_wall_ms": 18633.0363,
+   "host_cache_hits": 18,
+   "device_allocator_peak": {
+    "allocated_bytes": 137211040,
+    "reserved_bytes": 503316480,
+    "samples": 24
+   },
+   "host_peak_resident_bytes": 913219584,
+   "outside_peak_bytes": {
+    "dedicated": 485625856,
+    "shared": 83144704,
+    "working_set": 866988032
+   },
+   "largest_sample_gap_ms": 45.40000000000077,
+   "receipt_sha256": "a51e9be3151e95058f195fc861125dacb921e023dd84cdc2f8d71b2e668a07a1"
+  },
+  {
+   "order": 10,
+   "program": "present",
+   "workload": "canonical",
+   "observed_allocator": true,
+   "process_wall_ms": 13739.6564,
+   "host_cache_hits": 0,
+   "device_allocator_peak": {
+    "allocated_bytes": 552633600,
+    "reserved_bytes": 915751936,
+    "samples": 8
+   },
+   "host_peak_resident_bytes": 672894976,
+   "outside_peak_bytes": {
+    "dedicated": 860958720,
+    "shared": 217362432,
+    "working_set": 617050112
+   },
+   "largest_sample_gap_ms": 46.09999999999914,
+   "receipt_sha256": "508bf460c33968cd745d362ab9c0cb96cf55a3cb0095aba9f99f0814c7aeb42b",
+   "allocator_by_phase": [
+    {
+     "cohort_allocation": {
+      "allocated_bytes": 224560096,
+      "reserved_bytes": 246994944,
+      "samples": 1
+     },
+     "confirmation": {
+      "allocated_bytes": 355179808,
+      "reserved_bytes": 637534208,
+      "samples": 4
+     },
+     "first_preparation": {
+      "allocated_bytes": 305832144,
+      "reserved_bytes": 616093696,
+      "samples": 7
+     },
+     "later_preparations": {
+      "allocated_bytes": 340450592,
+      "reserved_bytes": 503316480,
+      "samples": 28
+     },
+     "release": {
+      "allocated_bytes": 552633600,
+      "reserved_bytes": 915751936,
+      "samples": 3
+     },
+     "transport": {
+      "allocated_bytes": 360631200,
+      "reserved_bytes": 503316480,
+      "samples": 288
+     }
+    }
+   ]
+  },
+  {
+   "order": 11,
+   "program": "present",
+   "workload": "batches",
+   "observed_allocator": true,
+   "process_wall_ms": 18595.3409,
+   "host_cache_hits": 18,
+   "device_allocator_peak": {
+    "allocated_bytes": 241555920,
+    "reserved_bytes": 541716480,
+    "samples": 24
+   },
+   "host_peak_resident_bytes": 913715200,
+   "outside_peak_bytes": {
+    "dedicated": 485625856,
+    "shared": 83144704,
+    "working_set": 848011264
+   },
+   "largest_sample_gap_ms": 46.00000000000026,
+   "receipt_sha256": "423a087ee0e78800a18aabb43ca651fdb2bd6019e79f19d8d10263f22e35b9c8",
+   "allocator_by_phase": [
+    {
+     "cohort_allocation": {
+      "allocated_bytes": 91082416,
+      "reserved_bytes": 189394944,
+      "samples": 1
+     },
+     "confirmation": {
+      "allocated_bytes": 159302128,
+      "reserved_bytes": 503316480,
+      "samples": 4
+     },
+     "first_preparation": {
+      "allocated_bytes": 172354224,
+      "reserved_bytes": 290058240,
+      "samples": 7
+     },
+     "later_preparations": {
+      "allocated_bytes": 202172960,
+      "reserved_bytes": 503316480,
+      "samples": 28
+     },
+     "release": {
+      "allocated_bytes": 241555920,
+      "reserved_bytes": 541716480,
+      "samples": 3
+     },
+     "transport": {
+      "allocated_bytes": 164753248,
+      "reserved_bytes": 503316480,
+      "samples": 288
+     }
+    },
+    {
+     "cohort_allocation": {
+      "allocated_bytes": 91082560,
+      "reserved_bytes": 273281024,
+      "samples": 1
+     },
+     "confirmation": {
+      "allocated_bytes": 159301952,
+      "reserved_bytes": 503316480,
+      "samples": 4
+     },
+     "first_preparation": {
+      "allocated_bytes": 172353408,
+      "reserved_bytes": 273281024,
+      "samples": 7
+     },
+     "later_preparations": {
+      "allocated_bytes": 202172784,
+      "reserved_bytes": 503316480,
+      "samples": 28
+     },
+     "release": {
+      "allocated_bytes": 241555744,
+      "reserved_bytes": 541716480,
+      "samples": 3
+     },
+     "transport": {
+      "allocated_bytes": 164753072,
+      "reserved_bytes": 503316480,
+      "samples": 288
+     }
+    },
+    {
+     "cohort_allocation": {
+      "allocated_bytes": 46590208,
+      "reserved_bytes": 234881024,
+      "samples": 1
+     },
+     "confirmation": {
+      "allocated_bytes": 94009600,
+      "reserved_bytes": 234881024,
+      "samples": 4
+     },
+     "first_preparation": {
+      "allocated_bytes": 127861104,
+      "reserved_bytes": 268435456,
+      "samples": 7
+     },
+     "later_preparations": {
+      "allocated_bytes": 156080448,
+      "reserved_bytes": 234881024,
+      "samples": 28
+     },
+     "release": {
+      "allocated_bytes": 137863648,
+      "reserved_bytes": 234881024,
+      "samples": 3
+     },
+     "transport": {
+      "allocated_bytes": 99460976,
+      "reserved_bytes": 234881024,
+      "samples": 288
+     }
+    }
+   ]
+  }
+ ],
+ "attempts": "A first start ended in the first plan command, because the calling script had removed the variable FLEXPART_GPU_PROFILE. Nothing was measured before the start recorded here."
+}

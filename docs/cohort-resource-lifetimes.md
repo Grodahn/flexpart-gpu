@@ -237,7 +237,28 @@ One process each, under the measurement lock, without a build beside it. **Requi
 - **Time:** the median `process_wall_ms` of the present program is at most 1.05 of that of the former one for the device budget. This shows that the measured gain is kept. It is no new qualification of a gain.
 - The conservative arm gets a host cache from the automatic host plan, so its time is **not** the isolated comparison of the campaign above.
 
-**Result:** not measured yet.
+**Passed on 2026-12-29** with revision `e5628967`, GeForce MX150, Vulkan, driver 582.42 ([receipt](../fixtures/scale/canonical-device-plan-663-v1/receipt.json)):
+
+| Runs | Batches, host cache | Process time, median (range) [ms] | Allocator, reserved, in the observed run | Dedicated, from outside | Host peak, largest |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Former program, phase-aware arm, 3 | 1, none | 13,549 (13,512 to 13,550) | - | 860,958,720 | 672,890,880 |
+| Present program, canonical, 3 | 1, none | 13,551 (13,531 to 14,391) | 915,751,936 | 860,958,720 | 705,261,568 |
+| Former program, conservative arm, 2 | 2, 9 entries | 15,318 (14,825 to 15,811) | - | 576,364,544 | 1,150,832,640 |
+| Present program, three batches, 1 | 3, 9 entries | 18,633 | 541,716,480 | 485,625,856 | 913,715,200 |
+
+- Every required value was met. The ratio of the times is 1.000. The largest sample gap was 46 ms.
+- **The gain is smaller than in the campaign:** against the conservative arm the median is 11.5 % lower here, not 37.7 %. The lookahead and the host cache already avoid most of the repeated
+  preparation of a second batch. The number has two runs of the former arm and no criterion.
+- **The plan trades memory:** one batch has 285 MB more dedicated memory and does not need the 536 MB of the host cache.
+
+| Allocator by phase, used / reserved [bytes] | Device budget | Three batches, largest |
+| --- | ---: | ---: |
+| Cohort allocation | 224,560,096 / 246,994,944 | 91,082,560 / 273,281,024 |
+| First preparation | 305,832,144 / 616,093,696 | 172,354,224 / 290,058,240 |
+| Release | 552,633,600 / 915,751,936 | 241,555,920 / 541,716,480 |
+| Other steps | 360,631,200 / 503,316,480 | 164,753,248 / 503,316,480 |
+| Later preparations | 340,450,592 / 503,316,480 | 202,172,960 / 503,316,480 |
+| Confirmation | 355,179,808 / 637,534,208 | 159,302,128 / 503,316,480 |
 
 ## Interface for later work
 

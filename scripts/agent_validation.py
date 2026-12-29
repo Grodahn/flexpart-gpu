@@ -14,6 +14,8 @@ oracle`` executes the original in the active environment.
 from __future__ import annotations
 
 import argparse
+
+from corpus.corpus_selection import load_index, synthetic_cases
 import hashlib
 import json
 import os
@@ -56,19 +58,13 @@ def git_value(*arguments: str) -> str:
 
 
 def focused_oracle_cases() -> set[str]:
-    """Return cases supported by the existing synthetic paired runner."""
-    index = json.loads(
-        (REPO / "fixtures" / "corpus" / "corpus.json").read_text(encoding="utf-8")
-    )
-    cases_dir = REPO / "fixtures" / "corpus" / "cases"
-    fortran_dir = REPO / "fixtures" / "corpus" / "fortran"
-    return {
-        entry["id"]
-        for entry in index["cases"]
-        if entry["status"] == "implemented"
-        and (cases_dir / f"{entry['id']}.json").is_file()
-        and (fortran_dir / entry["id"]).is_dir()
-    }
+    """Return current cases supported by the synthetic original runner."""
+    corpus = REPO / "fixtures/corpus"
+    cases = set(synthetic_cases(load_index(REPO), oracle=True))
+    for case in sorted(cases):
+        if not (corpus / "cases" / f"{case}.json").is_file() or not (corpus / "fortran" / case).is_dir():
+            raise ValueError(f"{case}: active corpus manifest or oracle fixture is missing")
+    return cases
 
 
 def paired_successor(case_id: str) -> str | None:
@@ -77,8 +73,7 @@ def paired_successor(case_id: str) -> str | None:
     Stochastic successors stay with the #327 statistical comparison: one
     retained ensemble is not a per-realization paired reference.
     """
-    corpus = REPO / "fixtures" / "corpus"
-    index = json.loads((corpus / "corpus.json").read_text(encoding="utf-8"))
+    index = load_index(REPO)
     successors = []
     for entry in index["reference_successors"]:
         if entry["predecessor"] != case_id or entry["reference"] != "11.2":
@@ -241,6 +236,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", choices=("oracle", "comparison"), default="comparison")
     parser.add_argument("--case", dest="case_id", default=DEFAULT_CASE)
+    parser.add_argument("--list", action="store_true", help="List current synthetic oracle cases.")
     parser.add_argument("--clean", action="store_true", help="Force a no-cache image/oracle rebuild.")
     parser.add_argument("--verbose", action="store_true", help="Mirror complete stage logs to stderr.")
     parser.add_argument(
@@ -251,6 +247,11 @@ def main() -> None:
     args = parser.parse_args()
 
     supported_cases = focused_oracle_cases()
+    if args.list:
+        print(" ".join(synthetic_cases(load_index(REPO), oracle=True)))
+        return
+    if args.case_id in load_index(REPO)["superseded_cases"]:
+        parser.error(f"{args.case_id}: superseded PBL case")
     if args.case_id not in supported_cases:
         parser.error(
             f"case {args.case_id!r} is not supported by the paired synthetic corpus runner; "
@@ -264,7 +265,9 @@ def main() -> None:
             parser.error("the comparison uses the retained original; --clean needs --check oracle")
         case_id = paired_successor(args.case_id)
         if case_id is None:
-            parser.error(f"case {args.case_id!r} has no registered deterministic successor")
+            case = next(row for row in load_index(REPO)["cases"] if row["id"] == args.case_id)
+            detail = case.get("input_equivalence", "no registered deterministic successor")
+            parser.error(f"case {args.case_id!r}: {detail}")
 
     try:
         output_dir = create_output_dir(

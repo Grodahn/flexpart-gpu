@@ -213,9 +213,9 @@ mod tests {
             "ADV-ANA-001",
             "WIND-UNI-002",
             "WIND-SHEAR-003",
-            "PBL-STABLE-004",
-            "PBL-NEUTRAL-005",
-            "PBL-UNSTABLE-006",
+            "PBL-STABLE-004-R2",
+            "PBL-NEUTRAL-005-R2",
+            "PBL-UNSTABLE-006-R2",
             "DRY-007",
             "WET-008",
             "REPEAT-009",
@@ -447,24 +447,24 @@ mod tests {
         }
         assert_eq!(shear.release.particle_count, 1000);
 
-        let stable = load_checked_in_case("PBL-STABLE-004");
+        let stable = load_checked_in_case("PBL-STABLE-004-R2");
         let surface = stable.surface.as_ref().expect("stable surface");
         assert_eq!(surface.sensible_heat_flux_w_m2, -20.0);
-        assert_eq!(surface.inv_obukhov_length_per_m, 0.02);
-        assert_eq!(surface.mixing_height_m, 500.0);
+        assert_eq!(surface.inv_obukhov_length_per_m, 0.013723579);
+        assert_eq!(surface.mixing_height_m, 484.1166);
 
-        let neutral = load_checked_in_case("PBL-NEUTRAL-005");
+        let neutral = load_checked_in_case("PBL-NEUTRAL-005-R2");
         assert_eq!(neutral.release.particle_count, 500);
         let surface = neutral.surface.as_ref().expect("neutral surface");
-        assert_eq!(surface.mixing_height_m, 1500.0);
-        assert_eq!(surface.sensible_heat_flux_w_m2, 0.0);
+        assert_eq!(surface.mixing_height_m, 1476.4421);
+        assert_eq!(surface.sensible_heat_flux_w_m2, -0.01);
 
-        let unstable = load_checked_in_case("PBL-UNSTABLE-006");
+        let unstable = load_checked_in_case("PBL-UNSTABLE-006-R2");
         let surface = unstable.surface.as_ref().expect("unstable surface");
         assert_eq!(surface.sensible_heat_flux_w_m2, 150.0);
-        assert_eq!(surface.convective_velocity_scale_m_s, 1.5);
-        assert_eq!(surface.mixing_height_m, 2000.0);
-        assert_eq!(surface.inv_obukhov_length_per_m, -0.02);
+        assert_eq!(surface.convective_velocity_scale_m_s, 2.1639946);
+        assert_eq!(surface.mixing_height_m, 2054.8499);
+        assert_eq!(surface.inv_obukhov_length_per_m, -0.052296452);
 
         let dry = load_checked_in_case("DRY-007");
         assert!(dry.physics_switches.dry_deposition);

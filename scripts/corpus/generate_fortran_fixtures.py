@@ -43,6 +43,8 @@ from datetime import datetime, timedelta
 from fractions import Fraction
 from pathlib import Path
 
+from corpus_selection import load_index, reject_superseded, synthetic_cases
+from pbl_history import retired_input
 from validation_case_schema import ValidationCaseSchemaError, validate_case_document
 
 REPO = Path(__file__).resolve().parents[2]
@@ -1978,11 +1980,8 @@ def _load_case(case_id: str) -> tuple:
     if case_id != "RESTART-010":
         raise SystemExit(f"{case_id}: case manifest not found: {case_path}")
     fallback_path = CASES / "PBL-NEUTRAL-005.json"
-    if not fallback_path.is_file():
-        raise SystemExit(
-            f"{case_id}: restart fallback manifest not found: {fallback_path}"
-        )
-    case = json.loads(fallback_path.read_text(encoding="utf-8"))
+    relative_path = f"fixtures/corpus/cases/{fallback_path.name}"
+    case = json.loads(retired_input(REPO, relative_path))
     return case, fallback_path
 
 
@@ -2220,7 +2219,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--flexpart-dir", default=str(REPO.parent / "flexpart"))
     parser.add_argument("--case", action="append",
-                        help="write only this case (repeatable); the revised PBL cases are written only by name")
+                        help="write only this current case (repeatable); default is the synthetic oracle corpus")
     args = parser.parse_args()
     flexpart = Path(args.flexpart_dir)
     tracer = flexpart / "examples" / "Tracer" / "SPECIES" / "SPECIES_024"
@@ -2228,19 +2227,13 @@ def main() -> None:
     if not tracer.is_file():
         raise SystemExit(f"upstream tracer species not found: {tracer}")
 
-    desired = [
-        "ADV-ANA-001",
-        "WIND-UNI-002",
-        "WIND-SHEAR-003",
-        "PBL-STABLE-004",
-        "PBL-NEUTRAL-005",
-        "PBL-UNSTABLE-006",
-        "DRY-007",
-        "WET-008",
-        "RESTART-010",
-    ]
-    if args.case:
-        desired = args.case
+    index = load_index(REPO)
+    desired = args.case or synthetic_cases(index, oracle=True)
+    for case in desired:
+        try:
+            reject_superseded(index, case)
+        except ValueError as exc:
+            parser.error(str(exc))
 
     # Preflight every case before the first write: one malformed schema-v2
     # case aborts the whole run with all fixture directories untouched.

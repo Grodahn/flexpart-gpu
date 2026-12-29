@@ -689,6 +689,14 @@ def paired_scoring_prerequisite(args, case_id):
     if not getattr(args, "fortran_output", None):
         return {"status": "NOT_REQUESTED", "input_equivalence": None,
                 "reason": "no oracle artifact supplied; candidate-only unary evaluation"}
+    index = json.loads((REPO_ROOT / "fixtures/corpus/corpus.json").read_bytes())
+    if case_id in index["superseded_cases"]:
+        raise invariants.InvariantGateError("INPUT_EQUIVALENCE_NOT_DEMONSTRATED",
+                                            f"{case_id}: superseded PBL case")
+    current = next((entry for entry in index["cases"] if entry["id"] == case_id), None)
+    if current and current.get("input_equivalence") == "INPUT_EQUIVALENCE_NOT_DEMONSTRATED":
+        return {"status": "BLOCKED", "input_equivalence": current["input_equivalence"],
+                "reason": "corrected PBL inputs still require the #673 proof"}
     path = getattr(args, "require_input_equivalence", None)
     if not path:
         return {"status": "BLOCKED", "input_equivalence": "INPUT_EQUIVALENCE_NOT_DEMONSTRATED",

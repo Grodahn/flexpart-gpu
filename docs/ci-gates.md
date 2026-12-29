@@ -53,7 +53,7 @@ The step `Audit the committed reference evidence` checks the inventory, the open
 findings, the qualification, the M1 receipts, the transport-top fixtures, the
 settling-stop contract and the placement decision against the pinned source.
 `check_corpus_reference_11_2.py` and `check_corpus_stochastic_11_2.py` need the raw
-native outputs of the shared data root and therefore run only locally.
+native outputs of the shared data root and the [pinned historical v1 checkout](corpus-pbl-retirement.md).
 [`run_offline_tests.py`](../scripts/run_offline_tests.py) runs every offline Python
 suite; its table names the few suites that need device evidence or `numpy` and
 ecCodes. The [#313 replay](w-slope-attribution-313/test_attribute.py) needs `numpy` and
@@ -303,7 +303,7 @@ taken over here):
   subset, <5 s), and `fixtures/corpus/` (`corpus.json`, `cases/*.json`,
   `fortran/<CASE>/`, `thresholds.json` with `oracle_parity_gates: null`).
   Cases include `ADV-ANA-001`, `WIND-UNI-002`, `WIND-SHEAR-003`,
-  `PBL-STABLE-004/005/006`, `DRY-007`, `WET-008`, `REPEAT-009` (plus blocked
+  `PBL-STABLE-004-R2`, `PBL-NEUTRAL-005-R2`, `PBL-UNSTABLE-006-R2`, `DRY-007`, `WET-008`, `REPEAT-009` (plus blocked
   `RESTART-010`, `DECAY-011`, `CONV-012` and `ETEX-MINI-013` via
   `scripts/run-etex.sh mini`; its original is `ETEX-MINI-013-FP112`). Raw outputs live under
   `target/corpus/candidate/<CASE>/seed_*.json` and
@@ -325,7 +325,7 @@ taken over here):
   `PASS`, `FAIL`), `thresholds` (versioned verdicts), and `missing_metrics`.
   See `docs/evaluation.md` (parallel track). This gate records diagnostics
   only and applies no scientific thresholds.
-- Further small cases (for example `ADV-ANA-001` or `PBL-NEUTRAL-005`) are
+- Further small cases (for example `ADV-ANA-001` or `PBL-NEUTRAL-005-R2`) are
   bound into `CI_CASE_ALLOWLIST` in `scripts/ci-gate.sh` only once their
   runner and metric format are stable. Corpus tests that skip on a missing
   adapter must be wrapped with an explicit no-skip check (fail on

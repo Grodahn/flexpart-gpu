@@ -845,14 +845,14 @@ class MeteoPhysicsFailClosedTest(unittest.TestCase):
         self.assertIn("--sshf 40.0 --blh 1500.0 --lsp 0.0 --cp 0.0", args)
 
     def test_surface_null_rejected_when_physics_requires_surface(self):
-        case = load_case("PBL-NEUTRAL-005")
+        case = load_case("PBL-NEUTRAL-005-R2")
         case = copy.deepcopy(case)
         case["surface"] = None
         with self.assertRaises(SystemExit) as ctx:
-            GEN.meteo_args("PBL-NEUTRAL-005", case)
+            GEN.pbl_meteo_args("PBL-NEUTRAL-005-R2", case, 3)
         rendered = str(ctx.exception)
         self.assertIn("surface", rendered)
-        self.assertIn("turbulence", rendered)
+        self.assertIn("flexpart-synthetic-grib-v2 requires explicit surface fields", rendered)
 
     def test_surface_non_null_falsey_rejected_not_normalized(self):
         for bad in (False, 0, 0.0, "", []):
@@ -865,19 +865,19 @@ class MeteoPhysicsFailClosedTest(unittest.TestCase):
                 self.assertIn("surface", str(ctx.exception))
 
     def test_surface_missing_consumed_field_rejected(self):
-        case = load_case("PBL-NEUTRAL-005")
+        case = load_case("PBL-NEUTRAL-005-R2")
         case = copy.deepcopy(case)
-        del case["surface"]["mixing_height_m"]
+        del case["surface"]["surface_stress_n_m2"]
         with self.assertRaises(SystemExit) as ctx:
-            GEN.meteo_args("PBL-NEUTRAL-005", case)
-        self.assertIn("mixing_height_m", str(ctx.exception))
+            GEN.pbl_meteo_args("PBL-NEUTRAL-005-R2", case, 3)
+        self.assertIn("surface_stress_n_m2", str(ctx.exception))
 
     def test_surface_non_numeric_field_rejected(self):
-        case = load_case("PBL-NEUTRAL-005")
+        case = load_case("PBL-NEUTRAL-005-R2")
         case = copy.deepcopy(case)
         case["surface"]["sensible_heat_flux_w_m2"] = "warm"
         with self.assertRaises(SystemExit) as ctx:
-            GEN.meteo_args("PBL-NEUTRAL-005", case)
+            GEN.pbl_meteo_args("PBL-NEUTRAL-005-R2", case, 3)
         self.assertIn("sensible_heat_flux_w_m2", str(ctx.exception))
 
     def test_wet_008_uses_declared_surface_precipitation(self):
@@ -1003,9 +1003,6 @@ CORPUS_11_2_PREDECESSORS = (
     "ADV-ANA-001",
     "WIND-UNI-002",
     "WIND-SHEAR-003",
-    "PBL-STABLE-004",
-    "PBL-NEUTRAL-005",
-    "PBL-UNSTABLE-006",
     "DRY-007",
     "WET-008",
 )
@@ -1027,7 +1024,7 @@ class PreflightFailClosedTest(unittest.TestCase):
         self.tracer, self.aerosol = make_upstream_species(self.flexpart_root)
         for json_path in sorted(REAL_CASES.glob("*.json")):
             if json_path.name == "RESTART-010.json":
-                # Generated from the PBL-NEUTRAL-005 shape; kept absent here
+                # Generated from the historical PBL-NEUTRAL-005 shape; kept absent here
                 # to exercise the same _load_case fallback main() uses.
                 continue
             shutil.copyfile(json_path, self.cases_dir / json_path.name)
@@ -1050,7 +1047,7 @@ class PreflightFailClosedTest(unittest.TestCase):
 
     def test_manifest_case_id_must_match_requested_case(self):
         def mutate(case):
-            case["case_id"] = "PBL-NEUTRAL-005"
+            case["case_id"] = "PBL-NEUTRAL-005-R2"
 
         self._assert_aborts_before_writes(mutate, "manifest case_id")
 
@@ -1520,12 +1517,11 @@ class PreflightFailClosedTest(unittest.TestCase):
             "ADV-ANA-001",
             "WIND-UNI-002",
             "WIND-SHEAR-003",
-            "PBL-STABLE-004",
-            "PBL-NEUTRAL-005",
-            "PBL-UNSTABLE-006",
+            "PBL-STABLE-004-R2",
+            "PBL-NEUTRAL-005-R2",
+            "PBL-UNSTABLE-006-R2",
             "DRY-007",
             "WET-008",
-            "RESTART-010",
         }
         self.assertEqual(
             {d.name for d in self.out_root.iterdir() if d.is_dir()}, expected
@@ -1540,6 +1536,8 @@ class PreflightFailClosedTest(unittest.TestCase):
             self.assertTrue((case_dir / "METEO_ARGS.txt").is_file(), case_id)
             self.assertTrue((case_dir / "METEO.txt").is_file(), case_id)
             self.assertTrue((case_dir / "INPUT_DERIVATION.json").is_file(), case_id)
+        restart, = GEN.prepare_cases(["RESTART-010"], self.tracer, self.aerosol)
+        GEN.write_case_fixtures(restart)
         self.assertTrue((self.out_root / "RESTART-010" / "RESTART-NOTE.txt").is_file())
         restart_provenance = json.loads(
             (self.out_root / "RESTART-010" / "INPUT_DERIVATION.json").read_text(
@@ -1629,9 +1627,9 @@ class DirectionOutputSemanticsTest(unittest.TestCase):
             "ADV-ANA-001",
             "WIND-UNI-002",
             "WIND-SHEAR-003",
-            "PBL-STABLE-004",
-            "PBL-NEUTRAL-005",
-            "PBL-UNSTABLE-006",
+            "PBL-STABLE-004-R2",
+            "PBL-NEUTRAL-005-R2",
+            "PBL-UNSTABLE-006-R2",
             "DRY-007",
             "WET-008",
             "REPEAT-009",
@@ -1689,14 +1687,14 @@ class DirectionOutputSemanticsTest(unittest.TestCase):
             "ADV-ANA-001",
             "WIND-UNI-002",
             "WIND-SHEAR-003",
-            "PBL-STABLE-004",
-            "PBL-NEUTRAL-005",
-            "PBL-UNSTABLE-006",
+            "PBL-STABLE-004-R2",
+            "PBL-NEUTRAL-005-R2",
+            "PBL-UNSTABLE-006-R2",
             "DRY-007",
             "WET-008",
             "RESTART-010",
         ):
-            case = load_case("PBL-NEUTRAL-005" if case_id == "RESTART-010" else case_id)
+            case, _ = GEN._load_case(case_id)
             text = GEN.command_text(case_id, case)
             expected = (
                 REPO / "fixtures" / "corpus" / "fortran" / case_id / "COMMAND"

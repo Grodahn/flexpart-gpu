@@ -1,5 +1,7 @@
 # FLEXPART 11.2 original corpus handoff (#324)
 
+The producer corpus and full replay for the retired PBL cases are pinned by [#684](corpus-pbl-retirement.md).
+
 The [versioned handoff](corpus-reference-11.2-v1.json) covers all eleven #324
 families from the #319 inventory; the [current inventory](reference-inventory.json)
 locks their files. It is the original-only input list for paired comparisons.

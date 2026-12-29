@@ -74,6 +74,9 @@ jobs:
         run: |
           git fetch --no-tags --depth=1 origin 02200486b686d1e9fb4626da06a57b7687b0c32b
           git fetch --no-tags --depth=1 origin 5fb4339e747f8b4e9a49ea1a287fe8f02c0fd861
+          # The retired PBL cases and their producer sources are verified from pinned Git blobs.
+          historical_revisions="$(python3 scripts/corpus/pbl_history.py --list-revisions)"
+          git fetch --no-tags --depth=1 origin ${historical_revisions}
           python3 scripts/run_offline_tests.py
       - name: Check Rust formatting
         working-directory: flexpart-gpu

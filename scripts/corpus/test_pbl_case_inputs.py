@@ -70,7 +70,7 @@ class PblCaseInputs(unittest.TestCase):
                 inputs.check(changed)
 
     def test_gate_keeps_the_unproven_fields_open(self):
-        """The #52 gate is unchanged: it still has no way to accept evidence for these fields."""
+        """Without an evidence record (#673) the #52 gate leaves these fields open."""
         for case in inputs.CASES:
             report = gate.evaluate_case_file(ROOT / f"fixtures/corpus/cases/{case}.json")
             self.assertEqual(report["verdict"], "INPUT_EQUIVALENCE_NOT_DEMONSTRATED")

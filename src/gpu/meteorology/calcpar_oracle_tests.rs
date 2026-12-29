@@ -225,3 +225,7 @@ fn test_calcpar_derivation_refuses_an_invalid_input() {
     lanes.thermodynamics[0][0] = 0.0;
     assert_eq!(status(&lanes), 3, "a temperature of zero");
 }
+
+#[cfg(feature = "eccodes")]
+#[path = "calcpar_real_tests.rs"]
+mod calcpar_real_tests;

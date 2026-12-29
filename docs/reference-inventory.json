@@ -871,6 +871,18 @@
    "comparison": "Exact raw bytes for regeneration; binary32 replay in registration.json. Rule for the device derivation of section P (device-registration-667.json); no device result for the other sections."
   },
   {
+   "id": "PHYS-CALCPAR-REAL-667",
+   "title": "PBL derivation of FLEXPART 11.2 for a sample of real ERA5 columns",
+   "kind": "direct_routine_oracle",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "scripts/turbulence/calcpar_real_oracle.sh",
+    "fixtures/turbulence/calcpar-real-667-v1/"
+   ],
+   "sha256": "d8703570944df641f601073585228fb0884d3f787e768ba9a58cda8c6d4b8792",
+   "comparison": "Rule in registration.json and cases.json: every result that rounding admits, with bounds. The input columns are not committed, only their hash, so the oracle gate does not run it again."
+  },
+  {
    "id": "PHYS-ABOVE-PBL-643",
    "title": "Transport above the boundary layer and the turbulent state across it on FLEXPART 11.2",
    "kind": "direct_routine_oracle",

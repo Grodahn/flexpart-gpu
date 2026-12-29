@@ -23,6 +23,7 @@ pub mod langevin;
 pub mod langevin_fused;
 pub mod meteorology;
 pub mod pbl;
+pub mod pbl_sample;
 pub mod precipitation_members;
 pub mod precipitation_resident;
 pub mod precipitation_temporal;

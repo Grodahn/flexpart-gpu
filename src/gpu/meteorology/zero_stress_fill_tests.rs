@@ -6,7 +6,11 @@
 
 #[allow(clippy::wildcard_imports)]
 use super::*;
-use crate::gpu::{buffers::wait_for_submitted_work, download_buffer_typed};
+use crate::gpu::{
+    buffers::wait_for_submitted_work,
+    download_buffer_typed,
+    meteorology::pbl_surface::{require_fluxes, stress_fill_columns, STRESS_FILL_LOOP_ITERATIONS},
+};
 use crate::particles::Particle;
 use crate::pbl::PblState as Grids;
 use serde::Deserialize;
@@ -18,8 +22,6 @@ const USTAR_FLOOR: f32 = 1.0e-4;
 /// Words of `surface_stress_cell.wgsl`.
 const CELL_WORDS: usize = 12;
 const STRESS_WORDS: [usize; 3] = [10, 11, 4];
-/// One band for the complete grid of a test.
-const ONE_BAND: usize = usize::MAX;
 
 #[derive(Deserialize)]
 struct DeviceRegistration {
@@ -141,12 +143,12 @@ fn fill(
     surface: &CanonicalPblSurface,
     shape: (usize, usize),
     analysis: usize,
-    band_cells: usize,
+    columns: usize,
 ) -> [Vec<u32>; 3] {
     let mut encoder = ctx.device.create_command_encoder(&Default::default());
     surface.encode_cells(ctx, analysis, &mut encoder).unwrap();
     surface
-        .encode_stress_fill(ctx, band_cells, &mut encoder)
+        .encode_stress_fill(ctx, columns, &mut encoder)
         .unwrap();
     ctx.submit(encoder.finish()).unwrap();
     cell_stress(ctx, surface, shape)
@@ -251,7 +253,7 @@ fn test_zero_stress_fill_gives_the_magnitudes_of_the_original_reader() {
                 case_snapshot(source, index)
             });
             let surface = upload(&ctx, &snapshots);
-            let cells = fill(&ctx, &surface, FIXTURE_SHAPE, analysis, ONE_BAND);
+            let cells = fill(&ctx, &surface, FIXTURE_SHAPE, analysis, FIXTURE_SHAPE.0);
             let part = assert_registered_rule(name, &case, rule, &cells);
             used.insert(name.clone(), part);
 
@@ -321,8 +323,8 @@ struct HostScan {
     /// Eastward and northward component, x fastest.
     stress: [Vec<f32>; 2],
     bound: [Vec<f64>; 2],
-    /// Loop iterations of a kernel that scans the complete grid, up to and with each cell: one for a
-    /// column, one for a cell and one for each neighbour of a zero pair.
+    /// Loop iterations of a kernel that scans the complete grid, up to and with each cell, as llvmpipe
+    /// counts them: every cell pays for its neighbours, and every loop for the pass that ends it.
     iterations: Vec<usize>,
 }
 
@@ -341,10 +343,12 @@ fn host_scan(raw: &[Vec<f32>; 2], (nx, ny): (usize, usize)) -> HostScan {
     };
     let mut iterations = 0;
     for x in 0..nx {
-        iterations += 1;
+        // This column, and the end of the loop over the rows of the one before.
+        iterations += 2;
         for y in 0..ny {
-            iterations += 1;
             let cell = x + nx * y;
+            let near = |size: usize, at: usize| if at == 0 || at + 1 == size { 2 } else { 3 };
+            iterations += 1 + near(nx, x) * near(ny, y);
             if raw[0][cell] == 0.0 && raw[1][cell] == 0.0 {
                 let columns = x.saturating_sub(1)..(x + 2).min(nx);
                 let near = columns.flat_map(|i| {
@@ -352,7 +356,6 @@ fn host_scan(raw: &[Vec<f32>; 2], (nx, ny): (usize, usize)) -> HostScan {
                     rows.map(move |j| i + nx * j)
                 });
                 let near: Vec<usize> = near.filter(|other| *other != cell).collect();
-                iterations += near.len();
                 let count = near.len() as f64;
                 for (values, bounds) in scan.stress.iter_mut().zip(&mut scan.bound) {
                     let sum: f32 = near.iter().map(|other| values[*other]).sum();
@@ -369,6 +372,39 @@ fn host_scan(raw: &[Vec<f32>; 2], (nx, ny): (usize, usize)) -> HostScan {
         }
     }
     scan
+}
+
+/// The band keeps the iterations of the worst case below the limit, and no column is split.
+#[test]
+fn test_zero_stress_fill_bounds_the_loop_iterations_of_an_invocation() {
+    // `LP_MAX_TGSI_LOOP_ITERATIONS` of Mesa.
+    let limit = 65_535;
+    for rows in [2, 4, 131, 181, 361, 721, 1801, 3276] {
+        let columns = stress_fill_columns(rows).unwrap();
+        let grid = (columns + 2, rows);
+        let zeros = [0, 1].map(|_| vec![0.0; grid.0 * grid.1]);
+        let scan = host_scan(&zeros, grid);
+        // The columns of a band inside the grid, where most cells have eight neighbours.
+        let end = |column: usize| scan.iterations[column + grid.0 * (rows - 1)];
+        let band = end(columns) - end(0);
+        assert!(band <= STRESS_FILL_LOOP_ITERATIONS, "{rows} rows: {band}");
+        assert!(2 * band <= limit);
+    }
+    for rows in [3277, usize::MAX] {
+        let error = stress_fill_columns(rows).unwrap_err();
+        assert!(matches!(error, MeteorologyCompositionError::Unsupported(_)));
+    }
+    // The refusal comes with the other checks of the analysis, and only if it needs the fill.
+    let shape = (2, 3277);
+    let count = shape.0 * shape.1;
+    let mut east = vec![0.25; count];
+    let north = vec![0.0; count];
+    let plain = surface_snapshot(shape, 0, [&east, &north], |_| 50.0);
+    assert_eq!(require_fluxes(&plain).unwrap(), 0);
+    east[7] = 0.0;
+    let paired = surface_snapshot(shape, 0, [&east, &north], |_| 50.0);
+    let error = require_fluxes(&paired).unwrap_err();
+    assert!(matches!(error, MeteorologyCompositionError::Unsupported(_)));
 }
 
 /// The bands of a large grid run in the order of the scan and give the scan of the host.
@@ -391,8 +427,10 @@ fn test_zero_stress_fill_does_not_depend_on_its_bands() {
     let still_zero = |c: &usize| host.stress[0][*c] == 0.0 && host.stress[1][*c] == 0.0;
     assert!((0..count).any(|c| still_zero(&c)) && !(0..count).all(|c| still_zero(&c)));
 
-    let bands = [1, 10 * large.1, 100 * large.1 + 7, ONE_BAND];
-    let results = bands.map(|band| fill(&ctx, &surface, large, 0, band));
+    let production = stress_fill_columns(large.1).unwrap();
+    assert!((2..large.0).contains(&production));
+    let bands = [1, production / 2, production];
+    let results = bands.map(|columns| fill(&ctx, &surface, large, 0, columns));
     let mut wrong_bands = Vec::new();
     for (band, result) in bands.iter().zip(&results) {
         let is_wrong = |cell: &usize| {
@@ -415,7 +453,7 @@ fn test_zero_stress_fill_does_not_depend_on_its_bands() {
             pair && scan_position(*cell, large) > from
         });
         println!(
-            "ZERO-STRESS-113 band of {band} cells differs from the host scan in {} cells. First: \
+            "ZERO-STRESS-113 band of {band} columns differs from the host scan in {} cells. First: \
              ({}, {}), position {from} of {count}, device {:?}, host {:?}, loop iterations before \
              it {} and with it {}, of {} in the complete scan. Of {} zero pairs after it {} stay \
              unfilled.",
@@ -424,14 +462,14 @@ fn test_zero_stress_fill_does_not_depend_on_its_bands() {
             first / large.0,
             [0, 1].map(|c| f32::from_bits(result[c][*first])),
             [0, 1].map(|c| host.stress[c][*first]),
-            host.iterations[*first] - 9,
+            host.iterations[*first] - 10,
             host.iterations[*first],
             host.iterations.iter().max().unwrap(),
             pairs_after.count(),
             wrong[1..].iter().filter(unfilled).count(),
         );
     }
-    assert!(wrong_bands.is_empty(), "bands of {wrong_bands:?} cells");
+    assert!(wrong_bands.is_empty(), "bands of {wrong_bands:?} columns");
     // One device rounds in the same way for every band.
     assert!(results.iter().all(|result| *result == results[0]));
 }

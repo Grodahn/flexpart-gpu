@@ -111,7 +111,8 @@ The request fails before any upload if an analysis
 
 - lacks one of the fields, has a value that is not finite, or a flux is not a point value;
 - has a heat flux of zero in every cell, or both stress components of zero in every cell;
-- has a stress whose square exceeds binary32.
+- has a stress whose square exceeds binary32;
+- has a zero stress pair and fewer than two cells in a direction, or more than 3,276 rows.
 
 `FLEXPART_GPU_PBL_CPU=1` cannot replace this diagnosis: the step ends with an error.
 
@@ -119,7 +120,8 @@ The request fails before any upload if an analysis
 - Every step derives both analyses again, so no step depends on the submission of an earlier one. `CanonicalPblSurface::derived` lends
   the grids of both analyses to a later sampler (P6).
 - An analysis without a zero pair needs nothing for the fill. An analysis with one needs a dispatch with its parameters for each
-  65,536 cells, and the run one pipeline. The fill has no failure status: it is in the encoder of the step like the diagnosis.
+  band of columns, about 3,200 cells, and the run one pipeline. The band bounds the loop iterations of an invocation, because Mesa's
+  software drivers [end all loops after 65,535 without an error](research/zero-surface-stress-649.md#device-result-113). The fill has no failure status: it is in the encoder of the step like the diagnosis.
   `CanonicalPblSurface::download_zero_stress_evidence` reads back the pairs before and the zeros after it, only on request.
 - Memory: 232 bytes per column for each bracket. The [plan](cohort-planning.md) does not count them yet, because no
   weather stream asks for them. [P7](pbl-turbulence-meteorology-migration.md#p7-standard-mode-entry-on-the-native-weather-stream) must add them.

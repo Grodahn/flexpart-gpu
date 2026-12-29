@@ -51,9 +51,32 @@ const HEIGHT_SHADER: &str = include_str!("../../shaders/pbl_mixing_height_bracke
 const PLANES_PER_PART: usize = 4;
 /// Rule of the zero-stress fill (`docs/research/zero-surface-stress-649.md`).
 pub const ZERO_STRESS_CONTRACT: &str = "zero-surface-stress-649-v1";
-/// Largest band of the zero-stress fill in cells. One invocation scans a band, so a band limits the
-/// time of one dispatch.
-const STRESS_FILL_BAND_CELLS: usize = 1 << 16;
+/// Largest number of loop iterations in one invocation of the zero-stress fill, all loops together.
+///
+/// One invocation scans a band of columns. Mesa's software drivers end all loops of an invocation
+/// after 65535 iterations without an error (`LP_MAX_TGSI_LOOP_ITERATIONS` in `lp_bld_limits.h`), and
+/// the rest of the band stays unfilled. Half of this leaves room for what else a driver counts.
+pub(super) const STRESS_FILL_LOOP_ITERATIONS: usize = 1 << 15;
+/// Iterations of one cell: itself, eight neighbours, and the pass that ends the loop over them.
+/// llvmpipe runs that loop also for a cell that needs no fill.
+const STRESS_FILL_CELL_ITERATIONS: usize = 10;
+/// Iterations of one column besides its cells: itself and the passes that end both outer loops.
+const STRESS_FILL_COLUMN_ITERATIONS: usize = 3;
+
+/// Columns of one band of the zero-stress fill for columns of `rows` cells.
+///
+/// # Errors
+/// A single column already exceeds the iterations of an invocation.
+pub(super) fn stress_fill_columns(rows: usize) -> Result<usize, MeteorologyCompositionError> {
+    let cells = rows.saturating_mul(STRESS_FILL_CELL_ITERATIONS);
+    let column = cells.saturating_add(STRESS_FILL_COLUMN_ITERATIONS);
+    match STRESS_FILL_LOOP_ITERATIONS / column {
+        0 => Err(MeteorologyCompositionError::Unsupported(
+            "the fill of a zero surface stress has too many rows for one invocation",
+        )),
+        columns => Ok(columns),
+    }
+}
 
 /// Canonical inputs of the PBL diagnosis, in the order of the planes of `pbl_surface_input.wgsl`.
 ///
@@ -124,7 +147,7 @@ fn surface_field(
 ///
 /// 11.2 also has no test for a stress whose square overflows. The kernel would take it for a
 /// missing one, so it is an error here.
-fn require_fluxes(snapshot: &Snapshot) -> Result<usize, MeteorologyCompositionError> {
+pub(super) fn require_fluxes(snapshot: &Snapshot) -> Result<usize, MeteorologyCompositionError> {
     let heat = surface_field(snapshot, FieldId::SensibleHeatFlux)?;
     if heat.values.iter().all(|value| *value == 0.0) {
         return Err(MeteorologyCompositionError::Missing(
@@ -152,6 +175,9 @@ fn require_fluxes(snapshot: &Snapshot) -> Result<usize, MeteorologyCompositionEr
         return Err(MeteorologyCompositionError::Unsupported(
             "the fill of a zero surface stress needs two cells in each direction (#649)",
         ));
+    }
+    if pairs > 0 {
+        stress_fill_columns(grid.ny)?;
     }
     Ok(pairs)
 }
@@ -378,7 +404,8 @@ impl CanonicalPblSurface {
         for (analysis, derived) in self.derived.iter().enumerate() {
             self.encode_cells(ctx, analysis, encoder)?;
             if self.zero_stress_pairs[analysis] > 0 {
-                self.encode_stress_fill(ctx, STRESS_FILL_BAND_CELLS, encoder)?;
+                let columns = stress_fill_columns(self.shape.1)?;
+                self.encode_stress_fill(ctx, columns, encoder)?;
             }
             encode_pbl_diagnostics_gpu_with_kernel(
                 ctx,
@@ -416,15 +443,15 @@ impl CanonicalPblSurface {
 
     /// Fill the zero stress pairs in the input cells of the analysis that `encode_cells` arranged.
     ///
-    /// The bands of columns run in the order of the scan, so their size does not change the result.
+    /// The bands run in the order of the scan, so the number of `columns` in a band does not change the
+    /// result, as long as it is not above [`stress_fill_columns`].
     pub(super) fn encode_stress_fill(
         &self,
         ctx: &GpuContext,
-        band_cells: usize,
+        columns: usize,
         encoder: &mut wgpu::CommandEncoder,
     ) -> Result<(), MeteorologyCompositionError> {
         let (nx, ny) = self.shape;
-        let columns = (band_cells / ny).max(1);
         for first in (0..nx).step_by(columns) {
             let end = nx.min(first + columns);
             let words = [

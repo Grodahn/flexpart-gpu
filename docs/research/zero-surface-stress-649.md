@@ -158,11 +158,18 @@ Notes for Z-2:
 
 ## Device result (#113)
 
-Implementation: [`surface_stress_fill.wgsl`](../../src/shaders/surface_stress_fill.wgsl), one invocation that scans the grid in place.
+Implementation: [`surface_stress_fill.wgsl`](../../src/shaders/surface_stress_fill.wgsl), bands of columns in the order of the scan, one invocation for each band.
 All 15 cases meet the registered rule. On the MX150 (Vulkan, driver 582.42) the largest difference is 0.113 of its bound; WARP gives
 the words of the original.
-Filled cells, zeros and the unchanged words of all other cells are exact. A scan of 47291 cells took 26 ms on the MX150 (one
-measurement, not a benchmark). [Test](../../src/gpu/meteorology/zero_stress_fill_tests.rs): `cargo test --lib zero_stress_fill_tests -- --nocapture --test-threads=1`.
+Filled cells, zeros and the unchanged words of all other cells are exact.
+
+A band must stay below 65,535 loop iterations. Mesa's software drivers count all loops of an invocation together and then end them
+without an error (`LP_MAX_TGSI_LOOP_ITERATIONS`, Mesa 23.2.1). On Lavapipe a scan of 361 x 131 cells in one band stopped at column 50
+and left 14,844 later cells unfilled that the original fills; bands of 100 columns failed in the same way, small bands not. A count in which every cell
+pays for its eight neighbours, also if it needs no fill, gives this position to 45 iterations. The host therefore plans 10 iterations for
+a cell and at most 32,768 for a band. It refuses an analysis whose single column needs more (3,277 rows).
+
+[Test](../../src/gpu/meteorology/zero_stress_fill_tests.rs): `cargo test --lib zero_stress_fill_tests -- --nocapture --test-threads=1`.
 Level: isolated kernels against the original reader.
 
 ## Repeat

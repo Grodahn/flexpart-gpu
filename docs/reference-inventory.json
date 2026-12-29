@@ -858,6 +858,19 @@
    "comparison": "Exact raw bytes for regeneration; binary32 replay and candidate rules in registration.json. No device result."
   },
   {
+   "id": "MET-TROPOPAUSE-651",
+   "title": "Thermal tropopause height of calcpar on FLEXPART 11.2",
+   "kind": "direct_routine_oracle",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "scripts/meteorology/tropopause_oracle.f90",
+    "scripts/meteorology/tropopause_oracle.sh",
+    "fixtures/meteorology/tropopause-651-v1/"
+   ],
+   "sha256": "5d8ce859db9b5da4e5edeff9669412b64abbea66f6537bf089933f591998f70a",
+   "comparison": "Exact raw bytes for regeneration; binary32 replay and candidate rules in registration.json. No device result."
+  },
+  {
    "id": "PHYS-TOP-180",
    "title": "Direct and flagged transport upper-boundary oracle on FLEXPART 11.2 (direct #180 experiment and shared run evidence)",
    "kind": "direct_routine_oracle",

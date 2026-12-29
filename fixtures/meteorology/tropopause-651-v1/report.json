@@ -1,0 +1,102 @@
+{
+ "schema": "flexpart-gpu.tropopause-report.v1",
+ "claim": "Original values and their registered rule. No candidate and no parity verdict.",
+ "groups": {
+  "etex": {
+   "rows": 25,
+   "missing": 0,
+   "lowest_m": 8018.17822265625,
+   "highest_m": 10100.8134765625
+  },
+  "europe": {
+   "rows": 90,
+   "missing": 0,
+   "lowest_m": 7147.6904296875,
+   "highest_m": 20888.9453125
+  },
+  "europe-lowest": {
+   "rows": 1,
+   "missing": 0,
+   "lowest_m": 4083.76953125,
+   "highest_m": 4083.76953125
+  },
+  "europe-highest": {
+   "rows": 1,
+   "missing": 0,
+   "lowest_m": 21302.517578125,
+   "highest_m": 21302.517578125
+  },
+  "latitude": {
+   "rows": 83,
+   "missing": 0,
+   "lowest_m": 2560.001220703125,
+   "highest_m": 5060.0009765625
+  },
+  "layers": {
+   "rows": 7,
+   "missing": 0,
+   "lowest_m": 2620.498291015625,
+   "highest_m": 10661.9052734375
+  },
+  "edge-span": {
+   "rows": 2,
+   "missing": 0,
+   "lowest_m": 2500.000732421875,
+   "highest_m": 10500.001953125
+  },
+  "edge-height": {
+   "rows": 2,
+   "missing": 0,
+   "lowest_m": 2500.0,
+   "highest_m": 3499.999755859375
+  },
+  "edge-lapse": {
+   "rows": 2,
+   "missing": 0,
+   "lowest_m": 2500.000732421875,
+   "highest_m": 10500.0009765625
+  },
+  "terrain": {
+   "rows": 3,
+   "missing": 0,
+   "lowest_m": 10661.904296875,
+   "highest_m": 10661.90625
+  },
+  "missing": {
+   "rows": 2,
+   "missing": 2,
+   "lowest_m": null,
+   "highest_m": null
+  },
+  "missing-low": {
+   "rows": 2,
+   "missing": 2,
+   "lowest_m": null,
+   "highest_m": null
+  },
+  "stale-before": {
+   "rows": 4,
+   "missing": 0,
+   "lowest_m": 4917.45166015625,
+   "highest_m": 7905.40771484375
+  },
+  "stale-after": {
+   "rows": 4,
+   "missing": 2,
+   "lowest_m": 4917.45166015625,
+   "highest_m": 7905.40771484375
+  }
+ },
+ "rows_that_reject_a_wrong_rule": {
+  "wmo_all_levels": 132,
+  "virtual_lapse": 1,
+  "span_reached": 1,
+  "above_minimum": 1,
+  "fixed_minimum": 79,
+  "from_ground": 122,
+  "lapse_allowed_equal": 1,
+  "upper_level": 222,
+  "ground_starts_layer": 125
+ },
+ "level_heights_with_equal_bits": 4963
+}

@@ -18,23 +18,35 @@ This project ships a Criterion benchmark suite in `benches/advection.rs` that co
 
 ## Hardware campaign coordination
 
-Ordinary development uses explicit software-WGSL execution as described in
-[the GPU contract](GPU_CONTRACT.md#hardware-and-backend-policy).
-Hardware-specific verification and benchmarks are a separate queue. Reuse an
-existing owning issue where possible; otherwise create a focused follow-up
-after functional software verification. The issue binds the implementation
-and evidence identities, exact workload and commands, adapter/backend/driver,
-criteria, stop limits and output artifacts. Do not waive a required hardware
-gate or treat pending hardware evidence as a pass.
+Ordinary local device verification is hardware-first as described in
+[the GPU contract](GPU_CONTRACT.md#hardware-and-backend-policy). Formal
+hardware qualification and benchmarks remain separate measured tasks. Reuse
+the owning issue or a focused linked follow-up if extra proof is needed.
+Bind implementation and evidence identities, exact workloads and commands,
+adapter/backend/driver, criteria, stop limits and output artifacts. Do not
+waive a required gate or treat pending evidence as a pass.
 
-Use one hardware worker at a time on the shared host. Acquire the existing
-`FLEXPART_DATA_ROOT/Target/gpu-measurement.lock` before local hardware
-campaigns and respect its owner; never take over a live owner's lock. Give
-the declared Europe-scale campaigns and their exclusive preparation priority.
+Use one hardware worker at a time on the shared host, including routine
+functional tests across worktrees. Acquire the existing directory lock
+`FLEXPART_DATA_ROOT/Target/gpu-measurement.lock` before launching a physical
+device test and hold it through child-process completion. Identify the owner
+(host, PID, task and revision); release only the directory acquired by that
+worker, and never take over a live or unverified stale lock. Use explicit
+physical Vulkan selection (on Windows, `WGPU_BACKEND=vulkan`,
+`FLEXPART_GPU_SOFTWARE=0`, `WGPU_FORCE_FALLBACK_ADAPTER=0`), and verify the
+actual adapter in the evidence. A busy or absent adapter is not permission
+for a silent software retry.
+
+Use one designated local worker to coordinate pending requests until the
+small lock-aware queue wrapper of
+[#725](https://github.com/Grodahn/flexpart-gpu/issues/725) is qualified.
+Keep worktree/revision and exact test commands with each request; waiting
+should be process-side rather than repeated agent/tool polling. Give the
+declared Europe-scale campaigns and their exclusive preparation priority.
 Do not run CPU-intensive builds, software-WGSL suites, oracle/preparation
-jobs or other hardware campaigns concurrently with exclusive timing windows.
-Light source and documentation work may continue. Avoid needless model-driven
-polling while a resource is occupied.
+jobs or other hardware tests concurrently with exclusive timing windows.
+Light source and documentation work may continue. Build test executables
+before the exclusive timing window.
 
 The open qualifications of M2 have [one prepared campaign](benchmarks/m2-hardware-campaign.md).
 

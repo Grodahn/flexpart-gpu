@@ -62,31 +62,47 @@ proof unless the owning issue explicitly defines CPU parity as normative.
 
 ---
 
-## Software-first development and hardware qualification
+## Hardware-first development and hardware qualification
 
-For normal implementation and functional verification, explicitly select a
-software-WGSL adapter (WARP on Windows/DX12 or Lavapipe on Vulkan, where
-available). This exercises the actual wgpu/WGSL device path, not a Rust CPU
-replacement. Follow the [GPU evidence contract](docs/GPU_CONTRACT.md#hardware-and-backend-policy)
-and [verification policy](docs/agent-validation.md#agent-workflow-policy).
-Do not wait for a physical GPU for a software-admissible implementation task.
+The ordinary local device-test route is now hardware-first (maintainer
+decision 2026-12-29, superseding the scheduling default of #653). Use an
+explicit physical Vulkan adapter for affected WGSL tests and larger functional
+regressions whenever available and admitted by the owning contract. Verify
+actual adapter/backend provenance. The MX150 is the current constrained local
+reference device, not a required vendor or an architectural target.
 
-Separate functional implementation from hardware-specific verification or
-performance. When additional hardware evidence is required, create or reuse a
-bounded linked hardware follow-up after the software gate passes, with exact
-test commands, input/source/fixture identities, adapter/backend, unchanged
-criteria and required artifacts. Merge the functional implementation after
-its required checks pass only where the owning contract permits that split.
-Keep hardware acceptance explicitly pending; an existing hardware requirement
-is not waived by this policy. Obtain maintainer approval for any required
-re-slicing of an existing acceptance contract. Downstream work may proceed
-only when its own prerequisites are satisfied.
-
-Queue hardware checks for a single sequential hardware worker; see
+Keep CPU-only checks parallel and use the smallest applicable test first.
+Serialize physical GPU tests across worktrees using the existing shared
+measurement lock and one designated local hardware worker. Build outside
+exclusive benchmark windows. Follow the [GPU evidence contract](docs/GPU_CONTRACT.md#hardware-and-backend-policy),
+[verification policy](docs/agent-validation.md#agent-workflow-policy) and
 [hardware campaign coordination](docs/benchmarks.md#hardware-campaign-coordination).
-No routine implementation worker should reserve the physical GPU unnecessarily.
-CPU-heavy software tests and builds must also respect exclusive benchmark
-windows. Missing evidence, skipped execution and failures remain non-passing.
+Do not have several agents poll or reserve the same GPU. Local queue
+automation is tracked by [#725](https://github.com/Grodahn/flexpart-gpu/issues/725);
+until qualified, coordinate a single worker directly.
+
+WARP is optional, not the routine Windows test backend. Use explicit
+software-WGSL only for required software/backend checks, focused portability
+or failure diagnosis, or when hardware is unavailable and the contract admits
+software evidence. Do not silently substitute it for hardware. Preserve
+independent Lavapipe verification. Do not rerun a passing check on both local
+adapters merely by habit; a distinct adapter-specific obligation still applies.
+
+Separate functional verification from measured hardware qualification and
+performance. Where an owning contract permits a split, link any pending
+hardware follow-up with commands, implementation/input/fixture identities,
+adapter/backend, unchanged criteria and required artifacts. Merge only with
+the required gates satisfied or an explicitly authorized re-slicing. Missing,
+skipped, stale or failed evidence remains non-passing. Downstream work may
+proceed only when its prerequisites are satisfied.
+
+Move eligible repeated hosted checks toward a compact per-PR software smoke
+and revision-bound local hardware gates, retaining complete independent
+software regressions at defined qualification boundaries. This migration is
+owned by [#724](https://github.com/Grodahn/flexpart-gpu/issues/724). Until its
+replacement gates are qualified and adopted, all existing CI jobs and
+explicit software/hardware obligations remain binding. Do not disable tests
+or weaken evidence, numerical thresholds, or branch protection to save time.
 
 ## Code Quality Standards
 

@@ -84,11 +84,15 @@ Execution provenance uses these classifications:
 - `not_executed`: the calculation-path value used when no adapter calculation
   ran and no GPU validation occurred; no adapter class is then present.
 
-Software WGSL is the default for ordinary development and functional
-verification, including issue-owned numerical reference comparisons and
-production-path functional tests whose contracts admit software execution.
-Explicitly select and verify the adapter and backend. It is not a separate
-CPU reference implementation or a silent production fallback, and must never
+Physical GPU execution with explicit Vulkan adapter/backend provenance is
+the default for ordinary local functional verification, including affected
+WGSL and larger regression tests whose owning contracts admit hardware.
+This changes the scheduling default of #653, not scientific acceptance.
+Software WGSL remains useful for required independent software/backend
+checks, focused portability/diagnosis, and explicitly admitted development
+when hardware is unavailable. WARP is optional; retain independent Lavapipe
+verification. Software WGSL executes the real shader path, is not a separate
+CPU reference implementation or silent production fallback, and must never
 be reported as hardware-GPU execution or performance evidence.
 
 A passing software result establishes only the tested claim on that adapter
@@ -99,17 +103,19 @@ All existing issue-owned oracle, input-equivalence, production-path,
 numerical, provenance and CI obligations remain in force.
 
 A functional implementation may merge before hardware qualification if its
-owning acceptance contract allows the split. Record implementation/software
-completion separately from hardware pending/pass/fail. If further hardware
-proof is required, create or reuse a linked, bounded verification issue with
-the implementation revision, software evidence, relevant source and fixture
+owning acceptance contract allows the split. Record functional evidence
+with its actual adapter separately from hardware qualification pending/pass/fail.
+If further hardware proof is required, create or reuse a linked, bounded
+verification issue with the implementation revision, functional evidence,
+relevant source and fixture
 identities, commands, target adapters/backends, unchanged acceptance criteria
 and required artifacts. An existing explicit hardware gate remains binding
 unless the maintainer explicitly authorizes re-slicing it; do not close a
 hardware-dependent claim or start a dependent qualification on pending
 evidence. A separate hardware follow-up is not required for every change.
 
-Hardware qualification is scheduled independently of ordinary development;
+Routine local hardware checks share the campaign lock. Formal hardware
+qualification and performance measurement retain their exclusive conditions;
 see [hardware campaign coordination](benchmarks.md#hardware-campaign-coordination).
 This is a workflow policy, not a change to the runtime's adapter-selection,
 fallback, or numerical behavior.
@@ -470,9 +476,16 @@ execution, decoder failure, or incomplete metrics cannot produce a pass.
 ## CI policy
 
 - Pure Rust schema/comparison tests run everywhere and require no adapter.
-- The required software-WGSL job provisions Lavapipe, explicitly requests the
-  fallback adapter, runs the real WGSL smoke/cases, and fails if the adapter is
-  missing, execution is skipped, JSON evidence is absent, or any verdict fails.
+- The current required software-WGSL job provisions Lavapipe, explicitly
+  requests the software adapter, runs the real WGSL smoke/cases, and fails if
+  the adapter is missing, execution is skipped, JSON evidence is absent, or
+  any verdict fails. [#724](https://github.com/Grodahn/flexpart-gpu/issues/724)
+  owns the staged migration to compact per-PR software checks and enforceable
+  revision-bound local hardware gates. Keep explicitly software-specific
+  evidence and full independent software qualification at defined boundaries.
+  Until a replacement gate is qualified and adopted, the existing job and
+  coverage auditor stay mandatory; local hardware evidence cannot silently
+  satisfy a required software-class report.
 - A developer unit test may return early when no adapter exists only if it makes
   no GPU-validation claim. Such a test is not evidence.
 - Hardware-GPU validation/performance requires an explicitly provisioned runner

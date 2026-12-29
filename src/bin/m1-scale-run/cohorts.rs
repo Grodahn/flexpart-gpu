@@ -14,7 +14,10 @@
 use super::{analysis_records, milliseconds, sha256_hex, write_checkpoint, Session, Weather};
 use anyhow::{bail, ensure, Context, Result};
 use flexpart_gpu::{
-    gpu::GpuContext,
+    gpu::{
+        buffers::{observe_submissions, SubmissionObservation},
+        GpuContext,
+    },
     release::ReleaseTime,
     release_injection::ReleaseAllocationInput,
     simulation::{
@@ -29,7 +32,7 @@ use flexpart_gpu::{
 };
 use serde::Serialize;
 use serde_json::{json, Value};
-use std::{path::Path, sync::Arc, time::Instant};
+use std::{cell::RefCell, path::Path, rc::Rc, sync::Arc, time::Instant};
 
 /// Particle record [bytes], the largest buffer that grows with the capacity.
 const PARTICLE_BYTES: u64 = 96;
@@ -174,7 +177,7 @@ pub(super) async fn execute(
         allocator.sample(&session.ctx);
         Ok(())
     };
-    let batches = run_batches(&mut run, weather, end, &mut observe).await?;
+    let batches = run_batches(&mut run, weather, end, &mut observe, None).await?;
     let timer = Instant::now();
     let result = run.finish()?;
     let audit_ms = milliseconds(timer);
@@ -215,11 +218,13 @@ pub(super) async fn execute(
 /// Bring all batches to the end of the run and time their parts.
 ///
 /// `observe` sees every bracket after it was prepared and before a cohort adopts it. Its error ends the run.
+/// With `phases` each batch also reports the peak of the device allocator in each of its phases.
 pub(super) async fn run_batches<S: WeatherSource>(
     run: &mut CohortRun,
     weather: &mut WeatherStream<S>,
     end: i64,
     observe: &mut impl FnMut(&WeatherBracket) -> Result<()>,
+    phases: Option<&AllocatorObserver>,
 ) -> Result<Vec<Value>> {
     let mut batches = Vec::new();
     loop {
@@ -228,8 +233,10 @@ pub(super) async fn run_batches<S: WeatherSource>(
             return Ok(batches);
         };
         let allocation_ms = milliseconds(timer);
+        let mut peaks = PhasePeaks::default();
+        close_phase(phases, &mut peaks.cohort_allocation);
         let timer = Instant::now();
-        let mut row = integrate(&mut batch, weather, end, observe).await?;
+        let mut row = integrate(&mut batch, weather, end, observe, phases, &mut peaks).await?;
         weather.require_complete()?;
         row["allocation_ms"] = json!(allocation_ms);
         row["horizon_ms"] = json!(milliseconds(timer));
@@ -240,6 +247,10 @@ pub(super) async fn run_batches<S: WeatherSource>(
         let timer = Instant::now();
         run.complete(batch).await?;
         row["confirmation_and_particle_readback_ms"] = json!(milliseconds(timer));
+        close_phase(phases, &mut peaks.confirmation);
+        if phases.is_some() {
+            row["device_allocator_by_phase"] = json!(peaks);
+        }
         batches.push(row);
         if run.has_remaining_batches() {
             weather.restart()?;
@@ -247,8 +258,9 @@ pub(super) async fn run_batches<S: WeatherSource>(
     }
 }
 
-/// Largest state of the device allocator, seen once per bracket. Short peaks are missed.
-#[derive(Default, Serialize)]
+/// Largest state of the device allocator over its samples. One sample per bracket misses short peaks;
+/// an [`AllocatorObserver`] does not.
+#[derive(Clone, Copy, Debug, Default, Serialize)]
 pub(super) struct AllocatorPeak {
     /// Zero if the backend reports nothing.
     pub(super) samples: usize,
@@ -264,6 +276,73 @@ impl AllocatorPeak {
             self.reserved_bytes = self.reserved_bytes.max(report.total_reserved_bytes);
         }
     }
+
+    /// Not less than the bytes that `other` saw. The samples stay those of this peak.
+    pub(super) fn raise_to(&mut self, other: Self) {
+        self.allocated_bytes = self.allocated_bytes.max(other.allocated_bytes);
+        self.reserved_bytes = self.reserved_bytes.max(other.reserved_bytes);
+    }
+}
+
+/// Peaks of the device allocator in one batch, by phase (#663).
+#[derive(Default, Serialize)]
+struct PhasePeaks {
+    cohort_allocation: AllocatorPeak,
+    /// Preparation of the first bracket, together with the uploads of the new drivers.
+    first_preparation: AllocatorPeak,
+    /// Steps that released particles.
+    release: AllocatorPeak,
+    /// All other steps.
+    transport: AllocatorPeak,
+    later_preparations: AllocatorPeak,
+    confirmation: AllocatorPeak,
+}
+
+/// Diagnostic observation of the device allocator before every submission of this thread.
+///
+/// It adds no submission and no wait, and it keeps no buffer alive. Its reports cost host time, so a run
+/// with it is no timing run.
+pub(super) struct AllocatorObserver {
+    ctx: Arc<GpuContext>,
+    /// Peak since the last phase ended.
+    open: Rc<RefCell<AllocatorPeak>>,
+    /// Peak of all ended phases.
+    ended: RefCell<AllocatorPeak>,
+    _observation: SubmissionObservation,
+}
+
+impl AllocatorObserver {
+    pub(super) fn new(ctx: &Arc<GpuContext>) -> Self {
+        let open = Rc::new(RefCell::new(AllocatorPeak::default()));
+        let peak = Rc::clone(&open);
+        Self {
+            ctx: Arc::clone(ctx),
+            open,
+            ended: RefCell::default(),
+            _observation: observe_submissions(move |ctx| peak.borrow_mut().sample(ctx)),
+        }
+    }
+
+    /// End the current phase and return its peak.
+    fn close(&self) -> AllocatorPeak {
+        let mut peak = self.open.take();
+        peak.sample(&self.ctx);
+        self.ended.borrow_mut().raise_to(peak);
+        peak
+    }
+
+    /// Peak of all phases that have ended.
+    pub(super) fn peak(&self) -> AllocatorPeak {
+        *self.ended.borrow()
+    }
+}
+
+/// Add the peak since the last call to this phase.
+fn close_phase(observer: Option<&AllocatorObserver>, phase: &mut AllocatorPeak) {
+    if let Some(peak) = observer.map(AllocatorObserver::close) {
+        phase.raise_to(peak);
+        phase.samples += peak.samples;
+    }
 }
 
 /// Bring one batch to the end of the run and time its parts.
@@ -272,15 +351,27 @@ async fn integrate<S: WeatherSource>(
     weather: &mut WeatherStream<S>,
     end: i64,
     observe: &mut impl FnMut(&WeatherBracket) -> Result<()>,
+    phases: Option<&AllocatorObserver>,
+    peaks: &mut PhasePeaks,
 ) -> Result<Value> {
     let forcing = ForwardStepForcing::default();
     let (mut weather_ms, mut adoption_ms, mut transport_ms) = (0.0, 0.0, 0.0);
     let mut step_ms = Vec::new();
+    let mut prepared = false;
     loop {
         let timer = Instant::now();
         let bracket = weather.next_bracket().await?;
         weather_ms += milliseconds(timer);
         let Some(bracket) = bracket else { break };
+        let first = !std::mem::replace(&mut prepared, true);
+        close_phase(
+            phases,
+            if first {
+                &mut peaks.first_preparation
+            } else {
+                &mut peaks.later_preparations
+            },
+        );
         observe(&bracket)?;
         let second = bracket.analyses().map(PreparedWeather::epoch)[1];
         let timer = Instant::now();
@@ -293,9 +384,17 @@ async fn integrate<S: WeatherSource>(
             && (second >= end || batch.current_time_seconds() < second)
         {
             let timer = Instant::now();
-            batch.run_timestep(&resources, &forcing).await?;
+            let released = batch.run_timestep(&resources, &forcing).await?;
             step_ms.push(milliseconds(timer));
             transport_ms += milliseconds(timer);
+            close_phase(
+                phases,
+                if released > 0 {
+                    &mut peaks.release
+                } else {
+                    &mut peaks.transport
+                },
+            );
         }
     }
     Ok(

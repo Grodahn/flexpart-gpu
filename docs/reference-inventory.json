@@ -1013,9 +1013,10 @@
    "basis": "project",
    "paths": [
     "fixtures/benchmarks/m2-hardware-campaign-v1.json",
-    "fixtures/benchmarks/m2-hardware-campaign-v2.json"
+    "fixtures/benchmarks/m2-hardware-campaign-v2.json",
+    "fixtures/benchmarks/m2-hardware-campaign-v3.json"
    ],
-   "sha256": "ff461a56b98021851c27393ce3c202bf2c93d5993d0b85f0c93e0a51962dad41",
+   "sha256": "6c0ff181b100e3f8c8caaa59ee476876295b4ac2ae9cc1024417b73b2d468208",
    "comparison": "Transcription of registered protocols without a result. The expected digests are those of the accepted #612 runs, not of an original FLEXPART run."
   },
   {

@@ -1,0 +1,535 @@
+{
+ "schema": "flexpart-gpu.m2-hardware-registry.v1",
+ "note": "Version 3: version 2, plus one observed run of each arm of #663 before the timed ones, for the allocator by phase. Transcription of the registered protocols for scripts/benchmarks/m2_campaign.py. The protocol of each series is normative. null marks a decision that no protocol has fixed; the freeze file must supply it.",
+ "adapter": {
+  "adapter_class": "hardware_gpu",
+  "backend": "vulkan",
+  "device_type": "discrete_gpu",
+  "name": "NVIDIA GeForce MX150",
+  "software_fallback_requested": false
+ },
+ "environment": {
+  "WGPU_BACKEND": "vulkan",
+  "WGPU_FORCE_FALLBACK_ADAPTER": "0",
+  "FLEXPART_GPU_SOFTWARE": "0",
+  "FLEXPART_GPU_PROFILE": "0",
+  "FLEXPART_GPU_PBL_CPU": "0",
+  "FLEXPART_GPU_VALIDATION": "0",
+  "FLEXPART_GPU_COMPACTION": "0"
+ },
+ "inputs": {
+  "dataset": {
+   "usual_path": "Target/issue-579/windows-acceptance-cde1a048/prepared-b/dataset.json",
+   "dataset_id": "m1-scale-b",
+   "dataset_sha256": "6a4cdf9747a76dfbc00333ccd53c26a6c2b1300ca25a4878f5dcdafa2c81a2f1"
+  },
+  "prepared_466": {
+   "usual_path": "Target/issue-466/prepared-b",
+   "files": {
+    "preparation.json": "15b28b721481b7c8f445587d80005af94a4eb1c395af22827f850b8073e8d694"
+   }
+  },
+  "accepted_466": {
+   "usual_path": "Target/issue-466/science-b-2/candidate/report.json",
+   "sha256": "5f3d60cfa0f72d5f22e37cd7930dae63903f68608aec8c2f57efbc5d66e3a3e2"
+  },
+  "accepted_446": {
+   "usual_path": "Target/issue-446/run-2",
+   "files": {
+    "candidate/observation.json": "30df48e91f5fa3b43ebf25d115fab110074da15304c8295ac47843465aa00f3f",
+    "candidate-repeat/observation.json": "d434ec7c72319a211409631849369f09c18af9880832a5515a436d4d3567a387"
+   }
+  }
+ },
+ "limits_s": {
+  "plan": 600,
+  "simulate": 900,
+  "gate": 3600
+ },
+ "gates": {
+  "cohort-plan": {
+   "program": "cohort-plan-tests",
+   "arguments": [
+    "--nocapture",
+    "--test-threads=1"
+   ],
+   "output": [
+    "adapter: .*NVIDIA GeForce MX150.*Vulkan"
+   ]
+  },
+  "cell-index-order": {
+   "program": "lib-tests",
+   "arguments": [
+    "cell_index_order",
+    "--nocapture",
+    "--test-threads=1"
+   ],
+   "output": []
+  },
+  "science-466": {
+   "program": "runner-tests",
+   "arguments": [
+    "--ignored",
+    "--exact",
+    "--nocapture",
+    "tests::test_m1_scale_science_cases_do_not_depend_on_the_transport_order"
+   ],
+   "input_environment": {
+    "FLEXPART_GPU_618_PREPARED": "prepared_466",
+    "FLEXPART_GPU_618_ACCEPTED": "accepted_466"
+   },
+   "output": [
+    "SCIENCE-B-618: 24 cases agree on .*accepted adapter true, accepted values true"
+   ]
+  },
+  "m1-446": {
+   "program": "m1-regression",
+   "inputs": [
+    "accepted_446"
+   ]
+  }
+ },
+ "series": {
+  "573": {
+   "protocol": "docs/weather-lookahead.md#hardware-measurement-open",
+   "gates": [],
+   "expected": {
+    "final_particles_sha256": "77cd286b7340eecc028b37c88218163d719d0862654597a575d4b65e473335fb",
+    "ledger_sha256": "448febf35759fc4cd65dba556aa311838aa5e9165512b657eca3f8bc0be2f277",
+    "ledger_boundaries": 97,
+    "simulation_sha256": "a3eaf530d252b41de4899cc875cad03bf4b97f43b7c953bce0244031d6c1e1a6"
+   },
+   "arms": {
+    "A": {
+     "name": "synchronous",
+     "workload": "fixtures/scale/deterministic-stage-b-point-573-synchronous-v1.json",
+     "sha256": "54cf7396c1983ea6faf4b9e8cc124e46186d201661cf0c1f45849cf1072fb804",
+     "plan": {},
+     "receipt": {
+      "weather.preparations": 9
+     }
+    },
+    "B": {
+     "name": "lookahead",
+     "workload": "fixtures/scale/deterministic-stage-b-point-573-lookahead-v1.json",
+     "sha256": "b039a2ec289637e4347637f784b83cbb61897c724182b6e6f6c390942b99723b",
+     "plan": {},
+     "receipt": {
+      "weather.preparations": 9,
+      "weather_lookahead.statistics.started": 7,
+      "weather_lookahead.statistics.taken": 7,
+      "weather_lookahead.statistics.cancelled": 0,
+      "weather_lookahead.statistics.over_budget": 0
+     }
+    }
+   },
+   "equal_plans": [
+    ""
+   ],
+   "plan_differences": [],
+   "order": null,
+   "order_example": [
+    "A",
+    "B",
+    "B",
+    "A",
+    "A",
+    "B"
+   ],
+   "interruption": null,
+   "sample_gap_ms": null,
+   "criterion": {
+    "kind": "time",
+    "metric": "process_wall_ms",
+    "arm": "B",
+    "reference": "A",
+    "statistic": null,
+    "max_ratio": 0.95,
+    "overlap_required": true
+   }
+  },
+  "618": {
+   "protocol": "docs/benchmarks/cell-index-order-618.md#hardware-measurement-open",
+   "gates": [
+    "cell-index-order",
+    "science-466",
+    "m1-446"
+   ],
+   "expected": {
+    "final_particles_sha256": "d29ff2eac946c15b8f95125a40749049faa21b61ae06384b6a546774132292c3",
+    "ledger_sha256": "8a01c69f13ca2c109743ac11204debec7d52cb120e69fed5a981107716dba299",
+    "ledger_boundaries": 97,
+    "simulation_sha256": "dfe92e02abfc651a7728b104a1db66c08eb3523687570541392a415e62c0e1dd"
+   },
+   "arms": {
+    "D": {
+     "name": "direct",
+     "workload": "fixtures/scale/deterministic-stage-b-spread-v1.json",
+     "sha256": "2ae743bfc6a4bc8e9505d5564244b2049a0ebfe924f818e87ff08be9585a3b4a",
+     "plan": {
+      "cohort_count": 1,
+      "batch_count": 1
+     },
+     "receipt": {}
+    },
+    "I": {
+     "name": "indexed",
+     "workload": "fixtures/scale/deterministic-stage-b-spread-618-cell-index-v1.json",
+     "sha256": "255f01673a827477ea8b16b12aa8858ebeb077e48d18202434b42077f3fc9778",
+     "plan": {
+      "cohort_count": 1,
+      "batch_count": 1
+     },
+     "receipt": {}
+    }
+   },
+   "equal_plans": [],
+   "plan_differences": [
+    {
+     "key": "gpu.batch_peak_bytes",
+     "arm": "I",
+     "above": "D",
+     "bytes": 4040260
+    }
+   ],
+   "order": [
+    "D",
+    "I",
+    "I",
+    "D",
+    "D",
+    "I"
+   ],
+   "interruption": "restart_series",
+   "sample_gap_ms": 100,
+   "step_windows": {
+    "first_bracket": [
+     0,
+     12
+    ],
+    "last_bracket": [
+     84,
+     96
+    ]
+   },
+   "criterion": {
+    "kind": "time",
+    "metric": "stages_ms.transport_with_ledger_readback",
+    "arm": "I",
+    "reference": "D",
+    "statistic": "median",
+    "max_ratio": 0.9
+   }
+  },
+  "662": {
+   "protocol": "docs/weather-cache.md#hardware-measurement-of-the-host-cache-open",
+   "gates": [],
+   "expected": {
+    "final_particles_sha256": "d29ff2eac946c15b8f95125a40749049faa21b61ae06384b6a546774132292c3",
+    "ledger_sha256": "8a01c69f13ca2c109743ac11204debec7d52cb120e69fed5a981107716dba299",
+    "ledger_boundaries": 97,
+    "simulation_sha256": "dfe92e02abfc651a7728b104a1db66c08eb3523687570541392a415e62c0e1dd"
+   },
+   "arms": {
+    "R": {
+     "name": "reference",
+     "workload": "fixtures/scale/deterministic-stage-b-spread-662-reference-v1.json",
+     "sha256": "45ad6efa474f305327e1733907dc2ecb108db18c3f06e3ae2c578693e01f6030",
+     "plan": {
+      "batch_count": 3,
+      "max_resident_cohorts": 1
+     },
+     "receipt": {
+      "weather.preparations": 27
+     }
+    },
+    "H": {
+     "name": "host cache",
+     "workload": "fixtures/scale/deterministic-stage-b-spread-662-host-cache-v1.json",
+     "sha256": "61e653d63438794e9878f4cb05980f134832bb6520deabc76265f8157124c27d",
+     "plan": {
+      "batch_count": 3,
+      "max_resident_cohorts": 1
+     },
+     "receipt": {
+      "weather.preparations": 27,
+      "weather_host_cache.statistics.total.misses": 9,
+      "weather_host_cache.statistics.total.hits": 18,
+      "weather_host_cache.statistics.total.over_budget": 0,
+      "weather_host_cache.statistics.total.evictions": 0,
+      "weather_host_cache.statistics.held_bytes": 535605048
+     }
+    },
+    "L": {
+     "name": "lookahead",
+     "workload": "fixtures/scale/deterministic-stage-b-spread-662-lookahead-v1.json",
+     "sha256": "d7abad3806b75e0fdfb6dcc3e8f0e2b89531ec5bed6d1c4af9960a5f7699b54e",
+     "plan": {
+      "batch_count": 3,
+      "max_resident_cohorts": 1
+     },
+     "receipt": {
+      "weather.preparations": 27,
+      "weather_lookahead.statistics.started": 21,
+      "weather_lookahead.statistics.taken": 21,
+      "weather_lookahead.statistics.cancelled": 0,
+      "weather_lookahead.statistics.over_budget": 0
+     }
+    },
+    "B": {
+     "name": "both",
+     "workload": "fixtures/scale/deterministic-stage-b-spread-662-both-v1.json",
+     "sha256": "2c4bd158ef727ffb935eb9dd818a254717ff03cbae4b03107f14aba8f1a61360",
+     "plan": {
+      "batch_count": 3,
+      "max_resident_cohorts": 1
+     },
+     "receipt": {
+      "weather.preparations": 27,
+      "weather_host_cache.statistics.total.misses": 9,
+      "weather_host_cache.statistics.total.hits": 18,
+      "weather_host_cache.statistics.total.over_budget": 0,
+      "weather_host_cache.statistics.total.evictions": 0,
+      "weather_host_cache.statistics.held_bytes": 535605048,
+      "weather_lookahead.statistics.started": 7,
+      "weather_lookahead.statistics.taken": 7,
+      "weather_lookahead.statistics.cancelled": 0,
+      "weather_lookahead.statistics.over_budget": 0
+     }
+    }
+   },
+   "equal_plans": [
+    "gpu"
+   ],
+   "plan_differences": [
+    {
+     "key": "host.batch_peak_bytes",
+     "arm": "H",
+     "above": "R",
+     "bytes": 540000000
+    },
+    {
+     "key": "host.batch_peak_bytes",
+     "arm": "L",
+     "above": "R",
+     "bytes": 0
+    },
+    {
+     "key": "host.batch_peak_bytes",
+     "arm": "B",
+     "above": "R",
+     "bytes": 540000000
+    }
+   ],
+   "order": [
+    "R",
+    "H",
+    "L",
+    "B",
+    "B",
+    "L",
+    "H",
+    "R",
+    "R",
+    "H",
+    "L",
+    "B"
+   ],
+   "interruption": null,
+   "sample_gap_ms": null,
+   "criterion": {
+    "kind": "time",
+    "metric": "process_wall_ms",
+    "arm": "H",
+    "reference": "R",
+    "statistic": "median",
+    "max_ratio": 0.95
+   }
+  },
+  "663": {
+   "protocol": "docs/cohort-resource-lifetimes.md#hardware-check-open",
+   "gates": [
+    "cohort-plan"
+   ],
+   "expected": {
+    "final_particles_sha256": "d29ff2eac946c15b8f95125a40749049faa21b61ae06384b6a546774132292c3",
+    "ledger_sha256": "8a01c69f13ca2c109743ac11204debec7d52cb120e69fed5a981107716dba299",
+    "ledger_boundaries": 97,
+    "simulation_sha256": "dfe92e02abfc651a7728b104a1db66c08eb3523687570541392a415e62c0e1dd"
+   },
+   "arms": {
+    "A": {
+     "name": "conservative",
+     "workload": "fixtures/scale/deterministic-stage-b-spread-663-conservative-v1.json",
+     "sha256": "573acca576c98519d46557eab994f9b8ff54e37daa3563b34fd975041f48b13d",
+     "plan": {
+      "cohort_count": 2,
+      "batch_count": 2,
+      "cohort_capacity": 895382,
+      "last_cohort_particles": 104618,
+      "gpu.batch_peak_bytes": 681999928
+     },
+     "receipt": {
+      "weather.preparations": 18
+     }
+    },
+    "B": {
+     "name": "phase-aware",
+     "workload": "fixtures/scale/deterministic-stage-b-spread-663-phase-aware-v1.json",
+     "sha256": "434180d7903fbaed9a4931bf6252de2e5aa9fa5ab3e76bc05f944a81c0f8becb",
+     "plan": {
+      "cohort_count": 1,
+      "batch_count": 1,
+      "gpu.batch_peak_bytes": 681284020
+     },
+     "receipt": {
+      "weather.preparations": 9
+     }
+    }
+   },
+   "equal_plans": [],
+   "plan_differences": [],
+   "observed_arms": [
+    "A",
+    "B"
+   ],
+   "order": [
+    "A",
+    "B",
+    "B",
+    "A"
+   ],
+   "interruption": null,
+   "sample_gap_ms": 100,
+   "dedicated_within_budget": true,
+   "criterion": {
+    "kind": "resources"
+   }
+  },
+  "154": {
+   "protocol": "docs/benchmarks/m2-hardware-campaign.md#combined-workloads-registry-version-2",
+   "gates": [],
+   "expected": {
+    "final_particles_sha256": "d29ff2eac946c15b8f95125a40749049faa21b61ae06384b6a546774132292c3",
+    "ledger_sha256": "8a01c69f13ca2c109743ac11204debec7d52cb120e69fed5a981107716dba299",
+    "ledger_boundaries": 97,
+    "simulation_sha256": "dfe92e02abfc651a7728b104a1db66c08eb3523687570541392a415e62c0e1dd"
+   },
+   "arms": {
+    "R": {
+     "name": "reference",
+     "workload": "fixtures/scale/deterministic-stage-b-spread-662-reference-v1.json",
+     "sha256": "45ad6efa474f305327e1733907dc2ecb108db18c3f06e3ae2c578693e01f6030",
+     "plan": {
+      "batch_count": 3,
+      "max_resident_cohorts": 1
+     },
+     "receipt": {
+      "weather.preparations": 27
+     }
+    },
+    "B": {
+     "name": "both",
+     "workload": "fixtures/scale/deterministic-stage-b-spread-662-both-v1.json",
+     "sha256": "2c4bd158ef727ffb935eb9dd818a254717ff03cbae4b03107f14aba8f1a61360",
+     "plan": {
+      "batch_count": 3,
+      "max_resident_cohorts": 1,
+      "gpu.batch_peak_bytes": 377606568
+     },
+     "receipt": {
+      "weather.preparations": 27,
+      "weather_host_cache.statistics.total.misses": 9,
+      "weather_host_cache.statistics.total.hits": 18,
+      "weather_host_cache.statistics.total.over_budget": 0,
+      "weather_host_cache.statistics.total.evictions": 0,
+      "weather_host_cache.statistics.held_bytes": 535605048,
+      "weather_lookahead.statistics.started": 7,
+      "weather_lookahead.statistics.taken": 7,
+      "weather_lookahead.statistics.cancelled": 0,
+      "weather_lookahead.statistics.over_budget": 0
+     }
+    },
+    "C": {
+     "name": "host cache, lookahead and cell index order",
+     "workload": "fixtures/scale/deterministic-stage-b-spread-m2-combined-v1.json",
+     "sha256": "dedd82995e957a81335526ab3a3c1d81d83af926f5a9486afef15157749d11e7",
+     "plan": {
+      "batch_count": 3,
+      "max_resident_cohorts": 1,
+      "gpu.batch_peak_bytes": 379246828
+     },
+     "receipt": {
+      "weather.preparations": 27,
+      "weather_host_cache.statistics.total.misses": 9,
+      "weather_host_cache.statistics.total.hits": 18,
+      "weather_host_cache.statistics.total.over_budget": 0,
+      "weather_host_cache.statistics.total.evictions": 0,
+      "weather_host_cache.statistics.held_bytes": 535605048,
+      "weather_lookahead.statistics.started": 7,
+      "weather_lookahead.statistics.taken": 7,
+      "weather_lookahead.statistics.cancelled": 0,
+      "weather_lookahead.statistics.over_budget": 0
+     }
+    },
+    "CP": {
+     "name": "C with the phase-aware plan",
+     "workload": "fixtures/scale/deterministic-stage-b-spread-m2-combined-phase-aware-v1.json",
+     "sha256": "c10eae4e8def78d081b09ef399caeb892397e0cda0ded6912aa70478794e5ad5",
+     "plan": {
+      "batch_count": 3,
+      "max_resident_cohorts": 1,
+      "gpu.batch_peak_bytes": 314246596
+     },
+     "receipt": {
+      "weather.preparations": 27,
+      "weather_host_cache.statistics.total.misses": 9,
+      "weather_host_cache.statistics.total.hits": 18,
+      "weather_host_cache.statistics.total.over_budget": 0,
+      "weather_host_cache.statistics.total.evictions": 0,
+      "weather_host_cache.statistics.held_bytes": 535605048,
+      "weather_lookahead.statistics.started": 7,
+      "weather_lookahead.statistics.taken": 7,
+      "weather_lookahead.statistics.cancelled": 0,
+      "weather_lookahead.statistics.over_budget": 0
+     }
+    }
+   },
+   "equal_plans": [],
+   "plan_differences": [
+    {
+     "key": "host.batch_peak_bytes",
+     "arm": "C",
+     "above": "B",
+     "bytes": 0
+    },
+    {
+     "key": "host.batch_peak_bytes",
+     "arm": "CP",
+     "above": "B",
+     "bytes": 0
+    }
+   ],
+   "order": [
+    "R",
+    "B",
+    "C",
+    "CP",
+    "CP",
+    "C",
+    "B",
+    "R",
+    "R",
+    "B",
+    "C",
+    "CP"
+   ],
+   "interruption": "restart_series",
+   "sample_gap_ms": 100,
+   "dedicated_within_budget": true,
+   "criterion": {
+    "kind": "resources"
+   }
+  }
+ }
+}

@@ -28,6 +28,10 @@ This is regression evidence against the direct order. It is no FLEXPART parity a
 
 ## Hardware measurement (open)
 
+**State:** the first gate failed on 2026-12-28, so nothing else of this protocol ran ([#618](https://github.com/Grodahn/flexpart-gpu/issues/618)). The test expected 44,272 more bytes and the MX150 counted 44,512, because
+this driver aligns the uniform buffer of the order to 256 bytes and not to 16 ([cause](../cohort-resource-lifetimes.md#what-a-device-counts-for-one-buffer)). The test now uses the size that the device counts for each buffer
+and still requires equality. **The complete series must run again.** Criteria did not change.
+
 [#618](https://github.com/Grodahn/flexpart-gpu/issues/618) owns it, as one task of the [hardware queue](../benchmarks.md#hardware-campaign-coordination).
 Fixed before any hardware run of this code.
 

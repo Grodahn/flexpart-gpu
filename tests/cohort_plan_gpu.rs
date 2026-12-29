@@ -6,10 +6,16 @@
 //!
 //! `cargo test --test cohort_plan_gpu -- --nocapture`
 
+#[path = "support/allocated_bytes.rs"]
+mod allocated_bytes;
 #[path = "support/gpu_context.rs"]
 mod gpu_context;
 
-use flexpart_gpu::gpu::buffers::wait_for_submitted_work;
+use allocated_bytes::{
+    AllocatedBytes, BufferUse, READBACK, STORAGE, STORAGE_COPIED, STORAGE_READ, STORAGE_WRITTEN,
+    UNIFORM,
+};
+use flexpart_gpu::gpu::buffers::{observe_submissions, wait_for_submitted_work};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
@@ -55,19 +61,19 @@ const START_SECONDS: i64 = 1_704_067_200;
 const NX: usize = 128;
 const NY: usize = 128;
 const COHORT: u32 = 43_680;
-/// Requested sizes of the small buffers, which the plan covers with two allowances only. A device
-/// counts each one rounded up to its granularity: 4 bytes on Lavapipe, a page of 64 KiB on DX12.
-///
+/// Separately allocated small buffers of one use, with their requested sizes. The plan covers them with
+/// two allowances only. What the device counts for each one depends on its size and its use.
+type Small = (BufferUse, &'static [u64]);
 /// `DeviceInventory` of `forward/ledger.rs`: four status words, seven exact stocks and six masses for
 /// each of four species. An exact stock has 13 digits of one word.
 const LEDGER_STATE: u64 = 16 + 4 * (7 * 13 + 6) * 4;
-/// The ledger, the stand-in for an absent release (one particle) and the uniform of the one combining
-/// level that this capacity needs.
-const RESIDENT_CONTROL: &[u64] = &[LEDGER_STATE, 96, COMBINE_UNIFORM];
-const COMBINE_UNIFORM: u64 = 16;
-/// `create_buffer_init` fills a new buffer through an upload of equal size. The one of the combining
-/// uniform waits for the first submission, as `particles_upload` does.
-const CONSTRUCTOR_UPLOADS: &[u64] = &[COMBINE_UNIFORM];
+/// The ledger and the stand-in for an absent release (one particle).
+const LEDGER_BUFFERS: Small = (STORAGE_READ, &[LEDGER_STATE, 96]);
+/// The copy of the ledger for the host.
+const LEDGER_READBACK: Small = (READBACK, &[LEDGER_STATE]);
+/// The one combining level that this capacity needs. `create_buffer_init` fills a new buffer through an
+/// upload of equal size. This one waits for the first submission, as `particles_upload` does.
+const COMBINE_UNIFORM: &[u64] = &[16];
 /// Uniforms of a release step, each with its upload: sampling domain and placement (`release.rs`), 20
 /// words of the predictor (`advection_resident.rs`), ledger audit with 12 words and one stock, particle
 /// queries and two samples (`shared_wind.rs`).
@@ -75,11 +81,11 @@ const STEP_UNIFORMS: &[u64] = &[32, 16, 80, 48 + 4 * 13 * 4, 16, 48, 48];
 /// Uniforms of the scan of both analyses. Only the first step of a bracket has them, in one cohort.
 const QUALIFICATION_UNIFORMS: &[u64] = &[16, 16];
 /// The status of the shared heights, which the bracket keeps.
-const BRACKET_CONTROL: &[u64] = &[8];
+const BRACKET_CONTROL: Small = (STORAGE_READ, &[8]);
 /// The verdict of the scan, which an adopted bracket keeps.
-const VERDICT: &[u64] = &[4];
+const VERDICT: Small = (STORAGE_COPIED, &[4]);
 /// Placeholders of the height initializer (`shared_height.rs`), until the preparation is complete.
-const INITIALIZER_PLACEHOLDERS: &[u64] = &[4, 4, 4];
+const INITIALIZER_PLACEHOLDERS: Small = (STORAGE_READ, &[4, 4, 4]);
 /// Uniforms, each with its upload, of the initializer and of U/V and W for two analyses at once. A
 /// weather stream loads one at a time and needs less.
 const LOADING_UNIFORMS: &[u64] = &[16, 16, 48, 16, 48];
@@ -364,63 +370,87 @@ fn release_startup_upload(ctx: &GpuContext) {
     ctx.submit(encoder.finish()).expect("first submission");
 }
 
-/// Measure the device's counted allocation size for a single storage word.
-fn allocation_granularity(ctx: &GpuContext) -> u64 {
-    let before = settled_bytes(ctx);
-    let smallest = ctx.device.create_buffer(&wgpu::BufferDescriptor {
-        label: Some("allocation granularity"),
-        size: 4,
-        usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
-        mapped_at_creation: false,
-    });
-    let granularity = buffer_bytes(ctx) - before;
-    drop(smallest);
-    granularity
+/// Use of a buffer of the plan, from the code that creates it. A new row needs its use here.
+fn usage_of(resource: &ResourceEstimate) -> BufferUse {
+    match (resource.place, resource.name) {
+        (ResourcePlace::Staging, "particle_readback" | "column_status_readback") => READBACK,
+        (ResourcePlace::Staging, _) => BufferUse::Upload,
+        (
+            _,
+            "release_sampling" | "native_uv_upload" | "native_w_upload" | "native_uv_retained"
+            | "native_w_retained",
+        ) => STORAGE,
+        (_, "mass_partial_sums" | "pbl_surface_input") => STORAGE_WRITTEN,
+        (
+            _,
+            "transport_status"
+            | "release_templates"
+            | "prepared_winds"
+            | "wind_column_status"
+            | "loading_winds"
+            | "loading_column_status"
+            | "cached_winds"
+            | "cached_column_status"
+            | "target_heights",
+        ) => STORAGE_READ,
+        (
+            _,
+            "particles"
+            | "retirement_records"
+            | "transport_queries"
+            | "transport_winds"
+            | "transport_predictor_state"
+            | "pbl_fields",
+        ) => STORAGE_COPIED,
+        (place, name) => panic!("{name} in {place:?} has no known use"),
+    }
 }
 
-/// Bytes that the allocator with this granularity may add to the selected device buffers of the plan.
+/// Counted bytes of one buffer of this resource.
+fn block(allocated: &AllocatedBytes<'_>, resource: &ResourceEstimate) -> u64 {
+    allocated.of(usage_of(resource), resource.bytes_per_buffer)
+}
+
+fn is_large_buffer(resource: &&ResourceEstimate) -> bool {
+    matches!(
+        resource.place,
+        ResourcePlace::DeviceStorage | ResourcePlace::Staging
+    )
+}
+
+/// Bytes that the device counts beyond the selected device buffers of the plan.
 fn rounding(
-    granularity: u64,
+    allocated: &AllocatedBytes<'_>,
     plan: &CohortPlan,
     select: impl Fn(&ResourceEstimate) -> bool,
 ) -> u64 {
-    plan.resources
-        .iter()
-        .filter(|resource| {
-            matches!(
-                resource.place,
-                ResourcePlace::DeviceStorage | ResourcePlace::Staging
-            ) && select(resource)
-        })
-        .map(|resource| {
-            let block = resource.bytes_per_buffer.next_multiple_of(granularity);
-            resource.buffers * (block - resource.bytes_per_buffer)
-        })
+    let selected = plan.resources.iter().filter(is_large_buffer);
+    selected
+        .filter(|resource| select(resource))
+        .map(|resource| resource.buffers * (block(allocated, resource) - resource.bytes_per_buffer))
         .sum()
 }
 
-/// Counted bytes of separately allocated small buffers.
-fn small(granularity: u64, groups: &[&[u64]]) -> u64 {
-    let sizes = groups.iter().copied().flatten();
-    sizes.map(|size| size.next_multiple_of(granularity)).sum()
-}
+/// Small buffers that a driver keeps.
+const RESIDENT_CONTROL: &[Small] = &[LEDGER_BUFFERS, (UNIFORM, COMBINE_UNIFORM)];
 
 /// Small buffers of a release step of a driver, with those that it keeps.
-const RELEASE_CONTROL: &[&[u64]] = &[
-    RESIDENT_CONTROL,
-    CONSTRUCTOR_UPLOADS,
-    STEP_UNIFORMS,
-    STEP_UNIFORMS,
-    QUALIFICATION_UNIFORMS,
-    QUALIFICATION_UNIFORMS,
+const RELEASE_CONTROL: &[Small] = &[
+    LEDGER_BUFFERS,
+    (UNIFORM, COMBINE_UNIFORM),
+    (BufferUse::Upload, COMBINE_UNIFORM),
+    (UNIFORM, STEP_UNIFORMS),
+    (BufferUse::Upload, STEP_UNIFORMS),
+    (UNIFORM, QUALIFICATION_UNIFORMS),
+    (BufferUse::Upload, QUALIFICATION_UNIFORMS),
 ];
 
 /// Small buffers of a preparation, with the one that the bracket keeps.
-const LOADING_CONTROL: &[&[u64]] = &[
+const LOADING_CONTROL: &[Small] = &[
     BRACKET_CONTROL,
     INITIALIZER_PLACEHOLDERS,
-    LOADING_UNIFORMS,
-    LOADING_UNIFORMS,
+    (UNIFORM, LOADING_UNIFORMS),
+    (BufferUse::Upload, LOADING_UNIFORMS),
 ];
 
 /// Counted bytes of the small buffers of a batch in each state that the phase plan distinguishes.
@@ -434,38 +464,50 @@ struct BatchControl {
 }
 
 impl BatchControl {
-    fn new(granularity: u64, cohorts: u64) -> Self {
-        let small = |groups: &[&[u64]]| small(granularity, groups);
-        let kept = small(&[BRACKET_CONTROL, VERDICT]) + cohorts * small(&[RESIDENT_CONTROL]);
-        let constructed = kept + cohorts * small(&[CONSTRUCTOR_UPLOADS]);
+    fn new(allocated: &AllocatedBytes<'_>, cohorts: u64) -> Self {
+        let kept =
+            allocated.sum(&[BRACKET_CONTROL, VERDICT]) + cohorts * allocated.sum(RESIDENT_CONTROL);
+        let constructed = kept + cohorts * allocated.sum(&[(BufferUse::Upload, COMBINE_UNIFORM)]);
+        let step = [(UNIFORM, STEP_UNIFORMS), (BufferUse::Upload, STEP_UNIFORMS)];
         Self {
             kept,
             constructed,
             preparation: constructed
-                + small(&[INITIALIZER_PLACEHOLDERS, LOADING_UNIFORMS, LOADING_UNIFORMS]),
+                + allocated.sum(&[
+                    INITIALIZER_PLACEHOLDERS,
+                    (UNIFORM, LOADING_UNIFORMS),
+                    (BufferUse::Upload, LOADING_UNIFORMS),
+                ]),
             // The first ledger readback is recorded while all uploads of the step still wait for the
             // device. It then frees them, so the cohorts never have two of these copies together.
             transport: constructed
-                + cohorts * small(&[STEP_UNIFORMS, STEP_UNIFORMS])
-                + small(&[
-                    QUALIFICATION_UNIFORMS,
-                    QUALIFICATION_UNIFORMS,
-                    &[LEDGER_STATE],
+                + cohorts * allocated.sum(&step)
+                + allocated.sum(&[
+                    (UNIFORM, QUALIFICATION_UNIFORMS),
+                    (BufferUse::Upload, QUALIFICATION_UNIFORMS),
+                    LEDGER_READBACK,
                 ]),
         }
     }
 }
 
 /// Bytes by which the counted small buffers exceed their allowance in the plan.
-fn control_rounding(granularity: u64, plan: &CohortPlan, name: &str, groups: &[&[u64]]) -> u64 {
+fn control_rounding(
+    allocated: &AllocatedBytes<'_>,
+    plan: &CohortPlan,
+    name: &str,
+    buffers: &[Small],
+) -> u64 {
     let control = plan
         .resources
         .iter()
         .find(|resource| resource.name == name)
         .expect("control estimate");
-    let requested = small(1, groups);
+    let requested: u64 = buffers.iter().flat_map(|(_, sizes)| *sizes).sum();
     assert!(requested <= control.bytes_per_buffer, "{name}: {requested}");
-    small(granularity, groups).saturating_sub(control.bytes_per_buffer)
+    allocated
+        .sum(buffers)
+        .saturating_sub(control.bytes_per_buffer)
 }
 
 fn assert_covered(state: &str, estimate: u64, rounding: u64, allocated: u64) {
@@ -475,6 +517,75 @@ fn assert_covered(state: &str, estimate: u64, rounding: u64, allocated: u64) {
         allocated >= estimate - estimate * UNUSED_PERCENT / 100,
         "{state}: the plan counts memory that does not exist"
     );
+}
+
+/// The rule of a device is exact for any mix of uses, sizes and uploads. One buffer more, or one that
+/// lives too long, is visible, also the smallest one.
+#[test]
+fn test_allocated_bytes_explain_every_live_buffer_and_nothing_else() {
+    let _alone = one_device_at_a_time();
+    let ctx = gpu_context::open().expect("the check requires an adapter");
+    release_startup_upload(&ctx);
+    let allocated = AllocatedBytes::of_device(&ctx.device, &ctx.queue);
+    let mix: &[Small] = &[
+        (STORAGE, &[4, 260, 65_540]),
+        (STORAGE_READ, &[LEDGER_STATE, 96]),
+        (STORAGE_WRITTEN, &[1_000_004]),
+        (STORAGE_COPIED, &[4_008, 40_236]),
+        (UNIFORM, &[16, 80, 256, 272]),
+        (READBACK, &[LEDGER_STATE]),
+    ];
+    let expected = allocated.sum(mix);
+    let smallest = allocated.of(STORAGE, 4);
+    let uploaded = allocated.sum(&[(UNIFORM, &[48]), (BufferUse::Upload, &[48])]);
+    let empty = settled_bytes(&ctx);
+    let create = |usage: BufferUse, size, mapped_at_creation| {
+        let BufferUse::Created(usage) = usage else {
+            panic!("only `wgpu` creates uploads")
+        };
+        ctx.device.create_buffer(&wgpu::BufferDescriptor {
+            label: Some("allocated bytes check"),
+            size,
+            usage,
+            mapped_at_creation,
+        })
+    };
+    let buffers: Vec<_> = mix
+        .iter()
+        .flat_map(|(usage, sizes)| sizes.iter().map(|size| create(*usage, *size, false)))
+        .collect();
+    let live = || buffer_bytes(&ctx) - empty;
+    println!("adapter {:?}: {expected} bytes", ctx.adapter_info());
+    assert_eq!(live(), expected);
+    let extra = create(STORAGE, 4, false);
+    assert!(smallest >= 4);
+    assert_eq!(live(), expected + smallest, "an unexpected buffer");
+    drop(extra);
+    assert_eq!(live(), expected);
+
+    // The upload of an initialized buffer lives until its submission is complete.
+    let initialized = create(UNIFORM, 48, true);
+    initialized.unmap();
+    assert_eq!(live(), expected + uploaded);
+    release_startup_upload(&ctx);
+    settled_bytes(&ctx);
+    assert_eq!(live(), expected + allocated.of(UNIFORM, 48));
+    drop((buffers, initialized));
+    assert_eq!(settled_bytes(&ctx), empty);
+}
+
+/// The MX150 aligned uniform buffers to 256 bytes and all others to 16. Two cohorts then need 3,552
+/// bytes more than with one granularity, which is the excess of 2026-12-28: 62,603,984 sampled bytes
+/// against a bound of 62,600,432 (#663).
+#[test]
+fn test_cohort_plan_control_bytes_depend_on_the_use_of_each_buffer() {
+    let transport = |uniform: u64| {
+        let allocated = AllocatedBytes::of_rule(move |usage, size| {
+            size.next_multiple_of(if usage == UNIFORM { uniform } else { 16 })
+        });
+        BatchControl::new(&allocated, 2).transport
+    };
+    assert_eq!(transport(256) - transport(16), 62_603_984 - 62_600_432);
 }
 
 #[test]
@@ -499,7 +610,8 @@ fn test_cohort_plan_covers_device_memory_of_resident_drivers() {
     assert_eq!((planned.cohort_count, planned.batch_count), (2, 1));
 
     release_startup_upload(&ctx);
-    let granularity = allocation_granularity(&ctx);
+    let allocated = AllocatedBytes::of_device(&ctx.device, &ctx.queue);
+    let verdict = allocated.sum(&[VERDICT]);
     let empty = settled_bytes(&ctx);
     let (bracket, winds) = weather.prepare(&ctx);
     // Two analyses load here at once: their uploads and staging coexist with the prepared winds.
@@ -511,22 +623,18 @@ fn test_cohort_plan_covers_device_memory_of_resident_drivers() {
         },
     );
     let bracket_rounding = |plan: &CohortPlan| {
-        rounding(granularity, plan, |r| r.owner == ResourceOwner::Shared)
-            + control_rounding(granularity, plan, "preparation_control", &[BRACKET_CONTROL])
+        rounding(&allocated, plan, |r| r.owner == ResourceOwner::Shared)
+            + control_rounding(&allocated, plan, "preparation_control", &[BRACKET_CONTROL])
     };
     let load_only = loading.gpu.shared_bytes - planned.gpu.shared_bytes;
     let preparing = buffer_bytes(&ctx) - empty;
     // The common heights and their status are created here too. Whether the uploads still exist
     // depends on the progress of the device, so only the upper limit is fixed.
-    let load_rounding = rounding(granularity, &loading, |r| {
-        r.lifetime == ResourceLifetime::Preparation
-            || ["loading_winds", "loading_column_status", "target_heights"].contains(&r.name)
-    }) + control_rounding(
-        granularity,
-        &loading,
-        "preparation_control",
-        LOADING_CONTROL,
-    );
+    let load_rounding =
+        rounding(&allocated, &loading, |r| {
+            r.lifetime == ResourceLifetime::Preparation
+                || ["loading_winds", "loading_column_status", "target_heights"].contains(&r.name)
+        }) + control_rounding(&allocated, &loading, "preparation_control", LOADING_CONTROL);
     println!(
         "two loading analyses: estimate {load_only}, rounding {load_rounding}, allocated {preparing}"
     );
@@ -553,22 +661,22 @@ fn test_cohort_plan_covers_device_memory_of_resident_drivers() {
     let mut resources = None;
     let mut resident = Vec::new();
     let mut before = weather_bytes;
-    let resident_rounding = rounding(granularity, &planned, |r| {
+    let resident_rounding = rounding(&allocated, &planned, |r| {
         r.owner == ResourceOwner::Cohort && r.lifetime == ResourceLifetime::Run
     }) + control_rounding(
-        granularity,
+        &allocated,
         &planned,
         "ledger_and_step_control",
-        &[RESIDENT_CONTROL],
+        RESIDENT_CONTROL,
     );
-    let release_rounding = rounding(granularity, &planned, |r| {
+    let release_rounding = rounding(&allocated, &planned, |r| {
         r.owner == ResourceOwner::Cohort
             && matches!(
                 r.lifetime,
                 ResourceLifetime::Run | ResourceLifetime::Construction | ResourceLifetime::Release
             )
     }) + control_rounding(
-        granularity,
+        &allocated,
         &planned,
         "ledger_and_step_control",
         RELEASE_CONTROL,
@@ -592,7 +700,7 @@ fn test_cohort_plan_covers_device_memory_of_resident_drivers() {
         };
         assert_eq!(step().released_count, COHORT as usize);
         // The adopted bracket owns its qualification word independently of either cohort.
-        let qualification_bytes = if cohort == 0 { granularity } else { 0 };
+        let qualification_bytes = if cohort == 0 { verdict } else { 0 };
         assert_covered(
             &format!("cohort {cohort}, release step"),
             planned.gpu.cohort_peak_bytes,
@@ -617,10 +725,7 @@ fn test_cohort_plan_covers_device_memory_of_resident_drivers() {
     // The qualification word of the adopted bracket stays.
     drop(resident);
     let left = settled_bytes(&ctx) - weather_bytes;
-    assert_eq!(
-        left, granularity,
-        "only the qualification word stays allocated"
-    );
+    assert_eq!(left, verdict, "only the qualification word stays allocated");
 }
 
 /// Seconds between two analyses of the staggered run, and the number of its analyses.
@@ -742,9 +847,14 @@ fn run_counted(
     let mut run = CohortRun::admit(Arc::clone(ctx), setup, fresh, plan.clone()).expect("run");
 
     let running = AtomicBool::new(true);
-    let sampled = AtomicU64::new(0);
+    let sampled = Arc::new(AtomicU64::new(0));
+    // The memory of recorded work is largest right before its submission, so no peak of it is missed.
+    let at_submission = Arc::clone(&sampled);
+    let _observed = observe_submissions(move |ctx| {
+        at_submission.fetch_max(buffer_bytes(ctx), Ordering::Relaxed);
+    });
     let batches = std::thread::scope(|scope| {
-        // It can miss a peak, so it only refutes a plan that is too small.
+        // Between the submissions it can miss a peak, so it only refutes a plan that is too small.
         scope.spawn(|| {
             while running.load(Ordering::Relaxed) {
                 sampled.fetch_max(buffer_bytes(ctx), Ordering::Relaxed);
@@ -789,7 +899,7 @@ fn run_counted(
         }
     }
     let result = run.finish().expect("confirmed run");
-    (result, batches, sampled.into_inner())
+    (result, batches, sampled.load(Ordering::Relaxed))
 }
 
 struct StopOnDrop<'a>(&'a AtomicBool);
@@ -809,24 +919,19 @@ fn assert_settled(ctx: &GpuContext, state: &str) {
 /// Planned bytes, rounded as the device counts them, of these lifetimes for `cohorts` cohorts.
 fn rounded(
     plan: &CohortPlan,
-    granularity: u64,
+    allocated: &AllocatedBytes<'_>,
     cohorts: u64,
     lifetimes: &[ResourceLifetime],
 ) -> u64 {
-    let on_device = plan.resources.iter().filter(|r| {
-        lifetimes.contains(&r.lifetime)
-            && matches!(
-                r.place,
-                ResourcePlace::DeviceStorage | ResourcePlace::Staging
-            )
-    });
+    let on_device = plan.resources.iter().filter(is_large_buffer);
+    let on_device = on_device.filter(|r| lifetimes.contains(&r.lifetime));
     on_device
         .map(|r| {
             let owners = match r.owner {
                 ResourceOwner::Shared => 1,
                 ResourceOwner::Cohort => cohorts,
             };
-            owners * r.buffers * r.bytes_per_buffer.next_multiple_of(granularity)
+            owners * r.buffers * block(allocated, r)
         })
         .sum()
 }
@@ -839,7 +944,7 @@ fn test_cohort_plan_preparation_between_steps_matches_the_live_buffers() {
     let _alone = one_device_at_a_time();
     let ctx = Arc::new(gpu_context::open().expect("the plan check requires an adapter"));
     release_startup_upload(&ctx);
-    let granularity = allocation_granularity(&ctx);
+    let allocated = AllocatedBytes::of_device(&ctx.device, &ctx.queue);
     let empty = settled_bytes(&ctx);
     let unordered = Weather::new().residency();
     let between = unordered.with_preparation_between_steps();
@@ -898,8 +1003,8 @@ fn test_cohort_plan_preparation_between_steps_matches_the_live_buffers() {
         );
 
         let cohorts = plan.max_resident_cohorts;
-        let planned = |lifetimes: &[_]| rounded(&plan, granularity, cohorts, lifetimes);
-        let control = BatchControl::new(granularity, cohorts);
+        let planned = |lifetimes: &[_]| rounded(&plan, &allocated, cohorts, lifetimes);
+        let control = BatchControl::new(&allocated, cohorts);
         for (index, trace) in batches.iter().enumerate() {
             let reads: Vec<_> = trace.iter().map(|bracket| bracket.at_read.len()).collect();
             let hits = cached && index > 0;
@@ -931,8 +1036,7 @@ fn test_cohort_plan_preparation_between_steps_matches_the_live_buffers() {
             // third one has U, V and their status of the first analysis in addition to its own two.
             // Without them the plan would be too small. A cache holds all analyses after one pass.
             let retained = trace[2].after_steps - trace[0].after_steps;
-            let first_winds =
-                2 * volume.next_multiple_of(granularity) + column.next_multiple_of(granularity);
+            let first_winds = allocated.sum(&[(STORAGE_READ, &[volume, volume, column])]);
             if !cached {
                 assert_eq!(retained, first_winds, "winds of the first analysis");
             }
@@ -972,7 +1076,7 @@ fn test_cohort_plan_preparation_between_steps_holds_for_release_times_and_caches
     let _alone = one_device_at_a_time();
     let ctx = Arc::new(gpu_context::open().expect("the plan check requires an adapter"));
     release_startup_upload(&ctx);
-    let granularity = allocation_granularity(&ctx);
+    let allocated = AllocatedBytes::of_device(&ctx.device, &ctx.queue);
     let empty = settled_bytes(&ctx);
     let unordered = Weather::new().residency();
     let between = unordered.with_preparation_between_steps();
@@ -1039,8 +1143,8 @@ fn test_cohort_plan_preparation_between_steps_holds_for_release_times_and_caches
             assert_eq!(audit(&result), audit(&expected), "{case:?}");
 
             let cohorts = plan.max_resident_cohorts;
-            let planned = |lifetimes: &[_]| rounded(&plan, granularity, cohorts, lifetimes);
-            let control = BatchControl::new(granularity, cohorts);
+            let planned = |lifetimes: &[_]| rounded(&plan, &allocated, cohorts, lifetimes);
+            let control = BatchControl::new(&allocated, cohorts);
             for bracket in batches.iter().flatten() {
                 let live = bracket.after_steps - empty;
                 assert!(live <= planned(&[Run]) + control.kept, "{case:?}: {live}");
@@ -1048,7 +1152,7 @@ fn test_cohort_plan_preparation_between_steps_holds_for_release_times_and_caches
             let transport = planned(&[Run, Construction, Release]) + control.transport;
             let preparation = planned(&[Run, Construction, Preparation]) + control.preparation;
             println!(
-                "{case:?}: sampled {}, phase plan {}, counted per {granularity} bytes at most \
+                "{case:?}: sampled {}, phase plan {}, counted at most \
                  {transport} in the transport and {preparation} in the preparation",
                 sampled - empty,
                 plan.gpu.batch_peak_bytes

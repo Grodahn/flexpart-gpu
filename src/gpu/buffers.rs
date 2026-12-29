@@ -6,6 +6,7 @@
 //! - GPU -> CPU readback via staging + async `map_async`
 //! - ndarray flattening/shape validation for meteorological fields
 
+use std::cell::RefCell;
 use std::mem::size_of;
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
@@ -141,6 +142,44 @@ thread_local! {
     pub(crate) static TEST_REFUSE_NEXT_SUBMISSION: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
+type Observer = Box<dyn FnMut(&GpuContext)>;
+
+thread_local! {
+    /// Diagnostic observer of this thread. Production leaves it empty.
+    static SUBMISSION_OBSERVER: RefCell<Option<Observer>> = const { RefCell::new(None) };
+}
+
+/// Ends the observation of [`observe_submissions`] when it is dropped.
+#[must_use = "the observation ends with this guard"]
+pub struct SubmissionObservation {
+    previous: Option<Observer>,
+}
+
+impl Drop for SubmissionObservation {
+    fn drop(&mut self) {
+        SUBMISSION_OBSERVER.set(self.previous.take());
+    }
+}
+
+/// Call `observer` right before every [`GpuContext::submit`] of this thread, for memory diagnostics.
+///
+/// `wgpu` frees a buffer that a submission uses only during a later submission or poll. Between two of
+/// them the memory of recorded work can only grow, so its peaks are visible here without any wait. The
+/// observer runs on the host, changes no lifetime and must not be active in a timed run.
+pub fn observe_submissions(observer: impl FnMut(&GpuContext) + 'static) -> SubmissionObservation {
+    SubmissionObservation {
+        previous: SUBMISSION_OBSERVER.replace(Some(Box::new(observer))),
+    }
+}
+
+/// The observer is absent during its own call, so a submission of its own does not call it again.
+fn notify_observer(ctx: &GpuContext) {
+    if let Some(mut observer) = SUBMISSION_OBSERVER.take() {
+        observer(ctx);
+        SUBMISSION_OBSERVER.set(Some(observer));
+    }
+}
+
 impl GpuContext {
     /// Submit one command buffer and return the index that identifies it in a later wait.
     ///
@@ -159,6 +198,7 @@ impl GpuContext {
         if TEST_REFUSE_NEXT_SUBMISSION.take() {
             return Err(GpuBufferError::SubmissionFailed);
         }
+        notify_observer(self);
         self.queue
             .submit(Some(commands))
             .ok_or(GpuBufferError::SubmissionFailed)
@@ -1361,6 +1401,27 @@ mod tests {
             .create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
         encoder.copy_buffer_to_buffer(&source, 0, &target, 0, 16);
         encoder.finish()
+    }
+
+    /// The observer sees the memory of the recorded work, on its thread and until its guard ends.
+    #[test]
+    fn test_submission_observer_sees_the_buffers_of_the_recorded_work() {
+        let ctx = pollster::block_on(GpuContext::new()).expect("required WGSL adapter");
+        ctx.submit_and_wait(copy_commands(&ctx))
+            .expect("first copy");
+        let buffers = |ctx: &GpuContext| ctx.device.get_internal_counters().hal.buffers.read();
+        let settled = buffers(&ctx);
+        let seen = std::rc::Rc::new(RefCell::new(Vec::new()));
+        let noted = std::rc::Rc::clone(&seen);
+        let observation = observe_submissions(move |ctx| noted.borrow_mut().push(buffers(ctx)));
+        for _ in 0..2 {
+            ctx.submit_and_wait(copy_commands(&ctx)).expect("copy");
+            // Source and target are dropped and their uploads are used up.
+            assert_eq!(buffers(&ctx), settled);
+        }
+        drop(observation);
+        ctx.submit_and_wait(copy_commands(&ctx)).expect("copy");
+        assert_eq!(*seen.borrow(), [settled + 4; 2], "two buffers, two uploads");
     }
 
     /// The accepted copy is complete, so a wait without an index succeeds after the refusal.

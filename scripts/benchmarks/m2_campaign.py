@@ -89,6 +89,8 @@ def check_registry(registry, root):
             raise ValueError(f"#{name}: the arms simulate different things")
         if series["order"] is not None:
             check_order(name, series, series["order"])
+        if not set(series.get("observed_arms", [])) <= series["arms"].keys():
+            raise ValueError(f"#{name}: unknown observed arms")
         missing = set(series["gates"]) - registry["gates"].keys()
         if missing:
             raise ValueError(f"#{name}: unknown gates {sorted(missing)}")
@@ -295,6 +297,8 @@ class Campaign:
     def new_attempt(self, name):
         series = self.series[name]
         steps = [(gate, "gate", None) for gate in series["gates"]] + [(f"plan-{arm}", "plan", arm) for arm in series["arms"]]
+        # Reading the allocator costs time, so these runs are no part of the timed alternation.
+        steps += [(f"observe-{arm}", "observe", arm) for arm in series.get("observed_arms", [])]
         counts = {}
         for arm in series["order"]:
             counts[arm] = counts.get(arm, 0) + 1
@@ -394,7 +398,7 @@ class Campaign:
         try:
             for step in attempt["steps"]:
                 if step["state"] == "NOT_RUN":
-                    if step["kind"] == "simulate" and step["id"].endswith("-1"):
+                    if step["kind"] == "observe" or step["kind"] == "simulate" and step["id"].endswith("-1"):
                         evidence.check_plans(self.series[name], self.plans(attempt, "plan"))
                     self.run_step(name, attempt, step)
         except Failed as error:
@@ -430,7 +434,7 @@ class Campaign:
         self.event("step", series=name, step=step["id"], folder=step["folder"])
         self.save()
         try:
-            {"gate": self.gate, "plan": self.plan, "simulate": self.simulate}[step["kind"]](name, attempt, step, folder)
+            {"gate": self.gate, "plan": self.plan, "observe": self.simulate, "simulate": self.simulate}[step["kind"]](name, attempt, step, folder)
         finally:
             step["finished_utc"] = now()
         device, other = self.machine.disturbances()
@@ -521,10 +525,10 @@ class Campaign:
                 "adapter": self.registry["adapter"] | {"driver_info": self.freeze["driver"]},
                 "dataset": {"id": dataset["dataset_id"], "dataset_sha256": dataset["dataset_sha256"]}}
 
-    def runner(self, mode, series, arm, folder, confirmed):
+    def runner(self, mode, series, arm, folder, confirmed, options=()):
         """Start the runner of #612 and return its confirmed report. The record stays, whatever happened."""
         workload = self.root / series["arms"][arm]["workload"]
-        record = self.process("runner", [mode, str(workload), str(self.input("dataset")), str(folder / "result")], folder, mode,
+        record = self.process("runner", [*options, mode, str(workload), str(self.input("dataset")), str(folder / "result")], folder, mode,
                               required_gap_ms=series["sample_gap_ms"])
         try:
             return evidence.require_confirmed(record, folder / "result", confirmed), record
@@ -548,9 +552,11 @@ class Campaign:
 
     def simulate(self, name, attempt, step, folder):
         series, arm = self.series[name], step["arm"]
-        report, record = self.runner("simulate", series, arm, folder, "receipt.json")
+        observed = step["kind"] == "observe"
+        report, record = self.runner("simulate", series, arm, folder, "receipt.json", ["--observe-allocator"] if observed else [])
         step["report_sha256"] = digest(folder / "result/receipt.json")
         evidence.check_run(report, folder / "result", series["arms"][arm], series["expected"], self.frozen(), self.plans(attempt)[arm])
+        evidence.check_phases(report, observed)
         peak = record["samples"].get("peak_bytes", {}).get("dedicated", 0)
         require(peak > 0, "the sampler saw no device memory")
         if series.get("dedicated_within_budget"):

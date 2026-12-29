@@ -14,6 +14,8 @@ import statistics
 RUN_SCHEMA = "flexpart-gpu.deterministic-run.v1"  # owned by the runner of #612
 REPORT_SCHEMA = "flexpart-gpu.m2-hardware-report.v1"
 SAMPLE_COLUMNS = ("t_s", "dedicated", "shared", "working_set", "host_free")
+# Phases of ``device_allocator_by_phase`` in each batch of a receipt, owned by ``m1-scale-run``.
+PHASES = ("cohort_allocation", "first_preparation", "release", "transport", "later_preparations", "confirmation")
 WINDOWS = ("before_first_bracket", "first_bracket_with_release", "later_brackets")
 
 
@@ -123,6 +125,21 @@ def check_run(report, folder, arm, expected, frozen, plan):
     require(memory["host_peak_resident_bytes"] <= budget["host_budget_bytes"], "the process exceeds the host budget")
 
 
+def check_phases(report, observed):
+    """A diagnostic run has the allocator of every phase within the budget. A timed run was not observed."""
+    phases = [batch.get("device_allocator_by_phase") for batch in report["batches"]]
+    if not observed:
+        require(not any(phases), "the allocator was observed in a timed run")
+        return
+    require(phases and all(phases), "a batch has no allocator values by phase")
+    budget = report["workload"]["resources"]["gpu_budget_bytes"]
+    for number, batch in enumerate(phases, 1):
+        for name in PHASES:
+            peak = batch.get(name, {})
+            require(peak.get("samples", 0) > 0, f"batch {number}: the allocator was not observed in {name}")
+            require(0 < peak["allocated_bytes"] <= peak["reserved_bytes"] <= budget, f"batch {number}: {name} has {peak}, the budget is {budget}")
+
+
 # ---------------------------------------------------------------- numbers
 
 
@@ -223,6 +240,10 @@ def read_run(campaign, step, series):
         row |= {"receipt_sha256": step["report_sha256"], "metrics": metrics(receipt, record["samples"], series.get("step_windows", {})),
                 "gpu_budget_bytes": receipt["workload"]["resources"]["gpu_budget_bytes"],
                 "digests": {name: receipt[name]["sha256"] for name in ("final_particles", "ledger")}}
+        if step["kind"] == "observe":
+            row["planned_device_peak_bytes"] = receipt["memory"]["planned_device_peak_bytes"]
+            row["allocator_by_phase"] = [batch["device_allocator_by_phase"] for batch in receipt["batches"]]
+            del row["metrics"]  # Its times contain the observation.
     return row
 
 
@@ -240,22 +261,24 @@ def build(campaign, status, series):
         rule, attempts = series[name], []
         for attempt in state["attempts"]:
             steps = attempt["steps"]
-            runs = [read_run(campaign, step, rule) for step in steps if step["kind"] == "simulate" and (
-                step["folder"] and (campaign / step["folder"] / "record.json").is_file())]
+            found = {kind: [read_run(campaign, step, rule) for step in steps if step["kind"] == kind and (
+                step["folder"] and (campaign / step["folder"] / "record.json").is_file())] for kind in ("observe", "simulate")}
+            runs, observed = found["simulate"], found["observe"]
             done = attempt["state"] == "COMPLETE" and all(step["state"] in ("COMPLETE", "REUSED") for step in steps)
             attempts.append({
-                "state": attempt["state"], "cause": attempt["cause"], "runs": runs,
+                "state": attempt["state"], "cause": attempt["cause"], "runs": runs, "observed_runs": observed,
                 "steps": [{key: step.get(key) for key in ("id", "kind", "arm", "state", "cause", "reused_from")} for step in steps],
                 "not_run": [step["id"] for step in steps if step["state"] == "NOT_RUN"],
-                "arms": compare_arms(rule, runs) if done else None, "criterion": judge(rule, done, runs, attempt["cause"] if attempt["state"] == "FAILED" else None),
-                "exact_results": exact_results(rule["expected"], runs)})
+                "arms": compare_arms(rule, runs) if done else None, "criterion": judge(rule, done, observed + runs if rule["criterion"]["kind"] == "resources" else runs, attempt["cause"] if attempt["state"] == "FAILED" else None),
+                "exact_results": exact_results(rule["expected"], observed + runs)})
         result[name] = {"protocol": rule["protocol"], "state": state["state"], "order": rule["order"], "attempts": attempts,
                         "criterion": attempts[-1]["criterion"] if attempts else judge(rule, False, []),
                         "hardware_gate": "OPEN: the owner of the issue decides"}
     return {"schema": REPORT_SCHEMA, "campaign": status["campaign"], "state": status["state"], "revision": status["revision"],
             "freeze_sha256": status["freeze_sha256"], "registry_sha256": status["registry_sha256"], "series": result,
             "limits": ["Gains of single series are not added; only a measured combination counts.",
-                       "The receipt has one allocator peak for the whole run, so there is no allocator value by phase.",
+                       "Only observed runs have allocator values by phase. Their times contain the observation and are left out.",
+                       "A timed run has one allocator peak, sampled once per bracket, which can miss a short one.",
                        "The phases come from the bracket lines of the runner. The release step lies inside the second phase.",
                        "No FLEXPART parity, no adoption decision and no closed hardware gate follows from this report."]}
 
@@ -284,6 +307,12 @@ def text(report):
                          samples.get("peak_bytes", {}).get("dedicated"), samples.get("largest_gap_ms")]
                 lines.append(f"| {step['id']} | {step['state']} | {run.get('exit_code', '-')} | "
                              + " | ".join("-" if cell is None else number(cell) for cell in cells) + " |")
+            if any("allocator_by_phase" in run for run in attempt["observed_runs"]):
+                lines += ["", "| Observed run | Batch | Phase | Allocator used, bytes | Allocator reserved, bytes | Planned peak, bytes |",
+                          "| --- | ---: | --- | ---: | ---: | ---: |"]
+                lines += [f"| {run['step']} | {number} | {phase} | {batch[phase]['allocated_bytes']:,} | {batch[phase]['reserved_bytes']:,} | "
+                          f"{run['planned_device_peak_bytes']:,} |" for run in attempt["observed_runs"]
+                          for number, batch in enumerate(run.get("allocator_by_phase", []), 1) for phase in PHASES]
             if attempt["arms"]:
                 arms = attempt["arms"]
                 lines += ["", "| Median (minimum to maximum) | " + " | ".join(arms) + " |", "| --- |" + " ---: |" * len(arms)]

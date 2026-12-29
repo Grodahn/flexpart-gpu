@@ -357,6 +357,8 @@ def classify(rule, variants, v7_rows):
     remaining = [row for row in v7_rows
                  if differs(row["candidate"]["z_m"], row["original"]["z_m"],
                             rule["absolute_height_m"], rule["relative"])]
+    # Rule for the stored kernels of #62 only. The two rows that need it came from the exponents 1/3
+    # and 2/3 of their profile; with those of the original (#648) no height is outside.
     # A height may only differ where the result is a small difference of much larger numbers. The
     # registered relative tolerance, applied to the magnitudes the subtraction consumed, bounds how
     # far their last binary32 digits can carry.

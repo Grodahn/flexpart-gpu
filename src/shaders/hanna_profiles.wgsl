@@ -11,9 +11,11 @@
 //   `hanna_short` repeats only sigw, dsigwdz and tlw for a new height within one step.
 //   Neutral dsigwdz differs between the two: `hanna` contains the factor ust, `hanna_short`
 //   takes it before sigw is multiplied by ust (561-563). Both functions below follow this (#500).
+//   Unstable sigw and dsigwdz are the same text in both. The exponents are the decimal constants
+//   0.33333 and 0.66666, not 1/3 and 2/3. Near the height at which the unstable dsigwdz changes
+//   sign the difference is relevant (#648).
 //
 // Candidate differences:
-//   - Exponents are 1/3 and 2/3 instead of 0.33333 and 0.66666.
 //   - The candidate limits ust in every branch (original: neutral only), limits h to 1 m and
 //     z to [0, h], and replaces non-finite results. L = +inf stands for a neutral 1/L.
 //   - Not ported: `hanna1` (386), used by the original when CTL < 0.1, and diffusion above h
@@ -28,6 +30,9 @@ const TLV_MIN: f32 = 10.0;
 const TLW_MIN: f32 = 30.0;
 const SIGMA_FLOOR: f32 = 1.0e-2;
 const H_MIN: f32 = 1.0;
+// Exponents exactly as the original writes them (#648).
+const ONE_THIRD: f32 = 0.33333;
+const TWO_THIRDS: f32 = 0.66666;
 const NEUTRAL_OLI_THRESHOLD: f32 = 1.0e-5;
 const F32_MAX_FINITE: f32 = 3.4028235e38;
 
@@ -91,16 +96,16 @@ fn compute_hanna(ust_in: f32, wst_in: f32, ol_in: f32, h_in: f32, z_in: f32) -> 
         tlv = tlu;
         tlw = tlu;
     } else if (ol < 0.0) {
-        sigu = SIGMA_FLOOR + ust * pow(12.0 - 0.5 * h / ol, 1.0 / 3.0);
+        sigu = SIGMA_FLOOR + ust * pow(12.0 - 0.5 * h / ol, ONE_THIRD);
         sigv = sigu;
 
-        let sigw_sq = 1.2 * wst * wst * (1.0 - 0.9 * zeta) * pow(zeta, 2.0 / 3.0)
+        let sigw_sq = 1.2 * wst * wst * (1.0 - 0.9 * zeta) * pow(zeta, TWO_THIRDS)
             + (1.8 - 1.4 * zeta) * ust * ust;
         sigw = sqrt(sigw_sq) + SIGMA_FLOOR;
 
         dsigwdz = 0.5 / sigw / h
             * (-1.4 * ust * ust
-                + wst * wst * (0.8 * pow(max(zeta, 1.0e-3), -1.0 / 3.0) - 1.8 * pow(zeta, 2.0 / 3.0)));
+                + wst * wst * (0.8 * pow(max(zeta, 1.0e-3), -ONE_THIRD) - 1.8 * pow(zeta, TWO_THIRDS)));
 
         tlu = 0.15 * h / sigu;
         tlv = tlu;
@@ -183,13 +188,13 @@ fn hanna_short_w(ust_in: f32, wst_in: f32, ol: f32, h_in: f32, z_in: f32,
         sigw = sigw_over_ust * ust + SIGMA_FLOOR;
         tlw = 0.5 * z / sigw / (1.0 + 1.5e-3 * corr);
     } else if (ol < 0.0) {
-        let sigw_sq = 1.2 * wst * wst * (1.0 - 0.9 * zeta) * pow(zeta, 2.0 / 3.0)
+        let sigw_sq = 1.2 * wst * wst * (1.0 - 0.9 * zeta) * pow(zeta, TWO_THIRDS)
             + (1.8 - 1.4 * zeta) * ust * ust;
         sigw = sqrt(sigw_sq) + SIGMA_FLOOR;
         dsigwdz = 0.5 / sigw / h
             * (-1.4 * ust * ust
-                + wst * wst * (0.8 * pow(max(zeta, 1.0e-3), -1.0 / 3.0)
-                    - 1.8 * pow(zeta, 2.0 / 3.0)));
+                + wst * wst * (0.8 * pow(max(zeta, 1.0e-3), -ONE_THIRD)
+                    - 1.8 * pow(zeta, TWO_THIRDS)));
         if (z < abs(ol)) {
             tlw = 0.1 * z / (sigw * (0.55 - 0.38 * abs(z / ol)));
         } else if (zeta < 0.1) {

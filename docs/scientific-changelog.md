@@ -3,6 +3,20 @@
 Track physics-affecting changes to flexpart-gpu. Every PR that modifies
 shaders, physics kernels, or advection logic must add an entry here.
 
+## Exponents of the unstable Hanna profile (#648)
+
+**Impact**: every run with turbulence in an unstable boundary layer. Neutral and stable layers and runs without turbulence do not change.
+**Files**: `src/shaders/hanna_profiles.wgsl`, `src/physics/hanna.rs`
+
+`hanna` (`turbulence_mod.f90:338,342-346`) and `hanna_short` (577-580) write the exponents 0.33333 and 0.66666. The candidate used
+1/3 and 2/3. The unstable σ and dσ\_w/dz now use the constants of the original. The slope changes by up to 2.6e-7 1/s and
+σ\_w by up to 7e-6 of its value.
+
+**Validation**: the 6048 profiles that the #500 cases use and all 4752 velocity steps are inside the unchanged rules on a GeForce MX150 (Vulkan) and
+on software WGSL (WARP). The two slopes that #500 left open are resolved, and so are the two heights that
+[#62](research/pbl-vertical-boundaries-62.md#reflection-adopted-641) left open. Isolated kernels only; no parity claim.
+[Residuals](research/turbulence-substep-500.md#original-exponents-648).
+
 ## Model top after the turbulence (#644)
 
 **Impact**: runs in which the mixing height exceeds the uppermost model level. The default limit of

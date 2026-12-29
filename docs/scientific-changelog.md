@@ -33,6 +33,18 @@ on software WGSL (WARP). The two slopes that #500 left open are resolved, and so
 [#62](research/pbl-vertical-boundaries-62.md#reflection-adopted-641) left open. Isolated kernels only; no parity claim.
 [Residuals](research/turbulence-substep-500.md#original-exponents-648).
 
+## Originals and contract of the tropopause height (#651)
+
+**Impact**: none. Original results, preregistered candidate rules and the contract only; no shader or driver changes.
+**Files**: `docs/research/tropopause-height-651.md`, `scripts/meteorology/tropopause.py`
+
+FLEXPART 11.2 derives the thermal tropopause in `calcpar` (`getfields_mod.f90:958-970,1075-1141`) for each analysis, as the
+height above ground of one model level. One level more than 2000 m above it decides. Without such a level the original
+keeps an old value; a candidate must report the column as missing.
+
+**Validation**: a binary32 replay selects the level of the unmodified routine in all 222 rows with a tropopause, among them 117
+real ERA5 columns, with equal bits of the height. No device result and no parity claim.
+
 ## Model top after the turbulence (#644)
 
 **Impact**: runs in which the mixing height exceeds the uppermost model level. The default limit of

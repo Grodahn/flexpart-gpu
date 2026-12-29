@@ -794,6 +794,19 @@
    "comparison": "Exact raw bytes for regeneration and exact start records. Rules in registration.json; no production initialization and no parity verdict."
   },
   {
+   "id": "PHYS-RELEASE-ENSEMBLE-650",
+   "title": "Initial turbulent state of the original over 983040 releases, census of its Gaussian table, and releases in non-uniform fields (#650)",
+   "kind": "direct_routine_oracle",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "scripts/turbulence/release_ensemble_oracle.f90",
+    "scripts/turbulence/release_ensemble_oracle.sh",
+    "fixtures/turbulence/release-ensemble-650-v1/"
+   ],
+   "sha256": "23aeef28835f6e1c098c12860ce9e614d6c92ddf2265dab6f76ce12e893f369d",
+   "comparison": "Exact raw bytes for regeneration. Metrics and candidate rules in registration.json. No device result."
+  },
+  {
    "id": "PHYS-TIMESTEP-ROUTE-630",
    "title": "Local steps of the nine fixed arms and of the adaptive original inside one synchronization interval, from the unmodified advance, and device report of the diagnostic route (#630)",
    "kind": "direct_routine_oracle",
@@ -855,6 +868,19 @@
     "fixtures/turbulence/above-pbl-643-v1/"
    ],
    "sha256": "3d4c0123cbf4f713e77cd615066c55bc558ebd574f9e13170a14c0291d0a2625",
+   "comparison": "Exact raw bytes for regeneration; binary32 replay and candidate rules in registration.json. No device result."
+  },
+  {
+   "id": "MET-TROPOPAUSE-651",
+   "title": "Thermal tropopause height of calcpar on FLEXPART 11.2",
+   "kind": "direct_routine_oracle",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "scripts/meteorology/tropopause_oracle.f90",
+    "scripts/meteorology/tropopause_oracle.sh",
+    "fixtures/meteorology/tropopause-651-v1/"
+   ],
+   "sha256": "5d8ce859db9b5da4e5edeff9669412b64abbea66f6537bf089933f591998f70a",
    "comparison": "Exact raw bytes for regeneration; binary32 replay and candidate rules in registration.json. No device result."
   },
   {
@@ -1271,6 +1297,17 @@
    ],
    "sha256": "18bf1b9b5b3bc386473544334347e7dfbc19dfb8424abaf35c77f9fbee2cb762",
    "comparison": "scripts/corpus/field_evidence.py derives meteorology.oracle_transformation from the bound artifacts. Input evidence only; #52 verdict INPUT_EQUIVALENCE_NOT_DEMONSTRATED."
+  },
+  {
+   "id": "CORPUS-ORIGINAL-RESOLVED-151",
+   "title": "Inputs that FLEXPART 11.2 resolves in the PBL cases, in the form of the #673 evidence",
+   "kind": "full_executable",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "fixtures/corpus/original-resolved-151-v1/"
+   ],
+   "sha256": "598a4bd8b07ef54e1f0898858a901a7d63fe989c3622d10de7c263f14e5f6dff",
+   "comparison": "Bindings, case values and sample heights (scripts/corpus/original_resolved_inputs.py check). Original side only; #52 verdict INPUT_EQUIVALENCE_NOT_DEMONSTRATED."
   },
   {
    "id": "CORPUS-DEPO-007-008",

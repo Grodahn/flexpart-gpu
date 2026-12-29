@@ -1,0 +1,93 @@
+{
+ "schema": "flexpart-gpu.original-resolved-inputs-registration.v1",
+ "issue": 151,
+ "status": "Registered before the first run of this observer.",
+ "statement": "Which inputs FLEXPART 11.2 resolves for the three revised PBL cases, written in the form of schemas/resolved-inputs-v1.schema.json. One side only. No candidate value, no comparison between the programs, no verdict and no tolerance.",
+ "reference": {
+  "version": "11.2",
+  "commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+  "environment": "resolute-eccodes-2.34.1",
+  "build": "eta=no"
+ },
+ "cases": {
+  "PBL-STABLE-004-R2": {
+   "archive": "run.CGs9gNqg",
+   "run_manifest_sha256": "7539b3b4d35c25fb1269265646a17c45b8eb3f889bff4d44f9eac1c68a1c94d8",
+   "case_sha256": "f320acf9ff0e64e0256b3ff8275180fef4a0ee662b12eee46e687818194f993b",
+   "particles": 1000
+  },
+  "PBL-NEUTRAL-005-R2": {
+   "archive": "run.weqsSf7h",
+   "run_manifest_sha256": "1640216acbe474d99371551ffbd76fcf7a8cc291a4777c00511995a51ea01e58",
+   "case_sha256": "7a43a63ecdbbfa3825da8236d450836b73fb0fa7265ab6f500edd9fcf00f9cec",
+   "particles": 500
+  },
+  "PBL-UNSTABLE-006-R2": {
+   "archive": "run.KCcFL5g6",
+   "run_manifest_sha256": "f772e70b7efd393fd297d156be7fab8d43bb0c5a4ba696c4abc02d00c8eed368",
+   "case_sha256": "20200218cdfe2588d30192a96c7de1df3d200568e30bfd33cec0fa22551d4398",
+   "particles": 1000
+  }
+ },
+ "values": {
+  "precision": "Every value is the binary32 word of the original. Positions are stored as binary64 in grid units and are converted as the original does for its own particle output (output_mod.f90:257): origin + real(position) * spacing, evaluated in binary32.",
+  "grid": "nx, ny, dx, dy, xlon0 and ylat0 after gridcheck (windfields_mod.f90).",
+  "model_heights_m": "height(1:nz), metres above ground (verttransform_mod.f90:verttransform_init).",
+  "analysis_times_s": "The two wind-field times in memory. The pair is logged at every outer step and must not change.",
+  "surface": "ustar, oli, wstar and hmix of every cell of both analyses, read from memory after getfields.",
+  "levels": "uu, vv, ww, rho and drhodz of every cell, stored height and analysis, read from memory after getfields.",
+  "samples": "interpol_pbl and interpol_pbl_short of the original (interpol_mod.f90) at the release point and simulation time 0, at the registered heights.",
+  "particles": "Extent of all particles. Horizontal: at release and after every outer step. Height: at release, before every local step, after every fine step of the vertical turbulence, before a step above the mixing height and after every outer step. The height before a local step is the height at which the original samples wind and density of that step.",
+  "release_state": "Turbulent velocity of each particle after init_particle, in release order: u along the wind, v across the wind, w vertical. The original stores w divided by sigma_w (turbswitch is true). The export needs m/s and uses the binary32 product w * sigma_w, which is the velocity that the vertical step uses. The hash of the stored words is recorded beside it."
+ },
+ "sample_heights": {
+  "knots": "0 m, the release height, the largest particle height of the run, and every stored height of the original and every wind height of the case not above that largest height.",
+  "rule": "All knots and the binary32 midpoint of each pair of neighbouring knots. This is the set that scripts/corpus/field_evidence.py requires if the candidate stores the wind heights of the case and its highest particle is not above the highest particle of the original.",
+  "otherwise": "If a later candidate has a higher particle, the original has to be observed again with that height as an added knot. The checker is not changed."
+ },
+ "spread": "Not part of the export and without a criterion: the same samples at the four corners of the horizontal particle extent and at 1800 s and 3600 s. It shows how far the density of the original itself depends on position and time in uniform weather.",
+ "runs": {
+  "pristine": "The archived options with the pristine executable.",
+  "probe": "The observer without sampling. It gives the particle extent that the sample heights need.",
+  "observer": "The observer with sampling.",
+  "repeat": "The same again.",
+  "control-pristine": "The pristine executable with two changed options, LOUTRESTART = 300 and IPOUT = 0. The original then writes its complete particle state after each of the 12 outer steps: position (binary64), turbulent velocity, next time step, mass and output grid.",
+  "control-observer": "The observer with sampling and the same two changed options."
+ },
+ "criteria": {
+  "archive": "All six runs give the concentration bytes of the archived pristine run, which the run manifest binds.",
+  "particle_bits": "The 12 restart files of control-pristine and control-observer have equal bytes. This is the proof that the observer changes no particle bit.",
+  "repeat": "observer, repeat and control-observer give one trace. Without the sample lines it equals the trace of probe.",
+  "complete": "All cells of both analyses, all particles at release and after each of the 12 outer steps, every value finite, one unchanged pair of analyses.",
+  "sampler": "The sample at the release height has the bits of what the original samples in the first local step of every particle.",
+  "agreement_with_151": "The number of local steps and the surface values equal the stored #151 observation. Wind equals the case under the unchanged #63 rule.",
+  "failure": "If one of these fails, no export is written for any case."
+ },
+ "not_judged": "Whether the fields are uniform, whether the particles stay inside a grid and whether a value equals a candidate value. field_evidence.py derives that.",
+ "use": {
+  "allowed": [
+   "The artifact original_resolved of a field-evidence record for the same case version and the same original run.",
+   "Input for a later maintainer decision about the vertical rule."
+  ],
+  "not_allowed": [
+   "Evidence for the candidate or for transport parity.",
+   "A source of expected values for the candidate physics.",
+   "An input-equivalence verdict without the resolved inputs of the candidate.",
+   "A basis to choose a tolerance after the fact without a separate registration."
+  ]
+ },
+ "negative_controls": [
+  "A changed particle bit, concentration byte or trace line stops the reduction.",
+  "A missing cell, particle, outer step or sample stops the reduction.",
+  "A file of another case, case version or original run is refused by the check."
+ ],
+ "amendments": [
+  {
+   "date": "2026-12-29",
+   "change": "The control runs also set IPOUT = 0. The first registration changed LOUTRESTART only.",
+   "reason": "The original stops at the start of such a run: with particle output (IPOUT = 2) it accepts restart intervals only as multiples of LOUTSTEP (readoptions_mod.f90:readpartoptions).",
+   "state_of_knowledge": "The runs pristine, probe, observer and repeat of the stable case had finished. Their traces were compared by hash only. No value had been reduced or read, and no control run had produced output.",
+   "effect": "No criterion changes. The criteria archive and repeat show that the changed options leave concentrations and trace as they are with the archived options."
+  }
+ ]
+}

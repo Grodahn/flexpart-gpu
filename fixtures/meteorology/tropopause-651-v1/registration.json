@@ -1,0 +1,59 @@
+{
+ "schema": "flexpart-gpu.tropopause-registration.v1",
+ "issue": 651,
+ "claim": "Thermal tropopause height that unmodified calcpar derives from prescribed columns, and the rule that a later producer must meet. No candidate result and no parity verdict.",
+ "disclosure": "Written before the first run of the original for this issue. The source was read before, and the documented rule was replayed with numpy over three whole Europe analyses and one ETEX analysis to choose columns (range, extremes, missing values). No original value was known.",
+ "reference": {
+  "commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+  "environment": "resolute-eccodes-2.34.1",
+  "build": "eta=no arch=x86-64",
+  "routines": {
+   "getfields_mod::calcpar": "getfields_mod.f90:879-1151, tropopause 958-970 and 1075-1141",
+   "verttransform_mod::verttransform_ecmwf_heights": "verttransform_mod.f90:1996-2043, the same heights",
+   "interpol_mod::interpol_htropo_hmix": "interpol_mod.f90:1124-1163, the only reader for turbulence"
+  }
+ },
+ "real_columns": {
+  "note": "Binary32 values of temperature, specific humidity, surface pressure, 2 m temperature and 2 m dew point. Contains modified Copernicus Climate Change Service information 2026, ERA5 Complete, DOI 10.24381/cds.143582cf, CC BY 4.0.",
+  "sources": {
+   "etex": {"path": "fixtures/meteorology/prepared-flex-extract-v1/1994102321.grib", "root": "repository"},
+   "europe": {"path": "Prepared/ERA5/europe-21d/members/2018122000/complete.grib", "root": "FLEXPART_DATA_ROOT"}
+  },
+  "groups": [
+   {"id": "etex", "source": "etex", "first_cell": [0, 0], "stride": [16, 10], "size": [5, 5]},
+   {"id": "europe", "source": "europe", "first_cell": [0, 0], "stride": [56, 12], "size": [6, 15]},
+   {"id": "europe-lowest", "source": "europe", "select": "lowest replayed tropopause"},
+   {"id": "europe-highest", "source": "europe", "select": "highest replayed tropopause"}
+  ]
+ },
+ "synthetic_groups": {
+  "latitude": "Isothermal column on 83 rows from 41 S to 41 N, levels 125 m apart. The chosen level is the first one at the minimum height, so each row shows that height.",
+  "layers": "One column per row for the search: standard profile, stable layers below and above the minimum height, inversion, an intermediate level with a strong lapse, a stable temperature with an unstable virtual temperature, a warm ground.",
+  "edge-span": "Two columns: a span of exactly 2000 m, and one less than 1 mm larger.",
+  "edge-height": "Two columns: a level at exactly 2500 m at 50 N, and one binary32 step below it.",
+  "edge-lapse": "Two columns: a quotient that is exactly the binary32 number 0.002 K/m, and one at most four steps below it.",
+  "terrain": "The same sigma levels with surface pressures from 1000 to 650 hPa.",
+  "missing": "No level meets the criterion: constant lapse, stable layer closer than 2000 m to the top.",
+  "missing-low": "Isothermal columns whose levels all lie below the minimum height.",
+  "stale-before": "Four columns with different tropopauses in one memory field.",
+  "stale-after": "The same memory field, called again without a reset: two columns have a tropopause, two have none."
+ },
+ "prefill_m": 4321.0,
+ "expectations": {
+  "level": "calcpar returns the bits of one level of verttransform_ecmwf_heights in every row in which the documented rule finds a level, and that level is the one of the rule.",
+  "missing": "In a row without a level the field keeps the value that it had before the call.",
+  "edges": "The heights of the original show each exact equality. Otherwise the pair is void and the run fails."
+ },
+ "controls": {
+  "rule": "The replay with each wrong rule must select another level than the original in at least one row.",
+  "ids": ["wmo_all_levels", "virtual_lapse", "span_reached", "above_minimum", "fixed_minimum", "from_ground", "lapse_allowed_equal", "upper_level", "ground_starts_layer"]
+ },
+ "candidate_rules": {
+  "level": "The producer selects the level of the original in every row. No row is excluded and there is no tolerance for the selection.",
+  "height": "The height has the bits of the canonical level height above ground that the geometry owner gives for that level. This owner has its own registered rule against the original. The producer adds no arithmetic to the height.",
+  "missing": "A column without a level is reported as missing with its own status. It never gives a number: no old value, no zero, no 12 km.",
+  "input": "A nonfinite input or a rejected geometry fails the preparation.",
+  "sampling": "A consumer reads the column int(x), int(y) of the analysis at or before the time in the direction of integration, without interpolation (#643).",
+  "device": "Results come from a WGSL execution with recorded adapter provenance, on software WGSL and on a physical adapter."
+ }
+}

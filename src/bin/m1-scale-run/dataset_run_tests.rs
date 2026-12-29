@@ -6,7 +6,7 @@
 
 use super::{
     dataset_run::{
-        execute, Request, CANONICAL_BATCHES, CANONICAL_DEVICE_BUDGET, INDEXED_ARM_618,
+        execute, Request, CANONICAL_BATCHES, CANONICAL_DEVICE_BUDGET, CANONICAL_SPREAD,
         WORKLOAD_SCHEMA,
     },
     native_weather_tests::{stage, END_TEXT, STAMPS, START_TEXT, STEPS},
@@ -238,6 +238,10 @@ fn test_dataset_run_equals_the_ordinary_driver_for_every_partition_and_cache() {
         let ledger = fs::read(run.path("ledger.json")).expect("ledger");
         assert_eq!(receipt["ledger"]["sha256"], sha256_hex(&ledger), "{label}");
         assert_eq!(receipt["ledger"]["boundaries"], INTERVALS + 1);
+        // This small dataset is not stage B, on any adapter.
+        let order = &receipt["transport_order"];
+        assert_eq!(order["effective"], "slot", "{label}");
+        assert!(!order["reason"].as_str().expect("reason").is_empty());
 
         let execution = &receipt["cohort_execution"];
         assert_eq!(execution["batches"], batches, "{label}");
@@ -609,62 +613,35 @@ fn test_dataset_run_with_allocator_observation_shows_the_transients_of_each_phas
     }
 }
 
-/// The canonical workloads with one and with three batches on the complete stage B data and on whatever
-/// adapter the environment selects. It proves equality and the plan, no memory of a graphics card.
+/// The canonical spread workloads on the complete stage B data and on whatever adapter the environment
+/// selects. On the adapter of #618 the first has the cell index order and the others have the direct
+/// one, so this also compares both orders. It proves equality and the plan, never a time.
 #[test]
 #[ignore = "complete stage B dataset, needs FLEXPART_GPU_662_DATASET (its folder) and an adapter"]
 fn test_dataset_run_canonical_partitions_are_equal_on_stage_b() {
     let dataset = PathBuf::from(std::env::var("FLEXPART_GPU_662_DATASET").expect("dataset"));
-    let runs = [(CANONICAL_DEVICE_BUDGET, 1), (CANONICAL_BATCHES, 3)].map(|(arm, batches)| {
+    let arms = [
+        (CANONICAL_SPREAD, 1, "cell_index"),
+        (CANONICAL_DEVICE_BUDGET, 1, "slot"),
+        (CANONICAL_BATCHES, 3, "slot"),
+    ];
+    let runs = arms.map(|(arm, batches, order)| {
         let workload = serde_json::from_slice(&fs::read(arm).expect(arm)).expect(arm);
         let run = start(&dataset, &workload, false);
         let receipt = run.receipt();
-        assert_eq!(receipt["cohort_execution"]["batches"], batches, "{arm}");
         println!(
-            "STAGE-B-663 {arm}: {}",
+            "STAGE-B-CANONICAL {arm}: {}",
             json!({"adapter": receipt["adapter"]["name"], "batches": receipt["cohort_execution"]["batches"],
+                "transport_order": receipt["transport_order"],
                 "particles": receipt["final_particles"]["sha256"], "ledger": receipt["ledger"]["sha256"],
                 "memory": receipt["memory"]})
         );
-        run
-    });
-    for file in ["particles.bin", "ledger.json"] {
-        let bytes = runs
-            .each_ref()
-            .map(|run| fs::read(run.path(file)).expect(file));
-        assert!(bytes[0] == bytes[1], "{file}");
-    }
-}
-
-/// Both arms of the hardware comparison of #618 on the complete stage B data, and the order in the
-/// three batches of the canonical workload, whose plan admits host cache and lookahead. It runs on
-/// whatever adapter the environment selects and proves equality, never a time.
-#[test]
-#[ignore = "complete stage B dataset, needs FLEXPART_GPU_618_DATASET (its folder) and an adapter"]
-fn test_dataset_run_arms_of_618_are_equal_on_stage_b() {
-    let dataset = PathBuf::from(std::env::var("FLEXPART_GPU_618_DATASET").expect("dataset"));
-    let read =
-        |path: &str| -> Value { serde_json::from_slice(&fs::read(path).expect(path)).expect(path) };
-    let mut batched = read(CANONICAL_BATCHES);
-    batched["resources"]["transport_order"] = json!("cell_index");
-    let arms = [
-        read("fixtures/scale/deterministic-stage-b-spread-v1.json"),
-        read(INDEXED_ARM_618),
-        batched,
-    ];
-    let runs = arms.map(|workload| {
-        let run = start(&dataset, &workload, false);
-        let receipt = run.receipt();
-        println!(
-            "STAGE-B-618 {}: {}",
-            workload["resources"],
-            json!({"adapter": receipt["adapter"], "executable": receipt["executable_sha256"],
-                "simulation": receipt["workload"]["simulation_sha256"],
-                "batches": receipt["cohort_execution"]["batches"],
-                "particles": receipt["final_particles"]["sha256"],
-                "ledger": receipt["ledger"], "population": receipt["population"],
-                "planned": receipt["plan"]["gpu"], "memory": receipt["memory"]})
-        );
+        assert_eq!(receipt["cohort_execution"]["batches"], batches, "{arm}");
+        let measured = receipt["adapter"]["name"] == "NVIDIA GeForce MX150"
+            && receipt["adapter"]["backend"] == "vulkan";
+        let order = if measured { order } else { "slot" };
+        assert_eq!(receipt["transport_order"]["effective"], order, "{arm}");
+        assert_counts_as_planned(&receipt, arm);
         run
     });
     for file in ["particles.bin", "ledger.json"] {
@@ -673,17 +650,6 @@ fn test_dataset_run_arms_of_618_are_equal_on_stage_b() {
             .map(|run| fs::read(run.path(file)).expect(file));
         assert!(bytes.iter().all(|other| *other == bytes[0]), "{file}");
     }
-    let [direct, indexed, combined] = runs.map(|run| run.receipt());
-    for receipt in [&combined, &indexed] {
-        assert_eq!(receipt["population"], direct["population"]);
-        let name = "simulation_sha256";
-        assert_eq!(receipt["workload"][name], direct["workload"][name]);
-    }
-    assert_eq!(indexed["cohort_execution"], direct["cohort_execution"]);
-    assert_eq!(preparations(&indexed), preparations(&direct));
-    assert_eq!(combined["cohort_execution"]["batches"], 3);
-    assert_eq!(combined["host_weather_plan"]["host_cache"]["entries"], 9);
-    assert_counts_as_planned(&combined, "all options");
 }
 
 /// `plan` checks the complete declaration and reads no weather.
@@ -702,6 +668,7 @@ fn test_dataset_run_plan_reads_no_weather() {
     assert_eq!(plan["plan"]["logical_particles"], PARTICLES);
     assert_eq!(plan["dataset"]["analyses_per_pass"], 3);
     assert_eq!(plan["host_weather_plan"]["analyses_per_pass"], 3);
+    assert_eq!(plan["transport_order"]["effective"], "slot");
 
     let failed = start(dataset.path(), &workload, false);
     assert!(failed.failure().contains("SHA-256"));
@@ -866,11 +833,13 @@ fn test_dataset_run_refuses_what_it_cannot_run() {
         assert!(error.contains(expected), "{error}");
     }
 
-    // This small dataset is not stage B.
-    let mut changed = workload(dataset.path());
-    changed["resources"]["transport_order"] = json!("cell_index");
-    let error = start(dataset.path(), &changed, false).failure();
-    assert!(error.contains("only the stage B grid"), "{error}");
+    // The order of the sampler follows from the run (#618). Neither order can be selected.
+    for value in [Value::Null, json!("cell_index"), json!("slot")] {
+        let mut changed = workload(dataset.path());
+        changed["resources"]["transport_order"] = value;
+        let error = start(dataset.path(), &changed, false).failure();
+        assert!(error.contains("unknown field `transport_order`"), "{error}");
+    }
 
     // The same species with a density would settle.
     let settling = dataset.path().join("SPECIES_SETTLING");

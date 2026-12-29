@@ -70,7 +70,7 @@ pub use meteorology::{
     MetTimeBracket, PreparedCanonicalMeteorology, CANONICAL_WIND_FIELDS,
 };
 pub use reports::{BackwardStepReport, ForwardStepReport, StepTimingReport};
-pub use sampling_order::TransportSamplingOrder;
+pub use sampling_order::{TransportRunFacts, TransportSamplingOrder};
 
 #[cfg(test)]
 mod tests;

@@ -120,8 +120,8 @@ def simulation(campaign, dataset_sha256):
     return {"dataset": {"id": declaration["id"], "dataset_sha256": dataset_sha256}} | campaign["simulation"]
 
 
-# The runner decides on these from its budgets and its batch loop since #573, #662 and #663 were adopted.
-AUTOMATIC_RESOURCES = ("weather_lookahead", "weather_host_cache", "preparation_between_steps")
+# The runner decides on these from its budgets, its batch loop and the run since #573, #662, #663 and #618 were adopted.
+AUTOMATIC_RESOURCES = ("weather_lookahead", "weather_host_cache", "preparation_between_steps", "transport_order")
 
 
 def bind_execution(campaign, execution):

@@ -323,8 +323,11 @@ fn test_forward_timeloop_operator_call_order_is_preserved() {
             .unwrap_or_else(|| panic!("missing/out-of-order {operation}"))
             + operation.len();
     }
-    // The PBL call of both drivers is one shared function. Each of its two routes records the kernel
-    // once: from host fields here, from canonical fields for each analysis in `pbl_surface.rs`.
+    // The PBL call of both drivers is one shared function with two routes. The host route records the
+    // host kernel once. The canonical route takes grids that the preparation of each analysis derived,
+    // with one call of its own kernel. It never records the host kernel.
+    let pbl_surface = include_str!("../src/gpu/meteorology/pbl_surface.rs");
+    let pbl_preparation = include_str!("../src/gpu/meteorology/pbl_surface/preparation.rs");
     for (owner, kernel_call) in [
         (
             include_str!("../src/simulation/timeloop/meteorology.rs"),
@@ -334,10 +337,8 @@ fn test_forward_timeloop_operator_call_order_is_preserved() {
             include_str!("../src/simulation/timeloop/meteorology.rs"),
             "surface.encode(context, times.current, diagnosis, encoder)",
         ),
-        (
-            include_str!("../src/gpu/meteorology/pbl_surface.rs"),
-            "encode_pbl_diagnostics_gpu_with_kernel(",
-        ),
+        (pbl_preparation, "self.encode_derivation("),
+        (pbl_preparation, "fn encode_derivation("),
         (
             include_str!("../src/simulation/timeloop/backward.rs"),
             "encode_pbl_diagnosis(",
@@ -345,6 +346,11 @@ fn test_forward_timeloop_operator_call_order_is_preserved() {
     ] {
         assert_eq!(owner.matches(kernel_call).count(), 1, "{kernel_call}");
     }
+    for canonical in [pbl_surface, pbl_preparation] {
+        assert_eq!(canonical.matches("encode_pbl_diagnostics").count(), 0);
+        assert_eq!(canonical.matches("pbl_diagnostics.wgsl").count(), 0);
+    }
+    assert_eq!(pbl_surface.matches("encode_derivation(").count(), 0);
     assert!(!source.contains("encode_pbl_diagnostics_gpu_with_kernel("));
     for caller in [
         source,

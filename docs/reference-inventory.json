@@ -1021,8 +1021,19 @@
    "comparison": "Declarations without a result. The expected digests are those of the accepted spread run of #612, not of an original FLEXPART run."
   },
   {
+   "id": "CANONICAL-CELL-INDEX-ORDER-618",
+   "title": "Decision and check of the canonical cell index order on the consolidated program: direct, indexed and present runs of the canonical stage B workloads (#618)",
+   "kind": "benchmark",
+   "basis": "project",
+   "paths": [
+    "fixtures/scale/cell-index-order-618-v1/"
+   ],
+   "sha256": "3fe96fb1ce60368378eb0216cbbc2bcd7c7e143e7e4d547e10184c7825742494",
+   "comparison": "Bit identity with accepted paths of the candidate, not an original FLEXPART run. Timing never implies correctness."
+  },
+  {
    "id": "CELL-INDEX-ORDER-618",
-   "title": "Workload of the open hardware measurement of the cell index order: the spread release of stage B with the indexed transport sampler (#618)",
+   "title": "Workload of the hardware measurement of the cell index order, passed at 3f718187: the spread release of stage B with the indexed transport sampler (#618)",
    "kind": "benchmark",
    "basis": "project",
    "paths": [

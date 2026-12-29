@@ -181,3 +181,17 @@ batch and in three, one process each, under the same conditions and with the sam
 | `transport_order.effective` of P | `cell_index` | `slot` | `slot` |
 | Plan and host plan of P equal those of | I | D | D |
 | Median transport and process time of P | at most 0.90 and 0.95 of D, and 1.05 of I | at most 1.05 of D | - |
+
+**Passed on 2026-12-29** with revision `3d21779b` and the device and driver above ([receipt](../../fixtures/scale/cell-index-order-618-v1/receipt.json), `canonical_series`). All 20 runs were exact and the plans as required. Medians of three runs [ms]:
+
+| Value | One batch, D | I | P | P / D | P / I | Three batches, D | I | P | P / D |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Transport | 9,587 | 7,874 | 7,880 | 0.822 | 1.001 | 10,069 | 8,594 | 10,070 | 1.000 |
+| Process | 13,401 | 11,771 | 11,760 | 0.878 | 0.999 | 18,291 | 17,464 | 18,331 | 1.002 |
+
+- P has the memory of I in one batch (planned 685,324,280, reserved 915,751,936 in the observed run, dedicated 860,958,720 bytes) and that of D in three (312,606,336, 541,716,480 and 485,625,856).
+- The first process of P was slower in both pairs (12,622 and 19,305 ms), its transport was not. The reason was not examined.
+- In three batches I has 0.9548 of the process time of D, again above the limit. The decision stays.
+- A first start stopped in the third plan command, because the script named a program file that did not exist. Nothing had been measured.
+- On the same device: `cell_index_order` 10 of 10, 24 cases of #466 with `accepted adapter true, accepted values true`, 5 cases of #446 without a differing value, `dataset_run_tests` 10 of 10, and the canonical
+  workloads on the complete data equal in both orders.

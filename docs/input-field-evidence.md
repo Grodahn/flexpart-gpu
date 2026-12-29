@@ -16,6 +16,7 @@ This is about inputs only. It says nothing about transport parity.
 - Missing or insufficient evidence stays `not_demonstrated`. A mismatch that the gate found stays a mismatch.
 - Values are compared as binary32 words. The only tolerance is the registered #63 rule, and only for values of the
   original against the case, as registered in #151. A new tolerance needs its own registration first.
+  The initial turbulent velocities alone may be [equal in distribution](#initial-turbulent-velocities-744) instead.
 - Without a record the report has the same bytes as before #673.
 - Covered: forward synthetic cases with uniform wind and turbulence. Convection, deposition, decay and real
   weather have no evidence contract yet, so their fields stay open.
@@ -28,13 +29,43 @@ This is about inputs only. It says nothing about transport parity.
 | `meteorology.candidate_transformation` | the above, resolved inputs of both programs | Readback from `corpus-run`: u\*, 1/L, w\* and mixing height equal the original, wind equals the case, density and its gradient at the release height equal the original |
 | `domain_grid` | original run, resolved inputs of both programs | Both grids are the declared ones in geographic degrees. All positions of all particles of both programs lie inside **both** grids and outside the polar grid of the original. Every quantity of the enabled operators has one value in all cells. Uniform fields alone are refused |
 | `vertical_coordinate` | original run, #63 rule, resolved inputs of both programs | Heights above ground. Wind, density and density gradient agree at the ground, the release, the highest particle, at every stored height of either program below it, and halfway between |
-| `representation_differences` | all of the above | No open limitation in the case, **and** the four other fields follow from the same record, all fields are constant between analyses that cover the run, all particles start in the same turbulent state, and every declared difference has a check |
+| `representation_differences` | all of the above | No open limitation in the case, **and** the four other fields follow from the same record, all fields are constant between analyses that cover the run, all particles start in the same turbulent state (equal bits, or [equal distribution](#initial-turbulent-velocities-744)), and every declared difference has a check |
 
 The [form for resolved inputs](../schemas/resolved-inputs-v1.schema.json) is the same for both programs. The
 original [writes it](research/pbl-input-equivalence-151.md#resolved-inputs-of-the-original) for the PBL cases, the
 candidate does not yet. The checker binds such a file and evaluates its values, but it cannot see whether the program measured
 them correctly. That proof belongs to the package that adds the export. The export comes from an earlier run of
 the same executable, because the scored run has it as an input.
+
+## Initial turbulent velocities (#744)
+
+Each program draws these velocities itself, so equal bits are impossible. By the
+[decision of 2026-12-29](research/release-initialization-650.md#decision-equal-initial-states-for-151), two draws count
+as equal if both meet the rule that #650 registered. The status is then `equivalent`, and its text says
+"EQUAL IN DISTRIBUTION, not in bits". Without the artifacts below, only equal bits count. No other field can use them.
+
+| Artifact | Content |
+| --- | --- |
+| `release_distribution` | [Record](../schemas/release-distribution-v1.schema.json): case, rule and limits; for each program its revision, executable, release state of the case, random stream, hash of the ensemble and results |
+| `release_rule`, `original_release_receipt`, `original_release_ensemble` | Always the registered files in `fixtures/turbulence/release-ensemble-650-v1` |
+| `candidate_release_ensemble` | Sums and class counts of the candidate in the format of the original `output.txt`, rows `G`, `E`, `EB` and `F` |
+
+[`release_distribution.py`](../scripts/corpus/release_distribution.py) checks the record:
+
+- **Recomputed for each side**: all 285 tests and the range rule, from the sums and class counts. All 15 cells need
+  65,536 releases and the scales of the original. Recorded results only have to agree; they decide nothing.
+- **Compared**: case, limits, revision, adapter and streams; the release states with the resolved inputs; the original
+  executable with the original run.
+- **Refused**: the same numbers on both sides, a program that starts at rest, a release above the mixing height,
+  values that are not finite.
+- **Verified by hash only**: the sums and counts, because the single numbers are not stored. Also the velocities of the
+  case runs: the check sees that they are not zero and differ, but not their distribution.
+- **Not verified**: that the named candidate executable wrote the ensemble. It may be a device test instead of the scored
+  program. The package that adds the ensemble has to prove this, and that the production run uses the same draw.
+
+The rule is about normalized numbers at 0.05 to 0.95 h. The PBL cases release at 50 m, which is 0.10, 0.034 and 0.024 h,
+so two of them lie below the lowest registered height. The numbers do not depend on the height, but sigma does. Its
+arithmetic is a separate rule of #500 and #650.
 
 ## Use
 
@@ -43,6 +74,7 @@ the same executable, because the scored run has it as an input.
 python scripts/corpus/input_equivalence.py --case PBL-STABLE-004-R2 \
     --field-evidence fixtures/corpus/field-evidence-673-v1/PBL-STABLE-004-R2/record.json
 python scripts/corpus/test_field_evidence.py
+python scripts/corpus/test_release_distribution.py
 ```
 
 For a bound report, the selection of the [#53 binding](run-provenance.md#52-input-equivalence-reports) gets the entry
@@ -66,4 +98,4 @@ executions, and the evidence must name the executables, revision and adapter of 
 | | | Samples of the candidate at the common heights. The original side exists | #151 |
 | | | [Decision about the rule](research/pbl-input-equivalence-151.md#open-maintainer-decision-the-vertical-rule): the density pair may not agree bit for bit | maintainer |
 | `representation_differences` | open | The limitations that the cases name | #667, #625, #520, #650 |
-| | | Initial turbulent state. Two independent random draws can never be equal, so a common prescribed state or a registered rule is needed | #650, maintainer |
+| | | Initial turbulent state. The rule exists (#744), the candidate has no production initialization and no ensemble | #650 |

@@ -180,11 +180,20 @@ Input: the 11 analyses of `m1-scale-b-pbl-fluxes` (ERA5, 121 x 81 cells, 137 lev
   of them the admissible heights lie more than 50 m apart, in the first cell of 1994-10-23 18 UTC between 343 m and 651 m. This is
   a property of the search in the original, not of the device.
 - **Original:** the unmodified `calcpar` meets the rule in all 275 columns. Each wrong rule of #63 fails in 8 or more columns.
-- **Limit:** the columns are not committed, only their hash. The oracle gate does not run this original again.
+- **Device:** on the MX150 (Vulkan, driver 582.42, revision c838e790) all 107,811 columns of the 11 analyses are complete. No column lacks a
+  stable layer, no analysis has a zero stress pair, and no height is at 4500 m. The mixing height is at 100 m in 11,059 columns. WARP (DX12)
+  gives the same counts.
+- **Comparison:** all 275 columns meet the rule on the MX150. Largest part of the bound in the 192 columns with one result: u\* 0.068,
+  1/L 0.065, w\* 0.048, height 0.049. In the other 83 columns the height differs from the original by at most 0.006 m.
 
-- **Device:** WARP (DX12) completes all 107,811 columns and meets the rule in the 275 columns. The run on physical hardware is open.
+Limits:
 
-Test, with ecCodes and the prepared dataset (ignored by default, because CI has no such data):
+- The columns are not committed, only their hash. The oracle gate does not run this original again.
+- CI does not run the device test, because it has no such data. The test is ignored by default.
+- The test calls the preparation of an analysis directly and not through `WeatherStream`.
+- A comparison of single columns, also in a later run, must expect jumps of the height: the original selects a level.
+
+Test, with ecCodes and the prepared dataset:
 
 ```bash
 FLEXPART_GPU_624_PREPARED="$FLEXPART_DATA_ROOT/Prepared/ERA5/m1-scale-b-pbl-fluxes" cargo test --locked --features eccodes --lib calcpar_real_tests -- --ignored --nocapture --test-threads=1

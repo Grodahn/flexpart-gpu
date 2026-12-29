@@ -323,9 +323,9 @@ fn test_zero_stress_fill_does_not_depend_on_its_bands() {
     let large = (361, 131);
     let count = large.0 * large.1;
     // Isolated pairs, clusters and a western block that partly stays zero.
-    let is_zero = |cell: usize| cell % large.0 < 40 || cell % 7 == 0 || cell % 11 < 3;
+    let is_zero = |cell: usize| cell % large.0 < 40 || cell.is_multiple_of(7) || cell % 11 < 3;
     let component = |scale: f32, cell: usize| {
-        let sign = if cell % 2 == 0 { 1.0 } else { -1.0 };
+        let sign = if cell.is_multiple_of(2) { 1.0 } else { -1.0 };
         f32::from(u8::from(!is_zero(cell))) * sign * scale * (1.0 + (cell % 97) as f32)
     };
     let stress = [0.003, -0.002].map(|s| (0..count).map(|c| component(s, c)).collect::<Vec<_>>());
@@ -333,7 +333,7 @@ fn test_zero_stress_fill_does_not_depend_on_its_bands() {
         .map(|analysis| surface_snapshot(large, analysis, [&stress[0], &stress[1]], |_| 50.0));
     let surface = upload(&ctx, &snapshots);
     let whole = fill(&ctx, &surface, large, 0, ONE_BAND);
-    assert!(whole[2] != words(&vec![0.0; count]));
+    assert!(whole[2].iter().any(|word| *word != 0));
     for band in [1, 10 * large.1, 100 * large.1 + 7] {
         assert!(fill(&ctx, &surface, large, 0, band) == whole, "{band}");
     }

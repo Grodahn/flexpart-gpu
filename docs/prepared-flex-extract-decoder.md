@@ -68,8 +68,8 @@ that this preparation writes. Any other description is an error. `SurfaceFluxes:
 where negative radiation became zero, and the number of cells where both stress components are zero.
 
 **Zero stress stays zero.** FLEXPART replaces a pair of zeros by the mean of its neighbours (`windfields_mod.f90:2371-2410`).
-This belongs to the PBL derivation for each analysis, not to the decoder ([#649](research/zero-surface-stress-649.md)). Until that
-derivation exists (#113 P5), a consumer must reject an analysis whose count is not zero. It is zero in all stage B analyses.
+This belongs to the PBL derivation for each analysis, not to the decoder ([#649](research/zero-surface-stress-649.md)). The canonical PBL
+input (#113 P5) fills them there. Any other consumer must reject an analysis whose count is not zero. It is zero in all stage B analyses.
 
 **Requirements:** with fluxes, `Snapshot::missing_fields` for `Requirements::pbl_turbulence()` no longer names the heat flux
 and the stresses. It still names the fields that a diagnosis must make, such as `friction_velocity`. A file without

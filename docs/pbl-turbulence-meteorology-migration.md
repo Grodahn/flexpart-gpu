@@ -67,7 +67,7 @@ composition without a test harness. F2 qualifies what that currently means in pr
 | Quantity | Candidate boundary | FLEXPART 11.2 | Note |
 | --- | --- | --- | --- |
 | Sensible heat flux | W m⁻², **positive upward** at the canonical boundary (`src/meteorology/field.rs:345`) and in the kernel | GRIB 146 is accumulated and downward-positive; `windfields_mod` negates and de-accumulates, clamps to `[-400, 200]` in the profile fallback | the sign conversion is a decoder obligation that no decoder currently performs (F6) |
-| Surface stress | two components, N m⁻² (`field.rs:359-366`); the kernel consumes the magnitude | `sfcstress = sqrt(ewss² + nsss²)` after de-accumulation, with a neighbour average filling zero pairs | the zero-pair fill has no candidate counterpart yet: [contract](research/zero-surface-stress-649.md), implementation in P5 |
+| Surface stress | two components, N m⁻² (`field.rs:359-366`); the kernel consumes the magnitude | `sfcstress = sqrt(ewss² + nsss²)` after de-accumulation, with a neighbour average filling zero pairs | the zero-pair fill is part of P5: [contract](research/zero-surface-stress-649.md) |
 | 2 m temperature, 2 m dewpoint, 10 m wind, surface pressure | K, K, m s⁻¹, Pa; cell centres | same | decoded canonically by #540 but delivered to A-1 through the legacy host struct |
 | `u*`, `1/L`, `hmix`, `w*` | m s⁻¹, m⁻¹, m, m s⁻¹; A-1 prefers provided values over its own derivation | derived in `calcpar` from `scalev`, `obukhov`, `richardson` | the candidate has no Richardson mixing height, no excess-temperature iteration and no subgrid orography excess; the differences are recorded in `pbl_diagnostics.wgsl` and in [reference-semantics-inventory](agent/reference-semantics-inventory.md) |
 | `rho`, `drho/dz` | one run-wide host scalar `rho_grad_over_rho` | per-particle bilinear + temporal + vertical interpolation | F5 |
@@ -200,7 +200,7 @@ first; no status below is a completion claim.
 | `wind_u`, `wind_v` for transport | MIGRATED (#112/#184/#188, not this issue) | — |
 | `surface_pressure`, `temperature2m`, `wind_u10m`, `wind_v10m` into A-1 | MIGRATED on request, both drivers ([P4](#p4-feed-pbl-diagnosis-from-canonical-fields-through-76)); no runner asks yet | P7 for a runner |
 | `dewpoint2m` into A-1 | NOT APPLICABLE: the kernel uses dry density and does not read it | — |
-| `sensible_heat_flux`, `surface_stress_eastward`, `surface_stress_northward` into A-1 | MIGRATED on request (P4), for datasets with fluxes (#624) and without zero stress pairs | Z-2 for the fill, P7 for a runner |
+| `sensible_heat_flux`, `surface_stress_eastward`, `surface_stress_northward` into A-1 | MIGRATED on request (P4), for datasets with fluxes (#624); zero stress pairs are filled (P5) | P7 for a runner |
 | `surface_solar_radiation` | MIGRATED on request (P4); the kernel only passes it on | scientific ownership #114 |
 | `friction_velocity`, `inverse_obukhov_length`, `convective_velocity_scale` | Derived at the source times and interpolated in time on request ([P5](#p5-derive-the-diagnostics-at-source-times-and-interpolate-the-derived-quantities)); the sample at the particle is BLOCKED | [P6](#p6-sample-pbl-diagnostics-on-resident-particle-lanes) |
 | `mixing_height` | Larger of both analyses on request (P5); the sample at the particle is BLOCKED | P6 for the handoff, #63 for the derivation semantics (E-5) |
@@ -344,7 +344,7 @@ Packages are deliberately small enough to be implemented and proven one at a tim
 - **Evidence level**: production-path composition with device execution evidence.
 - **Acceptance**: the dispatch consumes canonical resources with field and bracket identity; a
   missing flux field ends the step; the outputs are bit-identical to the legacy path on equal input;
-  an analysis with a zero stress pair is rejected ([Z-1](research/zero-surface-stress-649.md#handoff-to-113)).
+  an analysis with a zero stress pair is rejected ([Z-1](research/zero-surface-stress-649.md#handoff-to-113)), until P5 fills it.
 - **Stop rule**: if #76 cannot deliver a required surface field without a new stage, stop and record
   the composition gap against #76's limitations.
 - **Result**: implemented for the forward and the backward driver, only on request:
@@ -372,9 +372,7 @@ Packages are deliberately small enough to be implemented and proven one at a tim
 - **Result**: the order is implemented for the forward and the backward driver on canonical surface fields:
   [contract and evidence](canonical-timeloop-meteorology.md#surface-input-of-the-pbl-diagnosis-113). The host path of legacy brackets keeps
   the old order; it goes with the legacy removal (#117, #132).
-- **Still open in this package**: Z-2 and Z-3, a separate claim with its own registration. The device rule for filled magnitudes must be
-  registered before the first device value: which cells are filled or stay zero is exact, but #649 sets no bound for the
-  value after division and square root in WGSL. Until then such an analysis is refused, so no run gets a wrong value. Neither real
+- **Z-2 and Z-3** are implemented on the same path: [device result](research/zero-surface-stress-649.md#device-result-113). Neither real
   dataset has such a cell.
 
 ### P6 Sample PBL diagnostics on resident particle lanes
@@ -471,7 +469,7 @@ Packages are deliberately small enough to be implemented and proven one at a tim
 | ID | Decision | Owner candidate | Blocks |
 | --- | --- | --- | --- |
 | E-1 | Temporal kind of the de-accumulated fluxes: instantaneous point values from the `dapoly` interpolation, or interval means with an explicit interval. #120 defined the eligibility rule for instantaneous surface fluxes; the de-accumulated prepared values must be classified against it. **Decided** (#624): point values, `Instantaneous`. Edge records of `deacc_fluxes` are excluded by the preparation ([rule](prepared-flex-extract-decoder.md#surface-fluxes)). | #120 / #32 | P3 |
-| E-2 | Whether the neighbour-average fill for zero stress pairs in `windfields_mod` is part of the canonical decoding or of the diagnosis. **Decided** (#649): neither. It is the first step of the PBL derivation for each source analysis (P5, Z-2), on the GPU. The decoder keeps the raw zeros and counts them; until the step exists, P4 rejects such an analysis. [Contract, originals and handoff](research/zero-surface-stress-649.md). Stage B has no pair. | #649 (decision), #113 | P4 (refusal), P5 (fill) |
+| E-2 | Whether the neighbour-average fill for zero stress pairs in `windfields_mod` is part of the canonical decoding or of the diagnosis. **Decided** (#649): neither. It is the first step of the PBL derivation for each source analysis (P5, Z-2), on the GPU. The decoder keeps the raw zeros and counts them. **Implemented** in P5. [Contract, originals and handoff](research/zero-surface-stress-649.md). Stage B has no pair. | #649 (decision), #113 | P4 (refusal), P5 (fill) |
 | E-3 | Interpolation rule for the derived diagnostics on particle lanes: bilinear for `u*`, `w*`, `oli` with `ol = 1/interpolated(oli)`, and for `hmix` either bilinear or the stencil maximum, as 11.2 selects by `interpolhmix`. The candidate currently has neither. **Answered from the source** (#63): `interpolhmix` is a constant `.false.` in the pinned original, so `hmix` is the maximum of the four corners at both analyses ([crosswalk](research/convective-pbl-63.md#values-at-a-particle)). P6 must show it against an original observation. | #8 / #63 | P6 |
 | E-4 | Whether `air_density` and `density_gradient` become canonical derived fields (a #30-style runtime derivation) or stay a forcing input. Until then the Langevin drift uses one run-wide scalar, which cannot represent the reference. **Decided**: canonical derived fields from a separate GPU producer on the #184 common heights, [#625 contract](research/air-density-gradient-625.md). | #625 (decision part), #30 | per-particle drift |
 | E-5 | Whether the mixing height stays the configured fallback or acquires the Richardson and excess-temperature treatment, and what happens to the subgrid orography excess. Package for the Richardson height and the excess temperature: #667, with [original cases](research/convective-pbl-63.md#derivation-for-one-analysis). The orography excess stays open. | #63 | PBL parity |

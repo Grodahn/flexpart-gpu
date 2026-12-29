@@ -871,9 +871,10 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p target/ci-gate
-          # Small deterministic selection, including one realization per
-          # active PBL regime. The ten-seed corpus runs separately
-          # (see docs/corpus-matrix.md).
+          # Small deterministic selection only: analytic advection, neutral
+          # production smoke, repeatability, isolated deposition analytic and
+          # the blocked-dependency gate. The larger 10-seed corpus stays local
+          # via scripts/run-corpus.sh (see docs/corpus-matrix.md).
           # NOTE: cargo exit status is captured without a pipe so the
           # successful summary line ("6 passed; 0 failed") can never be
           # misread as a failure.

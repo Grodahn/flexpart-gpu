@@ -4,10 +4,12 @@
 //! process environment. Available backends are enumerated independently of the
 //! selection code. No case is skipped: a backend that this host lacks has to fail.
 
+use std::ffi::OsStr;
 use std::process::{Command, Output};
 
 use flexpart_gpu::gpu::{
-    GpuAdapterClass, GpuPreflightRecord, SOFTWARE_ADAPTER_ENV, SOFTWARE_ADAPTER_ENV_ALIAS,
+    GpuAdapterClass, GpuContext, GpuPreflightRecord, SOFTWARE_ADAPTER_ENV,
+    SOFTWARE_ADAPTER_ENV_ALIAS,
 };
 
 const BACKENDS: [(&str, wgpu::Backends); 4] = [
@@ -17,8 +19,13 @@ const BACKENDS: [(&str, wgpu::Backends); 4] = [
     ("gl", wgpu::Backends::GL),
 ];
 
-/// Run a crate binary with an exact `WGPU_BACKEND` and software fallback request.
-fn run(binary: &str, arguments: &[&str], backend: Option<&str>, software: bool) -> Output {
+/// Run a child with an exact `WGPU_BACKEND` and software fallback request.
+fn run(
+    binary: impl AsRef<OsStr>,
+    arguments: &[&str],
+    backend: Option<&str>,
+    software: bool,
+) -> Output {
     let mut command = Command::new(binary);
     command
         .args(arguments)
@@ -30,6 +37,23 @@ fn run(binary: &str, arguments: &[&str], backend: Option<&str>, software: bool) 
         command.env("WGPU_BACKEND", backend);
     }
     command.output().expect("binary starts")
+}
+
+/// Exercise the environment-driven constructor directly, as the retired binary did.
+#[test]
+#[ignore = "subprocess entry point for the backend-selection tests"]
+fn gpu_context_probe() {
+    env_logger::init();
+    pollster::block_on(GpuContext::new()).unwrap_or_else(|error| panic!("{error}"));
+}
+
+fn probe_context(backend: &str) -> Output {
+    run(
+        std::env::current_exe().expect("backend-selection test executable"),
+        &["--exact", "gpu_context_probe", "--ignored", "--nocapture"],
+        Some(backend),
+        false,
+    )
 }
 
 /// Run the preflight, which also executes WGSL, and return its validated record.
@@ -100,9 +124,8 @@ fn test_software_fallback_stays_on_the_requested_backend() {
 
 #[test]
 fn test_gpu_context_new_opens_only_the_requested_backend() {
-    let context = env!("CARGO_BIN_EXE_flexpart-gpu");
     for (name, backends) in BACKENDS.into_iter().filter(|(name, _)| *name != "gl") {
-        let output = run(context, &[], Some(name), false);
+        let output = probe_context(name);
         let log = String::from_utf8_lossy(&output.stderr);
         assert_eq!(
             output.status.success(),
@@ -126,12 +149,7 @@ fn test_invalid_wgpu_backend_fails_without_opening_an_adapter() {
         let (succeeded, record) = preflight(Some(selector), false);
         assert!(!succeeded && record.report.is_none(), "{selector:?}");
 
-        let output = run(
-            env!("CARGO_BIN_EXE_flexpart-gpu"),
-            &[],
-            Some(selector),
-            false,
-        );
+        let output = probe_context(selector);
         let log = String::from_utf8_lossy(&output.stderr);
         assert!(!output.status.success(), "{selector:?}");
         assert!(log.contains("invalid backend selector"), "{log}");

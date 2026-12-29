@@ -893,7 +893,7 @@
     "scripts/meteorology/tropopause_oracle.sh",
     "fixtures/meteorology/tropopause-651-v1/"
    ],
-   "sha256": "5d8ce859db9b5da4e5edeff9669412b64abbea66f6537bf089933f591998f70a",
+   "sha256": "b05726fb021fa8fbf063901c22b7a4945ce1131b5d62a3ba7150ba5b010cb23e",
    "comparison": "Exact raw bytes for regeneration; binary32 replay and candidate rules in registration.json. No device result."
   },
   {

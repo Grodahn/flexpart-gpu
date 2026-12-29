@@ -221,7 +221,8 @@ weak near the ground: it allowed 1 to 3 % of a typical gradient. Package A repla
 ## Package A: producer
 
 [`shared_height_density.rs`](../../src/gpu/shared_height_density.rs) and
-[its kernel](../../src/shaders/shared_height_density.wgsl). It follows the contract above in one dispatch.
+[its kernel](../../src/shaders/shared_height_density.wgsl), with the column formulas of
+[`native_column.wgsl`](../../src/shaders/native_column.wgsl), which the PBL derivation (#667) shares. It follows the contract above in one dispatch.
 
 - **Input.** Temperature, humidity and level coefficients are uploaded. Heights, surface pressure and
   target come from the prepared U/V member of the same analysis. Therefore call it before

@@ -8,7 +8,7 @@
 //      ground and top are copied, above the top of a column its top value is used
 //   3. difference quotient on the common heights (661-670): one-sided at the ground, centred and
 //      not weighted for unequal spacing inside, copied at the top
-//   `e` is Goff-Gratch over water (`qvsat_mod.f90`, function `ew`).
+//   `native_column.wgsl` has the virtual temperatures and `e`. It is compiled with this file.
 //
 // Differences from the original:
 //   - The original computes the density of all levels first. Here a column keeps only the two
@@ -20,7 +20,6 @@
 // Units: Pa, K, kg/kg, m AGL; output kg/m3 and kg/m4, positive when density increases upward.
 struct Parameters { columns: u32, levels: u32, padding0: u32, padding1: u32 }
 
-const R_AIR: f32 = 287.05;
 const STATUS_RUNNING: u32 = 1u;
 const STATUS_COMPLETE: u32 = 2u;
 const STATUS_INVALID: u32 = 3u;
@@ -42,25 +41,17 @@ const STATUS_NONFINITE: u32 = 4u;
 fn finite(value: f32) -> bool { return abs(value) <= 3.402823466e38; }
 fn positive(value: f32) -> bool { return finite(value) && value > 0.0; }
 
-fn vapour_pressure_pa(temperature_k: f32) -> f32 {
-    let y = 373.16 / temperature_k;
-    let a = -7.90298 * (y - 1.0) + 5.02808 * 0.43429 * log(y);
-    let c = -1.3816 * (pow(10.0, (1.0 - 1.0 / y) * 11.344) - 1.0) / 1.0e7;
-    let d = 8.1328 * (pow(10.0, (1.0 - y) * 3.49149) - 1.0) / 1.0e3;
-    return 101324.6 * pow(10.0, a + c + d);
-}
-
 fn ground_density(column: u32) -> f32 {
     let pressure = native[column].w;
     let lane = thermodynamics[column];
-    let virtual_temperature = lane.x * (1.0 + 0.378 * vapour_pressure_pa(lane.y) / pressure);
+    let virtual_temperature = surface_virtual_temperature(lane.x, lane.y, pressure);
     return pressure / (R_AIR * virtual_temperature);
 }
 
 fn model_density(column: u32, level: u32) -> f32 {
     let lane = thermodynamics[level * params.columns + column];
     let pressure = coefficients[level].x + coefficients[level].y * native[column].w;
-    let virtual_temperature = lane.x * (1.0 + 0.608 * lane.y);
+    let virtual_temperature = level_virtual_temperature(lane.x, lane.y);
     return pressure / (R_AIR * virtual_temperature);
 }
 

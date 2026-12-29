@@ -1,7 +1,7 @@
 //! Explicit legacy and validated canonical meteorology preparation handoffs.
 
 use crate::gpu::meteorology::pbl_surface::{
-    CanonicalPblSurface, ValidatedPblSurface, PBL_SURFACE_FIELDS,
+    preparation::PreparedPblSurface, CanonicalPblSurface, ValidatedPblSurface, PBL_SURFACE_FIELDS,
 };
 use crate::gpu::meteorology::shared_wind::SharedWindQualification;
 use crate::gpu::meteorology::{
@@ -259,15 +259,28 @@ impl<'source> CanonicalMeteorologyBracket<'source> {
         Ok(self)
     }
 
-    /// Diagnose the PBL from the canonical surface fields of the same two analyses (#113).
+    /// Take the PBL grids that were derived from the same two analyses (#113, #667).
     ///
     /// Only a run with turbulence asks for them. The drivers then read no host surface field. A
     /// bracket without them needs no further meteorology or memory, and its identity does not change.
     /// # Errors
-    /// Rejects an analysis without one of the [`PBL_SURFACE_FIELDS`], fluxes that are not point
-    /// values, and cells with a surface stress of zero (#649).
-    pub fn with_pbl_surface(mut self) -> Result<Self, MeteorologyCompositionError> {
-        self.pbl_surface = Some(ValidatedPblSurface::new(&self.sources)?);
+    /// Rejects a bracket without prepared winds, grids that were not derived from exactly its U/V
+    /// owners, and grids whose device status nobody has read.
+    pub fn with_pbl_surface(
+        mut self,
+        prepared: [Arc<PreparedPblSurface>; 2],
+    ) -> Result<Self, MeteorologyCompositionError> {
+        let vector = self
+            .prepared_vector
+            .as_ref()
+            .ok_or(MeteorologyCompositionError::Missing(
+                "prepared winds for the PBL grids",
+            ))?;
+        self.pbl_surface = Some(ValidatedPblSurface::new(
+            &self.sources,
+            &vector.uv,
+            prepared,
+        )?);
         self.identity.pbl_surface = Some(PBL_SURFACE_FIELDS);
         Ok(self)
     }

@@ -1,0 +1,35 @@
+{
+  "schema": "flexpart-gpu.calcpar-device-registration.v1",
+  "issue": 667,
+  "status": "Registered before the first device value.",
+  "statement": "Rule for the GPU derivation of u*, 1/L, Richardson mixing height and w* against the original words of section P. Isolated kernel against the original; no model run and no parity verdict.",
+  "reference": "registration.json, output.txt (section P) and failure-input.txt of this directory",
+  "cases_in_scope": "The 10 columns without orography excess. The two columns with excess need LSUBGRID=1, which the candidate refuses.",
+  "criteria": {
+    "selection": "Level (0 is the surface), sublevel and number of iterations are equal to the values below. In every case the smallest margin of a comparison is larger than the largest rounding difference, so rounding cannot change them.",
+    "values": "|device - original| <= bounds, in the order u* [m/s], 1/L [1/m], w* [m/s], height [m]. A bound of 0 demands the same word.",
+    "failure": "The column of failure-input.txt gives the status 'no stable layer' and no height.",
+    "invalid": "A missing or non-finite input gives an error and no result."
+  },
+  "basis": "First-order propagation of the documented error of each operation, both evaluations together. Device: WGSL accuracy (sum and product 1 ULP, quotient 2.5, square root 4.5, log2 2^-21 absolute in [0.5, 2] and else 3 ULP, exp2 3+2|x| ULP). Original: half a ULP for each operation and 1 ULP for a library function. The device takes ln(a/b) of close values from a series in (a-b)/(a+b), because the documented error of log near 1 would be larger than the logarithm needs.",
+  "epsilons": {
+    "addition": 1.5,
+    "multiplication": 1.5,
+    "division": 3.0,
+    "square_root": 5.0,
+    "library": 1.0,
+    "constant": 1.0
+  },
+  "cases": {
+    "stable": {"column": 0, "level": 4, "sublevel": 16, "iterations": 1, "bounds": [7.192e-07, 4.923e-08, 0.0, 0.06351], "smallest_margin": 10.0},
+    "neutral": {"column": 1, "level": 6, "sublevel": 10, "iterations": 1, "bounds": [8.821e-07, 3.578e-11, 0.0, 0.0833], "smallest_margin": 25.0},
+    "unstable": {"column": 2, "level": 8, "sublevel": 1, "iterations": 3, "bounds": [5.729e-07, 5.061e-07, 3.175e-05, 0.06819], "smallest_margin": 5.3},
+    "strongly-unstable": {"column": 3, "level": 9, "sublevel": 7, "iterations": 3, "bounds": [3.723e-07, 4.952e-06, 5.789e-05, 0.1277], "smallest_margin": 2.0},
+    "barely-unstable": {"column": 4, "level": 6, "sublevel": 10, "iterations": 3, "bounds": [8.821e-07, 1.083e-07, 2.501e-06, 0.0833], "smallest_margin": 24.0},
+    "calm-unstable": {"column": 5, "level": 7, "sublevel": 20, "iterations": 3, "bounds": [1.193e-15, 5754000000000000.0, 6.103e-05, 0.1605], "smallest_margin": 16.0},
+    "shallow-stable": {"column": 6, "level": 1, "sublevel": 6, "iterations": 1, "bounds": [1.102e-07, 1.714e-05, 0.0, 0.0], "smallest_margin": 35.0},
+    "shallow-unstable": {"column": 7, "level": 2, "sublevel": 1, "iterations": 3, "bounds": [1.582e-07, 7.486e-07, 1.287e-05, 0.0], "smallest_margin": 13.0},
+    "deep-unstable": {"column": 8, "level": 10, "sublevel": 13, "iterations": 3, "bounds": [5.194e-07, 1.449e-06, 6.53e-05, 0.0], "smallest_margin": 20.0},
+    "elevated-unstable-layer": {"column": 9, "level": 6, "sublevel": 1, "iterations": 1, "bounds": [7.21e-08, 8.102e-06, 0.0, 0.05256], "smallest_margin": 260.0}
+  }
+}

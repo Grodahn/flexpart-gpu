@@ -257,6 +257,7 @@ pub enum MeteorologyOwnership {
 }
 
 /// Prepared analyses that exist at the same time.
+#[allow(clippy::struct_excessive_bools)] // independent requests of a run, serialized by name
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 pub struct MeteorologyResidency {
     /// Columns in X of the meteorological grid, which is also the release grid.
@@ -283,6 +284,9 @@ pub struct MeteorologyResidency {
     /// Whether each analysis also has air density and its gradient (#625).
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub air_density: bool,
+    /// Whether each analysis also has the derived PBL grids (#667).
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub pbl_surface: bool,
     /// Whether each analysis is prepared and confirmed while no step of any resident cohort is in
     /// flight. See [`Self::with_preparation_between_steps`].
     #[serde(skip_serializing_if = "std::ops::Not::not")]
@@ -304,6 +308,7 @@ impl MeteorologyResidency {
             cached_host_bytes: 0,
             native_uploads_retained: false,
             air_density: false,
+            pbl_surface: false,
             preparation_between_steps: false,
         }
     }
@@ -330,6 +335,15 @@ impl MeteorologyResidency {
     #[must_use]
     pub const fn with_air_density(mut self) -> Self {
         self.air_density = true;
+        self
+    }
+
+    /// Count the grids of
+    /// [`WeatherStream::with_pbl_surface`](crate::simulation::weather::WeatherStream::with_pbl_surface).
+    /// Call it before [`Self::with_weather_cache`], whose entries then have them too.
+    #[must_use]
+    pub const fn with_pbl_surface(mut self) -> Self {
+        self.pbl_surface = true;
         self
     }
 

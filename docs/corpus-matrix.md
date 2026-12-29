@@ -1,13 +1,12 @@
 # Test corpus matrix (Issue #6, point 2)
 
-Oracle: unmodified FLEXPART 11.2, through the `-FP112` successors of these
-cases ([selection](reference-environment.md#reference-selection)). The predecessor
-cases keep the frozen execution-profile label `flexpart-11.1-single-thread`,
-because the successors are bound to their bytes.
+Oracle: unmodified FLEXPART 11.2 ([selection](reference-environment.md#reference-selection)).
+The active R2 cases name FLEXPART 11.2 directly. Other release successors use
+the `-FP112` suffix and bind the frozen predecessor inputs.
 Only this fork is modified. Existing Docker, comparison and ETEX workflows
 are reused; no second reference path is introduced.
 
-`INPUT_EQUIVALENCE_NOT_DEMONSTRATED` (ETEX mini input audit,
+`INPUT_EQUIVALENCE_NOT_DEMONSTRATED` applies to the three corrected PBL cases and to ETEX mini (input audit,
 `fixtures/etex/mini/README.md`) stays in force. No green corpus smoke test
 overrides it.
 
@@ -24,8 +23,8 @@ overrides it.
   executable in the in-fork Docker image
   (`docker/docker-compose.fortran.yml`, with `target/corpus` mounted as
   `/workspace/corpus`) with versioned `fixtures/corpus/fortran/<CASE>/`
-  inputs and synthetic GRIB meteorology from the single
-  `scripts/generate_synthetic_grib.py` path. Every oracle
+  inputs and the synthetic GRIB generator bound by each case. The PBL
+  R2 cases use `scripts/generate_pbl_grib.py`. Every oracle
   release/grid setting is derived from the matching case JSON
   (`scripts/corpus/generate_fortran_fixtures.py`, recorded per case in
   `INPUT_DERIVATION.json`, checked by
@@ -50,10 +49,9 @@ overrides it.
 | 1 | ADV-ANA-001 analytic advection, no turbulence | `fixtures/corpus/cases/ADV-ANA-001.json` | `cargo test --test integration corpus_analytic_advection` + `src/bin/corpus-run.rs`; `isolated` WGSL advection (60 dispatches, 10 m/s, 3600 s) | `fixtures/corpus/fortran/ADV-ANA-001/` (`LTURBULENCE=0`, `LCONVECTION=0`, inert `SPECIES_024`) | `scripts/run-corpus.sh oracle ADV-ANA-001`; `production` Fortran | `target/corpus/candidate/ADV-ANA-001/`, `target/corpus/oracle/ADV-ANA-001/`, `target/corpus/comparison_report.json` | Implemented. Analytic: 36000 m east, 0 m north/vertical, no spread, mass conserved. Thresholds: `thresholds.json` analytic_*. |
 | 2 | WIND-UNI-002 uniform wind + H/V turbulence | `fixtures/corpus/cases/WIND-UNI-002.json` | `src/bin/corpus-run.rs`, `tests/integration/corpus.rs`; `production` driver (5/-3 m/s, 12x300 s, neutral PBL 1500 m) | `fixtures/corpus/fortran/WIND-UNI-002/` (`LTURBULENCE=1`, `CTL=5.0` modern Hanna, `LCONVECTION=0`) | `scripts/run-corpus.sh oracle WIND-UNI-002`; `production` Fortran | `target/corpus/candidate/WIND-UNI-002/seed_*.json` (10 Philox seeds) + oracle + metrics | Implemented. COM advects east/south; spread in x/y/z; PBL confined; mass conserved. Oracle spread metrics diagnostic (no parity gate). |
 | 2 | WIND-SHEAR-003 sheared wind + H/V turbulence | `fixtures/corpus/cases/WIND-SHEAR-003.json` (`u(z)=2+0.004z`) | `production` driver | `fixtures/corpus/fortran/WIND-SHEAR-003/` + `METEO.txt` (`--u-shear-per-m 0.004`) | `production` Fortran | Same layout, 10 seeds | Implemented with open input note: candidate uses true-height shear; oracle uses a level-proxy shear in GRIB (documented approximation, diagnostic comparison). |
-| 3 | PBL-STABLE-004 | `fixtures/corpus/cases/PBL-STABLE-004.json` (SSHF -20, OLI +0.02, BLH 500 m) | `production` driver | `fixtures/corpus/fortran/PBL-STABLE-004/` | `production` Fortran | 10 seeds + metrics | Implemented. Expect suppressed mixing (small std_z, mean near 50 m). Vertical quantiles diagnostic. |
-| 3 | PBL-NEUTRAL-005 | `fixtures/corpus/cases/PBL-NEUTRAL-005.json` (SSHF 0, OLI 0, BLH 1500 m) | `production` driver; CI single-seed smoke | `fixtures/corpus/fortran/PBL-NEUTRAL-005/` | `production` Fortran | Same | Implemented. Moderate mixing; CI deterministic subset member. |
-| 3 | PBL-UNSTABLE-006 | `fixtures/corpus/cases/PBL-UNSTABLE-006.json` (SSHF +150, OLI -0.02, BLH 2000 m, WST 1.5) | `production` driver | `fixtures/corpus/fortran/PBL-UNSTABLE-006/` | `production` Fortran | 10 seeds + metrics | Implemented. Vigorous mixing. Deep convection stays off (`LCONVECTION=0`). |
-| 3 | `PBL-STABLE-004-R2`, `PBL-NEUTRAL-005-R2`, `PBL-UNSTABLE-006-R2` | `fixtures/corpus/cases/PBL-*-R2.json` (corrected inputs, #151) | `production` driver, by name only | `fixtures/corpus/fortran/PBL-*-R2/`, weather profile v2 | `scripts/run-corpus.sh oracle <case>`; `production` Fortran | `fixtures/corpus/pbl-inputs-151-v1/` | The original runs the intended regime. In the three rows above it runs the opposite regime (stable, unstable) or u* = 0.01 m/s (neutral). [`INPUT_EQUIVALENCE_NOT_DEMONSTRATED`](research/pbl-input-equivalence-151.md). |
+| 3 | PBL-STABLE-004-R2 | [Case](../fixtures/corpus/cases/PBL-STABLE-004-R2.json) | Current synthetic corpus | [Fortran inputs](../fixtures/corpus/fortran/PBL-STABLE-004-R2/) | FLEXPART 11.2, corrected stable column | [#151 input observation](../fixtures/corpus/pbl-inputs-151-v1/) | Stable as resolved by the original. `INPUT_EQUIVALENCE_NOT_DEMONSTRATED`. |
+| 3 | PBL-NEUTRAL-005-R2 | [Case](../fixtures/corpus/cases/PBL-NEUTRAL-005-R2.json) | Current synthetic corpus | [Fortran inputs](../fixtures/corpus/fortran/PBL-NEUTRAL-005-R2/) | FLEXPART 11.2, corrected neutral column | [#151 input observation](../fixtures/corpus/pbl-inputs-151-v1/) | Neutral as resolved by the original, with stress retained. `INPUT_EQUIVALENCE_NOT_DEMONSTRATED`. |
+| 3 | PBL-UNSTABLE-006-R2 | [Case](../fixtures/corpus/cases/PBL-UNSTABLE-006-R2.json) | Current synthetic corpus | [Fortran inputs](../fixtures/corpus/fortran/PBL-UNSTABLE-006-R2/) | FLEXPART 11.2, corrected unstable column | [#151 input observation](../fixtures/corpus/pbl-inputs-151-v1/) | Unstable as resolved by the original. Deep convection stays off. `INPUT_EQUIVALENCE_NOT_DEMONSTRATED`. |
 | 4 | DRY-007 dry-only | `fixtures/corpus/cases/DRY-007.json` (vdep 0.02 m/s) | `isolated` dry kernel (analytic `exp`) + `production` driver with dry forcing, wet zero | `fixtures/corpus/fortran/DRY-007/` (aerosol `SPECIES_040`, zero-precip GRIB) | `production` Fortran | Isolated analytic check in `deposition_decay` tests + driver budgets in corpus artifacts | Implemented. Isolated kernels assert analytic decay within `deposition_*` tolerances; driver/oracle budgets diagnostic. |
 | 4 | WET-008 wet-only | `fixtures/corpus/cases/WET-008.json` (lambda 0.005 1/s, frac 1) | `isolated` wet kernel + `production` driver with wet forcing, dry zero | `fixtures/corpus/fortran/WET-008/` (aerosol `SPECIES_040`, precipitating GRIB) | `production` Fortran | Same | Implemented. Same threshold structure as dry. |
 | 7 | REPEAT-009 repeatability | `fixtures/corpus/cases/REPEAT-009.json` | `production` driver twice, same Philox key/counter; `tests/integration/corpus.rs::corpus_repeatability_is_bit_identical` | n/a | Documented cause only | `target/corpus/candidate/REPEAT-009/` | Implemented (candidate). The pristine 11.2 baseline is characterized in [#323](oracle-stochastic-identity-11.2.md): hard-coded seeds, no external seed control, identical logical outputs with one thread across five repetitions of WIND-UNI-002. The separate seedable instrument qualifies explicit identities; REPEAT-009 remains candidate-only. Stochastic corpus runs use 10 candidate Philox seeds vs one oracle realization, diagnostically. |
@@ -95,17 +93,10 @@ deterministic-invariant gate to every seed and oracle output directory;
 runner `budget_status` stays a diagnostic and the canonical closure verdict
 is `INV-MASS-CLOSURE` (see [evaluation](evaluation.md#deterministic-invariant-gate-issue-54)).
 
-`scripts/run-corpus.sh compare` asserts input equality
-(`audit_corpus_inputs.py`) before comparing any output. `scripts/run-corpus.sh
-all` is fail-closed: candidate, oracle, comparison and manifest steps are
-all required, and any failure aborts the workflow (candidate-only execution
-stays under the explicit `candidate` subcommand). It records
-`target/corpus/run_manifest.json` with SHA-256 of the consumed case JSON,
-thresholds, Fortran fixtures, generated GRIB meteorology, both executables,
-every raw output and the comparison report, plus oracle commit and
-cleanliness, candidate revision and dirtiness, Fortran compiler/build,
-adapter identity and Philox seeds. Candidate outputs are never used as
-references.
+`scripts/run-corpus.sh all` runs the active synthetic candidate and oracle diagnostics
+and stops on an execution failure. The [compact paired comparison](agent-validation.md) uses
+a separately admitted retained original. [Historical PBL evidence](corpus-pbl-retirement.md)
+keeps the previous registrations and verdicts tied to their original inputs.
 
 `scripts/run-corpus.sh candidate` runs one `corpus-run` process per case. Treat a
 non-zero exit as a failed case. See the

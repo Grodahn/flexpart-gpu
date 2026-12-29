@@ -180,6 +180,7 @@ def main():
     parser.add_argument("--shared-root", type=Path, default=os.environ.get("FLEXPART_DATA_ROOT"))
     parser.add_argument("--record-logs", type=Path, help="Record a fresh, complete original campaign")
     args = parser.parse_args()
+    require_historical_checkout(ROOT)
     if args.shared_root is None:
         parser.error("FLEXPART_DATA_ROOT is required")
     shared = args.shared_root.resolve()
@@ -281,7 +282,14 @@ def verify_negative_controls(shared, archive):
             raise ValueError("missing seed mode was not rejected before execution")
 
 
+def require_historical_checkout(root):
+    index = json.loads((root / "fixtures/corpus/corpus.json").read_bytes())
+    if index["version"] != 1:
+        raise ValueError("#335 requires the pinned historical checkout; see docs/corpus-pbl-retirement.md")
+
+
 def verify_handoff(root, shared):
+    require_historical_checkout(root)
     archive = root / PROOF
     report = json.loads((archive / "report.json").read_bytes())
     if set(report["cases"]) != set(CASES):

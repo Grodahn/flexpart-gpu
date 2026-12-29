@@ -22,7 +22,7 @@ for folder in (ROOT / "scripts", ROOT / "scripts/evaluate"):
     sys.path.insert(0, str(folder))
 
 import audit_oracle_stochastic_11_2 as qualification  # noqa: E402
-from corpus import oracle_ensemble as ensemble  # noqa: E402
+from corpus import oracle_ensemble as ensemble, pbl_history  # noqa: E402
 import invariants  # noqa: E402
 import io_fortran  # noqa: E402
 from write_oracle_run_manifest import decode_particle_mass, digest, provenance  # noqa: E402
@@ -110,8 +110,15 @@ def closure(case_def, transcript, case):
                                              "worst_time_s", "output_times")}
 
 
+def case_bytes(case):
+    path = f"fixtures/corpus/cases/{case}.json"
+    if case.startswith("PBL-") and case in CASES:
+        return pbl_history.retired_input(ROOT, path)
+    return (ROOT / path).read_bytes()
+
+
 def case_definition(case):
-    return read(ROOT / f"fixtures/corpus/cases/{case}.json")
+    return json.loads(case_bytes(case))
 
 
 def retained_masses(transcript):
@@ -190,10 +197,12 @@ def verify(directory=PROOF):
         folder, definition = directory / case, case_definition(case)
         on, off = read(folder / ON), read(folder / OFF)
         run, content = execution(on), (folder / TRANSCRIPT).read_bytes()
+        if case.startswith("PBL-"):
+            pbl_history.verify_receipt_inputs(ROOT, [run, execution(off)])
         outputs = run["outputs_sha256"]
         transcript = json.loads(content)
         require(run["execution_id"] == result["execution_id"]
-                and run["case_manifest_sha256"] == digest(ROOT / f"fixtures/corpus/cases/{case}.json"),
+                and run["case_manifest_sha256"] == hashlib.sha256(case_bytes(case)).hexdigest(),
                 f"{case}: another execution or case")
         require(outputs[f"{case}/{TRANSCRIPT}"] == hashlib.sha256(content).hexdigest()
                 and outputs[f"{case}/raw/{transcript['native_file']}"] == transcript["native_sha256"]

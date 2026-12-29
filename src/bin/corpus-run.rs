@@ -54,24 +54,6 @@ const R_EARTH_M: f64 = 6_371_000.0;
 /// Case executed by the isolated advection kernel instead of the driver.
 const ADVECTIVE_CASE: &str = "ADV-ANA-001";
 
-const DRIVER_CASES: &[&str] = &[
-    "WIND-UNI-002",
-    "WIND-SHEAR-003",
-    "PBL-STABLE-004",
-    "PBL-NEUTRAL-005",
-    "PBL-UNSTABLE-006",
-    "DRY-007",
-    "WET-008",
-    "REPEAT-009",
-];
-
-/// Corrected PBL inputs (#151). They run only when selected by name.
-const REVISED_PBL_CASES: &[&str] = &[
-    "PBL-STABLE-004-R2",
-    "PBL-NEUTRAL-005-R2",
-    "PBL-UNSTABLE-006-R2",
-];
-
 /// Execution path of [`ADVECTIVE_CASE`]: advection only, no time-loop driver.
 const ISOLATED_ADVECTION_PATH: &str = "isolated-advection-kernel";
 
@@ -196,6 +178,7 @@ struct Arguments {
 fn parse_args() -> Arguments {
     let mut cases: Vec<String> = Vec::new();
     let mut all = false;
+    let mut list = false;
     let mut seeds: Option<usize> = None;
     let mut seed_index: Option<u32> = None;
     let mut out_dir = PathBuf::from("target/corpus/candidate");
@@ -208,6 +191,7 @@ fn parse_args() -> Arguments {
                 cases.push(value);
             }
             "--all" => all = true,
+            "--list" => list = true,
             "--seeds" => {
                 let value = args.next().expect("--seeds needs a value");
                 let parsed: usize = value.parse().expect("seeds must be a number");
@@ -226,12 +210,15 @@ fn parse_args() -> Arguments {
             other => panic!("unknown argument: {other}"),
         }
     }
-    if all {
-        cases = DRIVER_CASES.iter().map(|s| s.to_string()).collect();
-        cases.push(ADVECTIVE_CASE.to_string());
+    if list {
+        for case in synthetic_cases() {
+            println!("{case}");
+        }
+        std::process::exit(0);
     }
+    assert!(!all || cases.is_empty(), "--all excludes explicit --case");
     if cases.is_empty() {
-        panic!("specify --case <ID> (repeatable) or --all");
+        cases = synthetic_cases().map(str::to_owned).collect();
     }
     assert!(
         seed_index.is_none() || cases.len() == 1,
@@ -269,7 +256,18 @@ fn load_case_manifest(fixture_path: &Path, text: &str) -> Result<ValidationCaseM
 /// Corpus index fields that admit one reference successor.
 #[derive(Deserialize)]
 struct CorpusIndex {
+    version: u32,
+    cases: Vec<CorpusEntry>,
+    superseded_cases: std::collections::BTreeMap<String, String>,
     reference_successors: Vec<ReferenceSuccessor>,
+}
+
+/// Index fields used to select current synthetic runs.
+#[derive(Deserialize)]
+struct CorpusEntry {
+    id: String,
+    status: String,
+    synthetic: Option<String>,
 }
 
 /// One registered FLEXPART-release successor of an unchanged physical case.
@@ -281,10 +279,30 @@ struct ReferenceSuccessor {
     manifest: String,
 }
 
+fn active_index() -> &'static CorpusIndex {
+    static INDEX: std::sync::OnceLock<CorpusIndex> = std::sync::OnceLock::new();
+    INDEX.get_or_init(|| {
+        let index: CorpusIndex =
+            serde_json::from_str(include_str!("../../fixtures/corpus/corpus.json"))
+                .expect("valid checked-in corpus index");
+        assert_eq!(index.version, 2, "unsupported active corpus index");
+        index
+    })
+}
+
+fn synthetic_cases() -> impl Iterator<Item = &'static str> {
+    active_index().cases.iter().filter_map(|entry| {
+        (entry.status == "implemented"
+            && matches!(
+                entry.synthetic.as_deref(),
+                Some("candidate" | "candidate-and-oracle")
+            ))
+        .then_some(entry.id.as_str())
+    })
+}
+
 fn is_corpus_case(case_id: &str) -> bool {
-    case_id == ADVECTIVE_CASE
-        || DRIVER_CASES.contains(&case_id)
-        || REVISED_PBL_CASES.contains(&case_id)
+    synthetic_cases().any(|id| id == case_id)
 }
 
 /// Find the unique registration of `case_id`, or fail closed.
@@ -1249,6 +1267,12 @@ fn main() {
         fixtures,
     } = parse_args();
     let revision = candidate_revision();
+    for case in &cases {
+        assert!(
+            !active_index().superseded_cases.contains_key(case),
+            "{case}: superseded PBL case; see fixtures/corpus/pbl-r1-history.json"
+        );
+    }
     fs::create_dir_all(&out_dir).expect("create output directory");
     let process_context = ProcessContext::default();
     for case_id in &cases {
@@ -1558,7 +1582,9 @@ mod tests {
         assert!(err.contains("registered reference successor"), "{err}");
 
         let entry = r#"{"id":"X","predecessor":"ADV-ANA-001","reference":"11.2","manifest":"m"}"#;
-        let index = format!(r#"{{"reference_successors":[{entry},{entry}]}}"#);
+        let index = format!(
+            r#"{{"version":2,"cases":[],"superseded_cases":{{}},"reference_successors":[{entry},{entry}]}}"#
+        );
         let err = find_registered_successor("X", &index)
             .err()
             .expect("ambiguous");

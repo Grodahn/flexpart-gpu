@@ -1,5 +1,7 @@
 # Stochastic corpus original references (#335)
 
+The producer corpus and full replay for the retired PBL cases are pinned by [#684](corpus-pbl-retirement.md).
+
 Issue #335 uses the pristine 11.2 source and the unchanged [#323 instrument](oracle-stochastic-identity-11.2.md)
 at d511c8cf8877a7fd1e57c48308706d0930687a62. The native seed strategy is
 unavailable. The validation instrument controls only the initial RNG state

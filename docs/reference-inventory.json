@@ -1183,25 +1183,17 @@
   },
   {
    "id": "CORPUS-PBL-004-006",
-   "title": "Stable/neutral/unstable PBL corpus cases (FLEXPART 11.2)",
+   "title": "Historical stable/neutral/unstable PBL executions (FLEXPART 11.2)",
    "kind": "full_executable",
    "basis": "FLEXPART 11.2",
    "paths": [
-    "fixtures/corpus/cases/PBL-STABLE-004.json",
-    "fixtures/corpus/cases/PBL-NEUTRAL-005.json",
-    "fixtures/corpus/cases/PBL-UNSTABLE-006.json",
-    "fixtures/corpus/fortran/PBL-STABLE-004/",
-    "fixtures/corpus/fortran/PBL-NEUTRAL-005/",
-    "fixtures/corpus/fortran/PBL-UNSTABLE-006/",
-    "fixtures/corpus/cases/PBL-STABLE-004-FP112.json",
-    "fixtures/corpus/cases/PBL-NEUTRAL-005-FP112.json",
-    "fixtures/corpus/cases/PBL-UNSTABLE-006-FP112.json",
+    "fixtures/corpus/pbl-r1-history.json",
     "fixtures/corpus/proofs/corpus-stochastic-11.2-v1/PBL-STABLE-004/",
     "fixtures/corpus/proofs/corpus-stochastic-11.2-v1/PBL-NEUTRAL-005/",
     "fixtures/corpus/proofs/corpus-stochastic-11.2-v1/PBL-UNSTABLE-006/"
    ],
-   "sha256": "8d8000d4d097e785ba27b3ab147ba0c726b15fb5ba5338728cc225e366a104e7",
-   "comparison": "Original reference integrity and exact logical repeatability; fixtures/corpus/thresholds.json only as diagnostics."
+   "sha256": "fa66385902e3c9e0bd2ecbaf18eb2b604d253e811ea96e1acd3037163eb19908",
+   "comparison": "Historical original reference integrity and exact logical repeatability at the pinned revision in docs/corpus-pbl-retirement.md."
   },
   {
    "id": "CORPUS-PBL-R2-151",
@@ -1219,7 +1211,7 @@
     "fixtures/corpus/pbl-inputs-151-v1/",
     "reference/oracle-meteorology/synthetic-grib-v2.json"
    ],
-   "sha256": "565aa02a2e14bc288134ac3a46c447969f2707413ee2760f99c94cc25547605b",
+   "sha256": "732d318cfa6f93058b19f5aa00f7735de4b2bb59c24e29cbb2259f7500089662",
    "comparison": "Stored observation against cases, weather and the independent replay (scripts/corpus/pbl_case_inputs.py check). Input evidence only; #52 verdict INPUT_EQUIVALENCE_NOT_DEMONSTRATED."
   },
   {
@@ -1436,7 +1428,7 @@
     "fixtures/corpus/README.md",
     "fixtures/corpus/cases/MIGRATION_NOTES.md"
    ],
-   "sha256": "7f5b9dadf8711713e18d78e7abf9b4cd9d5792739d32ecb1846fa7c4d5a97695"
+   "sha256": "e4b265700a51a30eb5a5baeb63dca7a0be32dabcfda6b829bc8862e49a756b54"
   },
   {
    "id": "REFACTOR-TRANSCRIPTS",
@@ -1446,7 +1438,7 @@
    "paths": [
     "tests/fixtures/"
    ],
-   "sha256": "20a88b80019b47c4d7d49e1b79e1e284d4d11aa093a33b88e687c292561f85e4"
+   "sha256": "36af0532c8125c74e36167984b563f01d761943c3eb59907aef2e0fb2b271128"
   },
   {
    "id": "ORACLE-11-2-CORPUS-STOCHASTIC-BUILD-RECEIPTS",

@@ -61,9 +61,9 @@ CHANGED_AFTER_EXECUTION = {
         "The existing M1 field audit and registered execution binding are preserved. "
         "#151: It names the weather profile of the revised PBL cases. Rules and all other reports are the same."),
     "scripts/corpus/generate_fortran_fixtures.py": (
-        "5d2eb26a144bdc207640191c845eef956fde52e89a48b1c0e8c894680e89a147",
-        "#151: It also writes the revised PBL cases with their own weather profile, by name only. "
-        "The inputs of all other cases are the same."),
+        "c1dc105189cf31c54c690801887e73b96493acbd4695fe541b9ce3f79677f9ba",
+        "#151 added generation of the corrected PBL cases. #684 selects those cases by default and "
+        "keeps the restart illustration reproducible from its pinned source. M1 rendering is preserved."),
     "src/gpu/meteorology/shared_uv.rs": (
         "fa39884a3496582530133020bdc186e120a7d7c9f5ad97db279dcfab57e1b42b",
         "#473: The adoption of U and V takes the snapshot identity from its caller instead of hashing again. "

@@ -78,7 +78,7 @@ fn gpu_context_or_skip(test: &str) -> Option<GpuContext> {
     match crate::gpu_context::open() {
         Ok(context) => Some(context),
         Err(GpuError::NoAdapter) => {
-            eprintln!("{CORPUS_ID}: {test}: no WGSL adapter — skipping");
+            eprintln!("{CORPUS_ID}: {test}: no WGSL adapter â€” skipping");
             None
         }
         Err(error) => panic!("{CORPUS_ID}: {test}: unexpected GPU init error: {error}"),
@@ -296,7 +296,7 @@ fn corpus_production_neutral_smoke_conserves_mass_and_confines_pbl() {
     let (mut driver, met) = match neutral_driver(key) {
         Ok(pair) => pair,
         Err(TimeLoopError::Gpu(GpuError::NoAdapter)) => {
-            eprintln!("{CORPUS_ID}: neutral smoke: no WGSL adapter — skipping");
+            eprintln!("{CORPUS_ID}: neutral smoke: no WGSL adapter â€” skipping");
             return;
         }
         Err(error) => panic!("{CORPUS_ID}: neutral smoke driver init failed: {error}"),
@@ -358,7 +358,7 @@ fn corpus_repeatability_is_bit_identical() {
     let first = match neutral_driver(key) {
         Ok(_) => run_once(),
         Err(TimeLoopError::Gpu(GpuError::NoAdapter)) => {
-            eprintln!("{CORPUS_ID}: repeatability: no WGSL adapter — skipping");
+            eprintln!("{CORPUS_ID}: repeatability: no WGSL adapter â€” skipping");
             return;
         }
         Err(error) => panic!("{CORPUS_ID}: repeatability probe failed: {error}"),
@@ -371,12 +371,12 @@ fn corpus_repeatability_is_bit_identical() {
 }
 
 /// Run `corpus-run` and return the number of contexts that the process created.
-fn corpus_run(cases: &[&str], out_dir: &std::path::Path) -> usize {
+fn corpus_run(cases: &[&str], out_dir: &std::path::Path, seeds: &str) -> usize {
     let mut command = std::process::Command::new(env!("CARGO_BIN_EXE_corpus-run"));
     command
         .current_dir(env!("CARGO_MANIFEST_DIR"))
         .env("RUST_LOG", "flexpart_gpu::gpu=info")
-        .args(["--seeds", "2", "--out-dir"])
+        .args(["--seeds", seeds, "--out-dir"])
         .arg(out_dir);
     for case in cases {
         command.args(["--case", case]);
@@ -386,6 +386,73 @@ fn corpus_run(cases: &[&str], out_dir: &std::path::Path) -> usize {
     assert!(output.status.success(), "{log}");
     // `GpuContext::with_options` logs the adapter once for every context.
     log.matches("wgpu adapter").count()
+}
+
+#[test]
+fn corpus_run_lists_only_current_pbl_cases_and_rejects_retired_ids() {
+    let output = std::process::Command::new(env!("CARGO_BIN_EXE_corpus-run"))
+        .arg("--list")
+        .output()
+        .expect("list starts");
+    assert!(output.status.success());
+    let listing = String::from_utf8(output.stdout).expect("case IDs");
+    let pbl_cases: Vec<_> = listing
+        .lines()
+        .filter(|case| case.starts_with("PBL-"))
+        .collect();
+    assert_eq!(
+        pbl_cases,
+        [
+            "PBL-STABLE-004-R2",
+            "PBL-NEUTRAL-005-R2",
+            "PBL-UNSTABLE-006-R2"
+        ]
+    );
+    let root = tempfile::tempdir().expect("temporary directory");
+    let out = root.path().join("must-not-exist");
+    for id in [
+        "PBL-STABLE-004",
+        "PBL-NEUTRAL-005",
+        "PBL-UNSTABLE-006",
+        "PBL-STABLE-004-FP112",
+    ] {
+        let output = std::process::Command::new(env!("CARGO_BIN_EXE_corpus-run"))
+            .args(["--case", id, "--out-dir"])
+            .arg(&out)
+            .output()
+            .expect("case admission starts");
+        assert!(!output.status.success(), "{id} was admitted");
+        assert!(String::from_utf8_lossy(&output.stderr).contains("superseded PBL case"));
+        assert!(!out.exists());
+    }
+}
+
+#[test]
+fn corpus_run_executes_current_pbl_cases_on_the_device() {
+    let _software = crate::gpu_lock::lock_requested_software_device();
+    let cases = [
+        "PBL-STABLE-004-R2",
+        "PBL-NEUTRAL-005-R2",
+        "PBL-UNSTABLE-006-R2",
+    ];
+    let output = tempfile::tempdir().expect("temporary directory");
+    assert_eq!(corpus_run(&cases, output.path(), "1"), 1);
+    for case in cases {
+        let path = output.path().join(case).join("seed_000.json");
+        let run: serde_json::Value =
+            serde_json::from_slice(&std::fs::read(path).expect("candidate output"))
+                .expect("candidate JSON");
+        let manifest = flexpart_gpu::validation::case::ValidationCaseManifest::load_from_file(
+            &corpus_fixture(&format!("cases/{case}.json")),
+        )
+        .expect("current PBL case");
+        assert_eq!(run["case_id"], case);
+        assert_eq!(run["seed_index"], 0);
+        assert_eq!(run["execution_path"], "legacy-diagnostic-timestep");
+        assert_eq!(run["active_particles"], manifest.release.particle_count);
+        assert_eq!(run["budget_status"], "closed");
+        assert!(run["metrics"]["z_min_m"].as_f64().expect("height") >= 0.0);
+    }
 }
 
 #[test]
@@ -401,9 +468,9 @@ fn corpus_run_uses_one_context_for_every_realization_of_a_process() {
     let shared = tempfile::tempdir().expect("temporary directory");
     let separate = tempfile::tempdir().expect("temporary directory");
     let cases = ["ADV-ANA-001", "REPEAT-009", "WET-008"];
-    assert_eq!(corpus_run(&cases, shared.path()), 1);
+    assert_eq!(corpus_run(&cases, shared.path(), "2"), 1);
     for case in cases {
-        assert_eq!(corpus_run(&[case], separate.path()), 1);
+        assert_eq!(corpus_run(&[case], separate.path(), "2"), 1);
     }
     for (case, seed) in members {
         let member = PathBuf::from(case).join(format!("seed_{seed:03}.json"));

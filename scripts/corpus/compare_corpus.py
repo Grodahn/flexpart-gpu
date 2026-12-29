@@ -41,6 +41,7 @@ import struct
 import sys
 from pathlib import Path
 
+from corpus_selection import load_index, reject_superseded
 from decode_oracle_output import verify_release_inventory
 
 
@@ -186,13 +187,15 @@ def grid_overlap_and_correlation(candidate_seeds, oracle_frac, grid):
     }
 
 
-def load_oracle_summaries(oracle_dir):
-    """Load all decoded oracle summaries keyed by case id."""
+def load_oracle_summaries(oracle_dir, selected_cases):
+    """Load decoded oracle summaries belonging to the current selection."""
     summaries = {}
     oracle_dir = Path(oracle_dir)
     if not oracle_dir.is_dir():
         return summaries
     for summary_file in sorted(oracle_dir.glob("*/oracle_summary.json")):
+        if summary_file.parent.name not in selected_cases:
+            continue
         try:
             summaries[summary_file.parent.name] = json.loads(summary_file.read_text(encoding="utf-8"))
         except (ValueError, OSError):
@@ -306,9 +309,19 @@ def main():
     )
     args = parser.parse_args()
 
+    repo_root = Path(__file__).resolve().parents[2]
+    corpus_index = load_index(repo_root)
+    try:
+        reject_superseded(corpus_index, args.case_id)
+    except ValueError as exc:
+        parser.error(str(exc))
+
     if args.require_input_equivalence is not None:
         if args.case_id is None:
             raise SystemExit("--require-input-equivalence requires --case so the report is bound to exactly one scored case")
+        selected = next((entry for entry in corpus_index["cases"] if entry["id"] == args.case_id), None)
+        if selected and selected.get("input_equivalence") == "INPUT_EQUIVALENCE_NOT_DEMONSTRATED":
+            parser.error(f"{args.case_id}: INPUT_EQUIVALENCE_NOT_DEMONSTRATED")
         sys.path.insert(0, str(Path(__file__).resolve().parent))
         import input_equivalence as _ie
 
@@ -321,8 +334,6 @@ def main():
 
     candidate_dir = Path(args.candidate_dir)
     oracle_dir = Path(args.oracle_dir) if args.oracle_dir else None
-    repo_root = Path(__file__).resolve().parents[2]
-    corpus_index = json.loads((repo_root / "fixtures" / "corpus" / "corpus.json").read_text(encoding="utf-8"))
     thresholds = json.loads((repo_root / "fixtures" / "corpus" / "thresholds.json").read_text(encoding="utf-8"))
     closure_tolerance = thresholds["thresholds"]["budget_closure_rel"]["value"]
     known_case_ids = {case["id"] for case in corpus_index["cases"]}
@@ -357,10 +368,8 @@ def main():
         "no green corpus metric overrides it.",
         "cases": {},
     }
-    oracle_summaries = load_oracle_summaries(oracle_dir) if oracle_dir is not None else {}
-    if args.case_id:
-        oracle_summaries = {case_id: summary for case_id, summary in oracle_summaries.items()
-                            if case_id == args.case_id}
+    selected_ids = {args.case_id} if args.case_id else {entry["id"] for entry in selected_cases}
+    oracle_summaries = load_oracle_summaries(oracle_dir, selected_ids) if oracle_dir is not None else {}
     for case_id, summary in oracle_summaries.items():
         fixture = fixture_case if case_id == args.case_id else case_id
         releases = repo_root / "fixtures" / "corpus" / "fortran" / fixture / "RELEASES"
@@ -404,6 +413,8 @@ def main():
                 str(p.resolve()): sha256(p) for p in sorted(case_dir.glob("seed_*.json"))
             },
         }
+        if "input_equivalence" in case:
+            entry["input_equivalence"] = case["input_equivalence"]
         # Process budget with separately recorded reservoirs (all cases;
         # deposition cases exercise non-zero removal paths).
         entry["process_budget"] = candidate_process_budget(seeds, closure_tolerance)

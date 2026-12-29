@@ -34,6 +34,19 @@ class PblCaseInputs(unittest.TestCase):
             result = inputs.replay(self.document["cases"][case]["weather"], profile, upward_flux_sign=-1.0)
             self.assertEqual(inputs.regime(result["h"], 1.0 / result["oli"]), wrong)
 
+    def test_reversed_temperature_column_is_rejected(self):
+        for case in inputs.CASES:
+            with self.subTest(case=case):
+                reversed_document = copy.deepcopy(self.document)
+                weather = reversed_document["cases"][case]["weather"]
+                levels = sorted((key for key in weather if key.startswith("130/")),
+                                key=lambda key: int(key.split("/")[1]))
+                temperatures = [weather[key] for key in levels]
+                self.assertLess(temperatures[0], temperatures[-1])
+                weather.update(zip(levels, reversed(temperatures), strict=True))
+                with self.assertRaisesRegex(ValueError, "message 130/"):
+                    inputs.check(reversed_document)
+
     def test_predecessors_ran_with_the_limited_mixing_height(self):
         regimes = {"PBL-STABLE-004": "unstable", "PBL-NEUTRAL-005": "neutral", "PBL-UNSTABLE-006": "stable"}
         for case, expected in regimes.items():

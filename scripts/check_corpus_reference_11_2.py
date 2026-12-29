@@ -241,6 +241,8 @@ def audit_etex_family(root, family, report):
 
 
 def audit(root, shared_root=None):
+    if json.loads((root / "fixtures/corpus/corpus.json").read_bytes())["version"] != 1:
+        raise ValueError("#324 requires the pinned historical checkout; see docs/corpus-pbl-retirement.md")
     selection = release_pin(root=root)
     handoff = json.loads((root / HANDOFF).read_bytes())
     inventory_families = corpus_families(root)

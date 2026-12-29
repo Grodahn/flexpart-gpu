@@ -17,9 +17,11 @@ set -euo pipefail
 #   scripts/run-corpus.sh oracle ETEX-MINI-013-FP112 [--jobs N]
 #       Generate the original-only ETEX reference (scripts/run-etex.sh oracle).
 #       Its runs and identities are fixed by the seed contract (#363).
+#   scripts/run-corpus.sh list [candidate|oracle]
+#       List the current synthetic cases for the given role without running them.
 #   scripts/run-corpus.sh all
-#       Paired ADV-ANA-001 comparison with the retained original
-#       (scripts/agent_validation.py --check comparison).
+#       Run all current synthetic candidate and oracle diagnostics.
+#       For the separately admitted comparison use scripts/agent_validation.py.
 #
 # FLEXPART_DIR may name a pristine pinned checkout; ORACLE_REBUILD=1 recompiles
 # the original and compares it with the retained build. Set FLEXPART_GPU_SOFTWARE=1
@@ -33,12 +35,9 @@ if [ "${OS:-}" = "Windows_NT" ]; then
   HOST_PYTHON="${CORPUS_PYTHON:-python}"
 fi
 CANDIDATE_DIR="${PROJECT_ROOT}/target/corpus/candidate"
-# Originals without deposition and decay write native particle masses (#564). Runs without the
-# -FP112 suffix keep the pinned options: ci-gate.sh reproduces the qualified ADV-ANA-001 with them.
-PARTICLE_MASS_CASES="ADV-ANA-001-FP112 WIND-UNI-002-FP112 WIND-SHEAR-003-FP112 PBL-STABLE-004-FP112 PBL-NEUTRAL-005-FP112 PBL-UNSTABLE-006-FP112 PBL-STABLE-004-R2 PBL-NEUTRAL-005-R2 PBL-UNSTABLE-006-R2"
-SYNTHETIC_CASES="ADV-ANA-001 WIND-UNI-002 WIND-SHEAR-003 PBL-STABLE-004 PBL-NEUTRAL-005 PBL-UNSTABLE-006 DRY-007 WET-008 REPEAT-009"
-# Corrected PBL inputs (#151): not part of "candidate all".
-REVISED_PBL_CASES="PBL-STABLE-004-R2 PBL-NEUTRAL-005-R2 PBL-UNSTABLE-006-R2"
+SELECTOR="${SCRIPT_DIR}/corpus/corpus_selection.py"
+# Native particle mass output is enabled for these existing original contracts (#564, #151).
+PARTICLE_MASS_CASES="ADV-ANA-001-FP112 WIND-UNI-002-FP112 WIND-SHEAR-003-FP112 PBL-STABLE-004-R2 PBL-NEUTRAL-005-R2 PBL-UNSTABLE-006-R2"
 
 log_info() { echo "[INFO]  $*"; }
 log_error() { echo "[ERROR] $*" >&2; }
@@ -50,13 +49,6 @@ usage_error() {
   exit 2
 }
 
-require_synthetic_case() {
-  case " ${SYNTHETIC_CASES} ${REVISED_PBL_CASES} " in
-    *" $1 "*) ;;
-    *) usage_error "Unknown synthetic corpus case: $1" ;;
-  esac
-}
-
 run_candidate() {
   local case="$1" seeds="$2"
   log_info "Candidate corpus run (case=${case}, seeds=${seeds})"
@@ -65,8 +57,9 @@ run_candidate() {
     mkdir -p "${CANDIDATE_DIR}"
     # One process per case limits a failure to that case (#409,
     # docs/corpus-run-context-409.md). errexit stops at the first failure.
-    local member
-    for member in ${SYNTHETIC_CASES}; do
+    local member cases
+    cases="$("${HOST_PYTHON}" "${SELECTOR}" candidate)"
+    for member in ${cases}; do
       run_candidate "${member}" "${seeds}"
     done
     return
@@ -96,7 +89,8 @@ run_oracle() {
   local case="$1"
   shift
   local -a seed_arguments=("$@") clean=() checkout=()
-  local fixture_case="${case%-FP112}"
+  local fixture_case
+  fixture_case="$("${HOST_PYTHON}" "${SELECTOR}" oracle-fixture "${case}")"
   local fixture="${PROJECT_ROOT}/fixtures/corpus/fortran/${fixture_case}"
   local selection label source sources corpus_root run_root rundir evidence name
   selection="$("${HOST_PYTHON}" "${SCRIPT_DIR}/oracle_reference.py" --format json)"
@@ -146,7 +140,7 @@ case "${COMMAND}" in
     if [ "$#" -gt 0 ] && [[ "$1" != --* ]]; then CASE="$1"; shift; fi
     if [ "$#" -eq 2 ] && [ "$1" = "--seeds" ]; then SEEDS="$2"; shift 2; fi
     if [ "$#" -gt 0 ]; then usage_error "Unknown candidate option: $1"; fi
-    if [ "${CASE}" != "all" ]; then require_synthetic_case "${CASE}"; fi
+    if [ "${CASE}" != "all" ]; then "${HOST_PYTHON}" "${SELECTOR}" candidate "${CASE}"; fi
     run_candidate "${CASE}" "${SEEDS}"
     ;;
   oracle)
@@ -155,8 +149,12 @@ case "${COMMAND}" in
     if [ "${CASE}" = "ETEX-MINI-013-FP112" ]; then
       ETEX_PROFILE=mini ETEX_PYTHON="${HOST_PYTHON}" exec bash "${SCRIPT_DIR}/run-etex.sh" oracle "$@"
     fi
-    require_synthetic_case "${CASE%-FP112}"
-    if [ "${CASE}" = "REPEAT-009" ]; then usage_error "REPEAT-009 has no pinned oracle counterpart"; fi
+    if [ "${CASE}" = "all" ]; then
+      if [ "$#" -gt 0 ]; then usage_error "'oracle all' takes no options"; fi
+      CASES="$("${HOST_PYTHON}" "${SELECTOR}" oracle)"
+      for member in ${CASES}; do run_oracle "${member}"; done
+      exit 0
+    fi
     # The identity keeps its exact spelling, including an empty one: the
     # instrument must reject invalid spellings itself.
     case "$#:${1:-}:${2:-}" in
@@ -167,9 +165,16 @@ case "${COMMAND}" in
       *) usage_error "Unknown oracle options: $*" ;;
     esac
     ;;
+  list)
+    if [ "$#" -gt 1 ] || [[ "${1:-candidate}" != candidate && "${1:-candidate}" != oracle ]]; then
+      usage_error "'list' accepts candidate or oracle"
+    fi
+    exec "${HOST_PYTHON}" "${SELECTOR}" "${1:-candidate}"
+    ;;
   all)
     if [ "$#" -gt 0 ]; then usage_error "'all' takes no options"; fi
-    exec "${HOST_PYTHON}" "${SCRIPT_DIR}/agent_validation.py" --check comparison
+    run_candidate all 10
+    exec bash "${BASH_SOURCE[0]}" oracle all
     ;;
   *) usage_error "Unknown command: ${COMMAND}" ;;
 esac

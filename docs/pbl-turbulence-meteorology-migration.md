@@ -398,6 +398,10 @@ Packages are deliberately small enough to be implemented and proven one at a tim
   [replay](../scripts/turbulence/particle_pbl.py). The unmodified `init_interpol`, `interpol_htropo_hmix` and `interpol_pbl` ran on
   prescribed grids with other values in every node, because all older observations use uniform fields. The rule of E-3 gives every
   word of 162 queries. Seven wrong rules, among them the nearest cell, fail the device rule.
+- **Device result (P6a)**: on the MX150 (Vulkan, driver 582.42) all 162 queries meet the rule that was registered before the first
+  device value. The run used revision `834bb771`, before a rebase that left the kernel, its host module and its tests byte-equal. The largest difference is 0.085 of its bound (w\*, case `distinct`); the mixing height has the same
+  words. Invalid lanes, unusable corners and foreign resources are refused ([tests](../src/gpu/pbl_sample_tests.rs)). This is an
+  isolated device stage: no driver uses it, and it is no parity claim.
 - **Difference (P6a)**: the original clamps a position outside the grid and does not check values. The sampler refuses such a lane,
   and a lane with an unusable corner of either analysis, also if the weight of this corner is zero.
 - **Position**: the original takes the values once in each synchronization step, at its start position and start time

@@ -15,7 +15,8 @@ three are bilinear at each analysis and then linear in time, and the height is t
 **Deviation**: a position outside the grid is refused; the original clamps it. Unusable grid values are refused, too.
 
 **Validation**: 162 queries of the unmodified routines on grids with other values in every node; the documented rule gives every word. The rule for
-the device was registered before any device value. The device run is pending. Isolated device stage; no parity claim.
+the device was registered before any device value. On the MX150 (Vulkan, driver 582.42) all 162 queries meet it: the largest difference
+is 0.085 of its bound, and the mixing height has the same words. Isolated device stage without a driver; no parity claim.
 
 ## Fill of zero stress pairs, and a zero stress as a value (#113, Z-2 and Z-3)
 

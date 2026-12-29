@@ -855,7 +855,7 @@
     "fixtures/turbulence/particle-pbl-113-v1/"
    ],
    "sha256": "c0abcb71f8023ce6dc3d882db2773c9df8e0f86d690a29a876d7c07e9d0755e8",
-   "comparison": "Exact raw bytes for regeneration; binary32 replay in registration.json. Rule for the device sampler (device-registration.json); the test is pbl_sample_tests."
+   "comparison": "Exact raw bytes for regeneration; binary32 replay in registration.json. Rule for the device sampler (device-registration.json); the test is gpu::pbl_sample::tests."
   },
   {
    "id": "PHYS-CONVECTIVE-PBL-63",

@@ -467,6 +467,17 @@ fn meteorology_resources(met: &MeteorologyResidency) -> Result<Vec<Resource>, Co
         entry("host_native_uv_lanes", Preparation, Host, loading, uv),
         entry("host_native_w_lanes", Preparation, Host, loading, w),
     ];
+    all.extend(requested_resources(met, [retained, loading])?);
+    all.retain(|resource| resource.buffers > 0);
+    Ok(all)
+}
+
+/// Resources of the fields that a run asks for in addition to the winds.
+fn requested_resources(
+    met: &MeteorologyResidency,
+    [retained, loading]: [u64; 2],
+) -> Result<Vec<Resource>, CohortPlanError> {
+    let mut all = Vec::new();
     if met.air_density || met.pbl_surface || met.tropopause {
         all.extend(density_uploads(met, [retained, loading])?);
     }
@@ -476,7 +487,6 @@ fn meteorology_resources(met: &MeteorologyResidency) -> Result<Vec<Resource>, Co
     if met.tropopause {
         all.extend(tropopause_resources(met)?);
     }
-    all.retain(|resource| resource.buffers > 0);
     Ok(all)
 }
 

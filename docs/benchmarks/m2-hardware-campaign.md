@@ -15,6 +15,8 @@ command, one build and one lock.
 
 The [registry](../../fixtures/benchmarks/m2-hardware-campaign-v1.json) holds these values with the workloads, digests, plans and counters. It is a transcription. If it
 differs from a protocol, the protocol is right and the registry needs a new version. #614 is not part of it.
+[Version 2](../../fixtures/benchmarks/m2-hardware-campaign-v2.json) repeats version 1 and adds the series `154` with the [combined workloads](#combined-workloads-registry-version-2).
+A freeze file selects it with `registry` and `registry_sha256`.
 
 ## Start
 
@@ -56,22 +58,27 @@ The tool refuses to start until the first five are in the freeze file.
 | #573: order and statistic | The protocol gives A B B A A B only as an example. The decision on 5 % names no statistic; only the median is implemented. |
 | #573, #662, #663: may an interrupted series start again? | Only #618 says so: the round is kept and the whole series starts again |
 | More regression gates | `additional_gates` of a series. A gate with the same identity runs once. |
-| Combinations beyond the arm `both` of #662 | The [workloads are frozen](#combined-workloads-not-in-the-registry). They need a new version of the registry, no code. Single gains are never added. |
+| Combinations beyond the arm `both` of #662 | Series `154` of [registry version 2](#combined-workloads-registry-version-2). Single gains are never added. |
 | #573: spread workload if the overlap is not clear | The protocol mentions it. It has no frozen declaration and no limit for "clear". |
 | Warm-up | No protocol has one, so there is none. The preflight reads the complete dataset before the first run. |
 | #663: allocator by phase | The protocol asks for it, but the receipt has one peak for the whole run. Accept the gap or change the runner in its own issue. |
 
-## Combined workloads, not in the registry
+## Combined workloads, registry version 2
 
 Stage B, 1,000,000 particles, three batches of 400,000, budgets of #662. They hold all options at once. Europe refuses the cell index order, so they say nothing about #614.
 
 | Arm | Content | Planned device peak [bytes] |
 | --- | --- | ---: |
-| B, registered | `both` of #662: host cache and lookahead | 377,606,568 |
+| R | `reference` of #662 | - |
+| B | `both` of #662: host cache and lookahead | 377,606,568 |
 | [C](../../fixtures/scale/deterministic-stage-b-spread-m2-combined-v1.json) | B with the cell index order | 379,246,828 |
 | [CP](../../fixtures/scale/deterministic-stage-b-spread-m2-combined-phase-aware-v1.json) | C with the phase-aware plan | 314,246,596 |
 
 - **Expected of C and CP:** the particles and the ledger of #662, 27 device preparations, 18 host cache hits, 7 workers, the host plan of B.
+- **Series `154`, fixed before any run:** order R B C CP, CP C B R, R B C CP. R and B run again, because timed arms are never shared between series. Every registered digest,
+  plan and counter is required, a sample at least every 100 ms, and at most the budget as dedicated memory.
+- **No time threshold.** The maintainer registered none for a combination, so the criterion of the tool covers the resources only. Report the median of `process_wall_ms` of B, C and CP
+  against R, and of C against B, with all values. This is a measured combination, never a sum. It adopts nothing by itself.
 - **CP has no time question.** The partition is fixed, so its plan changes no work. It shows equality and the smaller budget.
 - **Software evidence:** `test_dataset_run_combined_arms_add_the_order_and_the_plan_only`, and `test_dataset_run_arms_of_618_are_equal_on_stage_b` with the complete dataset. On WARP
   (release build, 2026-12-28, `8eec7d58`) C, CP and the eight arms of #618, #662 and #663 all gave particles `5a888d78…` and ledger `23d83725…`. Compare such digests between release

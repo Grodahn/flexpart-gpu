@@ -562,6 +562,20 @@ class Registry(unittest.TestCase):
         self.assertEqual({name: "".join(series["order"] or "-") for name, series in self.registry["series"].items()},
                          {"573": "-", "618": "DIIDDI", "662": "RHLBBLHRRHLB", "663": "ABBA"})
 
+    def test_version_2_only_adds_the_combined_series(self):
+        path = ROOT / "fixtures/benchmarks/m2-hardware-campaign-v2.json"
+        second = json.loads(path.read_text(encoding="utf-8"))
+        campaign.check_registry(second, ROOT)
+        series, workloads = second["series"].pop("154"), self.registry["series"]["662"]["arms"]
+        self.assertEqual({key: value for key, value in second.items() if key != "note"},
+                         {key: value for key, value in self.registry.items() if key != "note"})
+        self.assertEqual(series["order"], "R B C CP CP C B R R B C CP".split())
+        self.assertEqual(series["expected"], self.registry["series"]["662"]["expected"])
+        self.assertEqual([series["arms"][arm]["sha256"] for arm in "RB"], [workloads[arm]["sha256"] for arm in "RB"])
+        document = (ROOT / series["protocol"].split("#")[0]).read_text(encoding="utf-8")
+        for arm in ("B", "C", "CP"):
+            self.assertIn(f"{series['arms'][arm]['plan']['gpu.batch_peak_bytes']:,}", document)
+
     def test_registry_never_selects_software(self):
         environment = self.registry["environment"]
         self.assertEqual((environment["WGPU_BACKEND"], environment["FLEXPART_GPU_SOFTWARE"], environment["WGPU_FORCE_FALLBACK_ADAPTER"]),

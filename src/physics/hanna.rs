@@ -15,6 +15,9 @@ const TLV_MIN: f32 = 10.0;
 const TLW_MIN: f32 = 30.0;
 const SIGMA_FLOOR: f32 = 1.0e-2;
 const H_MIN: f32 = 1.0;
+/// Exponents exactly as FLEXPART 11.2 writes them (`turbulence_mod.f90`, #648).
+const ONE_THIRD: f32 = 0.33333;
+const TWO_THIRDS: f32 = 0.66666;
 
 /// Inputs required for Hanna turbulence parameterization at one particle position.
 #[derive(Clone, Copy, Debug)]
@@ -71,10 +74,10 @@ pub fn compute_hanna_params(inputs: HannaInputs) -> HannaParams {
         tlv = tlu;
         tlw = tlu;
     } else if ol < 0.0 {
-        sigu = SIGMA_FLOOR + ust * (12.0 - 0.5 * h / ol).powf(1.0 / 3.0);
+        sigu = SIGMA_FLOOR + ust * (12.0 - 0.5 * h / ol).powf(ONE_THIRD);
         sigv = sigu;
 
-        let sigw_sq = 1.2 * wst * wst * (1.0 - 0.9 * zeta) * zeta.powf(2.0 / 3.0)
+        let sigw_sq = 1.2 * wst * wst * (1.0 - 0.9 * zeta) * zeta.powf(TWO_THIRDS)
             + (1.8 - 1.4 * zeta) * ust * ust;
         sigw = sigw_sq.sqrt() + SIGMA_FLOOR;
 
@@ -82,7 +85,7 @@ pub fn compute_hanna_params(inputs: HannaInputs) -> HannaParams {
             * (-1.4 * ust * ust
                 + wst
                     * wst
-                    * (0.8 * zeta.max(1.0e-3).powf(-1.0 / 3.0) - 1.8 * zeta.powf(2.0 / 3.0)));
+                    * (0.8 * zeta.max(1.0e-3).powf(-ONE_THIRD) - 1.8 * zeta.powf(TWO_THIRDS)));
 
         tlu = 0.15 * h / sigu;
         tlv = tlu;

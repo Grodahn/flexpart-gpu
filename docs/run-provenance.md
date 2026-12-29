@@ -142,7 +142,9 @@ five fields: `run_id`, `candidate_execution_id`, `oracle_execution_id`,
 `candidate_keys` and `oracle_keys`. Each keys map has exactly the labels returned
 by `input_equivalence.equivalence_input_paths(case_path, case, oracle_dir)` for
 that role; values are the producer manifest's normalized input keys. Missing,
-extra and wrong-direction entries are errors. A matching verified input set
+extra and wrong-direction entries are errors. The optional sixth field
+`field_evidence` is the path of an [evidence record](input-field-evidence.md) (#673). The record
+and its artifacts then belong to the required labels of both roles. A matching verified input set
 preserves the existing field verdict, including mismatch and inconclusive
 verdicts. A refused binding emits `INTEGRITY_ERROR`, omits a binding and exits
 nonzero. `audit_corpus_inputs.py --case CASE --run-manifest PRODUCERS.json

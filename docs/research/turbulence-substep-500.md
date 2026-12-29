@@ -32,6 +32,47 @@ production and separated kernels directly with the original values:
 The steps are 1776 with prescribed random numbers and 1488 on each of the two unchanged paths. The
 effect on concentrations is still open (#64).
 
+## Original exponents (#648)
+
+[#648](https://github.com/Grodahn/flexpart-gpu/issues/648) resolved the two unstable slopes that this report left open. The unstable
+branch of the original has decimal constants as exponents, in default real (binary32). The text for sigw and `dsigwdz` is the same in both routines:
+
+| Quantity | `hanna` | `hanna_short` | Exponent of the original | Candidate before |
+| --- | --- | --- | --- | --- |
+| sigu = sigv | 338 | - | 0.33333 | 1/3 |
+| sigw | 342 | 577 | 0.66666 | 2/3 |
+| `dsigwdz`, first term | 346 | 580 | -.33333 | -1/3 |
+| `dsigwdz`, second term | 346 | 580 | 0.66666 | 2/3 |
+
+The order of the operations was already the same. Neutral and stable profiles have no such exponent (`zeta**0.8` is equal).
+[`hanna_profiles.wgsl`](../../src/shaders/hanna_profiles.wgsl) is the only device source, for the fused and the separated kernels.
+[`physics/hanna.rs`](../../src/physics/hanna.rs), the CPU diagnostic, changed with it. The Python replays already used the
+constants of the original. `hanna1` (458-471) has them too and is not ported.
+
+The [registration](../../fixtures/turbulence/hanna-gradient-648-v1/registration.json) keeps the rules of #500. It adds every profile that
+the original substeps used: 6048 instead of 144. The former exponents stay in the test as a negative control.
+
+| Unstable profiles | GeForce MX150, Vulkan | WARP, D3D12 |
+| --- | --- | --- |
+| Outside the rule, 1/3 and 2/3 | 4 on the grid, 33 of the substeps | 4 on the grid, 34 of the substeps |
+| Outside the rule, original exponents | 0 | 0 |
+| `dsigwdz` at 800 m (unstable), relative | 1.76e-4 before, 2.8e-6 now | 1.78e-4 before, 1.3e-7 now |
+| `dsigwdz` at 240 m (unstable-weak), relative | 1.60e-4 before, 1.3e-10 now | 1.62e-4 before, 1.3e-10 now |
+| Largest difference of `dsigwdz` | 2.6e-7 before, 1.9e-9 1/s now | 2.6e-7 before, 2.8e-9 1/s now |
+| Same, for original slopes below 1e-5 1/s (8 heights) | 5.6e-9 before, 1.5e-10 1/s now | 5.6e-9 before, 6.8e-11 1/s now |
+| Displacement velocity, largest difference | 3.1e-5 before, 3.1e-6 m/s now | 3.1e-5 before, 3.8e-7 m/s now |
+| Velocity memory, largest difference | 4.4e-6 before, 4.7e-7 m/s now | 4.4e-6 before, 3.1e-7 m/s now |
+
+The grid rows are the two historical ones, each in `hanna` and in `hanna_short`. The velocities are those with prescribed random
+numbers; the unchanged kernels stay below 6.2e-6 m/s. Neutral and stable profiles do not change; they are at most 1.8e-6 relative from the original.
+
+**Near the zero crossing** the relative difference has no meaning. The original slope closest to zero is -2.6e-8 1/s, at 842.28 m. There the
+device differs by 1.5e-10 1/s (MX150), 0.6 % of the slope. This row passes by the absolute part of the registered rule, 1e-9 1/s.
+
+Raw residuals: [profile](../../fixtures/turbulence/hanna-gradient-648-v1/profile-geforce-mx150.json) and
+[velocity](../../fixtures/turbulence/hanna-gradient-648-v1/velocity-geforce-mx150.json) on the MX150 (driver 582.42), and the same for
+[WARP](../../fixtures/turbulence/hanna-gradient-648-v1/profile-software-wgsl.json). Isolated kernels only; the effect on concentrations is open (#64).
+
 ## Source crosswalk
 
 Original: `d511c8cf8877a7fd1e57c48308706d0930687a62`, `turbulence_mod.f90`. Order in one call of
@@ -166,7 +207,7 @@ Packages 1 and 2 are done, with entries in the [scientific changelog](../scienti
 - **Registered profile tolerance exceeded.** Two unstable values of `dsigwdz` differ by 1.75e-4 and
   1.60e-4 relative (limit 1e-4), or 5e-9 1/s. Both lie near the zero crossing of the slope. The cause
   is the exponents 1/3 and 2/3 instead of 0.33333 and 0.66666. The tolerance was not changed, and the
-  velocities stay within theirs. Whether to use the original constants is a separate small decision.
+  velocities stay within theirs. Resolved by [#648](#original-exponents-648).
 - **Time step.** The original adapts its step; the candidate uses 300 s in the PBL cases. The
   differences grow with the step, so this choice may matter as much as P1-P4. It has no owner yet.
 - **Initial velocity.** The original starts with a random turbulent velocity

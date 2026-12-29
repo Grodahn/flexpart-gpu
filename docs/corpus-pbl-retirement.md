@@ -18,7 +18,7 @@ its pinned historical neutral manifest.
 
 The R2 cases keep `INPUT_EQUIVALENCE_NOT_DEMONSTRATED`. The observed regime,
 heat-flux sign and level orientation are covered by the [#151 input evidence](research/pbl-input-equivalence-151.md).
-Current scientific pairing requires the outstanding #673 evidence. The seed instrument
+Current scientific pairing requires the [evidence that is still missing](input-field-evidence.md#state-of-the-pbl-cases). The seed instrument
 admissions and the #630/#64 registrations describe their original runs and do
 not carry over to R2. #682 owns any future common candidate physics profile
 and its case identity.

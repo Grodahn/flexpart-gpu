@@ -1,0 +1,133 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "schemas/resolved-inputs-v1.schema.json",
+  "title": "FLEXPART-GPU inputs that one program resolved for one case v1",
+  "description": "Issue #673. Measured in the run itself: the candidate reads back its device resources in corpus-run, the original is observed in a logging-only run. Both sides use this one form. All numbers are binary32 values.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "side", "case_id", "case_sha256", "execution", "grid", "model_heights_m", "analysis_times_s", "surface", "levels", "samples", "particles", "release_state"],
+  "properties": {
+    "schema": {"const": "flexpart-gpu.resolved-inputs.v1"},
+    "side": {"enum": ["candidate", "original"]},
+    "case_id": {"type": "string", "minLength": 1},
+    "case_sha256": {"$ref": "#/$defs/sha256"},
+    "execution": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["program", "revision", "executable_sha256", "runtime_adapter", "physics_profile_sha256"],
+          "properties": {
+            "program": {"const": "corpus-run"},
+            "revision": {"type": "string", "minLength": 1},
+            "executable_sha256": {"$ref": "#/$defs/sha256"},
+            "runtime_adapter": {"type": "string", "minLength": 1, "description": "As in the #53 manifest of the execution."},
+            "physics_profile_sha256": {"$ref": "#/$defs/sha256"}
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["program", "observer_executable_sha256", "run_manifest_sha256"],
+          "properties": {
+            "program": {"const": "FLEXPART"},
+            "observer_executable_sha256": {"$ref": "#/$defs/sha256"},
+            "run_manifest_sha256": {"$ref": "#/$defs/sha256", "description": "The pristine run whose inputs the observer repeated."}
+          }
+        }
+      ]
+    },
+    "grid": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["nx", "ny", "dx_deg", "dy_deg", "xlon0_deg", "ylat0_deg", "horizontal_ref"],
+      "properties": {
+        "nx": {"type": "integer", "minimum": 2},
+        "ny": {"type": "integer", "minimum": 2},
+        "dx_deg": {"type": "number", "exclusiveMinimum": 0},
+        "dy_deg": {"type": "number", "exclusiveMinimum": 0},
+        "xlon0_deg": {"type": "number"},
+        "ylat0_deg": {"type": "number"},
+        "horizontal_ref": {"const": "geographic_lon_lat_degrees"}
+      }
+    },
+    "model_heights_m": {"$ref": "#/$defs/numbers", "description": "Heights above ground at which the program stores its columns."},
+    "analysis_times_s": {"$ref": "#/$defs/numbers", "description": "Relative to the start of the simulation."},
+    "surface": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "friction_velocity_m_s": {"$ref": "#/$defs/cells"},
+        "inv_obukhov_length_per_m": {"$ref": "#/$defs/cells"},
+        "convective_velocity_scale_m_s": {"$ref": "#/$defs/cells"},
+        "mixing_height_m": {"$ref": "#/$defs/cells"}
+      }
+    },
+    "levels": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "u_m_s": {"$ref": "#/$defs/cells"},
+        "v_m_s": {"$ref": "#/$defs/cells"},
+        "w_m_s": {"$ref": "#/$defs/cells"},
+        "air_density_kg_m3": {"$ref": "#/$defs/cells"},
+        "density_gradient_kg_m4": {"$ref": "#/$defs/cells"}
+      }
+    },
+    "samples": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Values that the sampler of the program returns at these heights.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["height_m", "u_m_s", "v_m_s", "w_m_s", "air_density_kg_m3", "density_gradient_kg_m4"],
+        "properties": {
+          "height_m": {"type": "number", "minimum": 0},
+          "u_m_s": {"type": "number"},
+          "v_m_s": {"type": "number"},
+          "w_m_s": {"type": "number"},
+          "air_density_kg_m3": {"type": "number", "exclusiveMinimum": 0},
+          "density_gradient_kg_m4": {"type": "number"}
+        }
+      }
+    },
+    "particles": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["count", "lon_deg", "lat_deg", "height_m"],
+      "description": "Smallest and largest position of all particles in all steps, the release included.",
+      "properties": {
+        "count": {"type": "integer", "minimum": 1},
+        "lon_deg": {"$ref": "#/$defs/range"},
+        "lat_deg": {"$ref": "#/$defs/range"},
+        "height_m": {"$ref": "#/$defs/range"}
+      }
+    },
+    "release_state": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["count", "turbulent_velocity_sha256"],
+      "properties": {
+        "count": {"type": "integer", "minimum": 1},
+        "turbulent_velocity_sha256": {"$ref": "#/$defs/sha256", "description": "Little-endian binary32 words u, v, w in m/s of each released particle, in release order."}
+      }
+    }
+  },
+  "$defs": {
+    "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "numbers": {"type": "array", "minItems": 2, "items": {"type": "number"}},
+    "range": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "number"}},
+    "cells": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["cells", "min", "max"],
+      "description": "Smallest and largest value over all cells and analyses: one entry for a surface field, one per model height for a column field.",
+      "properties": {
+        "cells": {"type": "integer", "minimum": 1, "description": "nx * ny * number of analyses"},
+        "min": {"type": "array", "minItems": 1, "items": {"type": "number"}},
+        "max": {"type": "array", "minItems": 1, "items": {"type": "number"}}
+      }
+    }
+  }
+}

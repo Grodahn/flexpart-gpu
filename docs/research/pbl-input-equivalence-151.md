@@ -66,13 +66,15 @@ u*, 1/L and mixing height have the bits of the original and select the intended 
 
 ## Open fields of the #52 gate
 
-All other 16 fields are equivalent, before and after.
+All other 16 fields are equivalent, before and after. Since #673 the gate accepts bound evidence for a field, and
+`meteorology.oracle_transformation` is demonstrated with it. [What each field needs and what is
+missing](../input-field-evidence.md).
 
 | Field | Candidate | Original | Evidence for the revised cases | Still open |
 | --- | --- | --- | --- | --- |
-| `meteorology.oracle_transformation` | declared case values | GRIB on 37 sigma levels, then `calcpar` | decoded weather, `calcpar` values and values at the particles equal the case | the gate has no intake for this evidence |
+| `meteorology.oracle_transformation` | declared case values | GRIB on 37 sigma levels, then `calcpar` | decoded weather, `calcpar` values and values at the particles equal the case | nothing: demonstrated with an evidence record (#673) |
 | `meteorology.candidate_transformation` | uniform fields; provided u*, 1/L and mixing height | the same values, derived | device readback equals them bit for bit | w* of the unstable case (#667); density quotient 0 in the corpus runner |
-| `domain_grid` | 32 x 32 cells of 0.1 degrees | global 32 x 32 grid | every field is horizontally uniform; one set of values in all cells | gate intake (#673); uniform fields alone do not prove equal grids |
+| `domain_grid` | 32 x 32 cells of 0.1 degrees | global 32 x 32 grid | every field is horizontally uniform; one set of values in all cells | particle positions of both programs; uniform fields alone do not prove equal grids |
 | `vertical_coordinate` | 8 fixed heights | 37 sigma levels | wind is constant with height and equal at the particles | the density quotient depends on the column |
 | `representation_differences` | see the case file | see the case file | limitations are named with their owners | each named limitation |
 
@@ -85,9 +87,8 @@ candidate starts at rest (#650). Local and outer time steps are compared in #630
 
 ## What has to happen before the gate can pass
 
-1. **Evidence intake (#673).** For a case with turbulence the gate sets five fields to "not demonstrated" in every case,
-   whatever the inputs are. #151 asks for the unchanged gate, so no evidence can lead to `INPUT_EQUIVALENT` today.
-   How the gate accepts evidence is a decision about the #52 contract and was not taken here.
+1. **Evidence for the four open fields.** The intake exists (#673). Both programs still have to export their
+   [resolved inputs](../input-field-evidence.md#what-a-sufficient-record-contains).
 2. **Density quotient** in the corpus runner: #520 and #113, with the fields of #625.
 3. **w\*** as in the original for the unstable case: #667.
 4. **Initial turbulent state**: #650.

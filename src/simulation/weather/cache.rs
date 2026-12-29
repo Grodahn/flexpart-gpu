@@ -88,9 +88,13 @@ impl PreparedWeather {
         let density = self.density.iter().flat_map(|density| density.resident());
         let buffers = self.uv.resident().into_iter().chain(self.w.resident());
         let buffers = buffers.chain(density);
+        let pbl = self.pbl.iter().map(|pbl| pbl.resident_bytes());
         WeatherMemory {
             host_bytes: self.host.value_bytes(),
-            gpu_bytes: buffers.map(|buffer| buffer.read_only().size()).sum(),
+            gpu_bytes: buffers
+                .map(|buffer| buffer.read_only().size())
+                .chain(pbl)
+                .sum(),
         }
     }
 
@@ -116,15 +120,21 @@ impl PreparedWeather {
             && self.density.iter().all(|density| {
                 density.uses(&self.uv) && density.resident().iter().all(|b| b.is_immutable())
             })
+            && self
+                .pbl
+                .iter()
+                .all(|pbl| pbl.uses(&self.uv) && pbl.is_confirmed())
     }
 
     /// Whether somebody else owns prepared fields, for example a driver those of the first analysis.
     fn fields_are_shared(&self) -> bool {
-        // U/V belong to this analysis and to the sources of its W and of its density.
-        let owners = 2 + usize::from(self.density.is_some());
+        // U/V belong to this analysis, to the source of its W and to the native temperature and
+        // humidity, which density and PBL grids share.
+        let owners = 2 + usize::from(self.density.is_some() || self.pbl.is_some());
         Arc::strong_count(&self.uv) > owners
             || Arc::strong_count(&self.w) > 1
             || self.density.iter().any(|d| Arc::strong_count(d) > 1)
+            || self.pbl.iter().any(|pbl| Arc::strong_count(pbl) > 1)
     }
 }
 

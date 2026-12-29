@@ -34,6 +34,10 @@ const NATIVE_UV_WORDS: u64 = 4;
 const NATIVE_W_WORDS: u64 = 2;
 /// Upload lanes per column and level: `[temperature, humidity]`, and per level `[A, B]`.
 const NATIVE_DENSITY_WORDS: u64 = 2;
+/// Grids of one analysis and the selection of the PBL derivation.
+const DERIVED_PBL_PLANES: u64 = PBL_FIELDS + 1;
+/// Upload lanes per column: stress east and north, heat flux, solar radiation.
+const NATIVE_SURFACE_WORDS: u64 = 4;
 /// Allowance for the uniform buffers of one step, one release and the reduction tree [bytes].
 /// A warm step creates 2,016 bytes (`docs/benchmarks/transport-scratch-548-v1.md`).
 const STEP_CONTROL_ALLOWANCE: u64 = 8_192;
@@ -351,7 +355,8 @@ fn prepared_buffers(met: &MeteorologyResidency) -> [u64; 2] {
 /// Device bytes of one prepared analysis: all fields on all heights and their column statuses.
 pub(super) fn prepared_analysis_bytes(met: &MeteorologyResidency) -> Result<u64, CohortPlanError> {
     let [fields, statuses] = prepared_buffers(met);
-    let words = fields * u64::from(met.levels) + statuses;
+    let pbl = DERIVED_PBL_PLANES * u64::from(met.pbl_surface);
+    let words = fields * u64::from(met.levels) + statuses + pbl;
     product("prepared_analysis", &[met.columns()?, words, WORD])
 }
 
@@ -459,14 +464,119 @@ fn meteorology_resources(met: &MeteorologyResidency) -> Result<Vec<Resource>, Co
         entry("host_native_uv_lanes", Preparation, Host, loading, uv),
         entry("host_native_w_lanes", Preparation, Host, loading, w),
     ];
-    if met.air_density {
+    if met.air_density || met.pbl_surface {
         all.extend(density_uploads(met, [retained, loading])?);
+    }
+    if met.pbl_surface {
+        all.extend(pbl_resources(met, retained)?);
     }
     all.retain(|resource| resource.buffers > 0);
     Ok(all)
 }
 
-/// Temperature, humidity and coefficients of the analyses with density.
+/// Grids of the PBL derivation, and what exists only while an analysis is derived.
+fn pbl_resources(
+    met: &MeteorologyResidency,
+    retained: u64,
+) -> Result<[Resource; 10], CohortPlanError> {
+    use ResourceLifetime::{Preparation, Run};
+    use ResourcePlace::{DeviceStorage, Host, Staging};
+
+    let columns = met.columns()?;
+    let grid = product("derived_pbl_grids", &[columns, WORD])?;
+    let surface = product(
+        "native_surface_upload",
+        &[columns, NATIVE_SURFACE_WORDS, WORD],
+    )?;
+    let planes = DERIVED_PBL_PLANES;
+    let loading = u64::from(met.loading_analyses);
+    let resident = u64::from(met.resident_analyses);
+    let cached = u64::from(met.cached_analyses);
+    Ok([
+        (
+            "derived_pbl_grids",
+            Run,
+            DeviceStorage,
+            planes * resident,
+            grid,
+        ),
+        (
+            "cached_pbl_grids",
+            Run,
+            DeviceStorage,
+            planes * cached,
+            grid,
+        ),
+        (
+            "loading_pbl_grids",
+            Run,
+            DeviceStorage,
+            planes * loading,
+            grid,
+        ),
+        // The kernel writes all planes into one buffer, from which they are copied.
+        (
+            "pbl_derivation_output",
+            Preparation,
+            DeviceStorage,
+            planes * loading,
+            grid,
+        ),
+        // The grids are created with zeros.
+        (
+            "pbl_grids_staging",
+            Preparation,
+            Staging,
+            planes * loading,
+            grid,
+        ),
+        (
+            "pbl_selection_readback",
+            Preparation,
+            Staging,
+            loading,
+            grid,
+        ),
+        (
+            "native_surface_retained",
+            Run,
+            DeviceStorage,
+            retained,
+            surface,
+        ),
+        (
+            "native_surface_upload",
+            Preparation,
+            DeviceStorage,
+            loading,
+            surface,
+        ),
+        (
+            "native_surface_staging",
+            Preparation,
+            Staging,
+            loading,
+            surface,
+        ),
+        (
+            "host_native_surface_lanes",
+            Preparation,
+            Host,
+            loading,
+            surface,
+        ),
+    ]
+    .map(|(name, lifetime, place, buffers, bytes)| Resource {
+        name,
+        owner: meteorology_owner(met),
+        lifetime,
+        place,
+        buffers,
+        size: Size::Fixed(bytes),
+    }))
+}
+
+/// Temperature, humidity and coefficients of the analyses with density or PBL grids.
 fn density_uploads(
     met: &MeteorologyResidency,
     [retained, loading]: [u64; 2],

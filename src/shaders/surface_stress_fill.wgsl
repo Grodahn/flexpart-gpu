@@ -19,7 +19,8 @@
 // zero. Sum, quotient and root have the accuracy of WGSL; the bounds are registered in
 // fixtures/turbulence/zero-surface-stress-649-v1/device-registration.json.
 //
-// Only the working copy in the input cells changes. The canonical components keep their words.
+// Only the private upload of one derivation changes. The canonical snapshot keeps its words.
+// `pbl_derivation.wgsl` forms the magnitude after the fill.
 
 struct Params {
     nx: u32,
@@ -29,7 +30,7 @@ struct Params {
     end_column: u32,
 };
 
-// Cells of `surface_stress_cell.wgsl`, x * ny + y, after both parts of `pbl_surface_input.wgsl`.
+// Surface input of all columns, x + nx * y (`surface_stress_cell.wgsl`).
 @group(0) @binding(0) var<storage, read_write> cells: array<u32>;
 @group(0) @binding(1) var<uniform> params: Params;
 
@@ -51,7 +52,7 @@ var<private> neighbours: array<array<vec2<i32>, 8>, 9> = array<array<vec2<i32>, 
 );
 
 fn first_word(position: vec2<i32>) -> u32 {
-    return (u32(position.x) * params.ny + u32(position.y)) * CELL_WORDS;
+    return (u32(position.x) + params.nx * u32(position.y)) * CELL_WORDS;
 }
 
 /// 0 at the first, 2 at the last and 1 at every other index. The host requires two cells.
@@ -79,7 +80,7 @@ fn neighbour_mean(x: u32, y: u32) -> vec2<f32> {
 fn main() {
     for (var x = params.first_column; x < params.end_column; x++) {
         for (var y = 0u; y < params.ny; y++) {
-            let cell = (x * params.ny + y) * CELL_WORDS;
+            let cell = (x + params.nx * y) * CELL_WORDS;
             let pair = cells[cell + STRESS_EAST] | cells[cell + STRESS_NORTH];
             if ((pair & SIGN_CLEARED) != 0u) {
                 continue;
@@ -87,7 +88,6 @@ fn main() {
             let mean = neighbour_mean(x, y);
             cells[cell + STRESS_EAST] = bitcast<u32>(mean.x);
             cells[cell + STRESS_NORTH] = bitcast<u32>(mean.y);
-            cells[cell + STRESS] = bitcast<u32>(stress_magnitude(mean.x, mean.y));
         }
     }
 }

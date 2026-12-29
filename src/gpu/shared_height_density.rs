@@ -33,7 +33,10 @@ use wgpu::util::DeviceExt;
 type Error = MeteorologyCompositionError;
 
 /// Exact kernel source, retained for scientific execution hashes.
-pub const DENSITY_SHADER: &str = include_str!("../shaders/shared_height_density.wgsl");
+pub const DENSITY_SHADER: &str = concat!(
+    include_str!("../shaders/native_column.wgsl"),
+    include_str!("../shaders/shared_height_density.wgsl")
+);
 /// Identity of the derivation: moist density, linear remap, difference quotient on common heights.
 pub const DENSITY_ALGORITHM_ID: &str = "flexpart11_moist_density_common_height_gradient_v1";
 const STORAGE_BUFFERS: u32 = 8;
@@ -66,6 +69,8 @@ pub struct SharedHeightDensityIdentity {
 }
 
 /// Immutable upload of the thermodynamic input of one analysis.
+///
+/// The PBL derivation (#667) reads the same columns. A run that needs both uploads them once.
 #[derive(Clone)]
 pub struct SharedHeightDensitySource(Arc<Source>);
 struct Source {
@@ -266,6 +271,22 @@ impl SharedHeightDensitySource {
     pub fn identity(&self) -> &SharedHeightDensityIdentity {
         &self.0.identity
     }
+
+    /// Prepared U/V member of the same analysis, which has the native winds and pressures.
+    pub(crate) fn uv(&self) -> &Arc<PreparedSharedHeightUv> {
+        &self.0.uv
+    }
+
+    /// [T, q] and [A, B] for another kernel on native columns, until they are released.
+    pub(crate) fn lend_columns(&self) -> Result<[wgpu::Buffer; 2], Error> {
+        Ok([self.0.thermodynamics.lend()?, self.0.coefficients.lend()?])
+    }
+
+    /// Give up both uploads. The caller has proven that every preparation from them is complete.
+    pub(crate) fn release_columns(&self) {
+        self.0.thermodynamics.release();
+        self.0.coefficients.release();
+    }
 }
 
 /// Persistent pipeline under the existing [`GpuContext`].
@@ -316,8 +337,7 @@ impl SharedHeightDensityPreparer {
             return Err(invalid("density device ownership"));
         }
         let native = uv.native().lend()?;
-        let thermodynamics = source.0.thermodynamics.lend()?;
-        let coefficients = source.0.coefficients.lend()?;
+        let [thermodynamics, coefficients] = source.lend_columns()?;
         let levels = uv.source_identity().levels;
         let output = |words: u64, label| {
             PreparedBuffer::new(ctx.device.create_buffer(&wgpu::BufferDescriptor {
@@ -451,8 +471,7 @@ impl PreparedSharedHeightDensity {
         if !status.iter().all(|word| *word == STATUS_COMPLETE) {
             return Err(Error::IncompletePreparation("air density"));
         }
-        self.source.0.thermodynamics.release();
-        self.source.0.coefficients.release();
+        self.source.release_columns();
         Ok(())
     }
 

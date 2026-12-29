@@ -1008,3 +1008,48 @@ fn test_cohort_plan_counts_air_density_only_on_request() {
     assert_eq!(added("native_density_staging"), 8 * (nodes + 138));
     assert_eq!(added("native_density_retained"), 0);
 }
+
+/// A run without PBL grids has the plan of before; stage B sizes of the derivation (#667).
+#[test]
+fn test_cohort_plan_counts_pbl_grids_only_on_request() {
+    let plan = |meteorology| {
+        let mut request = request(1_000_000);
+        request.meteorology = meteorology;
+        CohortPlan::new(&request).expect("plan")
+    };
+    let base = plan(STAGE_B);
+    let text = serde_json::to_string(&base).expect("JSON");
+    for name in ["\"pbl_surface\"", "derived_pbl", "native_surface"] {
+        assert!(!text.contains(name), "{name}");
+    }
+    let columns = 121 * 81_u64;
+    let lanes = 8 * (121 * 81 * 138 + 138);
+    let bytes = |plan: &CohortPlan, name: &str| {
+        let mut resources = plan.resources.iter();
+        let resource = resources.find(|resource| resource.name == name);
+        resource.map_or(0, |r| r.buffers * r.bytes_per_buffer)
+    };
+    let pbl = plan(STAGE_B.with_pbl_surface());
+    for (name, expected) in [
+        // Two analyses, each with seven grids and the selection.
+        ("derived_pbl_grids", 2 * 8 * 4 * columns),
+        ("loading_pbl_grids", 8 * 4 * columns),
+        ("pbl_derivation_output", 8 * 4 * columns),
+        ("pbl_grids_staging", 8 * 4 * columns),
+        ("pbl_selection_readback", 4 * columns),
+        ("native_surface_upload", 4 * 4 * columns),
+        ("native_surface_staging", 4 * 4 * columns),
+        ("host_native_surface_lanes", 4 * 4 * columns),
+        ("native_surface_retained", 0),
+        ("native_density_upload", lanes),
+        ("native_density_staging", lanes),
+    ] {
+        assert_eq!(bytes(&pbl, name), expected, "{name}");
+    }
+    // Everything else stays, and both requests share one upload of temperature and humidity.
+    for resource in &base.resources {
+        assert_eq!(bytes(&pbl, resource.name), bytes(&base, resource.name));
+    }
+    let both = plan(STAGE_B.with_air_density().with_pbl_surface());
+    assert_eq!(bytes(&both, "native_density_upload"), lanes);
+}

@@ -14,12 +14,13 @@ import json
 import math
 import os
 from pathlib import Path
+import re
 import struct
 import sys
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "scripts"), str(ROOT / "scripts/turbulence")]
-from convective_pbl import GA, R_AIR, Single, log, vapour_pressure  # noqa: E402
+from convective_pbl import GA, R_AIR, Single, vapour_pressure  # noqa: E402
 import oracle_routine_probe as probe  # noqa: E402
 from vertical_boundaries import load, require, sha256  # noqa: E402
 
@@ -41,6 +42,27 @@ def number(text):
 def step(value, count):
     """The binary32 number ``count`` steps away from a positive value."""
     return Single(struct.unpack("<f", struct.pack("<I", word(value) + count))[0])
+
+
+# --- Logarithm of the pinned environment ------------------------------------------------------------
+
+LOGF = (ROOT / "src/meteorology/vertical/pinned_logf.rs").read_text(encoding="utf-8")
+LOGF_TABLE = [struct.unpack("<2d", struct.pack("<2Q", *(int(part.replace("_", ""), 16) for part in pair)))
+              for pair in re.findall(r"^    \((0x\w+), (0x\w+)\),$", LOGF, re.M)]
+QUARTIC, CUBIC, QUADRATIC = (float(re.search(rf"const {name}: f64 = (\S+);", LOGF)[1].replace("_", ""))
+                             for name in ("QUARTIC", "CUBIC", "QUADRATIC"))
+
+
+def log(value):
+    """The binary32 logf of the pinned environment, in the form of its owner (pinned_logf.rs, #424)."""
+    bits = word(value)
+    offset = (bits - 0x3F330000) & 0xFFFFFFFF
+    exponent = (offset >> 23) - (512 if offset >> 31 else 0)
+    inverse, base = LOGF_TABLE[offset >> 19 & 15]
+    reduced = struct.unpack("<f", struct.pack("<I", (bits - (offset & 0xFF800000)) & 0xFFFFFFFF))[0]
+    r = reduced * inverse - 1.0
+    square = r * r
+    return Single((QUARTIC * square + (CUBIC * r + QUADRATIC)) * square + (base + exponent * math.log(2.0) + r))
 
 
 # --- Documented rule ------------------------------------------------------------------------------
@@ -394,7 +416,8 @@ def audit(registration, groups, output):
             found["rows"] += 1
             if rule is None:
                 keeps = before[x, y] if group["keep"] else Single(registration["prefill_m"])
-                require(level == 0 and value == keeps, f"{key}: a missing tropopause must keep the old value")
+                # The driver only looks bits up. An old value can equal a level of the new column (stale-after 1).
+                require(value == keeps, f"{key}: a missing tropopause must keep the old value")
                 found["missing"] += 1
             else:
                 require(level == rule + 1, f"{key}: level {level} instead of {rule + 1}")

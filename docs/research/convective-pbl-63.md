@@ -154,7 +154,17 @@ Implementation: [`pbl_derivation.wgsl`](../../src/shaders/pbl_derivation.wgsl) w
 committed before the first device value and derived from the documented accuracy of each operation
 ([`calcpar_device.py`](../../scripts/turbulence/calcpar_device.py)).
 
-@@RESULT@@
+All 10 cases in scope meet the rule on the MX150 (Vulkan, driver 582.42, revision a5abbb68) and on WARP (DX12). Level, sublevel and number of
+iterations are the same as in the original in each case. Largest part of the bound on the MX150:
+
+| Value | Part of the bound | Case |
+| --- | ---: | --- |
+| u\* | 0.068 | `shallow-stable` |
+| 1/L | 0.036 | `strongly-unstable` |
+| w\* | 0.034 | `shallow-unstable` |
+| Mixing height | 0.088 | `elevated-unstable-layer` |
+
+The failure column of the original gives no height and ends the preparation with an error. A stress of zero gives the floor of u\* with equal bits.
 
 [Tests](../../src/gpu/meteorology/calcpar_oracle_tests.rs): `cargo test --lib calcpar_oracle_tests -- --nocapture --test-threads=1`.
 Level: isolated kernel against the original `calcpar`. The two columns with orography excess are not in scope: unsupported.

@@ -194,6 +194,7 @@
    "cargo test --lib gpu::meteorology::deposition_production_tests -- --nocapture --test-threads=1",
    "cargo test --lib gpu::meteorology::resident::tests -- --nocapture --test-threads=1",
    "cargo test --lib gpu::pbl::tests -- --test-threads=1 --nocapture",
+   "cargo test --lib gpu::tropopause::tests -- --nocapture --test-threads=1",
    "cargo test --lib gpu::wet_deposition::tests -- --test-threads=1 --nocapture",
    "cargo test --lib precipitation_members",
    "cargo test --lib precipitation_resident -- --test-threads=1",
@@ -221,6 +222,7 @@
    "cargo test --test shared_height_w_gpu -- --test-threads=1 --nocapture",
    "cargo test --test surface_flux_temporal_gpu -- --test-threads=1 --nocapture",
    "cargo test --test temporal_gpu test_gpu_vs_oracle_parity -- --exact --nocapture",
+   "cargo test --test tropopause_651 -- --nocapture --test-threads=1",
    "cargo test --test vertical_gpu -- --nocapture --test-threads=1"
   ],
   ".github/workflows/validation-gate.yml": [
@@ -450,6 +452,10 @@
       [
        "Prove air density and its vertical gradient against the pinned originals (#625)",
        "dd519346eec7de5e9889804fd1580576a38b5de7aecd21b0afc645b6d5aa70ce"
+      ],
+      [
+       "Prove the tropopause height against the pinned originals (#651)",
+       "da1883e28e80af52425e8b04982c075a46abfcf7dfaa5f39ddc257ef8b18632e"
       ],
       [
        "Prove that bracket adoption copies no analysis (#541)",

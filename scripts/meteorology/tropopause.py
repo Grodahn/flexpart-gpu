@@ -400,7 +400,7 @@ def audit(registration, groups, output):
     require(traces.keys() == {key for key in expected if next(g for g in groups if g["id"] == key[0])["trace"]},
             "missing or unexpected height rows")
     wrong_rows = dict.fromkeys(registration["controls"]["ids"], 0)
-    summary, before, replayed, replay_equal = {}, {}, 0, 0
+    summary, before, replayed = {}, {}, 0
     for group in groups:
         found = {"rows": 0, "missing": 0, "lowest_m": None, "highest_m": None}
         for x, y, column in cells(group):
@@ -408,10 +408,8 @@ def audit(registration, groups, output):
             value, level = original[key]
             heights = level_heights(group, column)
             if group["trace"]:
-                require(len(traces[key]) == len(heights), f"{key}: height count")
+                require(traces[key] == heights, f"{key}: the replayed heights differ from the original")
                 replayed += len(heights)
-                replay_equal += sum(a == b for a, b in zip(traces[key], heights))
-                heights = traces[key]             # select from the heights of the original
             rule = select(group, y, column, heights)
             found["rows"] += 1
             if rule is None:
@@ -421,8 +419,7 @@ def audit(registration, groups, output):
                 found["missing"] += 1
             else:
                 require(level == rule + 1, f"{key}: level {level} instead of {rule + 1}")
-                require(not group["trace"] or value == heights[rule], f"{key}: height of another level")
-                require(abs(value / heights[rule] - 1.0) < 1.0e-6, f"{key}: height {float(value)}")
+                require(value == heights[rule], f"{key}: height {float(value)} instead of {float(heights[rule])}")
                 found["lowest_m"] = min(found["lowest_m"] or float(value), float(value))
                 found["highest_m"] = max(found["highest_m"] or float(value), float(value))
             for name in wrong_rows:
@@ -434,7 +431,7 @@ def audit(registration, groups, output):
     require(not accepted, f"the columns accept the wrong rules {accepted}")
     return {"schema": SCHEMA, "claim": "Original values and their registered rule. No candidate and no parity verdict.",
             "groups": summary, "rows_that_reject_a_wrong_rule": wrong_rows,
-            "replayed_level_heights": {"values": replayed, "equal_bits": replay_equal}}
+            "level_heights_with_equal_bits": replayed}
 
 
 def report():
@@ -447,16 +444,18 @@ def record(view_path, runs):
     require(len(runs) == 2 and len({sha256(run / "output.txt") for run in runs}) == 1, "two equal original runs are required")
     view = probe.load_view(view_path)
     receipt = probe.require_committed_build(view, view["reference"]["environment"])
+    consumed = [*SOURCES, *(FIXTURE / name for name in ("registration.json", "real-columns.json", *INPUTS))]
+    for path in consumed:                # the view holds the repository as it was when the view was made
+        require(sha256(view_path / "repository" / path.relative_to(ROOT)) == sha256(path), f"the runs used another {path.name}")
     compiler = (runs[0] / "compiler.txt").read_text(encoding="utf-8").strip()
     probe.require_compiler(compiler, receipt)
     (FIXTURE / "output.txt").write_bytes((runs[0] / "output.txt").read_bytes())
-    files = [*SOURCES, *(FIXTURE / name for name in ("registration.json", "real-columns.json", *INPUTS, "output.txt"))]
     probe.write_json(FIXTURE / "oracle.json", {
         "schema": "flexpart-gpu.tropopause-oracle.v1",
         "claim": "Output of unmodified calcpar and verttransform_ecmwf_heights for prescribed columns. No model run.",
         "compiler": compiler, "equal_runs": len(runs),
         "driver_executable_sha256": [(run / "executable.sha256").read_text(encoding="utf-8").split()[0] for run in runs],
-        "view": view, "sha256": {path.relative_to(ROOT).as_posix(): sha256(path) for path in files}})
+        "view": view, "sha256": {path.relative_to(ROOT).as_posix(): sha256(path) for path in (*consumed, FIXTURE / "output.txt")}})
 
 
 def check():

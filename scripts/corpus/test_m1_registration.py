@@ -118,12 +118,14 @@ CHANGED_AFTER_EXECUTION = {
         "#113: The surface input of the PBL diagnosis is a further user of the upload, which takes the snapshot identity "
         "from its caller. Two error variants. No wind path changed."),
     "src/gpu/meteorology/resident.rs": (
-        "c3ed1a8152a132ea466025e86eeb1b278b93c21df85dad9a705e7f21021a9614",
+        "06c4dde5c3d8b9af0837fc1263d2f5484ec9f1fc4f6b29e50ec3c450b7eaba56",
         "#471: The sample metadata has a function of its own, which the sampler shares. No dispatch changed. "
         "#476: The same read-only access. No dispatch changed. "
         "#541: The copy targets belong to one sample. Copies and dispatches are the same. "
         "#553: The sample metadata name the identity scheme. "
-        "#599: Error scopes are guards since the wgpu upgrade. No dispatch changed."),
+        "#599: Error scopes are guards since the wgpu upgrade. No dispatch changed. "
+        "#113: Two owned forms of the query batch and its kernels were added for the turbulence. No existing line "
+        "changed, and deterministic runs do not use them."),
     "src/meteorology/temporal.rs": (
         "394d8f45dadbeeb858bb9ce0ba29a13756e5951af6eea6f964e5edff846a7148",
         "#475: The checks and the time arithmetic are separate functions, so steps do not read the values again. "

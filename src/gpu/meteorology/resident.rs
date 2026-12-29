@@ -369,6 +369,60 @@ impl<'ctx> ResidentQueryBatch<'ctx> {
     }
 }
 
+/// Device parts of a [`ResidentQueryBatch`] for an owner that lives longer than one step (#113).
+///
+/// The batch borrows its context, so a driver that owns the context cannot store it. The parts are
+/// the same buffers, and [`Self::batch`] forms the batch for one step without a new resource.
+pub(crate) struct ResidentQueryBatchParts {
+    identity: std::sync::Arc<()>,
+    grid: HorizontalGrid,
+    capacity: u32,
+    lanes: wgpu::Buffer,
+    status: wgpu::Buffer,
+}
+
+impl ResidentQueryBatchParts {
+    /// Keep the buffers and the grid of `batch`.
+    pub(crate) fn of(batch: ResidentQueryBatch<'_>) -> Self {
+        Self {
+            identity: std::sync::Arc::clone(&batch.context.identity),
+            grid: batch.grid,
+            capacity: batch.capacity,
+            lanes: batch.lanes,
+            status: batch.status,
+        }
+    }
+
+    /// The batch of one step with `active_count` prefix lanes.
+    /// # Errors
+    /// Rejects another device and a prefix beyond the capacity.
+    pub(crate) fn batch<'ctx>(
+        &self,
+        ctx: &'ctx GpuContext,
+        active_count: u32,
+    ) -> Result<ResidentQueryBatch<'ctx>, MeteorologyCompositionError> {
+        if !std::sync::Arc::ptr_eq(&self.identity, &ctx.identity) {
+            return Err(incompatible("resident batch parts of another device"));
+        }
+        let mut batch = ResidentQueryBatch {
+            context: ctx,
+            grid: self.grid.clone(),
+            capacity: self.capacity,
+            active_count: 0,
+            lanes: self.lanes.clone(),
+            status: self.status.clone(),
+        };
+        batch.set_active_count(active_count)?;
+        Ok(batch)
+    }
+
+    /// Fatal word and one reason per lane, as [`ResidentQueryBatch::status_buffer`].
+    pub(crate) const fn status_buffer(&self) -> &wgpu::Buffer {
+        &self.status
+    }
+}
+
+#[derive(Clone)]
 pub(crate) struct QueryPass {
     layout: wgpu::BindGroupLayout,
     pipeline: wgpu::ComputePipeline,
@@ -533,6 +587,50 @@ impl<'ctx> ResidentQueryKernels<'ctx> {
             )));
         }
         Ok(result)
+    }
+}
+
+/// Pipelines of [`ResidentQueryKernels`] for an owner that lives longer than one step (#113).
+pub(crate) struct ResidentQueryKernelParts {
+    identity: std::sync::Arc<()>,
+    /// Reset, producer, adapter, check and consumer.
+    passes: [QueryPass; 5],
+}
+
+impl ResidentQueryKernelParts {
+    /// Keep the pipelines of `kernels`.
+    pub(crate) fn of(kernels: ResidentQueryKernels<'_>) -> Self {
+        Self {
+            identity: std::sync::Arc::clone(&kernels.context.identity),
+            passes: [
+                kernels.reset,
+                kernels.producer,
+                kernels.adapter,
+                kernels.check,
+                kernels.consumer,
+            ],
+        }
+    }
+
+    /// The kernels for one step. No pipeline is built.
+    /// # Errors
+    /// Rejects another device.
+    pub(crate) fn kernels<'ctx>(
+        &self,
+        ctx: &'ctx GpuContext,
+    ) -> Result<ResidentQueryKernels<'ctx>, MeteorologyCompositionError> {
+        if !std::sync::Arc::ptr_eq(&self.identity, &ctx.identity) {
+            return Err(incompatible("resident kernel parts of another device"));
+        }
+        let [reset, producer, adapter, check, consumer] = self.passes.clone();
+        Ok(ResidentQueryKernels {
+            context: ctx,
+            reset,
+            producer,
+            adapter,
+            check,
+            consumer,
+        })
     }
 }
 

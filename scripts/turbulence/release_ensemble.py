@@ -382,6 +382,30 @@ def index_p(counts, total, size):
     return chi_square_p(statistic, 63)
 
 
+# ---------------------------------------------------------------- random addresses
+
+def address_ranges(population):
+    """Offsets from the base counter: the domains of src/physics/rng.rs and the two free choices.
+
+    Turbulence is the largest range that ``LogicalPhiloxLayout`` admits for this population.
+    """
+    require(1 <= population <= 2**31, "population outside logical_population_v1")
+    release = 2**64
+    return {
+        "turbulence": (0, 2**32 * population * 2),
+        "release_position": (release, release + population),
+        "free: release sampling, step 1": (release + population, release + 2 * population),
+        "free: own domain": (2 * release, 2 * release + population),
+        "diagnostic route of #630, base zero": (2**96, 2**97),
+    }
+
+
+def overlaps(ranges):
+    ordered = sorted((start, end, name) for name, (start, end) in ranges.items())
+    require(ordered[-1][1] <= 2**128, "a range wraps")
+    return [(a[2], b[2]) for a, b in zip(ordered, ordered[1:]) if b[0] < a[1]]
+
+
 # ---------------------------------------------------------------- simulations
 
 def calibrate():
@@ -492,16 +516,36 @@ def record(view_path, runs):
         "view": view, "sha256": {path.relative_to(ROOT).as_posix(): sha256(path) for path in files}})
 
 
+def agree(a, b):
+    """Equal documents. Real numbers may differ by the last digits, because libm differs between systems."""
+    if isinstance(a, dict) and isinstance(b, dict):
+        return a.keys() == b.keys() and all(agree(a[key], b[key]) for key in a)
+    if isinstance(a, list) and isinstance(b, list):
+        return len(a) == len(b) and all(map(agree, a, b))
+    if isinstance(a, float) and isinstance(b, float):
+        return math.isclose(a, b, rel_tol=1e-9)
+    return type(a) is type(b) and a == b
+
+
+def require_input(registration):
+    """The committed driver input. Only the class edges come from libm; they may differ by rounding."""
+    stored = (FIXTURE / "input.txt").read_text(encoding="utf-8").splitlines()
+    derived = input_text(registration).splitlines()
+    require(stored[:1] + stored[2:] == derived[:1] + derived[2:], "input.txt is stale")
+    require(all(math.isclose(real(a), real(b), rel_tol=2e-7, abs_tol=1e-15)
+                for a, b in zip(stored[1].split(), derived[1].split(), strict=True)), "input.txt has other class edges")
+
+
 def check():
     registration = load(FIXTURE / "registration.json")
-    require((FIXTURE / "input.txt").read_text(encoding="utf-8") == input_text(registration), "input.txt is stale")
+    require_input(registration)
     receipt = load(FIXTURE / "oracle.json")
     for name, digest in receipt["sha256"].items():
         require(sha256(ROOT / name) == digest, f"changed after the original run: {name}")
     probe.require_committed_build(receipt["view"], registration["reference"]["environment"])
     check_calibration(registration)
     result = report()
-    require(load(FIXTURE / "report.json") == json.loads(json.dumps(result)), "report.json is stale")
+    require(agree(load(FIXTURE / "report.json"), json.loads(json.dumps(result))), "report.json is stale")
     return result
 
 

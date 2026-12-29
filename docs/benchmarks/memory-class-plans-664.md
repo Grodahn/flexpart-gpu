@@ -16,6 +16,9 @@ with 169 analyses. It is analysed only; #614 declares its own workload. Device b
 device and 10 % of the host. All classes use the buffer limits that the MX150 reported. The policy ceiling of 2,000,000,000 bytes per buffer is lower, so larger
 limits change nothing. Memory that a graphics unit shares with the host is not a device budget of this kind.
 
+**A run now always has the phase-aware plan** ([#663](../cohort-resource-lifetimes.md)). The conservative lines stay for comparison and as the plan of the accepted run of #613. No declared simulation can select them any more.
+The matrix is unchanged.
+
 The [matrix](../../fixtures/scale/memory-class-plans-664-v1/matrix.json) has every number, with identities and assumptions.
 
 ## What limits each class
@@ -100,12 +103,12 @@ A pass needs *N* analyses. With *C* of them in a cache, *B* batches need *N + (B
 
 | Plan | Host budget | Entries | Batches | Preparations, device / host | Planned host peak | Needs first |
 | --- | ---: | ---: | ---: | ---: | ---: | --- |
-| Conservative | 12 GB | - | 29 | 4,901 / 4,901 | 2.15 GB | nothing more for the partition; it ran for 48 h, not for 21 days |
-| Phase-aware | 12 GB | - | 23 | 3,887 / 3,887 | 2.40 GB | [#663](../cohort-resource-lifetimes.md#hardware-check-open), parts 1 and 2 |
+| Conservative | 12 GB | - | 29 | 4,901 / 4,901 | 2.15 GB | cannot be selected any more. It ran for 48 h, not for 21 days |
+| Phase-aware | 12 GB | - | 23 | 3,887 / 3,887 | 2.40 GB | an own check for Europe. [#663](../cohort-resource-lifetimes.md#hardware-check) qualified the plan for stage B only |
 | Conservative, host cache | 12 GB | 30 | 29 | 4,901 / 4,061 | 10.80 GB | [#662](../weather-cache.md#hardware-measurement-of-the-host-cache-open) |
 | Conservative, host cache | 16 GB | 42 | 29 | 4,901 / 3,725 | 14.26 GB | #662 |
-| Phase-aware, host cache | 12 GB | 29 | 23 | 3,887 / 3,249 | 10.76 GB | #663 and #662 |
-| Phase-aware, host cache | 16 GB | 41 | 23 | 3,887 / 2,985 | 14.22 GB | #663 and #662 |
+| Phase-aware, host cache | 12 GB | 29 | 23 | 3,887 / 3,249 | 10.76 GB | as phase-aware. This is what the runner plans. |
+| Phase-aware, host cache | 16 GB | 41 | 23 | 3,887 / 2,985 | 14.22 GB | the same |
 
 - The planned host peak must be free at the start. #613 had 19.1 of 34.1 GB free. The lines with 24 GB plan 21.4 GB, so the runner would have refused them there.
 - The [table of #662](../weather-cache.md#plans-for-europe) has 43 entries for 16 GB, because its reserve is 1.2 GB. Here it is 10 %.

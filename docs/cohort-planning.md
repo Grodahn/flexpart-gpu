@@ -86,7 +86,7 @@ The peak of a cohort is `run + max(construction + release, particle output)`. Th
 each other, because a readback first waits for the submitted steps. The peak of a batch adds the transients
 of all its cohorts: `wgpu` frees them only after a submission and a poll. Loading the next analysis can
 coincide with everything, unless the request states `with_preparation_between_steps()`. The device peak
-is then the larger of the preparation and the transport phase. [Lifetime of every label, proof,
+is then the larger of the preparation and the transport phase. The batch loop of `m1-scale-run` always states it. [Lifetime of every label, proof,
 counterexamples and effect](cohort-resource-lifetimes.md)
 
 Staging counts against both budgets, because `wgpu` does not say which heap it uses. Canonical

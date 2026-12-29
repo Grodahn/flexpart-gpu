@@ -63,7 +63,6 @@ Schema `flexpart-gpu.deterministic-workload.v1`. Example: the
 | **`resources`** | **Memory and execution. No result depends on it.** |
 | `host_budget_bytes`, `host_reserve_bytes`, `gpu_budget_bytes`, `gpu_reserve_bytes` | Budgets and the part of them that the plan must leave free |
 | `weather_cache` | `null`, or `host_bytes` and `gpu_bytes` |
-| `preparation_between_steps` | Optional. `true` selects the [phase-aware device plan](cohort-resource-lifetimes.md#the-option-of-the-runner) (#663): larger cohorts in the same budget. Absent or `false`: the conservative plan. |
 | `transport_order` | Optional. `null`, or `cell_index` for the [cell index order](resident-advection.md#cell-index-order-opt-in-618) of the transport sampler. Admitted for the stage B workload only. |
 | `partition` | `null` for the automatic plan. For diagnosis `max_cohort_particles` and `max_resident_cohorts`. |
 | **`output`** | `ledger_only` or `final_particles` |
@@ -86,10 +85,10 @@ A point release has no seed: this physics draws no random number after the relea
   particle and is meant for small regressions. A population that does not fit is refused, never reduced.
 - **Cache:** its complete host budget and the entries that fit the device budget are part of the plan. The automatic
   partition can therefore have more batches with a cache than without.
-- **Host memory of the weather:** the [host plan](weather-host-plan.md) admits the lookahead and the host cache from `host_budget_bytes` and `host_reserve_bytes`. No key selects them, and
-  `weather_lookahead` and `weather_host_cache` of earlier workloads are refused as unknown.
-- **Phase-aware plan:** it does not add the uploads of a release to those of a weather preparation, because the batch loop never lets them meet. Budgets, reserves and margins do not change.
-  Its partitions are calculated; the [hardware check](cohort-resource-lifetimes.md#hardware-check-open) is open.
+- **Host memory of the weather:** the [host plan](weather-host-plan.md) admits the lookahead and the host cache from `host_budget_bytes` and `host_reserve_bytes`, after the partition.
+- **Uploads:** the plan does not add the uploads of a release to those of a weather preparation, because the [batch loop](cohort-resource-lifetimes.md#who-states-the-lifetime) never lets them meet. Budgets, reserves and
+  margins are not affected. This is [qualified](cohort-resource-lifetimes.md#hardware-check) for stage B on the MX150, not for Europe.
+- **No key selects any of this.** `weather_lookahead`, `weather_host_cache` and `preparation_between_steps` of earlier workloads are refused as unknown, with every value.
 - **`partition`** can only lower the automatic plan. Several resident cohorts need at least *16 x columns x (levels + 1) / 96*
   particles each, because one buffer limit applies to cohorts and weather: 226,000 for stage B, 1,093,000 for Europe at 0.25°.
 

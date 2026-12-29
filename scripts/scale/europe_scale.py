@@ -120,8 +120,8 @@ def simulation(campaign, dataset_sha256):
     return {"dataset": {"id": declaration["id"], "dataset_sha256": dataset_sha256}} | campaign["simulation"]
 
 
-# The runner decides on both from the host budget since #573 and #662 were adopted.
-AUTOMATIC_RESOURCES = ("weather_lookahead", "weather_host_cache")
+# The runner decides on these from its budgets and its batch loop since #573, #662 and #663 were adopted.
+AUTOMATIC_RESOURCES = ("weather_lookahead", "weather_host_cache", "preparation_between_steps")
 
 
 def bind_execution(campaign, execution):
@@ -143,7 +143,7 @@ def bind_execution(campaign, execution):
     for name in campaign["excluded_resources"]:
         require(resources.get(name) is None, f"{name} is excluded: {campaign['excluded_resources'][name]}")
     for name in AUTOMATIC_RESOURCES:
-        require(name not in resources, f"{name} is no resource: the runner plans it (docs/weather-host-plan.md)")
+        require(name not in resources, f"{name} is no resource: the runner plans it (docs/dataset-simulations.md#memory-policy)")
 
     def positive(value):
         return type(value) is int and value > 0

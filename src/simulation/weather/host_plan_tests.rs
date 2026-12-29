@@ -30,7 +30,11 @@ struct Run {
 
 impl Run {
     fn plan(self, particles: u64, gpu: u64, weather: u64) -> Result<CohortPlan, CohortPlanError> {
-        CohortPlan::new(&CohortPlanRequest {
+        CohortPlan::new(&self.request(particles, gpu, weather))
+    }
+
+    fn request(self, particles: u64, gpu: u64, weather: u64) -> CohortPlanRequest {
+        CohortPlanRequest {
             logical_particles: particles,
             transport_intervals: 96,
             features: CohortRunFeatures::DETERMINISTIC,
@@ -53,7 +57,7 @@ impl Run {
                     reserve: SafetyMargin::Bytes(RESERVE),
                 }),
             },
-        })
+        }
     }
 
     /// Device budget of exactly one cohort.
@@ -281,6 +285,39 @@ fn test_weather_host_plan_leaves_out_complete_entries() {
         };
         let found = met.complete_cache_entries(budget, ANALYSIS, HORIZON);
         assert_eq!(found, Ok(entries), "{budget:?}");
+    }
+}
+
+/// The lifetimes of the device plan decide on the batches first, and the cache follows them (#663). One
+/// budget admits one batch if release and preparation exclude each other. One byte less, or uploads that
+/// can coincide, need two batches, whose cache then leaves the partition as it is.
+#[test]
+fn test_weather_host_plan_follows_the_lifetimes_of_the_device_plan() {
+    let run = Run {
+        cohort: PARTICLES,
+        host_budget: Some(AMPLE),
+    };
+    let request = |between, gpu, weather| {
+        let mut request = run.request(PARTICLES, gpu, weather);
+        request.meteorology.preparation_between_steps = between;
+        request
+    };
+    let alone = CohortPlan::new(&request(true, AMPLE, 0)).expect("one cohort");
+    let exact = alone.gpu.batch_peak_bytes;
+    for (between, gpu, batches, entries) in [
+        (true, exact, 1, 0),
+        (true, exact - 1, 2, 9),
+        (false, exact, 2, 9),
+    ] {
+        let (plan, weather) = HostWeatherPlan::admit(DEMAND, |weather| {
+            CohortPlan::new(&request(between, gpu, weather))
+        })
+        .expect("plan");
+        assert_eq!(plan.batch_count, batches, "{between} {gpu}");
+        assert!(plan.gpu.batch_peak_bytes <= gpu, "{between} {gpu}");
+        assert_eq!(weather.batches, batches, "{between} {gpu}");
+        assert_eq!(weather.host_cache.entries, entries, "{between} {gpu}");
+        assert_eq!(weather.lookahead.decision, HostWeatherDecision::Admitted);
     }
 }
 

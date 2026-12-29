@@ -5,7 +5,10 @@
 //! program and is no weather evidence.
 
 use super::{
-    dataset_run::{execute, Request, CANONICAL_BATCHES, INDEXED_ARM_618, WORKLOAD_SCHEMA},
+    dataset_run::{
+        execute, Request, CANONICAL_BATCHES, CANONICAL_DEVICE_BUDGET, INDEXED_ARM_618,
+        WORKLOAD_SCHEMA,
+    },
     native_weather_tests::{stage, END_TEXT, STAMPS, START_TEXT, STEPS},
     *,
 };
@@ -117,6 +120,11 @@ fn total(values: &Value) -> u64 {
 
 /// The ordinary driver, which knows neither cohorts nor workloads, on the same declaration.
 fn ordinary_run(dataset: &Path) -> (String, Value) {
+    ordinary_run_of(dataset, PARTICLES, START_TEXT)
+}
+
+fn ordinary_run_of(dataset: &Path, particles: u64, release_time: &str) -> (String, Value) {
+    let count = usize::try_from(particles).expect("count");
     pollster::block_on(async {
         let ctx = Arc::new(GpuContext::new().await.expect("required WGSL adapter"));
         let source = PreparedDatasetSource::open(&dataset.join("dataset.json")).expect("dataset");
@@ -135,9 +143,9 @@ fn ordinary_run(dataset: &Path) -> (String, Value) {
             end: END_TEXT,
             dt_seconds: 900,
             release_id: "DOMAIN-BOX",
-            release_time: START_TEXT,
+            release_time,
             geometry: &geometry.geometry(),
-            count: usize::try_from(PARTICLES).expect("count"),
+            count,
             mass_kg: 100_000.0,
             sync: false,
         }
@@ -159,7 +167,7 @@ fn ordinary_run(dataset: &Path) -> (String, Value) {
             &inputs.releases,
             &inputs.species,
             inputs.grid,
-            usize::try_from(PARTICLES).expect("count"),
+            count,
             ForwardTimeLoopMode::DeterministicAdvectionOnly,
         )
         .await
@@ -450,77 +458,64 @@ fn test_dataset_run_canonical_batches_equal_the_synchronous_plan_on_stage_b() {
     assert_equal_results(&admitted, &synchronous, "stage B");
 }
 
-/// The phase-aware plan gives the files of the conservative one, for a release at the start and one in
-/// the last bracket, with every cache and with and without the lookahead (#663). Its receipt names the
-/// option.
+/// Every cache, with and without the lookahead, gives the files of the ordinary driver for a release at
+/// the start and one in the last bracket (#663). The plan always has the lifetimes of the batch loop.
 #[test]
-fn test_dataset_run_with_phase_aware_plan_equals_the_conservative_plan() {
+fn test_dataset_run_equals_the_ordinary_driver_for_release_times_and_caches() {
     let dataset = dataset();
     // Bytes that the partition leaves to the host cache: all, none, or not even the lookahead.
     let (all, synchronous) = (60_000_000, -1);
     let device_cache = |host_bytes: u64| json!({"host_bytes": host_bytes, "gpu_bytes": 20_000_000});
-    let options = [
-        (Value::Null, synchronous),
-        (Value::Null, 0),
-        (Value::Null, all),
-        (device_cache(60_000_000), 0),
-        (device_cache(17_000_000), all),
-    ];
-    for release in [START_TEXT, "19941024003000"] {
-        let run = |(cache, free): &(Value, i64), phase_aware: bool| {
+    for release in [START_TEXT, LAST_BRACKET] {
+        let expected = ordinary_run_of(dataset.path(), PARTICLES, release);
+        for (cache, free) in [
+            (Value::Null, synchronous),
+            (Value::Null, 0),
+            (Value::Null, all),
+            (device_cache(60_000_000), 0),
+            (device_cache(17_000_000), all),
+        ] {
+            let label = format!("{release} {cache} {free}");
             let mut workload = workload(dataset.path());
             workload["simulation"]["release"]["time_utc"] = json!(release);
             workload["output"] = json!("final_particles");
-            let resources = &mut workload["resources"];
-            resources["partition"] =
+            workload["resources"]["partition"] =
                 json!({"max_cohort_particles": 1300, "max_resident_cohorts": 1});
-            resources["weather_cache"] = cache.clone();
-            if phase_aware {
-                resources["preparation_between_steps"] = json!(true);
-            }
-            leave_free(dataset.path(), &mut workload, *free);
-            start(dataset.path(), &workload, false)
-        };
-        let conservative = run(&options[0], false);
-        for options in &options {
-            let phased = run(options, true);
-            assert_equal_phases(&phased, &conservative, &format!("{release} {options:?}"));
+            workload["resources"]["weather_cache"] = cache;
+            leave_free(dataset.path(), &mut workload, free);
+            let run = start(dataset.path(), &workload, false);
+            assert_eq!(run.receipt()["cohort_execution"]["batches"], 3, "{label}");
+            assert_equals_ordinary_run(&run, &expected, &label);
         }
     }
 }
 
-/// Equal results of two plans whose device budgets differ. The caches of a run are its own.
-fn assert_equal_phases(phased: &Outcome, conservative: &Outcome, label: &str) {
-    for file in ["particles.bin", "ledger.json"] {
-        let bytes = [phased, conservative].map(|run| fs::read(run.path(file)).expect(file));
-        assert!(bytes[0] == bytes[1], "{label}: {file}");
-    }
-    let [phased, conservative] = [phased, conservative].map(Outcome::receipt);
-    for part in ["population", "cohort_execution"] {
-        assert_eq!(phased[part], conservative[part], "{label}: {part}");
-    }
-    let option = "preparation_between_steps";
-    assert_eq!(phased["workload"]["resources"][option], true, "{label}");
-    assert_eq!(phased["plan"]["meteorology"][option], true, "{label}");
-    assert!(conservative["workload"]["resources"].get(option).is_none());
-    assert!(conservative["plan"]["meteorology"].get(option).is_none());
+/// A step of the last bracket, so that steps with all analyses surround the release.
+const LAST_BRACKET: &str = "19941024003000";
+
+/// The run has the particles and the ledger of [`ordinary_run_of`], and its plan excludes the uploads
+/// of a preparation from those of a release.
+fn assert_equals_ordinary_run(run: &Outcome, (particles, steps): &(String, Value), label: &str) {
+    let receipt = run.receipt();
+    assert_eq!(receipt["final_particles"]["sha256"], *particles, "{label}");
+    assert_eq!(run.json("ledger.json")["steps"], *steps, "{label}");
+    let between = &receipt["plan"]["meteorology"]["preparation_between_steps"];
+    assert_eq!(between, true, "{label}");
 }
 
-/// Several resident cohorts in two batches, with the conservative and with the phase-aware plan.
+/// Several resident cohorts in two batches.
 #[test]
-fn test_dataset_run_with_phase_aware_plan_keeps_resident_cohorts() {
+fn test_dataset_run_with_resident_cohorts_equals_the_ordinary_driver() {
     let dataset = dataset();
-    let runs = [false, true].map(|phase_aware| {
-        let mut workload = workload(dataset.path());
-        workload["simulation"]["particles"] = json!(180_000);
-        workload["output"] = json!("final_particles");
-        let resources = &mut workload["resources"];
-        resources["partition"] = json!({"max_cohort_particles": 70_000, "max_resident_cohorts": 2});
-        resources["preparation_between_steps"] = json!(phase_aware);
-        start(dataset.path(), &workload, false)
-    });
-    assert_equal_phases(&runs[1], &runs[0], "resident cohorts");
-    let receipt = runs[1].receipt();
+    let mut workload = workload(dataset.path());
+    workload["simulation"]["particles"] = json!(180_000);
+    workload["output"] = json!("final_particles");
+    workload["resources"]["partition"] =
+        json!({"max_cohort_particles": 70_000, "max_resident_cohorts": 2});
+    let run = start(dataset.path(), &workload, false);
+    let expected = ordinary_run_of(dataset.path(), 180_000, START_TEXT);
+    assert_equals_ordinary_run(&run, &expected, "resident cohorts");
+    let receipt = run.receipt();
     assert_counts_as_planned(&receipt, "resident cohorts");
     assert_eq!(receipt["host_weather_plan"]["host_cache"]["entries"], 3);
     let execution = &receipt["cohort_execution"];
@@ -531,19 +526,22 @@ fn test_dataset_run_with_phase_aware_plan_keeps_resident_cohorts() {
 }
 
 /// The observed run has the results of the plain one and names the allocator peak of every phase (#663).
-/// The transients that the plan lists for a phase are inside of its peak, so none was missed.
+/// The transients of one cohort that the plan lists for a phase are inside of its peak, so none was
+/// missed.
+///
+/// The release transients of *two* resident cohorts need not be there together. The second cohort
+/// first confirms its previous step, and this poll also frees the uploads of the first cohort if the
+/// device has already finished them. Which one is faster depends on the build and the device.
 #[test]
 fn test_dataset_run_with_allocator_observation_shows_the_transients_of_each_phase() {
     let dataset = dataset();
     let runs = [false, true].map(|observe| {
         let mut workload = workload(dataset.path());
         workload["simulation"]["particles"] = json!(180_000);
-        // In the last bracket, so that steps with all analyses surround the release.
-        workload["simulation"]["release"]["time_utc"] = json!("19941024003000");
+        workload["simulation"]["release"]["time_utc"] = json!(LAST_BRACKET);
         workload["output"] = json!("final_particles");
         let resources = &mut workload["resources"];
         resources["partition"] = json!({"max_cohort_particles": 70_000, "max_resident_cohorts": 2});
-        resources["preparation_between_steps"] = json!(true);
         start_observed(dataset.path(), &workload, false, observe)
     });
     for file in ["particles.bin", "ledger.json"] {
@@ -596,11 +594,12 @@ fn test_dataset_run_with_allocator_observation_shows_the_transients_of_each_phas
             assert!(used <= run["allocated_bytes"].as_u64().expect("peak"));
             assert!(reserved <= run["reserved_bytes"].as_u64().expect("peak"));
         }
-        // The plan counts full cohorts. Only the first batch has them.
+        // The plan counts full cohorts. Only the first batch has them. The other steps have the
+        // templates of both cohorts too, so one cohort adds its uploads and its sampling geometry.
         if batch["cohorts"].as_array().expect("cohorts").len() == 2 {
             let above = peak("release", "allocated_bytes") - peak("transport", "allocated_bytes");
             assert!(
-                above >= planned("release", 2),
+                above >= planned("release", 1),
                 "{above} above the other steps"
             );
         }
@@ -610,17 +609,17 @@ fn test_dataset_run_with_allocator_observation_shows_the_transients_of_each_phas
     }
 }
 
-/// Both workloads of the hardware check of #663 on the complete stage B data and on whatever adapter
-/// the environment selects. It proves equality and the partition, no memory of a graphics card.
+/// The canonical workloads with one and with three batches on the complete stage B data and on whatever
+/// adapter the environment selects. It proves equality and the plan, no memory of a graphics card.
 #[test]
 #[ignore = "complete stage B dataset, needs FLEXPART_GPU_662_DATASET (its folder) and an adapter"]
-fn test_dataset_run_arms_of_663_are_equal_on_stage_b() {
+fn test_dataset_run_canonical_partitions_are_equal_on_stage_b() {
     let dataset = PathBuf::from(std::env::var("FLEXPART_GPU_662_DATASET").expect("dataset"));
-    let runs = ["conservative", "phase-aware"].map(|arm| {
-        let path = format!("fixtures/scale/deterministic-stage-b-spread-663-{arm}-v1.json");
-        let workload = serde_json::from_slice(&fs::read(path).expect(arm)).expect(arm);
+    let runs = [(CANONICAL_DEVICE_BUDGET, 1), (CANONICAL_BATCHES, 3)].map(|(arm, batches)| {
+        let workload = serde_json::from_slice(&fs::read(arm).expect(arm)).expect(arm);
         let run = start(&dataset, &workload, false);
         let receipt = run.receipt();
+        assert_eq!(receipt["cohort_execution"]["batches"], batches, "{arm}");
         println!(
             "STAGE-B-663 {arm}: {}",
             json!({"adapter": receipt["adapter"]["name"], "batches": receipt["cohort_execution"]["batches"],
@@ -638,26 +637,20 @@ fn test_dataset_run_arms_of_663_are_equal_on_stage_b() {
 }
 
 /// Both arms of the hardware comparison of #618 on the complete stage B data, and the order in the
-/// three batches of the canonical workload, whose plan admits host cache and lookahead, with the
-/// conservative and with the phase-aware plan. It runs on whatever adapter the environment selects and
-/// proves equality, never a time.
+/// three batches of the canonical workload, whose plan admits host cache and lookahead. It runs on
+/// whatever adapter the environment selects and proves equality, never a time.
 #[test]
 #[ignore = "complete stage B dataset, needs FLEXPART_GPU_618_DATASET (its folder) and an adapter"]
 fn test_dataset_run_arms_of_618_are_equal_on_stage_b() {
     let dataset = PathBuf::from(std::env::var("FLEXPART_GPU_618_DATASET").expect("dataset"));
     let read =
         |path: &str| -> Value { serde_json::from_slice(&fs::read(path).expect(path)).expect(path) };
-    let batched = |phase_aware: bool| {
-        let mut workload = read(CANONICAL_BATCHES);
-        workload["resources"]["transport_order"] = json!("cell_index");
-        workload["resources"]["preparation_between_steps"] = json!(phase_aware);
-        workload
-    };
+    let mut batched = read(CANONICAL_BATCHES);
+    batched["resources"]["transport_order"] = json!("cell_index");
     let arms = [
         read("fixtures/scale/deterministic-stage-b-spread-v1.json"),
         read(INDEXED_ARM_618),
-        batched(false),
-        batched(true),
+        batched,
     ];
     let runs = arms.map(|workload| {
         let run = start(&dataset, &workload, false);
@@ -680,21 +673,17 @@ fn test_dataset_run_arms_of_618_are_equal_on_stage_b() {
             .map(|run| fs::read(run.path(file)).expect(file));
         assert!(bytes.iter().all(|other| *other == bytes[0]), "{file}");
     }
-    let [direct, indexed, combined @ ..] = runs.map(|run| run.receipt());
-    for receipt in combined.iter().chain([&indexed]) {
+    let [direct, indexed, combined] = runs.map(|run| run.receipt());
+    for receipt in [&combined, &indexed] {
         assert_eq!(receipt["population"], direct["population"]);
         let name = "simulation_sha256";
         assert_eq!(receipt["workload"][name], direct["workload"][name]);
     }
     assert_eq!(indexed["cohort_execution"], direct["cohort_execution"]);
     assert_eq!(preparations(&indexed), preparations(&direct));
-    for (receipt, phase_aware) in combined.iter().zip([false, true]) {
-        assert_eq!(receipt["cohort_execution"]["batches"], 3, "{phase_aware}");
-        assert_eq!(receipt["host_weather_plan"]["host_cache"]["entries"], 9);
-        assert_counts_as_planned(receipt, "all options");
-        let option = receipt["plan"]["meteorology"].get("preparation_between_steps");
-        assert_eq!(option.is_some(), phase_aware);
-    }
+    assert_eq!(combined["cohort_execution"]["batches"], 3);
+    assert_eq!(combined["host_weather_plan"]["host_cache"]["entries"], 9);
+    assert_counts_as_planned(&combined, "all options");
 }
 
 /// `plan` checks the complete declaration and reads no weather.
@@ -866,6 +855,15 @@ fn test_dataset_run_refuses_what_it_cannot_run() {
             let error = start(dataset.path(), &changed, false).failure();
             assert!(error.contains("unknown field"), "{name}: {error}");
         }
+    }
+
+    // The lifetimes follow from the batch loop. No value of the removed key gets another meaning.
+    for value in [Value::Null, json!(false), json!(true)] {
+        let mut changed = workload(dataset.path());
+        changed["resources"]["preparation_between_steps"] = value;
+        let error = start(dataset.path(), &changed, false).failure();
+        let expected = "unknown field `preparation_between_steps`";
+        assert!(error.contains(expected), "{error}");
     }
 
     // This small dataset is not stage B.

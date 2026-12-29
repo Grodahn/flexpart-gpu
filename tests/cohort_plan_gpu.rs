@@ -1064,14 +1064,15 @@ fn test_cohort_plan_preparation_between_steps_matches_the_live_buffers() {
     }
 }
 
-/// The same exclusion for every release time and cache of a declared run: at the first step, in a
-/// later bracket, and over several brackets with the host cache of #662 (#663).
+/// The same exclusion for every release time and cache of a declared run: at the first step, in the
+/// second and in the last bracket, and over several brackets with the host cache of #662 (#663).
 ///
 /// `run_counted` checks after each `next_bracket` and `run_timestep` that no transient is alive.
 #[test]
 fn test_cohort_plan_preparation_between_steps_holds_for_release_times_and_caches() {
     use ResourceLifetime::{Construction, Preparation, Release, Run};
     const COHORTS: u64 = 4;
+    const SECOND_BRACKET: &str = "20240101000006";
     const LATER: &str = "20240101000010";
     let _alone = one_device_at_a_time();
     let ctx = Arc::new(gpu_context::open().expect("the plan check requires an adapter"));
@@ -1113,6 +1114,7 @@ fn test_cohort_plan_preparation_between_steps_holds_for_release_times_and_caches
     // The staggered release without the host cache is the test above.
     for (release, cases) in [
         (RELEASE, vec![on_host, on_host_ahead, all]),
+        ([SECOND_BRACKET; 2], vec![PLAIN, all]),
         (
             [FIRST_STEP; 2],
             vec![PLAIN, ahead, complete, on_host, on_host_ahead, all],

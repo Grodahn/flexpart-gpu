@@ -10,6 +10,9 @@
 //!
 //! With `--weather-cache` the plan contains the budget of the cache (#572). The device budget of the
 //! plan grows with it, so the cache does not change the partition.
+//!
+//! [`run_batches`] is the only batch loop of this program. [`batch_loop_residency`] states what this
+//! loop guarantees about the lifetimes of the weather, and every plan uses it.
 
 use super::{analysis_records, milliseconds, sha256_hex, write_checkpoint, Session, Weather};
 use anyhow::{bail, ensure, Context, Result};
@@ -26,7 +29,7 @@ use flexpart_gpu::{
             MeteorologyResidency, SafetyMargin,
         },
         cohorts::{CohortBatch, CohortOutput, CohortRun, CohortRunSetup},
-        weather::{PreparedWeather, WeatherBracket, WeatherSource, WeatherStream},
+        weather::{PreparedWeather, WeatherBracket, WeatherMemory, WeatherSource, WeatherStream},
         CanonicalMeteorologySlot, ForwardStepForcing, ForwardTimeLoopMode,
     },
 };
@@ -88,19 +91,19 @@ fn plan(
         .cohort
         .checked_mul(PARTICLE_BYTES)
         .context("cohort size")?;
-    let meteorology = MeteorologyResidency::shared_bracket(
-        u32::try_from(grid.nx)?,
-        u32::try_from(grid.ny)?,
-        // The ground is a common height of its own.
-        u32::try_from(session.preparation.model_levels + 1)?,
-    )
-    .with_weather_cache(
-        weather.cache_statistics().budget,
+    let meteorology = batch_loop_residency(
+        [
+            u32::try_from(grid.nx)?,
+            u32::try_from(grid.ny)?,
+            // The ground is a common height of its own.
+            u32::try_from(session.preparation.model_levels + 1)?,
+        ],
         u32::try_from(weather.analyses_per_pass())?,
+        weather.cache_statistics().budget,
     )?;
-    let request = |budget| -> Result<CohortPlanRequest> {
+    let request = |logical_particles, budget| -> Result<CohortPlanRequest> {
         Ok(CohortPlanRequest {
-            logical_particles: arguments.particles as u64,
+            logical_particles,
             transport_intervals: intervals,
             features: CohortRunFeatures::DETERMINISTIC,
             meteorology,
@@ -113,20 +116,43 @@ fn plan(
             host: HostMemory::default(),
         })
     };
-    let one_batch = CohortPlan::new(&request(u64::MAX)?)?;
+    let particles = arguments.particles as u64;
+    let cohort = arguments.cohort.min(particles);
+    let resident = arguments.resident.min(particles.div_ceil(cohort));
+    // The peak of exactly these cohorts. The sum of the parts in the report would be larger, because
+    // some of them never meet, and would admit another cohort.
+    let together = CohortPlan::new(&request(cohort * resident, u64::MAX)?)?;
     ensure!(
-        one_batch.cohort_capacity == arguments.cohort.min(arguments.particles as u64),
+        together.cohort_capacity == cohort,
         "the device or the weather does not admit cohorts of this size: {:?}",
-        one_batch.capacity_limit
+        together.capacity_limit
     );
-    // Exact only because this residency adds all transients. With `with_preparation_between_steps`
-    // the sum would exceed the peak and could admit another cohort (#663).
-    let budget = arguments
-        .resident
-        .checked_mul(one_batch.gpu.cohort_peak_bytes)
-        .and_then(|cohorts| cohorts.checked_add(one_batch.gpu.shared_bytes))
-        .context("resident cohorts")?;
-    Ok(CohortPlan::new(&request(budget)?)?)
+    Ok(CohortPlan::new(&request(
+        particles,
+        together.gpu.batch_peak_bytes,
+    )?)?)
+}
+
+/// Prepared weather of a run of [`run_batches`], with the lifetimes that this loop guarantees (#663).
+///
+/// One task alternates between `next_bracket`, which returns after the confirmed preparation, and
+/// `run_timestep`, which returns after the ledger readback of all cohorts. So the uploads of a
+/// preparation and of a release never coincide. This is a property of the loop and no choice of a
+/// workload. A loop that prepares weather on the device during a step must not use this residency.
+pub(super) fn batch_loop_residency(
+    [nx, ny, heights]: [u32; 3],
+    analyses_per_pass: u32,
+    cache: WeatherMemory,
+) -> Result<MeteorologyResidency> {
+    let bracket = MeteorologyResidency::shared_bracket(nx, ny, heights);
+    let residency = MeteorologyResidency {
+        // Each driver keeps U and V of the first analysis, so a third one can stay resident.
+        resident_analyses: analyses_per_pass
+            .saturating_sub(1)
+            .clamp(bracket.resident_analyses, bracket.resident_analyses + 1),
+        ..bracket.with_preparation_between_steps()
+    };
+    Ok(residency.with_weather_cache(cache, analyses_per_pass)?)
 }
 
 pub(super) async fn execute(

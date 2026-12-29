@@ -449,7 +449,7 @@ mod tests {
 
         let stable = load_checked_in_case("PBL-STABLE-004-R2");
         let surface = stable.surface.as_ref().expect("stable surface");
-        assert_eq!(surface.sensible_heat_flux_w_m2, -20);
+        assert_eq!(surface.sensible_heat_flux_w_m2, -20.0);
         assert_eq!(surface.inv_obukhov_length_per_m, 0.013723579);
         assert_eq!(surface.mixing_height_m, 484.1166);
 
@@ -461,7 +461,7 @@ mod tests {
 
         let unstable = load_checked_in_case("PBL-UNSTABLE-006-R2");
         let surface = unstable.surface.as_ref().expect("unstable surface");
-        assert_eq!(surface.sensible_heat_flux_w_m2, 150);
+        assert_eq!(surface.sensible_heat_flux_w_m2, 150.0);
         assert_eq!(surface.convective_velocity_scale_m_s, 2.1639946);
         assert_eq!(surface.mixing_height_m, 2054.8499);
         assert_eq!(surface.inv_obukhov_length_per_m, -0.052296452);

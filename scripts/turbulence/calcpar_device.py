@@ -153,7 +153,43 @@ def decided(kind, distance, error):
     """Record how far a comparison is from its bound, in units of the largest difference."""
     margin = abs(distance) / error if error > 0 else math.inf
     MARGINS[kind] = min(MARGINS.get(kind, math.inf), margin)
-    return distance > 0
+    return choose(distance > 0, margin)
+
+
+class Path:
+    """The outcomes of the comparisons that rounding can change, in their order.
+
+    ``registered_cases`` allows none, so it does not use this. ``paths`` follows both outcomes of each.
+    """
+
+    forced, taken = None, []
+
+
+def choose(holds, margin):
+    if Path.forced is None or margin > 1:
+        return holds
+    position = len(Path.taken)
+    outcome = Path.forced[position] if position < len(Path.forced) else holds
+    Path.taken.append(outcome)
+    return outcome
+
+
+def paths(case, levels):
+    """Every result that rounding admits, as pairs of selection and values, or None without a stable layer."""
+    results, pending = [], [[]]
+    while pending:
+        Path.forced, Path.taken = pending.pop(), []
+        try:
+            result = derivation(case, levels)
+            start, taken = len(Path.forced), Path.taken
+        finally:
+            Path.forced = None
+        pending += [taken[:i] + [not taken[i]] for i in range(start, len(taken))]
+        key = result and (result[0], [(value.v, value.e) for value in result[1]])
+        if key not in results:
+            results.append(key)
+        pbl.require(len(results) + len(pending) <= 256, "too many admissible results")
+    return results
 
 
 def vapour_pressure(t):
@@ -214,8 +250,12 @@ def derivation(case, levels):
                 # Both conditions select the level; one that clearly fails is enough to pass on.
                 failed = [m for m, holds in zip(margins, (critical, stable)) if not holds]
                 kind = "level"
-                MARGINS[kind] = min(MARGINS.get(kind, math.inf), max(failed) if failed else min(margins))
-            if critical and stable:
+                margin = max(failed) if failed else min(margins)
+                MARGINS[kind] = min(MARGINS.get(kind, math.inf), margin)
+                selected = choose(critical and stable, margin)
+            else:
+                selected = False
+            if selected:
                 break
             below = theta[k]
         else:
@@ -237,8 +277,9 @@ def derivation(case, levels):
         wstar = exponential(product, Bounded.constant(0.333))
         excess = Bounded.constant(-8.5) * flux / Bounded.constant(CPA) / wstar
     limited = smaller(4500.0, larger(100.0, at[0]))
-    if decided("height limit", min(abs(at[0].v - 100.0), abs(at[0].v - 4500.0)), at[0].e) and limited.v != at[0].v:
-        limited = Bounded(limited.v)
+    distance = min(abs(at[0].v - 100.0), abs(at[0].v - 4500.0))
+    if decided("height limit", distance, at[0].e) and limited.v != at[0].v and distance > at[0].e:
+        limited = Bounded(limited.v)               # certainly outside, so both sides give the limit
     return {"level": k, "sublevel": i, "iterations": iteration}, (ustar, inverse, wstar, limited)
 
 

@@ -215,7 +215,7 @@ impl Lanes {
         let mut encoder = ctx.device.create_command_encoder(&Default::default());
         if fill {
             preparer
-                .encode_stress_fill(ctx, &surface, self.shape, usize::MAX, &mut encoder)
+                .encode_stress_fill(ctx, &surface, self.shape, self.shape.0, &mut encoder)
                 .unwrap();
         }
         let input = DerivationInput {

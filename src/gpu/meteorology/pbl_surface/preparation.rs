@@ -42,9 +42,47 @@ const STRESS_FILL_SHADER: &str = concat!(
 pub const ZERO_STRESS_CONTRACT: &str = "zero-surface-stress-649-v1";
 /// Identity of the derivation: `calcpar`, ECMWF branch, without orography excess.
 pub const PBL_ALGORITHM_ID: &str = "flexpart11_calcpar_ecmwf_without_orography_excess_v1";
-/// Largest band of the zero-stress fill in cells. One invocation scans a band, so a band limits the
-/// time of one dispatch.
-const STRESS_FILL_BAND_CELLS: usize = 1 << 16;
+/// Largest number of loop iterations in one invocation of a kernel, all loops together.
+///
+/// Mesa's software drivers end all loops of an invocation after 65535 iterations without an error
+/// (`LP_MAX_TGSI_LOOP_ITERATIONS` in `lp_bld_limits.h`). The rest of a band of the zero-stress fill
+/// would stay unfilled, and the derivation would miss levels. Half of this leaves room for what else a
+/// driver counts.
+pub(in super::super) const LOOP_ITERATIONS: usize = 1 << 15;
+/// Iterations of one cell: itself, eight neighbours, and the pass that ends the loop over them.
+/// llvmpipe runs that loop also for a cell that needs no fill.
+const STRESS_FILL_CELL_ITERATIONS: usize = 10;
+/// Iterations of one column besides its cells: itself and the passes that end both outer loops.
+const STRESS_FILL_COLUMN_ITERATIONS: usize = 3;
+
+/// Columns of one band of the zero-stress fill for columns of `rows` cells.
+///
+/// # Errors
+/// A single column already exceeds the iterations of an invocation.
+pub(in super::super) fn stress_fill_columns(rows: usize) -> Result<usize, Error> {
+    let cells = rows.saturating_mul(STRESS_FILL_CELL_ITERATIONS);
+    let column = cells.saturating_add(STRESS_FILL_COLUMN_ITERATIONS);
+    match LOOP_ITERATIONS / column {
+        0 => Err(Error::Unsupported(
+            "the fill of a zero surface stress has too many rows for one invocation",
+        )),
+        columns => Ok(columns),
+    }
+}
+
+/// Loop iterations of `pbl_derivation.wgsl` for one column in the worst case.
+///
+/// Three passes visit each level. A driver may run the search over the 20 parts, with its last pass,
+/// also for a level that does not qualify. The checks of the input add each level once more, and the
+/// loops with a fixed length less than 32 iterations.
+pub(in super::super) const fn derivation_iterations(levels: usize) -> usize {
+    const PASSES: usize = 3;
+    const PARTS: usize = 20;
+    levels
+        .saturating_mul(PASSES * (PARTS + 2) + 1)
+        .saturating_add(32 + 2 * PASSES)
+}
+
 /// Surface input of one column, in the order of `surface_stress_cell.wgsl`.
 const SURFACE_LANE: [FieldId; 4] = [
     FieldId::SurfaceStressEastward,
@@ -161,6 +199,9 @@ fn require_fluxes(snapshot: &Snapshot) -> Result<usize, Error> {
             "the fill of a zero surface stress needs two cells in each direction (#649)",
         ));
     }
+    if pairs > 0 {
+        stress_fill_columns(grid.ny)?;
+    }
     Ok(pairs)
 }
 
@@ -243,6 +284,11 @@ impl PblSurfaceSource {
                 "the PBL grids of an analysis exceed a buffer of this device",
             ));
         }
+        if derivation_iterations(member.levels as usize) > LOOP_ITERATIONS {
+            return Err(Error::Unsupported(
+                "the PBL derivation has too many levels for one invocation",
+            ));
+        }
         let lanes = surface_lanes(snapshot)?;
         let bytes = bytemuck::cast_slice(&lanes);
         let native = columns.identity();
@@ -319,8 +365,8 @@ impl PblSurfacePreparer {
         let [thermodynamics, coefficients] = source.columns.lend_columns()?;
         let surface = source.surface.lend()?;
         if source.zero_stress_pairs > 0 {
-            let band = STRESS_FILL_BAND_CELLS;
-            self.encode_stress_fill(ctx, &surface, source.shape, band, encoder)?;
+            let columns = stress_fill_columns(source.shape.1)?;
+            self.encode_stress_fill(ctx, &surface, source.shape, columns, encoder)?;
         }
         let input = DerivationInput {
             native: &native,
@@ -385,13 +431,14 @@ impl PblSurfacePreparer {
 
     /// Fill the zero stress pairs in the surface input of an analysis.
     ///
-    /// The bands of columns run in the order of the scan, so their size does not change the result.
+    /// The bands run in the order of the scan, so the number of `columns` in a band does not change the
+    /// result, as long as it is not above [`stress_fill_columns`].
     pub(in super::super) fn encode_stress_fill(
         &self,
         ctx: &GpuContext,
         surface: &wgpu::Buffer,
         (nx, ny): (usize, usize),
-        band_cells: usize,
+        columns: usize,
         encoder: &mut wgpu::CommandEncoder,
     ) -> Result<(), Error> {
         let kernel = self.stress_fill.get_or_init(|| {
@@ -402,7 +449,6 @@ impl PblSurfacePreparer {
                 &[false],
             )
         });
-        let columns = (band_cells / ny).max(1);
         for first in (0..nx).step_by(columns) {
             let end = nx.min(first + columns);
             let words = [

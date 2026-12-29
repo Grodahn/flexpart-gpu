@@ -173,6 +173,18 @@ fn test_calcpar_derivation_reports_a_column_without_a_height() {
     assert_eq!(values(&state, 1), [0.0; 4], "no default height");
 }
 
+/// ERA5 has 137 levels. The bound counts the ground as a level, as the kernel does.
+#[test]
+fn test_calcpar_derivation_bounds_the_loop_iterations_of_an_invocation() {
+    use crate::gpu::meteorology::pbl_surface::preparation::{
+        derivation_iterations, LOOP_ITERATIONS,
+    };
+    assert_eq!(derivation_iterations(138), 9284);
+    assert!(derivation_iterations(488) <= LOOP_ITERATIONS);
+    assert!(derivation_iterations(489) > LOOP_ITERATIONS);
+    assert!(derivation_iterations(usize::MAX) > LOOP_ITERATIONS);
+}
+
 /// The kernel refuses what no host check may have seen, for each input.
 #[test]
 fn test_calcpar_derivation_refuses_an_invalid_input() {

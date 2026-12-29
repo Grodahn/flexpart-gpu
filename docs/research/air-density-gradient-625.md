@@ -311,7 +311,7 @@ heights and their neighbours in binary32, the interior, both analyses and times 
 | Adapter | Evidence |
 | --- | --- |
 | WARP, software WGSL | all of the above; `density-sampler.json` of the test names the adapter |
-| Hardware adapter | **pending**, owned by [#647](https://github.com/Grodahn/flexpart-gpu/issues/647) |
+| GeForce MX150, Vulkan, driver 582.42 (2026-12-29, revision `3c4e8e45`) | all of the above. 344 of 344 rows inside the registered rule; largest share: density 5.2 %, gradient 4.3 %, quotient at the particle 4.3 %. 35,544 values with equal bits. SHA-256 of `density-sampler.json`: `4e0fffa74ed768055d67a08e903707742d289124dc7cbfde1dfea8ea74eae365` |
 
 Evidence level: isolated device stage with a test consumer. No run uses the sampler, so the deterministic path has no
 new pipeline, buffer or dispatch.

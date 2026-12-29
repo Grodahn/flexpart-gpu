@@ -89,3 +89,49 @@ target/release/m1-scale-run.exe simulate "fixtures/scale/deterministic-stage-b-$
   budget to pass. An interrupted round is kept and the whole series starts again.
 - **Decision:** below the threshold the order stays an option without a recommendation, and the result is written here. A pass holds for this workload and
   device only. Another grid, population or an automatic choice needs its own issue.
+
+## Decision on the consolidated program
+
+The qualification above ran at `3f718187`, before the automatic [host plan](../weather-host-plan.md) and the [device plan](../cohort-resource-lifetimes.md) of #573, #662 and #663. The gain
+must exist on top of them. **These rules were committed before the first run.**
+
+**Program:** `23b95756`, unchanged, one executable for all runs. Device, driver, dataset and required digests are those of the measurement above. Two arms of a pair differ only in
+`resources.transport_order`. Every process has the automatic weather plan, the same budgets and the same reserve.
+
+| Pair | Direct | Indexed | Purpose |
+| --- | --- | --- | --- |
+| One batch | [accepted spread release](../../fixtures/scale/deterministic-stage-b-spread-v1.json) | [registered arm](../../fixtures/scale/deterministic-stage-b-spread-618-cell-index-v1.json) | adoption |
+| Three batches | [batch workload](../../fixtures/scale/deterministic-stage-b-spread-batches-v1.json) | the same with the key | adoption for this partition, with host cache and lookahead |
+| Point | [point release](../../fixtures/scale/deterministic-stage-b-point-v1.json) | the same with the key | report only: the particles are together already, so the difference is the net cost of the order |
+
+- **Order** for each pair: D I, I D, D I. One process each, under `gpu-measurement.lock`, without a build, a software adapter or another measurement beside it.
+- **Then**, not timed: one run with `--observe-allocator` for both arms of the first two pairs, and the plan of the [device budget workload](../../fixtures/scale/deterministic-stage-b-spread-device-budget-v1.json) with and without the order.
+
+| Required in every spread run, another value stops the series | Value |
+| --- | --- |
+| Final particles and ledger, hashed again | `d29ff2ea…` and `8a01c69f…` as registered above, 97 boundaries |
+| Plan of a pair | equal cohorts, batches, host plan and reserve; device peak higher by the bytes of the order only (4,040,260 for 1,000,000 slots) |
+| Batches, host cache hits | 1 and 0; 3 and 18 |
+| Allocator reserved, and dedicated memory from outside with no gap above 100 ms | at most the device budget |
+
+The two point runs of a pair must agree with each other.
+
+**Adoption criteria, for each spread pair by itself:**
+
+1. The median transport time of I is at most **0.90** of D. This is the registered criterion.
+2. The median `process_wall_ms` of I is at most **0.95** of D. The two consolidations before accepted 1.05 as an unchanged time, so a gain has to be larger than this margin. Transport is about 70 %
+   of the process now, so a gain of 10 % there can give 7 %. A gain that does not reach the process is no reason for a second canonical strategy.
+3. No resource regression: reserved and dedicated memory of I exceed D by at most 256 MiB, the extra block that #589 saw, and stay within the budget. The number of batches does not grow.
+
+**What follows from the result:**
+
+| One batch | Three batches | Decision |
+| --- | --- | --- |
+| meets all | meets all | the order is canonical for both measured partitions |
+| meets all | exact, but misses criterion 1 or 2 | canonical for one cohort only; several batches stay direct |
+| misses one | any | no adoption. The option is removed, the direct order stays |
+
+- **Scope of an adoption:** exactly the measured conditions as facts of the run (grid, heights, step, intervals, population, release, partition, device). No threshold between measured points is derived, and
+  nothing changes the order during a run.
+- **A partition has priority over the order:** if the buffers of the order do not fit into the partition that the run has without them, the run is direct.
+- A missed criterion is not repeated or tuned. An interruption from outside repeats the complete pair, and the first attempt is reported.

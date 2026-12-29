@@ -63,9 +63,9 @@ Differences of the candidate are listed in the header of [`pbl_diagnostics.wgsl`
 
 `interpol_mod.f90:719-750`: u*, w* and 1/L are bilinear in space and linear in time, then L is the inverse of the interpolated 1/L.
 The mixing height is **not** interpolated: `interpolhmix` is a constant `.false.` (`com_mod.f90:549`), so the height is the largest of
-the four corners at both analyses (`interpol_mod.f90:1124-1163`). This is read from the source, not observed: the driver uses uniform
-fields. It answers E-3 of the [#113 inventory](../pbl-turbulence-meteorology-migration.md#part-e--open-scientific-decisions) for the pinned
-original; P6 must still show it against an observation.
+the four corners at both analyses (`interpol_mod.f90:1124-1163`). The driver of this report uses uniform fields and cannot show it.
+[P6](../pbl-turbulence-meteorology-migration.md#p6-sample-pbl-diagnostics-on-resident-particle-lanes) observed it with other values in every node. It answers E-3 of the [#113 inventory](../pbl-turbulence-meteorology-migration.md#part-e--open-scientific-decisions) for the pinned
+original.
 
 ### Regime selection
 

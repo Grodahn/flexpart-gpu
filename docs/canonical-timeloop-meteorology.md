@@ -118,7 +118,7 @@ The request fails before any upload if an analysis
 
 - **Without the request** a run has no further pipeline, upload, buffer or dispatch, and its identity has no new key.
 - Every step derives both analyses again, so no step depends on the submission of an earlier one. `CanonicalPblSurface::derived` lends
-  the grids of both analyses to a later sampler (P6).
+  the grids of both analyses to the [sampler at the particles](../src/gpu/pbl_sample.rs) (P6). No driver calls it yet.
 - An analysis without a zero pair needs nothing for the fill. An analysis with one needs a dispatch with its parameters for each
   band of columns, about 3,200 cells, and the run one pipeline. The band bounds the loop iterations of an invocation, because Mesa's
   software drivers [end all loops after 65,535 without an error](research/zero-surface-stress-649.md#device-result-113). The fill has no failure status: it is in the encoder of the step like the diagnosis.

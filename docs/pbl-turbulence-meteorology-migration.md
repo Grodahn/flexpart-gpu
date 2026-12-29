@@ -393,6 +393,15 @@ Packages are deliberately small enough to be implemented and proven one at a tim
   unsatisfied lane ends the step; the interpolation matches the decided rule.
 - **Stop rule**: if 11.2's `interpolhmix` branch cannot be mapped onto a lane query without new
   semantics, stop at E-3.
+- **Split**: P6a is the [sampler](../src/gpu/pbl_sample.rs) as an isolated device stage. P6b makes the turbulence kernels read it.
+- **Original evidence (P6a)**: [cases, output and rules](../fixtures/turbulence/particle-pbl-113-v1/registration.json),
+  [replay](../scripts/turbulence/particle_pbl.py). The unmodified `init_interpol`, `interpol_htropo_hmix` and `interpol_pbl` ran on
+  prescribed grids with other values in every node, because all older observations use uniform fields. The rule of E-3 gives every
+  word of 162 queries. Seven wrong rules, among them the nearest cell, fail the device rule.
+- **Difference (P6a)**: the original clamps a position outside the grid and does not check values. The sampler refuses such a lane,
+  and a lane with an unusable corner of either analysis, also if the weight of this corner is zero.
+- **Position**: the original takes the values once in each synchronization step, at its start position and start time
+  (`advance_mod.f90:190-198`, 520). The candidate looks its cell up after the advection. P6b owns this difference.
 
 ### P7 Standard-mode entry on the native weather stream
 
@@ -470,7 +479,7 @@ Packages are deliberately small enough to be implemented and proven one at a tim
 | --- | --- | --- | --- |
 | E-1 | Temporal kind of the de-accumulated fluxes: instantaneous point values from the `dapoly` interpolation, or interval means with an explicit interval. #120 defined the eligibility rule for instantaneous surface fluxes; the de-accumulated prepared values must be classified against it. **Decided** (#624): point values, `Instantaneous`. Edge records of `deacc_fluxes` are excluded by the preparation ([rule](prepared-flex-extract-decoder.md#surface-fluxes)). | #120 / #32 | P3 |
 | E-2 | Whether the neighbour-average fill for zero stress pairs in `windfields_mod` is part of the canonical decoding or of the diagnosis. **Decided** (#649): neither. It is the first step of the PBL derivation for each source analysis (P5, Z-2), on the GPU. The decoder keeps the raw zeros and counts them. **Implemented** in P5. [Contract, originals and handoff](research/zero-surface-stress-649.md). Stage B has no pair. | #649 (decision), #113 | P4 (refusal), P5 (fill) |
-| E-3 | Interpolation rule for the derived diagnostics on particle lanes: bilinear for `u*`, `w*`, `oli` with `ol = 1/interpolated(oli)`, and for `hmix` either bilinear or the stencil maximum, as 11.2 selects by `interpolhmix`. The candidate currently has neither. **Answered from the source** (#63): `interpolhmix` is a constant `.false.` in the pinned original, so `hmix` is the maximum of the four corners at both analyses ([crosswalk](research/convective-pbl-63.md#values-at-a-particle)). P6 must show it against an original observation. | #8 / #63 | P6 |
+| E-3 | Interpolation rule for the derived diagnostics on particle lanes: bilinear for `u*`, `w*`, `oli` with `ol = 1/interpolated(oli)`, and for `hmix` either bilinear or the stencil maximum, as 11.2 selects by `interpolhmix`. The candidate currently has neither. **Answered from the source** (#63): `interpolhmix` is a constant `.false.` in the pinned original, so `hmix` is the maximum of the four corners at both analyses ([crosswalk](research/convective-pbl-63.md#values-at-a-particle)). **Observed** in P6 with other values in every node: first space at each analysis, then time. | #8 / #63 | P6 |
 | E-4 | Whether `air_density` and `density_gradient` become canonical derived fields (a #30-style runtime derivation) or stay a forcing input. Until then the Langevin drift uses one run-wide scalar, which cannot represent the reference. **Decided**: canonical derived fields from a separate GPU producer on the #184 common heights, [#625 contract](research/air-density-gradient-625.md). | #625 (decision part), #30 | per-particle drift |
 | E-5 | Whether the mixing height stays the configured fallback or acquires the Richardson and excess-temperature treatment, and what happens to the subgrid orography excess. Package for the Richardson height and the excess temperature: #667, with [original cases](research/convective-pbl-63.md#derivation-for-one-analysis). The orography excess stays open. | #63 | PBL parity |
 | E-6 | Whether above-PBL and mesoscale turbulence enter the candidate at all, which decides whether `tropopause_height` ever gets a consumer. | #62 | scope of #113's "all consumers" |

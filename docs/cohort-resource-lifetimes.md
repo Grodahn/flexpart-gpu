@@ -42,7 +42,7 @@ C, N and L as in the [plan](cohort-planning.md#resources). "Ledger wait" and "st
 | --- | --- | --- | --- | --- | --- |
 | `particles`, `transport_status`, `retirement_records`, `mass_partial_sums`, `pbl_surface_input`, `pbl_fields`, ledger | driver constructor | last step or readback | `CohortRun::complete` drops the driver and waits | yes | yes |
 | `transport_queries`, `transport_winds`, `transport_predictor_state` | first transport step | every step | with the driver | yes, from the second bracket | yes |
-| `cell_index_slot_order`, `cell_index_cursors`, `cell_index_control`, only with this [order](resident-advection.md#cell-index-order-opt-in-618) | driver constructor | every step | with the driver | yes | yes |
+| `cell_index_slot_order`, `cell_index_cursors`, `cell_index_control`, only with this [order](resident-advection.md#cell-index-order-618) | driver constructor | every step | with the driver | yes | yes |
 | `particles_upload`, `pbl_fields_upload` | driver constructor | the next submission | with the poll that finds it complete | **yes**, the first one of each batch | **yes**, if a cache serves the first bracket |
 | `release_templates` | release step | ledger check of that step | the next step replaces the handle, then its ledger wait | yes | yes |
 | `release_sampling`, `release_templates_upload`, `release_sampling_upload` | release step | same step | ledger wait of this step | **no** | yes |
@@ -142,7 +142,7 @@ A host cache hit skips reading, decoding and geometry. The device then does the 
 | Runner: the plan has the lifetimes of the loop; the qualified plan in its budget; the key is refused | `test_dataset_run_plan_uses_the_lifetimes_of_the_batch_loop`, `test_dataset_run_device_budget_admits_the_qualified_plan` |
 | The host cache follows the final number of batches | `test_weather_host_plan_follows_the_lifetimes_of_the_device_plan` |
 | One and three batches of the complete stage B data are equal | `test_dataset_run_canonical_partitions_are_equal_on_stage_b` (needs the dataset) |
-| The cell index order adds the same three buffers after every step; equal results of a stage B run with the order, host cache and lookahead | `test_cell_index_order_adds_no_buffer_with_the_lifetime_of_a_step`, `test_dataset_run_arms_of_618_are_equal_on_stage_b` (needs the dataset) |
+| The cell index order adds the same three buffers after every step; equal results of a stage B run with the order, host cache and lookahead | `test_cell_index_order_adds_no_buffer_with_the_lifetime_of_a_step`; [hardware runs of #618](benchmarks/cell-index-order-618.md#result-on-the-consolidated-program) |
 | The counted size of any mix of uses, sizes and uploads is exact, and one more or longer living buffer of 4 bytes is visible | `test_allocated_bytes_explain_every_live_buffer_and_nothing_else` |
 | The rule of the MX150 explains the excess of the failed gate | `test_cohort_plan_control_bytes_depend_on_the_use_of_each_buffer` |
 | Runner: an observed run has equal files, and its release step contains the transients of [at least one cohort](#why-the-peak-of-several-cohorts-varies) | `test_dataset_run_with_allocator_observation_shows_the_transients_of_each_phase` |
@@ -262,6 +262,6 @@ One process each, under the measurement lock, without a build beside it. **Requi
 
 ## Interface for later work
 
-- **#618 (sort scratch):** done. `CohortRunFeatures::sampling_order` selects the three `cell_index_*` rows. They have the lifetime `Run` and count in both phases. A run without the order keeps its plan. Its qualified arms and the combined workloads C and CP ran at `3f718187`.
+- **#618 (sort scratch):** done. `CohortRunFeatures::sampling_order` selects the three `cell_index_*` rows, and the [run decides](resident-advection.md#cell-index-order-618) which order it has. If the rows would change the partition, the run is direct. They have the lifetime `Run` and count in both phases. A run without the order keeps its plan. Its qualified arms and the combined workloads C and CP ran at `3f718187`.
 - **#664 (plan matrix):** done. [Plans for memory classes](benchmarks/memory-class-plans-664.md) have both variants and name them. The canonical plan is the phase-aware one. `plan.meteorology` of a receipt records the statement.
 - **Another runner that makes the statement** needs the same loop, and must take the budget of a fixed partition from `batch_peak_bytes` of a plan for exactly these cohorts.

@@ -57,7 +57,7 @@ capacity, N the number of columns, L the number of common heights including the 
 | `retirement_records` | 4 C | run |
 | `mass_partial_sums` | 628 per node of a tree with fan-in 256, about 2.46 C | run |
 | `transport_queries`, `transport_winds`, `transport_predictor_state` | 32 C, 24 C, 48 C | run, from the first transport step |
-| `cell_index_slot_order`, `cell_index_cursors`, `cell_index_control` | 4 C + 8, 4 (N + 258), 16 | run, only with the [cell index order](resident-advection.md#cell-index-order-opt-in-618) |
+| `cell_index_slot_order`, `cell_index_cursors`, `cell_index_control` | 4 C + 8, 4 (N + 258), 16 | run, only with the [cell index order](resident-advection.md#cell-index-order-618) |
 | `release_templates` | 96 C | run: the driver keeps the payload of the latest step |
 | `pbl_surface_input`, 14 `pbl_fields` | 48 N, 4 N each | run, also without a PBL operator |
 | `ledger_and_step_control` | constant allowance | run |

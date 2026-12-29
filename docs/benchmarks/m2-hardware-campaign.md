@@ -4,10 +4,10 @@
 command, one build and one lock.
 
 **Status: measured on 2026-12-28 and 2026-12-29, all four series passed** ([#154](https://github.com/Grodahn/flexpart-gpu/issues/154)). #573 and #662 are adopted in the
-[host plan](../weather-host-plan.md), #663 in the [device plan](../cohort-resource-lifetimes.md#who-states-the-lifetime). The adoption of #618 is separate.
+[host plan](../weather-host-plan.md), #663 in the [device plan](../cohort-resource-lifetimes.md#who-states-the-lifetime). #618 is adopted for the runs where it was [measured again](cell-index-order-618.md#decision-on-the-consolidated-program).
 
 **The registries run only at a revision before this adoption**, for #573 and #662 at `b7c43927`, for #663 and #618 at `3f718187`. The present runner refuses the keys `weather_lookahead`,
-`weather_host_cache` and `preparation_between_steps`. It also gives the two-batch arm of #663 a host cache and the one-batch arm none, so its times are not comparable there. The registries, workloads and verdicts stay
+`weather_host_cache`, `preparation_between_steps` and `transport_order`. It also gives the two-batch arm of #663 a host cache and the one-batch arm none, so its times are not comparable there. The registries, workloads and verdicts stay
 unchanged. A new campaign needs a new registry version.
 
 | Series | Protocol, normative | Before the timed runs | Order | Criterion |
@@ -85,7 +85,7 @@ Stage B, 1,000,000 particles, three batches of 400,000, budgets of #662. They ho
 - **No time threshold.** The maintainer registered none for a combination, so the criterion of the tool covers the resources only. Report the median of `process_wall_ms` of B, C and CP
   against R, and of C against B, with all values. This is a measured combination, never a sum. It adopts nothing by itself.
 - **CP has no time question.** The partition is fixed, so its plan changes no work. It shows equality and the smaller budget.
-- **Software evidence:** `test_dataset_run_combined_arms_add_the_order_and_the_plan_only` (until `3f718187`), and `test_dataset_run_arms_of_618_are_equal_on_stage_b` with the complete dataset. On WARP
+- **Software evidence:** `test_dataset_run_combined_arms_add_the_order_and_the_plan_only` (until `3f718187`), and `test_dataset_run_arms_of_618_are_equal_on_stage_b` with the complete dataset (until `23b95756`). On WARP
   (release build, 2026-12-28, `8eec7d58`) C, CP and the eight arms of #618, #662 and #663 all gave particles `5a888d78…` and ledger `23d83725…`. Compare such digests between release
   builds only: a debug build compiles the DX12 shaders without optimisation, and there both arms of #618, C and CP agreed on `b5f906ef…` and `25b5a58e…`.
 

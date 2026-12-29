@@ -34,7 +34,7 @@ refuse it until every line is decided:
 
 - Each decision is a sentence with its evidence. "Not used, because ..." is a decision, too.
 - If phase F makes a strategy the normal behaviour and removes its key, `resources` has no such key and the decision says so.
-- The cell index order of [#618](../resident-advection.md#cell-index-order-opt-in-618) is excluded. It is admitted for stage B only.
+- The cell index order of [#618](../resident-advection.md#cell-index-order-618) is excluded. It is qualified for stage B only, so the runner always gives Europe the direct order. No key selects it any more.
 
 ## Evaluation
 

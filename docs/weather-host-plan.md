@@ -111,4 +111,4 @@ For a synchronous run with the present program, raise `host_reserve_bytes` until
 - The [registered arms of #663](cohort-resource-lifetimes.md#hardware-check) differ in the host cache too if they run after the revision `8189bb2f`. Compare times of them only at `3f718187`.
 - The debug build finding of the allocator test is [explained](cohort-resource-lifetimes.md#why-the-peak-of-several-cohorts-varies). It was the expectation of the test.
 
-**Handoff to #618:** its key `transport_order` is the last switch of the campaign. Its three buffers count in the device plan, inside of `plan_cohorts`. It needs no change here.
+**With the cell index order (#618):** its three buffers count in the device plan, inside of `plan_cohorts`. The order never changes the partition, so the host plan is the same for both orders. The key `transport_order` is gone, too.

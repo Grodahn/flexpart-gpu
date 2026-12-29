@@ -63,7 +63,6 @@ Schema `flexpart-gpu.deterministic-workload.v1`. Example: the
 | **`resources`** | **Memory and execution. No result depends on it.** |
 | `host_budget_bytes`, `host_reserve_bytes`, `gpu_budget_bytes`, `gpu_reserve_bytes` | Budgets and the part of them that the plan must leave free |
 | `weather_cache` | `null`, or `host_bytes` and `gpu_bytes` |
-| `transport_order` | Optional. `null`, or `cell_index` for the [cell index order](resident-advection.md#cell-index-order-opt-in-618) of the transport sampler. Admitted for the stage B workload only. |
 | `partition` | `null` for the automatic plan. For diagnosis `max_cohort_particles` and `max_resident_cohorts`. |
 | **`output`** | `ledger_only` or `final_particles` |
 
@@ -88,7 +87,8 @@ A point release has no seed: this physics draws no random number after the relea
 - **Host memory of the weather:** the [host plan](weather-host-plan.md) admits the lookahead and the host cache from `host_budget_bytes` and `host_reserve_bytes`, after the partition.
 - **Uploads:** the plan does not add the uploads of a release to those of a weather preparation, because the [batch loop](cohort-resource-lifetimes.md#who-states-the-lifetime) never lets them meet. Budgets, reserves and
   margins are not affected. This is [qualified](cohort-resource-lifetimes.md#hardware-check) for stage B on the MX150, not for Europe.
-- **No key selects any of this.** `weather_lookahead`, `weather_host_cache` and `preparation_between_steps` of earlier workloads are refused as unknown, with every value.
+- **Order of the transport sampler:** it [follows from the run](resident-advection.md#cell-index-order-618) and never changes the partition.
+- **No key selects any of this.** `weather_lookahead`, `weather_host_cache`, `preparation_between_steps` and `transport_order` of earlier workloads are refused as unknown, with every value.
 - **`partition`** can only lower the automatic plan. Several resident cohorts need at least *16 x columns x (levels + 1) / 96*
   particles each, because one buffer limit applies to cohorts and weather: 226,000 for stage B, 1,093,000 for Europe at 0.25°.
 
@@ -129,6 +129,7 @@ memory, so the device can refuse a run that its plan admits. Then declare a smal
 | `dataset`, `executable_sha256`, `adapter`, `device_limits` | Identities |
 | `plan` | The complete plan of #575 |
 | `host_weather_plan` | What the host budget admits for the weather and why, expected reuse, planned host peak and reserve ([fields](weather-host-plan.md#in-the-receipt)). Also in `plan.json`, and in `failure.json` after the planning. |
+| `transport_order` | `effective`, `slot` or `cell_index`, and the `reason`: the first condition of the [cell index order](resident-advection.md#cell-index-order-618) that the run does not meet. Also in `plan.json`, and in `failure.json` after the planning. |
 | `particle_steps` | `logical` = population x intervals, `active` = particles in the domain at the start of each interval, `dispatched` = slots of all cohorts x intervals |
 | `population` | `active_by_interval`, `exits_by_interval`, `released`, `final_active`. Counted from the exact ledger, because all particles have one mass. |
 | `cohort_execution` | Cohorts, batches, adopted brackets, ledger readbacks |

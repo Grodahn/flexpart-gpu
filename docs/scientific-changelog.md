@@ -3,6 +3,24 @@
 Track physics-affecting changes to flexpart-gpu. Every PR that modifies
 shaders, physics kernels, or advection logic must add an entry here.
 
+## PBL derivation of `calcpar` for canonical analyses (#667)
+
+**Impact**: none on existing runs. Only a run that asks its weather stream for PBL grids changes; no runner does yet. The host path does not change.
+**Files**: `src/shaders/pbl_derivation.wgsl`, `src/shaders/native_column.wgsl`, `src/gpu/meteorology/pbl_surface.rs`,
+`src/gpu/meteorology/pbl_surface/preparation.rs`, `src/simulation/weather.rs`, `src/simulation/timeloop/meteorology.rs`
+
+u\*, 1/L, w\* and the mixing height now follow `calcpar`, `scalev`, `obukhov` and `richardson` (`getfields_mod.f90:879-1736`) on the
+native columns of each analysis: virtual temperature, Richardson mixing height with 20 sublevels, excess temperature, and
+the floor 1e-8 m/s of u\*. Before, canonical fields used the reduced formulas for host fields with a fallback height. A column without a
+stable layer is an error. The density producer of #625 shares its column formulas with the derivation; its values keep their bits.
+[Contract](canonical-timeloop-meteorology.md#surface-input-of-the-pbl-diagnosis-113).
+
+**Deviation**: no subgrid orography excess (`LSUBGRID=1`); unsupported.
+
+**Validation**: 10 columns of the unmodified routine and its failure case meet a rule that was registered before the first device value
+([result](research/convective-pbl-63.md#device-result-667)). Both production drivers and a run on the native weather stream use the grids. No
+comparison of a run with 11.2 and no parity claim.
+
 ## Fill of zero stress pairs, and a zero stress as a value (#113, Z-2 and Z-3)
 
 **Impact**: none on existing runs. Only a bracket built with `with_pbl_surface` changes; no runner uses it yet.
@@ -14,7 +32,7 @@ A cell with zero in both stress components gets the mean of its neighbours, in p
 zero is a value and gives the floor of u\*. Host fields keep the estimate from the 10 m wind.
 [Contract](canonical-timeloop-meteorology.md#surface-input-of-the-pbl-diagnosis-113).
 
-**Deviation**: the floor of u\* stays 1e-4 m/s; 11.2 has 1e-8 m/s (#667).
+**Deviation**: the floor of u\* was 1e-4 m/s; 11.2 has 1e-8 m/s. #667 adopted it.
 
 **Validation**: 15 cases of the unmodified reader meet a rule that was registered before the first device value. Both production drivers
 run with zero pairs. MX150, Vulkan. No comparison of u\* or of a run with 11.2 and no parity claim.

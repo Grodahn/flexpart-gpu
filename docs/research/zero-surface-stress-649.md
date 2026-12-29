@@ -140,7 +140,7 @@ The profile method for absent fluxes is not part of this contract. #63 owns it.
 | --- | --- | --- |
 | Z-1 | P4 | An analysis with at least one zero pair ends the preparation with an error that names #649. No substitution. `unfilled_zero_stress_cells` in the decoder provenance counts the pairs. **Replaced** by Z-2 and Z-3 |
 | Z-2 | P5 | Implement contract v1 as the first step at each source time, then remove the refusal of Z-1. Run the 15 cases on a device and stage B as control. **Done** for the cases; stage B has no pair, so the fill does not run there, and it was not run on a device |
-| Z-3 | P5 | `pbl_diagnostics.wgsl` takes a stress of zero for a missing one and estimates `u*` from the 10 m wind. On the canonical path a zero that remains after the fill is a value and gives the floor of `u*`. A missing field is an error before the dispatch. **Done**, with the floor 1e-4 m/s of the candidate; #667 owns the difference to 1e-8 m/s |
+| Z-3 | P5 | `pbl_diagnostics.wgsl` takes a stress of zero for a missing one and estimates `u*` from the 10 m wind. On the canonical path a zero that remains after the fill is a value and gives the floor of `u*`. A missing field is an error before the dispatch. **Done**; since #667 with the floor 1e-8 m/s of 11.2, in `pbl_derivation.wgsl` |
 
 Production admission of `Standard` mode on canonical weather (P7) needs Z-1 at least.
 

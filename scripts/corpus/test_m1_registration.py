@@ -79,14 +79,15 @@ CHANGED_AFTER_EXECUTION = {
         "#473: The three components of a vector share one identity for each snapshot. "
         "#541: The metadata carry no values."),
     "src/simulation/timeloop/meteorology.rs": (
-        "84c57387d675f30bc4878cc920f304c94d7bd97c13cb882f3ad5c2766ff53a79",
+        "5452d3e8b2fee87c074c81cc8b7cb80c1c7d2e6633cf5e836ff9479e8b5fd08d",
         "#473: The bracket keeps each snapshot reference together with its identity. "
         "#475: Steps resolve from the times that the bracket validated once. "
         "#476: An adopted bracket owns the device verdict on its prepared vector. "
         "#586: The bracket reuses the validation proof of each immutable snapshot and still checks U and V. "
         "#625: A bracket can also hold air density and its gradient. Without them its identity and resources are the same. "
         "#113: It can also hold the surface input of the PBL diagnosis, with the same rule, "
-        "and records the diagnosis for the drivers."),
+        "and records the diagnosis for the drivers. "
+        "#667: It takes finished PBL grids of its two analyses instead of deriving them from surface fields."),
     "src/gpu/meteorology/era5_forward_tests.rs": (
         "e2bb38e26397ee965ca6937d08fccd58afe550144a768f9e5ee6c9c27fffd679",
         "#471: The recorded shader list names the new sampler. No input admission changed. "

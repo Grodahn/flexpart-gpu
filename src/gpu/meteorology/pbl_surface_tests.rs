@@ -460,40 +460,58 @@ fn test_pbl_surface_refuses_a_missing_field_in_either_analysis() {
     }
 }
 
+/// 11.2 then uses the profile method for all cells, also if the other flux is present.
 #[test]
-fn test_pbl_surface_refuses_zero_stress_pairs_and_absent_heat_flux() {
-    // Zero pairs (also negative zero), and components whose squares underflow.
-    for (east, north) in [(0.0, 0.0), (-0.0, 0.0), (1.0e-30, 0.0)] {
+fn test_pbl_surface_refuses_an_absent_flux() {
+    for absent in [
+        &[FieldId::SensibleHeatFlux][..],
+        &[
+            FieldId::SurfaceStressEastward,
+            FieldId::SurfaceStressNorthward,
+        ],
+    ] {
         for analysis in [0, 1] {
             let mut snapshots = [0, 1].map(pbl_snapshot);
-            for cell in [0, 13] {
-                let target = &mut snapshots[analysis];
-                field_mut(target, FieldId::SurfaceStressEastward).values[cell] = east;
-                field_mut(target, FieldId::SurfaceStressNorthward).values[cell] = north;
+            for id in absent {
+                field_mut(&mut snapshots[analysis], *id).values.fill(-0.0);
             }
             let error = refusal(&snapshots);
-            let time = START_SECONDS + SPAN_SECONDS * analysis as i64;
             assert!(
-                matches!(
-                    error,
-                    MeteorologyCompositionError::ZeroSurfaceStress {
-                        valid_time_epoch_seconds,
-                        cells: 2,
-                    } if valid_time_epoch_seconds == time
-                ),
-                "{error}"
+                matches!(error, MeteorologyCompositionError::Missing(_)),
+                "{absent:?}: {error}"
             );
-            assert!(error.to_string().contains("#649"));
         }
     }
-    let mut snapshots = [0, 1].map(pbl_snapshot);
-    field_mut(&mut snapshots[1], FieldId::SensibleHeatFlux)
-        .values
-        .fill(0.0);
-    assert!(matches!(
-        refusal(&snapshots),
-        MeteorologyCompositionError::Missing(_)
-    ));
+}
+
+/// An invalid stress must not become a zero, which is a value (#649, Z-3).
+#[test]
+fn test_pbl_surface_refuses_an_invalid_stress() {
+    for (value, contract) in [
+        (f32::NAN, true),
+        (f32::INFINITY, true),
+        // Finite, but its square is not.
+        (2.0e19, false),
+    ] {
+        for id in [
+            FieldId::SurfaceStressEastward,
+            FieldId::SurfaceStressNorthward,
+        ] {
+            let mut snapshots = [0, 1].map(pbl_snapshot);
+            field_mut(&mut snapshots[1], id).values[13] = value;
+            let error = match snapshots.each_ref().map(|s| s.bind()) {
+                [Ok(lower), Ok(upper)] => ValidatedPblSurface::new(&[lower, upper]).err(),
+                [_, Err(error)] => Some(error.into()),
+                [Err(error), _] => panic!("the valid analysis is refused: {error}"),
+            };
+            let error = error.expect("an invalid stress must be refused");
+            assert_eq!(
+                matches!(error, MeteorologyCompositionError::Contract(_)),
+                contract,
+                "{id:?} {value}: {error}"
+            );
+        }
+    }
 }
 
 #[test]
@@ -552,7 +570,10 @@ struct Weather {
 
 impl Weather {
     fn new() -> Self {
-        let snapshots = [0, 1].map(pbl_snapshot);
+        Self::of([0, 1].map(pbl_snapshot))
+    }
+
+    fn of(snapshots: [Snapshot; 2]) -> Self {
         let runtimes = snapshots
             .each_ref()
             .map(|s| runtime(s, "#113 declared synthetic geometry"));
@@ -763,3 +784,6 @@ fn test_pbl_surface_exists_only_on_request() {
     let error = TimeLoopError::from(with.drives_pbl(false).unwrap_err());
     assert!(error.to_string().contains("FLEXPART_GPU_PBL_CPU"));
 }
+
+#[path = "zero_stress_fill_tests.rs"]
+mod zero_stress_fill_tests;

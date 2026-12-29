@@ -75,6 +75,7 @@ capacity, N the number of columns, L the number of common heights including the 
 | `native_density_*` | 8 (N + 1) L upload and equal staging per loading analysis | only with [air density](canonical-timeloop-meteorology.md#air-density-and-its-gradient-625), which also adds two volumes to the `*_winds` rows and one status |
 | `derived_pbl_grids`, `cached_pbl_grids` | 8 x 4 N per analysis | run, only with the [PBL derivation](canonical-timeloop-meteorology.md#surface-input-of-the-pbl-diagnosis-113) |
 | `pbl_derivation_output`, `pbl_grids_staging`, `pbl_selection_readback`, `native_surface_*` | 32 N and equal staging, 4 N, 16 N upload and equal staging per loading analysis | preparation, only with the PBL derivation. It also needs the `native_density_*` rows, once for both requests |
+| `tropopause_fields`, `cached_tropopause_fields`, `tropopause_status_readback` | 2 x 4 N per analysis, 4 N per loading analysis | run and preparation, only with the [tropopause](research/tropopause-height-651.md#in-the-weather-stream). It also needs the `native_density_*` rows, once for all requests |
 | `loading_*` | one more analysis | run |
 | `native_*_upload`, `native_*_staging`, `column_status_readback` | 24 N L uploads and equal staging, 8 N per loading analysis | preparation |
 | **Host** | | |

@@ -68,15 +68,15 @@ on software WGSL (WARP). The two slopes that #500 left open are resolved, and so
 
 ## GPU producer of the tropopause height (#651)
 
-**Impact**: none. No run prepares or reads the field yet.
-**Files**: `src/shaders/tropopause_height.wgsl`, `src/gpu/tropopause.rs`
+**Impact**: none on existing runs. Only a run that asks its weather stream for the field prepares it; no run does yet, and nothing reads it.
+**Files**: `src/shaders/tropopause_height.wgsl`, `src/gpu/tropopause.rs`, `src/simulation/weather.rs`
 
 One pass for each analysis applies the thermal criterion of `calcpar` (`getfields_mod.f90:958-970,1111-1141`) to the native level
 heights and temperatures that are already on the device. The result is the unchanged height of one model level.
-**Difference**: a column without a tropopause has a status and no number; the original keeps an old value (#737).
+**Difference**: a column without a tropopause has a status and no number; the original keeps an old value (#737). It does not end the run.
 
 **Validation**: 222 original heights with equal bits and 6 columns without a tropopause, on a GeForce MX150 (Vulkan) and on
-software WGSL (WARP). Isolated producer only; no parity claim. [Report](research/tropopause-height-651.md#producer).
+software WGSL (WARP), 117 of them also through the weather stream. No consumer and no parity claim. [Report](research/tropopause-height-651.md#producer).
 
 ## Originals and contract of the tropopause height (#651)
 

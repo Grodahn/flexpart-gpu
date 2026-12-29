@@ -16,7 +16,7 @@
  "grid": {"nx": 17, "ny": 241, "dx_deg": 0.5, "dy_deg": 0.5, "xlon0_deg": 0.0, "ylat0_deg": -40.0},
  "column": {"height_m": [0.0, 1024.0, 16384.0], "z_m": 256.0, "hmix_m": 1024.0, "ustar": 0.001, "wstar": 0.0, "inverse_obukhov": -0.01,
   "why": "Very weak forcing and random numbers of zero keep the prescribed velocities almost constant. The velocity that moved the particle is recorded."},
- "time": {"interval_s": 512, "memory_interval_s": 2048, "why": "Powers of two keep the wind at both stages exact in binary32."},
+ "time": {"interval_s": 512, "memory_interval_s": 2048, "why": "Powers of two keep the time weights exact in binary32. The horizontal weights are not exact, see the amendment."},
  "sections": {
   "main": {
    "positions": [[8.4, 160.3], [8.4, 170.7], [8.4, 180.3], [8.4, 190.7], [8.4, 199.7], [8.4, 10.3], [8.4, 230.3]],
@@ -57,6 +57,7 @@
    "2 tan|lat| (...): three roundings of the latitude operand in each program, multiplied by the relative slope of 1/cos.",
    "M sums magnitudes and not the signed displacement, because mean and turbulent part can cancel."
   ],
+  "device_wind_term": "x: 2^-24 8 (|u0| + |u1|)/2 dt s(y0), y: 2^-24 8 (|v0| + |v1|)/2 dt dyconst. Added for the device test only.",
   "ceiling": 3e-06,
   "ceiling_why": "The bound of #286 for the deterministic increments. No row may have a larger bound."
  },
@@ -71,11 +72,18 @@
   },
   "wrong_rule_rejected_if": "at least one row differs by more than 10 times its bound"
  },
+ "amendment": {
+  "when": "After the original run, before any device value.",
+  "registered_before_the_run": {"commit": "1319d238", "sha256": "e5a6b248d53b9fe827bfef0af6adfc3b337e8252954284a36bb9fd9e6948cc91"},
+  "what": "The device test had to find the exact bits of the recorded winds. It now has a limit for them and a term in its bound.",
+  "why": "The original itself reads a uniform wind field with a deviation of up to 4 units of 2^-24, because the bilinear weights do not add up to exactly 1. Equal bits would make valid rows invalid.",
+  "unchanged": "Rule, rows, bound of the audit, ceiling, wrong rules and driver input."
+ },
  "device_test": {
   "status": "Not run. It belongs to the change of the driver.",
   "rows": "main and edge. The mean wind points to +x there, so the stored pair of the original and the grid components of the candidate are the same.",
-  "input": "turb_u and turb_v are the recorded velocities of the original after its update, because the candidate moves with the stored pair. The sampled winds of both stages must have the bits of the recorded ones; otherwise the row is invalid, not passed.",
-  "compare": "X and Y of the placed predictor with the first stage, X and Y after the corrector with the second stage, each within the bound of its row. The stop flag has to be equal.",
+  "input": "turb_u and turb_v are the recorded velocities of the original after its update, because the candidate moves with the stored pair. The sampled winds of both stages may differ from the recorded ones by at most 2^-24 times 8 times the mean of |u0| and |u1| (v alike); otherwise the row is invalid, not passed.",
+  "compare": "X and Y of the placed predictor with the first stage, X and Y after the corrector with the second stage, each within the bound of its row plus the wind term. The stop flag has to be equal.",
   "controls": "The fixed scale at 50 degrees and a correction at the start latitude have to fail.",
   "excluded": {"frame": "#7", "local_steps": "#630", "height": "#630"}
  }

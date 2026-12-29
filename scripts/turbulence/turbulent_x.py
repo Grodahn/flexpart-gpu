@@ -168,6 +168,19 @@ def bounds(metric, row, wind, half, pairs, step):
     return UNIT * (2 + factor * x_size), UNIT * (2 + 12 * y_size)
 
 
+def wind_limit(first, half):
+    """Admitted deviation of a sampled wind component [m/s]: the bilinear weights do not add up to exactly 1."""
+    return UNIT * 8 * (abs(first) + abs(first + 2 * half)) / 2
+
+
+def device_bounds(metric, row, wind, half, pairs, step):
+    """Bound for the later device test: the bound of the row and the effect of the admitted wind deviation."""
+    half, dt = half or (0.0, 0.0), step * len(pairs)
+    scales = (metric.x(start(row)[1]), metric.dyconst)
+    return tuple(limit + wind_limit(wind[k], half[k]) * dt * scales[k]
+                 for k, limit in enumerate(bounds(metric, row, wind, half, pairs, step)))
+
+
 # --- Audit of the original -------------------------------------------------------------------------
 
 def resolved(registration, original, number, row):
@@ -189,9 +202,11 @@ def resolved(registration, original, number, row):
         pairs, wind = [(final["ut"], final["vt"])], (first["u"], first["v"])
         half = unused = None if final["nstop"] else (final["u"], final["v"])
     if row["section"] != "height":
-        require(wind == (row["u1"][0], row["v1"]), f"row {number}: the wind {wind} is not the prescribed one")
+        given = (row["u1"][0], row["v1"])
+        require(all(abs(a - b) <= wind_limit(b, 0.0) for a, b in zip(wind, given)), f"row {number}: wind {wind} instead of {given}")
         expected = tuple(0.5 * fraction * change for change in (row["u2"][0] - row["u1"][0], row["v2"] - row["v1"]))
-        require(half is None or half == expected, f"row {number}: half difference {half} instead of {expected}")
+        require(half is None or all(abs(a - b) <= wind_limit(first, b) for a, b, first in zip(half, expected, given)),
+                f"row {number}: half difference {half} instead of {expected}")
     return wind, half, unused, pairs
 
 
@@ -212,14 +227,15 @@ def audit(registration, original):
     require((set(original["1"]), set(original["2"]), set(original["V"])) == (single, numbers, steps), "missing or additional rows")
 
     wrong_rules, margin = registration["audit"]["wrong_rules"], 10
-    result = {name: {"rows": 0, "corrected": 0, "stopped": 0, "largest_bound": 0.0, "largest_error_over_bound": 0.0,
+    result = {name: {"rows": 0, "corrected": 0, "stopped": 0, "largest_bound": 0.0, "largest_device_bound": 0.0, "largest_error_over_bound": 0.0,
                      "wrong_rules": {rule: 0.0 for rule in wrong_rules.get(name, [])}} for name in registration["sections"]}
     frame_gap, heights = 0.0, []
     for number, row in enumerate(prescribed, 1):
         section, final = result[row["section"]], original["2"][number]
         wind, half, unused, pairs = resolved(registration, original, number, row)
         limit = bounds(metric, row, wind, half, pairs, row["step_s"])
-        require(max(limit) <= ceiling, f"row {number}: the bound {max(limit)} is above the ceiling")
+        device = device_bounds(metric, row, wind, half, pairs, row["step_s"])
+        require(max(device) <= ceiling, f"row {number}: the bound {max(device)} is above the ceiling")
         stages = predict(metric, row, wind, half, pairs, row["step_s"])
         found = [original["1"][number], final] if row["step_s"] == interval else [final, final]
         ratio = max(abs(stage[k] - values[name]) / limit[k]
@@ -236,6 +252,7 @@ def audit(registration, original):
         section["corrected"] += corrected
         section["stopped"] += outside
         section["largest_bound"] = max(section["largest_bound"], *limit)
+        section["largest_device_bound"] = max(section["largest_device_bound"], *device)
         section["largest_error_over_bound"] = max(section["largest_error_over_bound"], ratio)
 
         for rule in section["wrong_rules"]:

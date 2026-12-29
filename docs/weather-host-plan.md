@@ -103,13 +103,12 @@ Then follow the [campaign document](benchmarks/m2-hardware-campaign.md#start) of
 
 For a synchronous run with the present program, raise `host_reserve_bytes` until the plan says `host_budget`, as the tests do. This is a diagnosis and no mode.
 
-## Handoff to #663
+## Order with the device plan (#663)
 
-- **Interface:** `HostWeatherPlan::admit(demand, plan_cohorts)`. `plan_cohorts` gets the host bytes of all analyses and returns the partition. The choice of the device plan belongs inside of it, so
-  that the host cache is decided after the final number of batches.
-- `preparation_between_steps` is still a key of the workload. Nothing here selects it.
-- Its two registered arms now differ in more than the option: the arm with two batches gets a host cache, the one with one batch does not. Compare the results there, not the times, or measure at `3f718187`.
-- **Open finding on the MX150, older than this change:** `test_dataset_run_with_allocator_observation_shows_the_transients_of_each_phase` fails there in a debug build and passes in a release build.
-  In the debug build the release step is only 13,442,128 bytes above the other steps, less than the planned transients of the release. Revision `3f718187` gives the same bytes. The cause is not
-  known; probably it is when `wgpu` frees used buffers. It belongs to #663.
-- The reserves stay. #663 measured 234 MB of allocator memory above the plan in the release step.
+`plan_cohorts` contains the canonical [device plan](cohort-resource-lifetimes.md#who-states-the-lifetime) with the lifetimes of the batch loop. So the order is always: partition, lookahead, host cache from the final number of batches.
+
+- One batch where the conservative plan had two therefore has `single_batch` and no host cache. Test: `test_weather_host_plan_follows_the_lifetimes_of_the_device_plan`.
+- The [registered arms of #663](cohort-resource-lifetimes.md#hardware-check) differ in the host cache too if they run after the revision `8189bb2f`. Compare times of them only at `3f718187`.
+- The debug build finding of the allocator test is [explained](cohort-resource-lifetimes.md#why-the-peak-of-several-cohorts-varies). It was the expectation of the test.
+
+**Handoff to #618:** its key `transport_order` is the last switch of the campaign. Its three buffers count in the device plan, inside of `plan_cohorts`. It needs no change here.

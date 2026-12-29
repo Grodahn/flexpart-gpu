@@ -27,7 +27,7 @@ refuse it until every line is decided:
 | --- | --- |
 | Weather cache | #572 |
 | Lookahead, host cache | No key any more: the [host plan](../weather-host-plan.md) decides from the host budget. The decision names the admitted plan. Not qualified for Europe. |
-| Phase-aware plan | [#663](../cohort-resource-lifetimes.md#hardware-check-open) |
+| Phase-aware plan | No key any more: every run has [this plan](../cohort-resource-lifetimes.md#who-states-the-lifetime). Calculated 23 batches instead of 29. Not qualified for Europe. |
 | Memory budgets and reserves | the qualified adapter, with the [calculated plans of #664](memory-class-plans-664.md#handoff-to-614) |
 | Program (SHA-256, revision), adapter and driver | phase F of #154 |
 | Stop limits | [proposal below](#limits) |

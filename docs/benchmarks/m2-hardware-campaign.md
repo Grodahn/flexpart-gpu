@@ -4,15 +4,15 @@
 command, one build and one lock.
 
 **Status: measured on 2026-12-28 and 2026-12-29, all four series passed** ([#154](https://github.com/Grodahn/flexpart-gpu/issues/154)). #573 and #662 are adopted in the
-[host plan](../weather-host-plan.md). The adoption of #663 and #618 is separate.
+[host plan](../weather-host-plan.md), #663 in the [device plan](../cohort-resource-lifetimes.md#who-states-the-lifetime). The adoption of #618 is separate.
 
-**The registries run only at a revision before this adoption**, for #573 and #662 at `b7c43927`, for #663 and #618 at `3f718187`. The present runner refuses the keys `weather_lookahead` and
-`weather_host_cache`. It also gives the two-batch arm of #663 a host cache and the one-batch arm none, so its times are not comparable there. The registries, workloads and verdicts stay
+**The registries run only at a revision before this adoption**, for #573 and #662 at `b7c43927`, for #663 and #618 at `3f718187`. The present runner refuses the keys `weather_lookahead`,
+`weather_host_cache` and `preparation_between_steps`. It also gives the two-batch arm of #663 a host cache and the one-batch arm none, so its times are not comparable there. The registries, workloads and verdicts stay
 unchanged. A new campaign needs a new registry version.
 
 | Series | Protocol, normative | Before the timed runs | Order | Criterion |
 | --- | --- | --- | --- | --- |
-| #663 | [resource lifetimes](../cohort-resource-lifetimes.md#hardware-check-open) | `cohort_plan_gpu`, 2 plans | A B B A | every run within the unchanged budgets, also the dedicated memory from outside |
+| #663 | [resource lifetimes](../cohort-resource-lifetimes.md#hardware-check) | `cohort_plan_gpu`, 2 plans | A B B A | every run within the unchanged budgets, also the dedicated memory from outside |
 | #618 | [cell index order](cell-index-order-618.md#hardware-measurement-open) | equality tests, 24 cases of #466, 5 cases of #446, 2 plans | D I, I D, D I | median transport time at most 0.90 of direct |
 | #573 | [lookahead](../weather-lookahead.md#hardware-measurement-open) | 2 plans | **open** | `process_wall_ms` at most 0.95 of synchronous, and overlap in every run |
 | #662 | [host cache](../weather-cache.md#hardware-measurement-of-the-host-cache-open) | 4 plans | R H L B, B L H R, R H L B | median `process_wall_ms` of the host cache at most 0.95 of the reference |
@@ -92,7 +92,7 @@ Stage B, 1,000,000 particles, three batches of 400,000, budgets of #662. They ho
 ## Registry version 3
 
 Version 2 with one addition: `observed_arms` of #663. After the plans and before A B B A the tool runs each arm once with `--observe-allocator` and requires used and reserved bytes of
-[every phase](../cohort-resource-lifetimes.md#hardware-check-open) within the unchanged budget, beside all other requirements of a run. The report lists them by batch and phase and leaves out their times.
+[every phase](../cohort-resource-lifetimes.md#hardware-check) within the unchanged budget, beside all other requirements of a run. The report lists them by batch and phase and leaves out their times.
 A timed run that was observed is refused.
 
 **Still open after the campaign of 2026-12-28:** the complete series of #618 and #663. Both stopped at a test that applied the granularity of storage buffers to uniform buffers

@@ -185,7 +185,18 @@ Host preparations, counted by [this test](../src/simulation/weather/host_cache.r
 
 **Calculated, no run.** 50,000,000 particles, `ledger_only`, budgets of [#613](benchmarks/europe-48h-50m-613.md) with 1.2 GB host reserve. These are the entries that the
 [host plan](weather-host-plan.md) admits, at most one horizon.
-`test_dataset_run_host_cache_plans_for_europe` repeats them. The plan has 29 batches in every row, as without a cache.
+`test_dataset_run_host_cache_plans_for_europe` repeats those of the present plan. The cache changes no number of batches.
+
+**Present plan** with the [lifetimes of the batch loop](cohort-resource-lifetimes.md#effect-on-the-europe-plans), 23 batches in every row. The base of the host is 2.40 GB instead of 2.15 GB, because a cohort is larger:
+
+| Host budget | Entries that fit | Host preparations 48 h | 21 days |
+| ---: | ---: | ---: | ---: |
+| No cache | 0 | 391 | 3,887 |
+| 8 GB | 15 | 61 | 3,557 |
+| 12 GB | 29 | 17 (17 entries) | 3,249 |
+| 16 GB | 42 | 17 (17 entries) | 2,963 |
+
+**Former conservative plan**, 29 batches in every row. It is the plan of the accepted run of #613:
 
 | Host budget | Entries that fit | Cache | Planned host peak | Host preparations 48 h | 21 days |
 | ---: | ---: | ---: | ---: | ---: | ---: |

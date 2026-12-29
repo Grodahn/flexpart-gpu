@@ -1,8 +1,9 @@
 //! Offline matrix of cohort and cache plans for the Europe shapes in several memory classes (#664).
 //!
-//! It calls [`cohort_plan`], from which [`plan`] of the modes `plan` and `simulate` has its partition,
+//! It uses [`plan_request`], from which [`plan`] of the modes `plan` and `simulate` has its partition,
 //! with declared limits instead of an opened device and with a declared number of analyses on the host.
-//! There is no second estimator. Only a run can qualify a plan on hardware.
+//! A run always has the `phase_aware` plan. The `conservative` lines are the plan of the same request
+//! for uploads that can coincide, which runs had before #663 was adopted. There is no second estimator. Only a run can qualify a plan on hardware.
 //! `docs/benchmarks/memory-class-plans-664.md` owns the interpretation. To write the file again after
 //! an accepted change of the planner, set `FLEXPART_WRITE_MEMORY_CLASS_PLANS=1` for the matrix test.
 
@@ -115,7 +116,6 @@ impl Case {
             gpu_budget_bytes: device,
             gpu_reserve_bytes: reserve(device, self.device_reserve_percent),
             weather_cache: None,
-            preparation_between_steps: self.phase_aware,
             transport_order: None,
             partition: None,
         };
@@ -129,7 +129,8 @@ impl Case {
     }
 
     fn plan(self, shape: Shape, weather: Weather) -> Result<CohortPlan, CohortPlanError> {
-        planned(shape, self.limits, &self.resources(weather), weather)
+        let resources = self.resources(weather);
+        planned(shape, self.limits, &resources, weather, self.phase_aware)
     }
 
     /// What is known about this plan apart from the calculation.
@@ -229,12 +230,13 @@ impl Case {
 /// Bracket and coming analysis, which every line has on the host.
 const HOST_ANALYSES: u64 = 3;
 
-/// [`cohort_plan`] for the population of #613. Only a refusal of the planner is a result.
+/// The plan for the population of #613. Only a refusal of the planner is a result.
 fn planned(
     shape: Shape,
     limits: CohortDeviceLimits,
     resources: &Resources,
     weather: Weather,
+    phase_aware: bool,
 ) -> Result<CohortPlan, CohortPlanError> {
     let host_analyses = match weather {
         Weather::HostCache(entries) => HOST_ANALYSES + entries,
@@ -242,7 +244,7 @@ fn planned(
     };
     let simulation = population();
     let intervals = (shape.seconds / simulation.dt_seconds).unsigned_abs();
-    cohort_plan(
+    let mut request = plan_request(
         limits,
         &shape.weather(),
         u64::from(simulation.particles),
@@ -251,7 +253,9 @@ fn planned(
         resources,
         host_analyses * shape.weather().analysis_host_bytes(),
     )
-    .map_err(|error| error.downcast().expect("a refusal of the planner"))
+    .expect("request");
+    request.meteorology.preparation_between_steps = phase_aware;
+    CohortPlan::new(&request)
 }
 
 /// Values of the frozen campaign that this analysis needs.
@@ -480,7 +484,7 @@ fn cell_index_order() -> Value {
         .map(|r| (r.name.to_owned(), json!(r.bytes_per_buffer)))
         .collect();
     let europe =
-        planned(HOURS_48, LIMITS_613, &resources, Weather::None).expect_err("stage B only");
+        planned(HOURS_48, LIMITS_613, &resources, Weather::None, false).expect_err("stage B only");
     assert!(matches!(europe, CohortPlanError::CellIndexOrder(_)));
     json!({"stage_b_1m_particles_bytes": added, "europe": europe.to_string()})
 }
@@ -674,7 +678,7 @@ fn test_memory_class_plans_refuse_invalid_limits() {
     let with = |change: fn(&mut Resources, &mut CohortDeviceLimits)| {
         let (mut resources, mut limits) = (valid, LIMITS_613);
         change(&mut resources, &mut limits);
-        planned(HOURS_48, limits, &resources, Weather::None)
+        planned(HOURS_48, limits, &resources, Weather::None, true)
     };
     assert!(with(|_, _| {}).is_ok());
     for (name, refused) in [
@@ -720,15 +724,14 @@ fn test_memory_class_plans_refuse_invalid_limits() {
     assert_eq!(row["21d"].get("device_preparations"), None);
 }
 
-/// The canonical plan of every class has the partition of the line without a cache, the lookahead and
-/// as many entries as this partition leaves room for. So the matrix also shows what a run gets.
+/// The canonical plan of every class has the partition of the `phase_aware` line without a cache, the
+/// lookahead and as many entries as this partition leaves room for. So these lines show what a run gets.
 #[test]
 fn test_memory_class_plans_have_the_partition_of_the_canonical_plan() {
     for device_gib in DEVICE_GIB {
         for host_gb in HOST_GB {
-            for (phase_aware, shape) in [false, true].into_iter().flat_map(|p| BOTH.map(|s| (p, s)))
-            {
-                let case = Case::new(device_gib, host_gb, phase_aware);
+            for shape in BOTH {
+                let case = Case::new(device_gib, host_gb, true);
                 let line = case.plan(shape, Weather::None).expect("plan");
                 let (found, weather) = plan(
                     case.limits,

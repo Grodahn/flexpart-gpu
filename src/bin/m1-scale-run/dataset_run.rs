@@ -4,14 +4,14 @@
 //! `preparation.json` and no `member.f32`. This module declares, plans and reports. Weather, release,
 //! cohorts, ledger and cache are the production components that the mode `cohorts` also uses, and both
 //! go through [`run_batches`]. `docs/dataset-simulations.md` owns the format and the memory policy.
-//! [`HostWeatherPlan`] decides from the budgets on the lookahead and the host cache, so a workload
-//! cannot select them.
+//! [`HostWeatherPlan`] decides from the budgets on the lookahead and the host cache, and
+//! [`batch_loop_residency`] says which device memory can coincide. A workload cannot select either.
 //!
 //! `receipt.json` is written last, and only for a run that [`CohortRun::finish`] has confirmed. Every
 //! error leaves `failure.json`. A process that a panic or the system ends leaves no report.
 
 use super::{
-    cohorts::{run_batches, AllocatorObserver, AllocatorPeak},
+    cohorts::{batch_loop_residency, run_batches, AllocatorObserver, AllocatorPeak},
     device_limits,
     host_memory::{self, PhysicalMemory},
     milliseconds, sha256_hex, write_checkpoint, BoxRelease, PointRelease, ProvisionalOutput,
@@ -28,8 +28,7 @@ use flexpart_gpu::{
     simulation::{
         cohort_plan::{
             CohortDeviceLimits, CohortPlan, CohortPlanError, CohortPlanRequest, CohortRunFeatures,
-            HostMemory, MemoryBudget, MeteorologyResidency, SafetyMargin,
-            BUFFER_POLICY_CEILING_BYTES,
+            HostMemory, MemoryBudget, SafetyMargin, BUFFER_POLICY_CEILING_BYTES,
         },
         cohorts::{CohortOutput, CohortRun, CohortRunResult, CohortRunSetup},
         weather::{
@@ -179,10 +178,6 @@ struct Resources {
     gpu_reserve_bytes: u64,
     /// Absent or null: every batch prepares all analyses.
     weather_cache: Option<CacheBudget>,
-    /// Absent or false: the plan adds the uploads of a release and of a weather preparation. True: it
-    /// uses that [`run_batches`] never lets them meet on the device (#663).
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    preparation_between_steps: bool,
     /// Absent or null: the transport sampler visits one slot after the other.
     #[serde(skip_serializing_if = "Option::is_none")]
     transport_order: Option<TransportOrder>,
@@ -328,22 +323,9 @@ impl WeatherShape {
         motion + self.largest_file_bytes + result
     }
 
-    fn residency(&self, resources: &Resources) -> Result<MeteorologyResidency> {
-        let bracket = MeteorologyResidency::shared_bracket(self.nx, self.ny, self.levels + 1);
-        let residency = MeteorologyResidency {
-            // Each driver keeps U and V of the first analysis, so a third one can stay resident.
-            resident_analyses: self
-                .horizon
-                .saturating_sub(1)
-                .clamp(bracket.resident_analyses, bracket.resident_analyses + 1),
-            ..bracket
-        }
-        .with_weather_cache(resources.cache(), self.horizon)?;
-        Ok(if resources.preparation_between_steps {
-            residency.with_preparation_between_steps()
-        } else {
-            residency
-        })
+    /// Common heights of the prepared fields. The ground is one of its own.
+    fn heights(&self) -> u32 {
+        self.levels + 1
     }
 }
 
@@ -357,18 +339,8 @@ fn plan(
     resources: &Resources,
 ) -> Result<(CohortPlan, HostWeatherPlan)> {
     let analysis_host_bytes = shape.analysis_host_bytes();
-    let residency = shape.residency(resources)?;
-    let demand = HostWeatherDemand {
-        analysis_host_bytes,
-        analyses_per_pass: shape.horizon,
-        complete_cache_entries: residency.complete_cache_entries(
-            resources.cache(),
-            analysis_host_bytes,
-            shape.horizon,
-        )?,
-    };
-    HostWeatherPlan::admit(demand, |weather_host_bytes| {
-        cohort_plan(
+    let request = |weather_host_bytes| {
+        plan_request(
             limits,
             shape,
             particles,
@@ -377,12 +349,24 @@ fn plan(
             resources,
             weather_host_bytes,
         )
+    };
+    let demand = HostWeatherDemand {
+        analysis_host_bytes,
+        analyses_per_pass: shape.horizon,
+        complete_cache_entries: request(0)?.meteorology.complete_cache_entries(
+            resources.cache(),
+            analysis_host_bytes,
+            shape.horizon,
+        )?,
+    };
+    HostWeatherPlan::admit(demand, |weather_host_bytes| {
+        cohort_plan(&request(weather_host_bytes)?, resources)
     })
 }
 
-/// The automatic plan of #575 within the declared budgets, or a smaller partition of it, beside
-/// prepared analyses of `weather_host_bytes`.
-fn cohort_plan(
+/// The complete budgets of `resources` for the population, beside prepared analyses of
+/// `weather_host_bytes`.
+fn plan_request(
     limits: CohortDeviceLimits,
     shape: &WeatherShape,
     particles: u64,
@@ -390,36 +374,42 @@ fn cohort_plan(
     output: Output,
     resources: &Resources,
     weather_host_bytes: u64,
-) -> Result<CohortPlan> {
-    let request = |particles, gpu_bytes, per_buffer_margin| -> Result<CohortPlanRequest> {
-        Ok(CohortPlanRequest {
-            logical_particles: particles,
-            transport_intervals: intervals,
-            features: CohortRunFeatures {
-                sampling_order: resources.sampling_order(),
-                ..CohortRunFeatures::DETERMINISTIC
-            },
-            meteorology: shape.residency(resources)?,
-            device_limits: limits,
-            per_buffer_margin,
-            gpu_budget: MemoryBudget {
-                configured_bytes: gpu_bytes,
-                reserve: SafetyMargin::Bytes(resources.gpu_reserve_bytes),
-            },
-            host: HostMemory {
-                declared_fixed_bytes: shape
-                    .declared_host_bytes(u64::from(u32::try_from(particles)?), output)
-                    .checked_add(weather_host_bytes)
-                    .ok_or(CohortPlanError::SizeOverflow("host weather"))?,
-                budget: Some(MemoryBudget {
-                    configured_bytes: resources.host_budget_bytes,
-                    reserve: SafetyMargin::Bytes(resources.host_reserve_bytes),
-                }),
-            },
-        })
-    };
-    let margin = SafetyMargin::DEFAULT_PER_BUFFER;
-    let automatic = CohortPlan::new(&request(particles, resources.gpu_budget_bytes, margin)?)?;
+) -> Result<CohortPlanRequest> {
+    Ok(CohortPlanRequest {
+        logical_particles: particles,
+        transport_intervals: intervals,
+        features: CohortRunFeatures {
+            sampling_order: resources.sampling_order(),
+            ..CohortRunFeatures::DETERMINISTIC
+        },
+        meteorology: batch_loop_residency(
+            [shape.nx, shape.ny, shape.heights()],
+            shape.horizon,
+            resources.cache(),
+        )?,
+        device_limits: limits,
+        per_buffer_margin: SafetyMargin::DEFAULT_PER_BUFFER,
+        gpu_budget: MemoryBudget {
+            configured_bytes: resources.gpu_budget_bytes,
+            reserve: SafetyMargin::Bytes(resources.gpu_reserve_bytes),
+        },
+        host: HostMemory {
+            declared_fixed_bytes: shape
+                .declared_host_bytes(u64::from(u32::try_from(particles)?), output)
+                .checked_add(weather_host_bytes)
+                .ok_or(CohortPlanError::SizeOverflow("host weather"))?,
+            budget: Some(MemoryBudget {
+                configured_bytes: resources.host_budget_bytes,
+                reserve: SafetyMargin::Bytes(resources.host_reserve_bytes),
+            }),
+        },
+    })
+}
+
+/// The automatic plan of #575 for `request`, or the smaller partition of it that `resources` declares.
+fn cohort_plan(request: &CohortPlanRequest, resources: &Resources) -> Result<CohortPlan> {
+    let (particles, limits) = (request.logical_particles, request.device_limits);
+    let automatic = CohortPlan::new(request)?;
     let Some(partition) = resources.partition else {
         return Ok(automatic);
     };
@@ -435,8 +425,8 @@ fn cohort_plan(
         .min(particles.div_ceil(cohort));
     // One resident cohort is bounded by its budget. Several would merge into a larger one, so the
     // largest buffer bounds them. This margin is never smaller than the ordinary one.
-    let margin = if resident == 1 {
-        margin
+    let per_buffer_margin = if resident == 1 {
+        request.per_buffer_margin
     } else {
         let allocation = BUFFER_POLICY_CEILING_BYTES.min(limits.max_buffer_size);
         let binding = allocation.min(limits.max_storage_buffer_binding_size);
@@ -446,8 +436,12 @@ fn cohort_plan(
     // The peak of exactly these cohorts. A sum of the parts in the report would be larger if some of
     // them never meet, and would admit more cohorts.
     let together = cohort.checked_mul(resident).context("resident cohorts")?;
-    let mut exact = request(together, resources.gpu_budget_bytes, margin)?;
-    exact.host.budget = None;
+    let exact = CohortPlanRequest {
+        logical_particles: together,
+        per_buffer_margin,
+        host: HostMemory::default(),
+        ..*request
+    };
     let exact = CohortPlan::new(&exact)
         .context("the weather buffers of this grid need larger cohorts than the partition has")?;
     ensure!(
@@ -460,7 +454,12 @@ fn cohort_plan(
         .batch_peak_bytes
         .checked_add(resources.gpu_reserve_bytes)
         .context("partition budget")?;
-    let plan = CohortPlan::new(&request(particles, gpu_bytes, margin)?)
+    let mut partitioned = CohortPlanRequest {
+        per_buffer_margin,
+        ..*request
+    };
+    partitioned.gpu_budget.configured_bytes = gpu_bytes;
+    let plan = CohortPlan::new(&partitioned)
         .context("the weather buffers of this grid need larger cohorts than the partition has")?;
     ensure!(
         plan.cohort_capacity == cohort && plan.max_resident_cohorts <= resident,
@@ -1034,13 +1033,14 @@ fn unmeasured(allocator_samples: usize, by_phase: bool) -> Value {
 #[path = "memory_class_plans.rs"]
 mod memory_class_plans;
 
-/// Device budget of both arms of the hardware check of #663 [bytes].
-#[cfg(test)]
-const GPU_BUDGET_663: u64 = 1_282_000_000;
-
 /// One batch, so no cache: the point release of #573.
 #[cfg(test)]
 pub(super) const CANONICAL_POINT: &str = "fixtures/scale/deterministic-stage-b-point-v1.json";
+
+/// One batch within the device budget of #663, in which overlapping uploads would need two.
+#[cfg(test)]
+pub(super) const CANONICAL_DEVICE_BUDGET: &str =
+    "fixtures/scale/deterministic-stage-b-spread-device-budget-v1.json";
 
 /// Three sequential batches: the spread release of #662.
 #[cfg(test)]
@@ -1088,7 +1088,6 @@ mod tests {
         gpu_budget_bytes: 2 * GIB,
         gpu_reserve_bytes: GIB / 2,
         weather_cache: None,
-        preparation_between_steps: false,
         transport_order: None,
         partition: None,
     };
@@ -1267,16 +1266,6 @@ mod tests {
             4_040_260
         );
         assert_eq!(plans[1].host, plans[0].host);
-        // The buffers live as long as the driver, so they count in both phases of the plan of #663.
-        let phased = [&direct, &indexed].map(|arm| {
-            let mut arm: Workload = serde_json::from_value(arm.clone()).expect("workload");
-            arm.resources.preparation_between_steps = true;
-            planned(1_000_000, arm.output, arm.resources).expect("plan")
-        });
-        assert_eq!(
-            phased[1].gpu.batch_peak_bytes - phased[0].gpu.batch_peak_bytes,
-            4_040_260
-        );
         let resources = indexed["resources"].as_object_mut().expect("resources");
         assert_eq!(
             resources.remove("transport_order"),
@@ -1303,13 +1292,14 @@ mod tests {
             largest_file_bytes: 66_759_798,
         };
         const ENTRY: u64 = 288_353_208;
-        /// Planned host peak of the accepted run of #613.
-        const WITHOUT_CACHE: u64 = 2_146_891_062;
+        /// Planned host peak without a cache. The accepted run of #613 had smaller cohorts and
+        /// 2,146,891,062 bytes.
+        const WITHOUT_CACHE: u64 = 2_401_119_334;
         assert_eq!(EUROPE.analysis_host_bytes(), ENTRY);
         for (host_budget_bytes, affordable) in [
-            (8_000_000_000, 16),
-            (12_000_000_000, 30),
-            (16_000_000_000, 43),
+            (8_000_000_000, 15),
+            (12_000_000_000, 29),
+            (16_000_000_000, 42),
         ] {
             // Budgets of #613 with another host budget.
             let resources = Resources {
@@ -1318,7 +1308,6 @@ mod tests {
                 gpu_budget_bytes: 2_147_483_648,
                 gpu_reserve_bytes: 429_496_730,
                 weather_cache: None,
-                preparation_between_steps: false,
                 transport_order: None,
                 partition: None,
             };
@@ -1332,9 +1321,10 @@ mod tests {
                     "HOST-CACHE-662 budget {host_budget_bytes}, horizon {horizon}: {} batches, {} bytes",
                     plan.batch_count, plan.host.batch_peak_bytes
                 );
-                // The batches of #613: the cache takes nothing from the particles.
-                assert_eq!(plan.batch_count, 29);
-                assert_eq!(plan.cohort_capacity, 1_756_555);
+                // The cache takes nothing from the particles.
+                assert_eq!(plan.batch_count, 23);
+                assert_eq!(plan.cohort_capacity, 2_269_112);
+                assert_eq!(plan.gpu.batch_peak_bytes, 1_717_986_900);
                 assert_eq!(plan.host.batch_peak_bytes, WITHOUT_CACHE + entries * ENTRY);
                 assert_eq!(weather.lookahead.host_bytes, ENTRY);
                 assert_eq!(weather.host_cache.entries, entries);
@@ -1381,39 +1371,30 @@ mod tests {
         assert!(planned(1_000_000, Output::LedgerOnly, small).is_err());
     }
 
-    /// The option changes the device plan only, and only if it is declared. A partition keeps its
-    /// cohorts, and without the option the budget is the sum that the frozen runs had.
-    #[test]
-    fn test_dataset_run_phase_aware_plan_is_optional_and_keeps_partitions() {
-        let plain = declaration();
-        let written = |declared: &Value| {
-            let workload: Workload = serde_json::from_value(declared.clone()).expect("workload");
-            serde_json::to_value(workload.resources).expect("resources")
-        };
-        let mut declared = plain.clone();
-        declared["resources"]["preparation_between_steps"] = json!(false);
-        assert_eq!(written(&declared), written(&plain));
-        assert_eq!(written(&plain).get("preparation_between_steps"), None);
-        declared["resources"]["preparation_between_steps"] = json!(true);
-        assert_eq!(written(&declared)["preparation_between_steps"], true);
-        declared["resources"]["preparation_between_steps"] = json!("yes");
-        assert!(period(declared).is_err());
+    /// The plan of the batch loop, and the one that would add the uploads of a release and of a
+    /// preparation. Both are plans of the same request.
+    fn canonical_and_overlapping(resources: &Resources) -> [CohortPlan; 2] {
+        let output = Output::LedgerOnly;
+        let request = plan_request(LIMITS, &STAGE_B, 1_000_000, 96, output, resources, 0);
+        let canonical = request.expect("request");
+        let mut overlapping = canonical;
+        overlapping.meteorology.preparation_between_steps = false;
+        [canonical, overlapping].map(|r| cohort_plan(&r, resources).expect("plan"))
+    }
 
-        let both = |partition: Option<(u64, u64)>| {
-            [false, true].map(|preparation_between_steps| {
-                let resources = Resources {
-                    preparation_between_steps,
-                    partition: partition.map(|(cohort, resident)| Partition {
-                        max_cohort_particles: cohort,
-                        max_resident_cohorts: resident,
-                    }),
-                    ..RESOURCES
-                };
-                planned(1_000_000, Output::LedgerOnly, resources).expect("plan")
-            })
-        };
+    /// Every plan of the runner uses the lifetimes of its batch loop. This changes the device peak only:
+    /// a declared partition keeps its cohorts, and host, reserve and resident analyses stay.
+    #[test]
+    fn test_dataset_run_plan_uses_the_lifetimes_of_the_batch_loop() {
         for (cohort, resident) in [(400_000, 1), (400_000, 2), (400_000, 3), (230_000, 2)] {
-            let plans = both(Some((cohort, resident)));
+            let resources = Resources {
+                partition: Some(Partition {
+                    max_cohort_particles: cohort,
+                    max_resident_cohorts: resident,
+                }),
+                ..RESOURCES
+            };
+            let plans = canonical_and_overlapping(&resources);
             let batches = plans.each_ref().map(|plan| {
                 (0..plan.batch_count)
                     .map(|index| plan.batch(index).expect("batch"))
@@ -1421,57 +1402,71 @@ mod tests {
             });
             assert_eq!(batches[0], batches[1], "{cohort} {resident}");
             assert!(plans.iter().all(|plan| plan.cohort_capacity == cohort));
-            assert_eq!(
-                plans[0].host.batch_peak_bytes,
-                plans[1].host.batch_peak_bytes
-            );
-            let gpu = plans.each_ref().map(|plan| &plan.gpu);
-            let parts = gpu[0].shared_bytes + resident * gpu[0].cohort_peak_bytes;
-            let budgets = gpu.map(|gpu| gpu.configured_bytes.expect("budget"));
-            assert_eq!(budgets[0], parts + RESOURCES.gpu_reserve_bytes);
-            assert!(budgets[1] < budgets[0]);
+            assert_eq!(plans[0].host, plans[1].host);
+            let [budget, larger] = plans
+                .each_ref()
+                .map(|plan| plan.gpu.configured_bytes.expect("budget"));
+            let peak = plans[0].gpu.batch_peak_bytes;
+            // The smaller last cohort leaves a part of the budget free if it is in the only batch.
+            assert!(budget >= peak + RESOURCES.gpu_reserve_bytes);
+            if cohort * resident <= 1_000_000 {
+                assert_eq!(budget, peak + RESOURCES.gpu_reserve_bytes);
+            }
+            // The sum of the parts of the report is the budget for overlapping uploads only.
+            let gpu = &plans[1].gpu;
+            let parts = gpu.shared_bytes + resident * gpu.cohort_peak_bytes;
+            assert_eq!(larger, parts + RESOURCES.gpu_reserve_bytes);
+            assert!(budget < larger);
         }
-        let [conservative, phased] = both(None);
-        assert!(!conservative.meteorology.preparation_between_steps);
-        assert!(phased.meteorology.preparation_between_steps);
+        let [canonical, overlapping] = canonical_and_overlapping(&RESOURCES);
+        assert!(canonical.meteorology.preparation_between_steps);
         // Fewer resident analyses are a hypothesis of their own (docs/cohort-resource-lifetimes.md).
-        assert_eq!(phased.meteorology.resident_analyses, 3);
-        assert_eq!(phased.host, conservative.host);
-        assert_eq!(phased.gpu.reserve_bytes, conservative.gpu.reserve_bytes);
+        assert_eq!(canonical.meteorology.resident_analyses, 3);
+        assert_eq!(canonical.host, overlapping.host);
+        assert_eq!(canonical.gpu.reserve_bytes, RESOURCES.gpu_reserve_bytes);
+        assert!(canonical.gpu.batch_peak_bytes < overlapping.gpu.batch_peak_bytes);
     }
 
-    /// The arms of the open hardware check of #663 differ in the option only: two batches without it,
-    /// one with it, in the same budget and reserve.
+    /// The canonical workload has the registered plan of the qualified arm of #663 without its key.
+    /// With overlapping uploads the same budget admits the two batches of the other arm.
     #[test]
-    fn test_dataset_run_arms_of_663_differ_in_the_option_only() {
-        let baseline = declaration();
-        let plans = ["conservative", "phase-aware"].map(|arm| {
-            let path = format!("fixtures/scale/deterministic-stage-b-spread-663-{arm}-v1.json");
-            let mut found: Value = serde_json::from_slice(&fs::read(&path).expect(arm)).expect(arm);
-            let workload: Workload = serde_json::from_value(found.clone()).expect(arm);
-            assert_eq!(workload.period().expect(arm).intervals(), 96);
-            let option = found["resources"]
-                .as_object_mut()
-                .expect("resources")
-                .remove("preparation_between_steps");
-            assert_eq!(option, (arm == "phase-aware").then_some(json!(true)));
-            let mut expected = baseline.clone();
-            expected["id"] = found["id"].clone();
-            expected["resources"]["gpu_budget_bytes"] = json!(GPU_BUDGET_663);
-            assert_eq!(found, expected, "{arm}");
-            planned(1_000_000, workload.output, workload.resources).expect(arm)
-        });
-        for plan in &plans {
-            println!(
-                "PLAN-663 {} cohorts of {} in {} batches, device {} bytes, host {} bytes",
-                plan.cohort_count,
-                plan.cohort_capacity,
-                plan.batch_count,
-                plan.gpu.batch_peak_bytes,
-                plan.host.batch_peak_bytes
-            );
-        }
-        assert_eq!(plans.map(|plan| plan.batch_count), [2, 1]);
+    fn test_dataset_run_device_budget_admits_the_qualified_plan() {
+        let read = |path: &str| -> Value {
+            serde_json::from_slice(&fs::read(path).expect(path)).expect(path)
+        };
+        let found = read(CANONICAL_DEVICE_BUDGET);
+        let workload: Workload = serde_json::from_value(found.clone()).expect("workload");
+        assert_eq!(workload.period().expect("period").intervals(), 96);
+        let (plan, weather) =
+            planned_weather(1_000_000, workload.output, workload.resources).expect("plan");
+        assert_eq!((plan.cohort_count, plan.batch_count), (1, 1));
+        assert_eq!(plan.gpu.batch_peak_bytes, 681_284_020);
+        assert_eq!(weather.lookahead.expected_analyses, 7);
+        // One batch uses nothing again.
+        assert_eq!(weather.host_cache.entries, 0);
+        let [canonical, overlapping] = canonical_and_overlapping(&workload.resources);
+        assert_eq!(canonical.gpu, plan.gpu);
+        assert_eq!(
+            (overlapping.cohort_capacity, overlapping.batch_count),
+            (895_382, 2)
+        );
+        assert_eq!(overlapping.gpu.batch_peak_bytes, 681_999_928);
+
+        let arm = "fixtures/scale/deterministic-stage-b-spread-663-phase-aware-v1.json";
+        let mut registered = read(arm);
+        let refused = serde_json::from_value::<Workload>(registered.clone()).err();
+        let refused = refused.expect("a removed key").to_string();
+        assert!(
+            refused.contains("unknown field `preparation_between_steps`"),
+            "{refused}"
+        );
+        let resources = registered["resources"].as_object_mut().expect("resources");
+        assert_eq!(
+            resources.remove("preparation_between_steps"),
+            Some(json!(true))
+        );
+        registered["id"] = found["id"].clone();
+        assert_eq!(found, registered);
     }
 
     #[test]

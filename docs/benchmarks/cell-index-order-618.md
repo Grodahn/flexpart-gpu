@@ -15,7 +15,7 @@ The [prototype of #589](wind-sampling-589.md) needed 17 % less transport time. T
 | Queries, winds, status, predictor state, corrected and published particles, retirement and ledger are equal after each of 13 boundaries, and the final output. 900 particles released over 1 h, exits, 100 slots never used, also in two cohorts | `test_cell_index_order_repeats_every_state_of_a_stage_b_run` | equal |
 | Every other run or plan, a missing adapter, missing bindings and a budget that is too small are errors | `test_cell_index_order_is_refused_before_a_device_and_never_falls_back`, `test_cohort_plan_cell_index_order_*`, `test_sampling_order_refuses_every_other_run_by_name` | refused by name |
 | Both arms below on the complete data: 1,000,000 particles, 24 h, native GRIB | `test_dataset_run_arms_of_618_are_equal_on_stage_b` (ignored) | particles `5a888d78…` and ledger `23d83725…` in both, 387,318 particles left. These digests belong to this adapter. |
-| The order together with the [phase-aware plan](../cohort-resource-lifetimes.md#the-option-of-the-runner), host cache and lookahead in three batches | the same test, third run | the same digests |
+| The order together with the [phase-aware plan](../cohort-resource-lifetimes.md#who-states-the-lifetime), host cache and lookahead in three batches | the same test, third run | the same digests |
 | The 24 cases of #466, each step and ledger | `test_m1_scale_science_cases_do_not_depend_on_the_transport_order` (ignored) | orders equal. The accepted values belong to the hardware. |
 
 - **Requested memory:** 4,000,008 bytes for the order, 40,236 for the cursors, 16 of control, together 4,040,260 more than the direct order. In the run with

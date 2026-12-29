@@ -959,7 +959,7 @@
   },
   {
    "id": "PHASE-AWARE-PLAN-663",
-   "title": "Workloads of the open hardware check of the phase-aware cohort plan: the spread release of stage B in one device budget, two batches with the conservative plan and one with the other (#663)",
+   "title": "Workloads of the hardware check of the phase-aware cohort plan, passed at 3f718187: the spread release of stage B in one device budget, two batches with the conservative plan and one with the other (#663)",
    "kind": "benchmark",
    "basis": "project",
    "paths": [
@@ -968,6 +968,18 @@
    ],
    "sha256": "db9d8518f869440a293cf2245be018d0c01f957a2cf4b395c92532b098daf7f8",
    "comparison": "Declarations without a result. The expected digests are those of the accepted spread run of #612, not of an original FLEXPART run."
+  },
+  {
+   "id": "CANONICAL-DEVICE-PLAN-663",
+   "title": "Canonical stage B workload for one device budget, planned with the lifetimes of the batch loop, and its hardware check against the qualified arm (#663)",
+   "kind": "benchmark",
+   "basis": "project",
+   "paths": [
+    "fixtures/scale/canonical-device-plan-663-v1/",
+    "fixtures/scale/deterministic-stage-b-spread-device-budget-v1.json"
+   ],
+   "sha256": "e039e7484fd67c30f2bbcfd5610198ecba23045277b0d57bd263b9fc98fdacf1",
+   "comparison": "Bit identity with accepted paths of the candidate, not an original FLEXPART run. Timing never implies correctness."
   },
   {
    "id": "WEATHER-HOST-CACHE-662",

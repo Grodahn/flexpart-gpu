@@ -204,6 +204,33 @@ cleanup issue rather than creating duplicate work. Audit first, then retire
 independently verifiable surfaces; no broad deletion PR or relaxation of
 scientific, functional or hardware gates to simplify the code.
 
+### Optimization adoption and retirement
+
+Treat experimental performance switches and A/B execution paths as temporary.
+The owning issue must define the supported envelope, qualification criteria,
+adoption/rejection decision and retirement trigger before measurement.
+
+- After the required correctness, hardware and resource gates pass, make a
+  beneficial optimization canonical and mandatory where its prerequisites
+  hold. Where benefit depends on workload or resource limits, prefer one
+  deterministic, budget-aware execution policy over user-facing tuning flags.
+  Record the effective strategy and resource plan in run provenance.
+- Retain distinct execution strategies only for documented, qualified
+  workload/resource/capability differences. A zero-capacity cache or an
+  ineligible optimization is a normal planned case, not a second scientific
+  implementation. Unsupported or failed execution must fail explicitly;
+  never silently retry with a different policy or fall back to the CPU.
+- After the adoption/rejection decision, remove superseded or rejected
+  experimental code, temporary switches and exclusive test/fixture/docs
+  surfaces once supported consumers and unique proof coverage are migrated.
+  Preserve independent checks and reproduce historical A/B arms from pinned
+  revisions and immutable evidence rather than maintaining them indefinitely.
+- Do not infer portability or combined benefit from isolated measurements.
+  Qualify the intended envelope and relevant compositions under unchanged
+  scientific, resource, provenance and CI gates. Keep any necessary
+  retained alternative explicitly justified and scoped in its owning issue.
+  No speculative hardware-specific workaround or unbounded auto-tuning.
+
 ### Known numerical discrepancies in the reference
 
 FLEXPART 11.2 remains the pinned scientific parity oracle even when its

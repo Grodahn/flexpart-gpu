@@ -109,4 +109,7 @@ For a synchronous run with the present program, raise `host_reserve_bytes` until
   that the host cache is decided after the final number of batches.
 - `preparation_between_steps` is still a key of the workload. Nothing here selects it.
 - Its two registered arms now differ in more than the option: the arm with two batches gets a host cache, the one with one batch does not. Compare the results there, not the times, or measure at `3f718187`.
+- **Open finding on the MX150, older than this change:** `test_dataset_run_with_allocator_observation_shows_the_transients_of_each_phase` fails there in a debug build and passes in a release build.
+  In the debug build the release step is only 13,442,128 bytes above the other steps, less than the planned transients of the release. Revision `3f718187` gives the same bytes. The cause is not
+  known; probably it is when `wgpu` frees used buffers. It belongs to #663.
 - The reserves stay. #663 measured 234 MB of allocator memory above the plan in the release step.

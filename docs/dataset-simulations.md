@@ -133,7 +133,7 @@ memory, so the device can refuse a run that its plan admits. Then declare a smal
 | `particle_steps` | `logical` = population x intervals, `active` = particles in the domain at the start of each interval, `dispatched` = slots of all cohorts x intervals |
 | `population` | `active_by_interval`, `exits_by_interval`, `released`, `final_active`. Counted from the exact ledger, because all particles have one mass. |
 | `cohort_execution` | Cohorts, batches, adopted brackets, ledger readbacks |
-| `batches` | Times of each batch and step, and its cache counters |
+| `batches` | Times of each batch and step, and its cache counters. With `--observe-allocator` also `device_allocator_by_phase` |
 | `ledger` | Digest, number of boundaries, terminal balance |
 | `weather` | Preparations, cache counters, one record per preparation, lineage of each file, heights |
 | `weather_lookahead` | Only with a lookahead: its counters, `worker_ms`, `wait_ms` and `overlapped_ms`. The parts of the weather in `timing` then overlap the transport. |
@@ -143,6 +143,8 @@ memory, so the device can refuse a run that its plan admits. Then declare a smal
 | `unmeasured` | Name and reason of each metric that this program cannot give |
 | `process_wall_ms` | From the start of the mode to the report |
 
+- **`--observe-allocator simulate`** is a diagnostic run (#663). It reads the device allocator before every submission and reports used and reserved bytes by phase of each batch. The results
+  are the same, and its peaks also count against the device budget. The reading costs host time, so never use its times; `unmeasured` says so.
 - **What the times mean.** Every time starts from prepared `complete.grib` files. Retrieval and `flex_extract` are
   in none of them. A cache hit saves a repeated preparation in a later batch, never the first one.
 - Wind sampling and the ledger readback are parts of `transport_with_ledger_readback` and cannot be separated.

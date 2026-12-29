@@ -87,6 +87,15 @@ impl Outcome {
 }
 
 fn start(dataset: &Path, workload: &Value, plan_only: bool) -> Outcome {
+    start_observed(dataset, workload, plan_only, false)
+}
+
+fn start_observed(
+    dataset: &Path,
+    workload: &Value,
+    plan_only: bool,
+    observe_allocator: bool,
+) -> Outcome {
     let folder = tempfile::tempdir().expect("output");
     let path = folder.path().join("workload.json");
     fs::write(&path, workload.to_string()).expect("workload");
@@ -96,6 +105,7 @@ fn start(dataset: &Path, workload: &Value, plan_only: bool) -> Outcome {
         dataset: dataset.join("dataset.json"),
         folder: folder.path().join("run"),
         geometry_workers: None,
+        observe_allocator,
         hardware_only: false,
     };
     let result = pollster::block_on(execute(&request));
@@ -500,6 +510,86 @@ fn test_dataset_run_with_phase_aware_plan_keeps_resident_cohorts() {
     );
 }
 
+/// The observed run has the results of the plain one and names the allocator peak of every phase (#663).
+/// The transients that the plan lists for a phase are inside of its peak, so none was missed.
+#[test]
+fn test_dataset_run_with_allocator_observation_shows_the_transients_of_each_phase() {
+    let dataset = dataset();
+    let runs = [false, true].map(|observe| {
+        let mut workload = workload(dataset.path());
+        workload["simulation"]["particles"] = json!(180_000);
+        // In the last bracket, so that steps with all analyses surround the release.
+        workload["simulation"]["release"]["time_utc"] = json!("19941024003000");
+        workload["output"] = json!("final_particles");
+        let resources = &mut workload["resources"];
+        resources["partition"] = json!({"max_cohort_particles": 70_000, "max_resident_cohorts": 2});
+        resources["preparation_between_steps"] = json!(true);
+        start_observed(dataset.path(), &workload, false, observe)
+    });
+    for file in ["particles.bin", "ledger.json"] {
+        let bytes = runs
+            .each_ref()
+            .map(|run| fs::read(run.path(file)).expect(file));
+        assert!(bytes[0] == bytes[1], "{file}");
+    }
+    let [plain, observed] = runs.map(|run| run.receipt());
+    let key = "device_allocator_by_phase";
+    let batches = |receipt: &Value| receipt["batches"].as_array().expect("batches").clone();
+    assert!(batches(&plain).iter().all(|batch| batch.get(key).is_none()));
+    assert!(plain["unmeasured"].get("undisturbed_times").is_none());
+    assert!(observed["unmeasured"].get("undisturbed_times").is_some());
+    assert_eq!(preparations(&observed), preparations(&plain));
+
+    let planned = |lifetime: &str, cohorts: u64| -> u64 {
+        let resources = observed["plan"]["resources"].as_array().expect("resources");
+        let bytes = |r: &Value| {
+            let owners = if r["owner"] == "cohort" { cohorts } else { 1 };
+            let count = |name: &str| r[name].as_u64().expect("count");
+            owners * count("buffers") * count("bytes_per_buffer")
+        };
+        let on_device = |r: &&Value| r["lifetime"] == lifetime && r["place"] != "host";
+        resources.iter().filter(on_device).map(bytes).sum()
+    };
+    let run = &observed["memory"]["device_allocator_peak"];
+    let batches = batches(&observed);
+    println!(
+        "ALLOCATOR-663: {run} {:?}",
+        batches.iter().map(|b| &b[key]).collect::<Vec<_>>()
+    );
+    assert_eq!(batches.len(), 2);
+    for batch in &batches {
+        let peak = |phase: &str, value: &str| batch[key][phase][value].as_u64().expect("peak");
+        for phase in [
+            "cohort_allocation",
+            "first_preparation",
+            "release",
+            "transport",
+            "later_preparations",
+            "confirmation",
+        ] {
+            assert!(peak(phase, "samples") > 0, "{phase}");
+            let [used, reserved] = ["allocated_bytes", "reserved_bytes"].map(|v| peak(phase, v));
+            assert!(
+                0 < used && used <= reserved,
+                "{phase}: {used} of {reserved}"
+            );
+            assert!(used <= run["allocated_bytes"].as_u64().expect("peak"));
+            assert!(reserved <= run["reserved_bytes"].as_u64().expect("peak"));
+        }
+        // The plan counts full cohorts. Only the first batch has them.
+        if batch["cohorts"].as_array().expect("cohorts").len() == 2 {
+            let above = peak("release", "allocated_bytes") - peak("transport", "allocated_bytes");
+            assert!(
+                above >= planned("release", 2),
+                "{above} above the other steps"
+            );
+        }
+        let uploads = planned("preparation", 1);
+        assert!(peak("first_preparation", "allocated_bytes") > uploads);
+        assert!(peak("later_preparations", "allocated_bytes") > uploads);
+    }
+}
+
 /// Both workloads of the hardware check of #663 on the complete stage B data and on whatever adapter
 /// the environment selects. It proves equality and the partition, no memory of a graphics card.
 #[test]
@@ -628,6 +718,7 @@ fn test_dataset_run_keeps_the_folder_of_an_earlier_run() {
         dataset: PathBuf::from("absent"),
         folder: folder.path().to_path_buf(),
         geometry_workers: None,
+        observe_allocator: false,
         hardware_only: false,
     };
     assert!(pollster::block_on(execute(&request)).is_err());
@@ -681,6 +772,7 @@ fn run_until_killed() {
         dataset: dataset.path().join("dataset.json"),
         folder: folder.join("run"),
         geometry_workers: None,
+        observe_allocator: false,
         hardware_only: false,
     };
     pollster::block_on(execute(&request)).expect("run");

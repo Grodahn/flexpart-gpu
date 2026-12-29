@@ -16,7 +16,8 @@ command, one build and one lock.
 The [registry](../../fixtures/benchmarks/m2-hardware-campaign-v1.json) holds these values with the workloads, digests, plans and counters. It is a transcription. If it
 differs from a protocol, the protocol is right and the registry needs a new version. #614 is not part of it.
 [Version 2](../../fixtures/benchmarks/m2-hardware-campaign-v2.json) repeats version 1 and adds the series `154` with the [combined workloads](#combined-workloads-registry-version-2).
-A freeze file selects it with `registry` and `registry_sha256`.
+[Version 3](../../fixtures/benchmarks/m2-hardware-campaign-v3.json) adds the [observed runs of #663](#registry-version-3).
+A freeze file selects a version with `registry` and `registry_sha256`.
 
 ## Start
 
@@ -61,7 +62,7 @@ The tool refuses to start until the first five are in the freeze file.
 | Combinations beyond the arm `both` of #662 | Series `154` of [registry version 2](#combined-workloads-registry-version-2). Single gains are never added. |
 | #573: spread workload if the overlap is not clear | The protocol mentions it. It has no frozen declaration and no limit for "clear". |
 | Warm-up | No protocol has one, so there is none. The preflight reads the complete dataset before the first run. |
-| #663: allocator by phase | The protocol asks for it, but the receipt has one peak for the whole run. Accept the gap or change the runner in its own issue. |
+| #663: allocator by phase | Solved by [registry version 3](#registry-version-3). Versions 1 and 2 do not contain it. |
 
 ## Combined workloads, registry version 2
 
@@ -83,6 +84,22 @@ Stage B, 1,000,000 particles, three batches of 400,000, budgets of #662. They ho
 - **Software evidence:** `test_dataset_run_combined_arms_add_the_order_and_the_plan_only`, and `test_dataset_run_arms_of_618_are_equal_on_stage_b` with the complete dataset. On WARP
   (release build, 2026-12-28, `8eec7d58`) C, CP and the eight arms of #618, #662 and #663 all gave particles `5a888d78…` and ledger `23d83725…`. Compare such digests between release
   builds only: a debug build compiles the DX12 shaders without optimisation, and there both arms of #618, C and CP agreed on `b5f906ef…` and `25b5a58e…`.
+
+## Registry version 3
+
+Version 2 with one addition: `observed_arms` of #663. After the plans and before A B B A the tool runs each arm once with `--observe-allocator` and requires used and reserved bytes of
+[every phase](../cohort-resource-lifetimes.md#hardware-check-open) within the unchanged budget, beside all other requirements of a run. The report lists them by batch and phase and leaves out their times.
+A timed run that was observed is refused.
+
+**Still open after the campaign of 2026-12-28:** the complete series of #618 and #663. Both stopped at a test that applied the granularity of storage buffers to uniform buffers
+([cause](../cohort-resource-lifetimes.md#what-a-device-counts-for-one-buffer)). The correction changes the revision, so nothing of that campaign is continued: new freeze file, new folder, version 3.
+
+| Series | Everything that must run again |
+| --- | --- |
+| #663 | `cohort_plan_gpu` (all tests), 2 plans, 2 observed runs, A B B A |
+| #618 | `cell_index_order` tests, 24 cases of #466, 5 cases of #446, 2 plans, D I, I D, D I |
+
+`template` writes version 1. Set `registry` to version 3, `registry_sha256` to its hash, and `series` to `["663", "618"]`; the entry `154` under `decisions` may be absent.
 
 ## What the tool does
 

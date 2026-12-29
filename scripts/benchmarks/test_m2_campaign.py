@@ -26,8 +26,11 @@ root = Path.cwd()
 sha = lambda data: hashlib.sha256(data).hexdigest()
 registry, control = (json.loads((root / name).read_text()) for name in ("registry.json", "control.json"))
 arguments = sys.argv[1:]
+observed = arguments[0] == "--observe-allocator"
 with (root / "calls.log").open("a") as log:
     log.write(" ".join(Path(a).name for a in arguments) + "\n")
+if observed:
+    arguments = arguments[1:]
 if arguments[0] not in ("plan", "simulate"):
     gate = next(g for g in registry["gates"].values() if g["arguments"] == [a for a in arguments if a != "--list"])
     if "--list" in arguments:
@@ -91,6 +94,16 @@ if simulate:
                    "planned_device_peak_bytes": 4, "planned_host_peak_bytes": 5}}
     for key, value in arm["receipt"].items():
         assign(report, key, value)
+    if observed:
+        phases = ("cohort_allocation", "first_preparation", "release", "transport", "later_preparations", "confirmation")
+        report["batches"][0]["device_allocator_by_phase"] = {
+            phase: {"samples": 2, "allocated_bytes": 10 + at, "reserved_bytes": 20} for at, phase in enumerate(phases)}
+        if fault == "phase":
+            del report["batches"][0]["device_allocator_by_phase"]["release"]
+        if fault == "phase budget":
+            report["batches"][0]["device_allocator_by_phase"]["release"]["reserved_bytes"] = 10**12
+        if fault == "unobserved":
+            del report["batches"][0]["device_allocator_by_phase"]
     if "weather_lookahead" in report:
         report["weather_lookahead"] |= {"worker_ms": 5.0, "wait_ms": 1.0, "overlapped_ms": control["overlap"]}
     if fault == "digest":
@@ -576,6 +589,14 @@ class Registry(unittest.TestCase):
         for arm in ("B", "C", "CP"):
             self.assertIn(f"{series['arms'][arm]['plan']['gpu.batch_peak_bytes']:,}", document)
 
+    def test_version_3_only_adds_the_observed_runs_of_663(self):
+        second, third = (json.loads((ROOT / f"fixtures/benchmarks/m2-hardware-campaign-v{version}.json").read_text(encoding="utf-8"))
+                         for version in (2, 3))
+        campaign.check_registry(third, ROOT)
+        self.assertEqual(third["series"]["663"].pop("observed_arms"), ["A", "B"])
+        self.assertEqual({key: value for key, value in third.items() if key != "note"},
+                         {key: value for key, value in second.items() if key != "note"})
+
     def test_registry_never_selects_software(self):
         environment = self.registry["environment"]
         self.assertEqual((environment["WGPU_BACKEND"], environment["FLEXPART_GPU_SOFTWARE"], environment["WGPU_FORCE_FALLBACK_ADAPTER"]),
@@ -587,6 +608,43 @@ class Registry(unittest.TestCase):
         changed["series"]["663"]["arms"]["B"] = changed["series"]["573"]["arms"]["B"]
         with self.assertRaisesRegex(ValueError, "simulate different things"):
             campaign.check_registry(changed, ROOT)
+
+
+class ObservedRuns(CampaignCase):
+    """The allocator by phase of #663 comes from runs of its own, before the timed ones."""
+
+    def setUp(self):
+        super().setUp()
+        self.registry["series"]["663"]["observed_arms"] = ["A", "B"]
+
+    def test_observed_runs_come_first_and_give_no_times(self):
+        self.assertEqual(self.run_campaign("663"), "COMPLETE")
+        calls = [call.split()[0] for call in self.calls() if "simulate" in call]
+        self.assertEqual(calls, ["--observe-allocator"] * 2 + ["simulate"] * 4)
+        series = self.report()["series"]["663"]
+        attempt = series["attempts"][0]
+        self.assertEqual(series["criterion"]["verdict"], "MET")
+        self.assertEqual(set(series["criterion"]["observed"]), {"observe-A", "observe-B", "A-1", "B-1", "B-2", "A-2"})
+        self.assertEqual([len(attempt[part]) for part in ("observed_runs", "runs")], [2, 4])
+        self.assertEqual(attempt["exact_results"]["compared_runs"], 6)
+        for run in attempt["observed_runs"]:
+            self.assertNotIn("metrics", run)
+            self.assertEqual(run["allocator_by_phase"][0]["release"]["allocated_bytes"], 12)
+        self.assertIn("| observe-B | 1 | release | 12 | 20 |", (self.folder / "report.md").read_text(encoding="utf-8"))
+
+    def test_missing_phase_or_exceeded_budget_fails_the_series(self):
+        for fault, cause in (("phase", "not observed in release"), ("phase budget", "release has"), ("unobserved", "no allocator values")):
+            with self.subTest(fault):
+                self.folder = self.base / fault.replace(" ", "-")
+                self.control(fault=fault, at="observe-A")
+                self.assertEqual(self.run_campaign("663"), "INCOMPLETE")
+                self.assertEqual(self.series_state("663"), "FAILED")
+                self.assertIn(cause, self.cause("663"))
+
+    def test_a_timed_run_must_not_be_observed(self):
+        report = {"batches": [{"device_allocator_by_phase": {"release": {}}}]}
+        with self.assertRaisesRegex(evidence.Failed, "timed run"):
+            evidence.check_phases(report, False)
 
 
 class Samples(unittest.TestCase):

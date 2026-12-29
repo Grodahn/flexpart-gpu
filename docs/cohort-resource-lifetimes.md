@@ -13,7 +13,7 @@ lifetime `construction` and names the assumption. [Declared simulations](dataset
 | Quantity | Meaning here |
 | --- | --- |
 | Requested live bytes | Sum of the `size` of all buffers that `wgpu` has not freed. The plan and this document use only these. |
-| Allocator, used | Requested bytes with alignment |
+| Allocator, used | Requested bytes with alignment. The alignment depends on the [use of the buffer](#what-a-device-counts-for-one-buffer). |
 | Allocator, reserved | Blocks that the allocator holds. A block stays reserved while one buffer in it lives, and freed parts can be too small for the next buffer. |
 | Process, dedicated / shared | What the operating system sees, with pipelines and driver memory |
 | Host bytes | Memory of the process outside of the device. Staging counts in the plan for both. |
@@ -140,6 +140,9 @@ A host cache hit skips reading, decoding and geometry. The device then does the 
 | Option absent: same declaration and budget; option set: same partition, host plan and reserve | `test_dataset_run_phase_aware_plan_is_optional_and_keeps_partitions` |
 | The two workloads of part 2 and their plans; both complete on software WGSL | `test_dataset_run_arms_of_663_differ_in_the_option_only`, `test_dataset_run_arms_of_663_are_equal_on_stage_b` (needs the dataset) |
 | The cell index order adds the same three buffers after every step; equal results of a stage B run with the option, the order, host cache and lookahead | `test_cell_index_order_adds_no_buffer_with_the_lifetime_of_a_step`, `test_dataset_run_arms_of_618_are_equal_on_stage_b` (needs the dataset) |
+| The counted size of any mix of uses, sizes and uploads is exact, and one more or longer living buffer of 4 bytes is visible | `test_allocated_bytes_explain_every_live_buffer_and_nothing_else` |
+| The rule of the MX150 explains the excess of the failed gate | `test_cohort_plan_control_bytes_depend_on_the_use_of_each_buffer` |
+| Runner: an observed run has equal files, and its peak of each phase contains the transients that the plan lists | `test_dataset_run_with_allocator_observation_shows_the_transients_of_each_phase` |
 | The recorded #613 plan and the table above | `test_cohort_plan_europe_partition_changes_only_on_request` |
 
 The device tests ran on software WGSL (WARP). In 15 combinations the sampled peak was between 41.2 and 65.7 MB.
@@ -151,7 +154,23 @@ It grows with the number of resident cohorts, not with particles or grid. The re
 
 They count requested buffers and say nothing about blocks or dedicated memory of a graphics card.
 
+### What a device counts for one buffer
+
+`wgpu` counts the size that the driver requires. It depends on the requested size **and** on the usage flags. Asked directly through Vulkan (`vkGetBufferMemoryRequirements`, without `wgpu`, memory or GPU work, 2026-12-29):
+
+| Driver | Storage | Uniform | Staging and readback |
+| --- | --- | --- | --- |
+| GeForce MX150, 582.42 | multiple of 16 bytes | multiple of 256 bytes | multiple of 16 bytes |
+| Intel UHD 630 | multiple of 64 bytes | multiple of 64 bytes | multiple of 64 bytes |
+
+The tests used the size of one storage word for every buffer. That is right only where all uses have one granularity, as on WARP and Lavapipe. On the MX150 it gave a bound that was 3,552 bytes too small here and 240 bytes too
+small in #618. [`allocated_bytes.rs`](../tests/support/allocated_bytes.rs) now creates one buffer of exactly the same size and use, or one internal upload, and reads the counter. It contains no value of
+an adapter and no tolerance. The planner did not change: its small buffers are allowances, and the reserve covers what a device adds.
+
 ## Hardware check (open)
+
+**State:** part 1 failed on 2026-12-28 with the wrong test bound, so part 2 did not run ([#663](https://github.com/Grodahn/flexpart-gpu/issues/663)). Both causes are corrected and tested on software WGSL only.
+**Both parts must run completely in a new campaign** with [registry version 3](benchmarks/m2-hardware-campaign.md#registry-version-3). Criteria, budgets and reserve are the same.
 
 [#663](https://github.com/Grodahn/flexpart-gpu/issues/663) owns it, as one task of the [hardware queue](benchmarks.md#hardware-campaign-coordination). Fixed before any run.
 
@@ -173,15 +192,23 @@ Required: all tests pass on the hardware adapter that the output names. Keep the
 | B phase-aware | [phase-aware](../fixtures/scale/deterministic-stage-b-spread-663-phase-aware-v1.json) | 1 x 1,000,000, one batch | 9 | 681,284,020 |
 
 Build and variables are those of the [declared simulations](dataset-simulations.md#commands). `$PREPARED_B` holds `m1-scale-b`, `dataset_sha256` `6a4cdf97…`. First both plans, then the
-order A B B A, one process each; `$ARM` is `conservative` or `phase-aware`, `$N` the number of the run:
+one observed run of each arm, then the order A B B A, one process each; `$ARM` is `conservative` or `phase-aware`, `$N` the number of the run:
 
 ```powershell
 target/release/m1-scale-run.exe plan "fixtures/scale/deterministic-stage-b-spread-663-$ARM-v1.json" $PREPARED_B/dataset.json "out/663-plan-$ARM"
 ```
 
 ```powershell
+target/release/m1-scale-run.exe --observe-allocator simulate "fixtures/scale/deterministic-stage-b-spread-663-$ARM-v1.json" $PREPARED_B/dataset.json "out/663-observed-$ARM"
+```
+
+```powershell
 target/release/m1-scale-run.exe simulate "fixtures/scale/deterministic-stage-b-spread-663-$ARM-v1.json" $PREPARED_B/dataset.json "out/663-$ARM-$N"
 ```
+
+**Observed runs** give the allocator by phase. `batches[].device_allocator_by_phase` has the peak of used and reserved bytes for the construction of the cohorts, the first preparation, the release step, the other steps,
+the later preparations and the confirmation. The program reads the allocator before every submission and at the end of each phase. `wgpu` frees a used buffer only during a submission or a poll, so the memory of recorded work
+is largest at this point and a short peak is not missed. No submission, wait or lifetime is added. The reading costs host time: the times of these runs count for nothing, and the four runs of A B B A have no observation.
 
 | Required | Value |
 | --- | --- |
@@ -191,7 +218,7 @@ target/release/m1-scale-run.exe simulate "fixtures/scale/deterministic-stage-b-s
 | Plan and preparations | as in the table above |
 | Allocator, reserved | at most the configured device budget (the runner checks it) |
 | Process, dedicated | sampled from outside at least every 100 ms, at most the configured budget |
-| Report | planned peak, allocator used and reserved, dedicated and shared, for the first bracket, the release step and later brackets |
+| Report | planned peak; allocator used and reserved for the first bracket, the release step and later brackets from the observed runs; dedicated and shared from outside for every run |
 
 - **Stop** at a memory error, a lost device, another digest or plan, a missing receipt or a second process on the device. Do not raise a budget or lower the reserve to pass.
 - **Decision:** if one run exceeds the budget, no declaration for this device class uses the option until the excess is explained. A pass does not justify a smaller reserve.

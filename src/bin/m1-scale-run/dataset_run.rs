@@ -9,7 +9,7 @@
 //! error leaves `failure.json`. A process that a panic or the system ends leaves no report.
 
 use super::{
-    cohorts::{run_batches, AllocatorPeak},
+    cohorts::{run_batches, AllocatorObserver, AllocatorPeak},
     device_limits,
     host_memory::{self, PhysicalMemory},
     milliseconds, sha256_hex, write_checkpoint, BoxRelease, PointRelease, ProvisionalOutput,
@@ -580,6 +580,8 @@ pub(super) struct Request {
     pub(super) dataset: PathBuf,
     pub(super) folder: PathBuf,
     pub(super) geometry_workers: Option<GeometryWorkers>,
+    /// Report the peak of the device allocator by phase. Diagnostic: its times are no measurement.
+    pub(super) observe_allocator: bool,
     /// False in tests only.
     pub(super) hardware_only: bool,
 }
@@ -826,6 +828,9 @@ async fn run(request: &Request, progress: &mut Progress) -> Result<()> {
     weather.set_cache_budget(workload.resources.cache())?;
     let brackets = usize::try_from(plan.batch_count)? * (weather.analyses_per_pass() - 1);
     let mut allocator = AllocatorPeak::default();
+    let phases = request
+        .observe_allocator
+        .then(|| AllocatorObserver::new(&ctx));
     let mut observe = |bracket: &WeatherBracket| {
         progress.prepared_brackets += 1;
         eprintln!(
@@ -840,12 +845,25 @@ async fn run(request: &Request, progress: &mut Progress) -> Result<()> {
             );
         }
         allocator.sample(&ctx);
+        if let Some(phases) = &phases {
+            allocator.raise_to(phases.peak());
+        }
         workload.resources.require_observed(
             host_memory::peak_resident_bytes()?,
             allocator.reserved_bytes,
         )
     };
-    let batches = run_batches(&mut cohorts, &mut weather, period.end, &mut observe).await?;
+    let batches = run_batches(
+        &mut cohorts,
+        &mut weather,
+        period.end,
+        &mut observe,
+        phases.as_ref(),
+    )
+    .await?;
+    if let Some(phases) = phases {
+        allocator.raise_to(phases.peak());
+    }
 
     progress.stage = "confirmation";
     let timer = Instant::now();
@@ -913,7 +931,10 @@ async fn run(request: &Request, progress: &mut Progress) -> Result<()> {
             "planned_host_peak_bytes": plan.host.batch_peak_bytes,
             "planned_device_peak_bytes": plan.gpu.batch_peak_bytes}),
     );
-    progress.fact("unmeasured", unmeasured(allocator.samples));
+    progress.fact(
+        "unmeasured",
+        unmeasured(allocator.samples, request.observe_allocator),
+    );
     Ok(())
 }
 
@@ -984,7 +1005,7 @@ fn report_result(
 }
 
 /// Metrics that a reader could expect, and why the receipt does not have them.
-fn unmeasured(allocator_samples: usize) -> Value {
+fn unmeasured(allocator_samples: usize, by_phase: bool) -> Value {
     let mut missing = json!({
         "wind_sampling_ms": "one device submission contains sampling and both Petterssen stages; it is part of transport_with_ledger_readback",
         "ledger_synchronization_ms": "the scheduler reads the ledger inside the step; it is part of transport_with_ledger_readback",
@@ -993,6 +1014,11 @@ fn unmeasured(allocator_samples: usize) -> Value {
         "offline_preparation_ms": "download and flex_extract ran before this process and are in no time of this receipt",
         "source_revision": "the program is identified by executable_sha256",
     });
+    if by_phase {
+        missing["process_device_memory"] =
+            json!("dedicated and shared memory of the process are visible from outside only");
+        missing["undisturbed_times"] = json!("the allocator was read before every submission, so the times of this receipt are no timing evidence");
+    }
     if allocator_samples == 0 {
         missing["device_allocator_peak"] = json!("this backend reports no allocator state");
     }

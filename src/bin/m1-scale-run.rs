@@ -1247,12 +1247,15 @@ usage: m1-scale-run science WORKLOAD.json PREPARED_DIR NEW_OUTPUT_DIR
        m1-scale-run --weather-cache HOST_BYTES GPU_BYTES cohorts ...
          budgets for prepared analyses that the next batch reuses; the results do not depend on it
        m1-scale-run [--geometry-workers N] plan|simulate WORKLOAD.json DATASET.json NEW_OUTPUT_DIR
-         a declared population on a verified dataset.json; needs the feature eccodes";
+         a declared population on a verified dataset.json; needs the feature eccodes
+       m1-scale-run --observe-allocator simulate ...
+         adds the peaks of the device allocator by phase; same results, but no timing evidence";
 
 /// Selects the native files. Without it every mode reads the files of its registered records.
 const NATIVE_WEATHER: &str = "--native-grib";
 const GEOMETRY_WORKERS: &str = "--geometry-workers";
 const WEATHER_CACHE: &str = "--weather-cache";
+const OBSERVE_ALLOCATOR: &str = "--observe-allocator";
 
 /// Options before the mode.
 #[derive(Debug, Default, PartialEq)]
@@ -1261,6 +1264,7 @@ struct Options {
     /// `None` keeps the default of the weather stream.
     geometry_workers: Option<GeometryWorkers>,
     weather_cache: WeatherMemory,
+    observe_allocator: bool,
 }
 
 impl Options {
@@ -1270,6 +1274,7 @@ impl Options {
         while let Some(name) = arguments.first().filter(|first| first.starts_with("--")) {
             match name.as_str() {
                 NATIVE_WEATHER => options.native = true,
+                OBSERVE_ALLOCATOR => options.observe_allocator = true,
                 GEOMETRY_WORKERS => {
                     let count = arguments.get(1).context(USAGE)?.parse()?;
                     options.geometry_workers = Some(GeometryWorkers::new(count)?);
@@ -1309,6 +1314,10 @@ fn main() -> Result<()> {
         cohorts || options.weather_cache == WeatherMemory::NONE,
         "only the mode cohorts passes the horizon more than once"
     );
+    ensure!(
+        !options.observe_allocator || arguments[0] == "simulate",
+        "only the mode simulate reports the device allocator by phase"
+    );
     // Profiling would wait after every step, and the other switches select other paths.
     for (key, value) in [
         ("FLEXPART_GPU_PROFILE", "0"),
@@ -1342,6 +1351,7 @@ fn run_on_dataset(arguments: &[String], options: &Options) -> Result<()> {
         dataset: PathBuf::from(&arguments[2]),
         folder: PathBuf::from(&arguments[3]),
         geometry_workers: options.geometry_workers,
+        observe_allocator: options.observe_allocator,
         hardware_only: true,
     };
     pollster::block_on(dataset_run::execute(&request))
@@ -1505,6 +1515,7 @@ mod tests {
             native,
             geometry_workers: workers.map(|count| GeometryWorkers::new(count).expect("count")),
             weather_cache: WeatherMemory::NONE,
+            observe_allocator: false,
         };
         let cached = Options {
             weather_cache: WeatherMemory {
@@ -1522,6 +1533,13 @@ mod tests {
                 options(true, Some(1)),
             ),
             ("--weather-cache 5 7 --native-grib science a", cached),
+            (
+                "--observe-allocator science a",
+                Options {
+                    observe_allocator: true,
+                    ..options(false, None)
+                },
+            ),
         ] {
             let found = take(text).expect(text);
             assert_eq!(found, (expected, "science a".to_string()), "{text}");

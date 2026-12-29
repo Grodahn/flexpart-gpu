@@ -23,6 +23,10 @@ use crate::simulation::{
 use cell_index_order::{OrderPass, TEST_MISSING_ORDER_WORK};
 use pollster::block_on;
 
+#[path = "../../../tests/support/allocated_bytes.rs"]
+mod allocated_bytes;
+use allocated_bytes::{AllocatedBytes, BufferUse, STORAGE_COPIED, UNIFORM};
+
 /// Read the order and check that it contains every slot once and proves its own passes.
 fn assert_permutation(ctx: &GpuContext, order: &CellIndexOrder, capacity: usize) -> Vec<u32> {
     let mut words = read(ctx, order.test_slot_order());
@@ -492,6 +496,24 @@ fn test_cell_index_order_repeats_every_state_of_a_stage_b_run() {
     assert!(results[0] == results[1], "cohorts");
 }
 
+/// Counted bytes of the order in a stage B driver of `SLOTS` slots: slot order, cursors and control.
+fn order_bytes(allocated: &AllocatedBytes<'_>) -> u64 {
+    allocated.sum(&[(STORAGE_COPIED, &[4_008, 40_236]), (UNIFORM, &[16])])
+}
+
+/// The MX150 aligned the uniform buffer to 256 bytes and the storage buffers to 16. Its campaign of
+/// 2026-12-28 observed 44,512 bytes, and one granularity for all buffers expected 44,272 (#618).
+#[test]
+fn test_cell_index_order_bytes_depend_on_the_use_of_each_buffer() {
+    let aligned = |uniform: u64| {
+        AllocatedBytes::of_rule(move |usage: BufferUse, size| {
+            size.next_multiple_of(if usage == UNIFORM { uniform } else { 16 })
+        })
+    };
+    assert_eq!(order_bytes(&aligned(256)), 44_512);
+    assert_eq!(order_bytes(&aligned(16)), 44_272);
+}
+
 /// The order adds three buffers for the life of the driver and nothing that begins or ends with a step.
 /// So the two phases that the plan of #663 separates still exclude each other.
 #[test]
@@ -531,20 +553,17 @@ fn test_cell_index_order_adds_no_buffer_with_the_lifetime_of_a_step() {
     };
     let direct = run(Slot);
     let indexed = run(CellIndex);
-    let before = live().0;
-    let word = storage(&ctx, 1, "allocation granularity").unwrap();
-    let granularity = live().0 - before;
-    drop(word);
-    let expected: i64 = [4_008_i64, 40_236, 16]
-        .iter()
-        .map(|bytes| (bytes + granularity - 1) / granularity * granularity)
-        .sum();
+    let expected = i64::try_from(order_bytes(&AllocatedBytes::of_device(
+        &ctx.device,
+        &ctx.queue,
+    )))
+    .unwrap();
     let added: Vec<_> = indexed
         .iter()
         .zip(&direct)
         .map(|(indexed, direct)| (indexed.0 - direct.0, indexed.1 - direct.1))
         .collect();
-    println!("CELL-ORDER-618: {added:?} bytes and buffers, {granularity} bytes granularity");
+    println!("CELL-ORDER-618: {added:?} bytes and buffers, {expected} bytes expected");
     assert!(added.iter().all(|added| *added == (expected, 3)));
 }
 

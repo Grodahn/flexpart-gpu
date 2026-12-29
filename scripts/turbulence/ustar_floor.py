@@ -106,6 +106,8 @@ def replay(kind, state, z, zeta, control=None):
 
 def outside(rule, candidate, original):
     """Nonfinite values are always outside."""
+    if not (math.isfinite(candidate) and math.isfinite(original)):
+        return True
     error = abs(float(candidate) - float(original))
     return not (error <= rule["absolute"]
                 or error <= rule["relative"] * max(abs(float(candidate)), abs(float(original))))

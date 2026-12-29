@@ -1,6 +1,8 @@
 # Adaptive and fixed turbulence timesteps (#630)
 
-This registration applies before new candidate measurements. The candidate base is
+This historical registration is bound to the first-revision PBL inputs.
+[#684](../corpus-pbl-retirement.md) records their retrieval identities.
+The R2 cases require their own admission before #630/#64 scoring. The candidate base is
 `dda921cbb5e51a737f89dfd530d99f1254765fb7`, which includes all four #500 changes.
 The original is FLEXPART 11.2 at `d511c8cf8877a7fd1e57c48308706d0930687a62`,
 built with `eta=no` in [resolute-eccodes-2.34.1](../reference-environment.md).

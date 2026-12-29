@@ -29,6 +29,7 @@ for entry in (ROOT / "scripts", ROOT / "scripts/evaluate"):
     if str(entry) not in sys.path:
         sys.path.insert(0, str(entry))
 
+from corpus import pbl_history  # noqa: E402
 from corpus.audit_corpus_inputs import audit_reference_successor  # noqa: E402
 from corpus.ensemble_contract import (  # noqa: E402
     INDEX_NAME, RECEIPT_ERRORS, SCIENTIFIC_VERDICT, EnsembleError, check_index_document, corpus_root,
@@ -250,8 +251,21 @@ def verify_member(project, request, member, directory):
     output = raw_output(request, member, directory)
     require({entry for entry in directory.rglob("*") if not entry.is_dir()} == {path, output},
             "the member directory holds other files than its receipt and output")
-    require(execution["inputs_sha256"] == consumed_inputs(project, request), "changed input after execution")
-    provenance.verify_run_manifest(path, search_roots=[directory, project], expected_document=receipt)
+    expected = consumed_inputs(project, request)
+    inputs = execution["inputs_sha256"]
+    index = pbl_history.INDEX
+    if inputs.get(index) == expected[index]:
+        require(inputs == expected, "changed input after execution")
+        provenance.verify_run_manifest(path, search_roots=[directory, project], expected_document=receipt)
+    else:
+        committed_index = pbl_history.historical_index(project, inputs.get(index))
+        expected[index] = provenance.hash_bytes(committed_index)
+        require(inputs == expected, "changed input after execution")
+        provenance.verify_manifest_integrity(receipt)
+        # Input paths were rehashed above. The only output is the member file.
+        require(execution["outputs_sha256"] == {
+            output.relative_to(directory).as_posix(): digest(output),
+        }, "historical member output hash mismatch")
     data = check_output(request, member, output)
     require(execution["runtime_adapter"] == receipt["runtime"]["adapter"] == data["adapter"]
             and execution_facts(data).items() <= receipt["execution_receipt"].items(),

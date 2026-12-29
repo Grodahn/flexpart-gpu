@@ -1,5 +1,7 @@
 # Forward RELEASES mass in FLEXPART
 
+The producer corpus and full replay for the retired PBL cases are pinned by [#684](../corpus-pbl-retirement.md).
+
 For a non-domain-filling forward run with `LDIRECT=1` and `IND_SOURCE=1`,
 the native RELEASES `MASS` is the total species inventory in kilograms.
 The two loss-free ADV-ANA-001 controls use the same instantaneous

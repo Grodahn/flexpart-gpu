@@ -1,5 +1,7 @@
 # Adaptive and fixed turbulence timesteps (#630)
 
+The observed comparison below describes the R1 configurations. [#684](../corpus-pbl-retirement.md) records their immutable inputs and sources. R2 requires its own scientific admission.
+
 **Decision D, BLOCKED.** The pinned original exercised all three Gaussian Hanna
 regimes. The as-named stable and unstable fixtures exercised the opposite
 regimes, and each original diagnosed a mixing height of 4,500 m.

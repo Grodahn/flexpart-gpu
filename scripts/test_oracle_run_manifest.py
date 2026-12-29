@@ -10,6 +10,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from corpus.corpus_selection import load_index, oracle_fixture_case
 from oracle_environment import committed_build
 from oracle_reference import release_pin, resolve_reference
 from write_oracle_run_manifest import (
@@ -32,12 +33,30 @@ class OracleRunManifestTest(unittest.TestCase):
         self.selection = resolve_reference(root=PROJECT)
 
     def test_environment_inherits_all_registered_case_bindings(self):
-        cases = json.loads((PROJECT / "fixtures/corpus/corpus.json").read_bytes())["reference_successors"]
-        self.assertEqual(len(cases), 9)
+        cases = load_index(PROJECT)["reference_successors"]
+        self.assertEqual(len(cases), 6)
         for entry in cases:
             for selection in (self.selection, release_pin(root=PROJECT)):
                 with self.subTest(case=entry["id"], environment=selection.environment):
                     require_successor_case(PROJECT, entry["id"], entry["predecessor"], selection)
+
+    def test_corrected_pbl_cases_bind_directly_to_the_release_and_retired_ids_are_refused(self):
+        index = load_index(PROJECT)
+        release = release_pin(root=PROJECT)
+        reference = json.loads(release.manifest_path.read_bytes())
+        self.assertEqual(release.pinned_commit, self.selection.pinned_commit)
+        for predecessor in ("PBL-STABLE-004", "PBL-NEUTRAL-005", "PBL-UNSTABLE-006"):
+            current = f"{predecessor}-R2"
+            with self.subTest(case=current):
+                self.assertEqual(oracle_fixture_case(index, current), current)
+                case = json.loads((PROJECT / f"fixtures/corpus/cases/{current}.json").read_bytes())
+                profile = reference["execution_profile"]
+                self.assertEqual(case["execution_profile"], {
+                    "id": profile["id"], "version": profile["version"],
+                    "manifest_path": release.manifest_path.relative_to(PROJECT).as_posix(),
+                })
+                with self.assertRaisesRegex(ValueError, "unregistered or ambiguous reference successor"):
+                    require_successor_case(PROJECT, f"{predecessor}-FP112", current, self.selection)
 
     def test_successor_rejects_foreign_base_and_changed_physics(self):
         read_bytes = Path.read_bytes

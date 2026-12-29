@@ -51,6 +51,7 @@ def load_generator():
 
 GEN = load_generator()
 
+from corpus_selection import reject_superseded
 from decode_oracle_output import verify_release_inventory
 from validation_case_schema import ValidationCaseSchemaError, validate_case_document
 
@@ -364,6 +365,8 @@ def audit_reference_successor(root, case_id):
     index = json.loads((fixtures / "corpus.json").read_bytes())
     registered = [entry for entry in index["reference_successors"] if entry["id"] == case_id]
     if len(registered) != 1:
+        if index.get("version") == 2:
+            reject_superseded(index, case_id)
         raise ValueError(f"{case_id}: no unique registered successor")
     predecessor = registered[0]["predecessor"]
     require_successor_case(root, case_id, predecessor, selection)
@@ -416,6 +419,11 @@ def main() -> None:
 
     fixtures = Path(args.fixtures)
     corpus_index = json.loads((fixtures / "corpus.json").read_text(encoding="utf-8"))
+    if fixtures.resolve() == REPO / "fixtures/corpus":
+        try:
+            reject_superseded(corpus_index, args.case_id)
+        except ValueError as exc:
+            parser.error(str(exc))
     fort_dir = fixtures / "fortran"
     cases = {c["id"]: c for c in corpus_index["cases"]}
     # A registered successor is audited only when named explicitly. Its Fortran

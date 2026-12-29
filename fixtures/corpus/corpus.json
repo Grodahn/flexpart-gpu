@@ -1,10 +1,10 @@
 {
-  "version": 1,
-  "issue": "RISK-03.3G-01 (Issue #6), point 2: reproducible FLEXPART-11.1 test corpus",
+  "version": 2,
+  "issue": "RISK-03.3G-01 (Issue #6), point 2: reproducible pinned FLEXPART test corpus",
   "oracle": {
-    "manifest": "reference/flexpart-11.1.json",
-    "pinned_commit": "c70586c2b7f5258850705325881c61f557ea9bd8",
-    "note": "Unmodified upstream sources only. Verification via cargo run --bin reference-check and scripts/compare-fortran.sh / scripts/run-corpus.sh."
+    "manifest": "reference/flexpart-11.2.json",
+    "pinned_commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "note": "Unmodified upstream sources only. The oracle runner resolves the registered reference and execution environment."
   },
   "candidate_production_path": "ForwardTimeLoopDriver (src/simulation/timeloop.rs): WGSL dual-wind advection + fused Hanna/Langevin (n_substeps=4) + GPU PBL diagnostics + dry/wet deposition forcing. Isolated kernel dispatches (advection-only, Langevin-only, deposition-only, convection-workflow) are labeled isolated and are not full production runs.",
   "seed_note": "Candidate Philox key/counter are controllable per case (see cases/*.json). The Fortran oracle hard-codes its RNG seeds (random_mod.f90 alloc_random: iseed1=-7-i, iseed2=-88-i) with no namelist override; multi-seed oracle parity cannot be claimed. Stochastic corpus cases run the candidate with 10 independent Philox seeds and compare diagnostically against a single oracle realization.",
@@ -26,7 +26,8 @@
       "expected": "10 m/s * 3600 s = 36000 m eastward displacement; no north/south or vertical motion; plume does not spread; mass conserved.",
       "units": "wind m/s, displacement m, mass kg",
       "thresholds": "thresholds.json analytic_advection_* and mass_conservation_rel",
-      "artifacts": "target/corpus/candidate/ADV-ANA-001/ + target/corpus/oracle/ADV-ANA-001/ + target/corpus/comparison_report.json"
+      "artifacts": "target/corpus/candidate/ADV-ANA-001/ + target/corpus/oracle/ADV-ANA-001/ + target/corpus/comparison_report.json",
+      "synthetic": "candidate-and-oracle"
     },
     {
       "id": "WIND-UNI-002",
@@ -45,7 +46,8 @@
       "expected": "Center of mass advects east/south with 5/-3 m/s wind; plume spreads in x/y/z; all particles remain in [0, BLH]; total mass conserved without deposition.",
       "units": "wind m/s, positions degrees/m, mass kg",
       "thresholds": "mass_conservation_rel + pbl_confinement_margin_m; spread reported diagnostically",
-      "artifacts": "target/corpus/candidate/WIND-UNI-002/ (10 seeds) + target/corpus/oracle/WIND-UNI-002/ + comparison metrics"
+      "artifacts": "target/corpus/candidate/WIND-UNI-002/ (10 seeds) + target/corpus/oracle/WIND-UNI-002/ + comparison metrics",
+      "synthetic": "candidate-and-oracle"
     },
     {
       "id": "WIND-SHEAR-003",
@@ -64,64 +66,71 @@
       "expected": "Mean displacement follows the release-height wind; vertical shear stretches the plume along-wind (growing x-variance and x/z covariance); mass conserved; PBL confined.",
       "units": "wind m/s, shear 1/s, positions degrees/m, mass kg",
       "thresholds": "mass_conservation_rel + pbl_confinement_margin_m; shear-stretch reported diagnostically",
-      "artifacts": "target/corpus/candidate/WIND-SHEAR-003/ (10 seeds) + target/corpus/oracle/WIND-SHEAR-003/ + comparison metrics"
+      "artifacts": "target/corpus/candidate/WIND-SHEAR-003/ (10 seeds) + target/corpus/oracle/WIND-SHEAR-003/ + comparison metrics",
+      "synthetic": "candidate-and-oracle"
     },
     {
-      "id": "PBL-STABLE-004",
+      "id": "PBL-STABLE-004-R2",
       "issue_requirement": 3,
       "title": "Stable boundary-layer profile",
       "status": "implemented",
       "candidate": {
         "path": "production ForwardTimeLoopDriver with stable surface forcing",
-        "runner": "src/bin/corpus-run.rs (case PBL-STABLE-004)",
-        "fixture": "fixtures/corpus/cases/PBL-STABLE-004.json"
+        "runner": "scripts/run-corpus.sh candidate PBL-STABLE-004-R2",
+        "fixture": "fixtures/corpus/cases/PBL-STABLE-004-R2.json"
       },
       "oracle": {
-        "runner": "scripts/run-corpus.sh oracle PBL-STABLE-004 (Docker, stable synthetic surface: negative heat flux, low BLH)",
-        "fixture": "fixtures/corpus/fortran/PBL-STABLE-004/"
+        "runner": "scripts/run-corpus.sh oracle PBL-STABLE-004-R2",
+        "fixture": "fixtures/corpus/fortran/PBL-STABLE-004-R2/"
       },
-      "expected": "Suppressed vertical mixing: small vertical standard deviation, mean height stays near the 50 m release within a 500 m PBL.",
+      "expected": "The FLEXPART 11.2 input observation resolves the intended regime and derived surface fields. The candidate comparison remains diagnostic under #151/#673.",
       "units": "heat flux W/m2, Obukhov 1/m, heights m",
       "thresholds": "pbl_confinement_margin_m; vertical quantiles reported diagnostically",
-      "artifacts": "target/corpus/candidate/PBL-STABLE-004/ (10 seeds) + oracle + comparison metrics"
+      "artifacts": "target/corpus/candidate/PBL-STABLE-004-R2/ (10 seeds) + oracle + comparison metrics",
+      "synthetic": "candidate-and-oracle",
+      "input_equivalence": "INPUT_EQUIVALENCE_NOT_DEMONSTRATED"
     },
     {
-      "id": "PBL-NEUTRAL-005",
+      "id": "PBL-NEUTRAL-005-R2",
       "issue_requirement": 3,
       "title": "Neutral boundary-layer profile",
       "status": "implemented",
       "candidate": {
         "path": "production ForwardTimeLoopDriver with neutral surface forcing",
-        "runner": "src/bin/corpus-run.rs (case PBL-NEUTRAL-005) and CI smoke tests/integration/corpus.rs",
-        "fixture": "fixtures/corpus/cases/PBL-NEUTRAL-005.json"
+        "runner": "scripts/run-corpus.sh candidate PBL-NEUTRAL-005-R2",
+        "fixture": "fixtures/corpus/cases/PBL-NEUTRAL-005-R2.json"
       },
       "oracle": {
-        "runner": "scripts/run-corpus.sh oracle PBL-NEUTRAL-005 (Docker, neutral synthetic surface)",
-        "fixture": "fixtures/corpus/fortran/PBL-NEUTRAL-005/"
+        "runner": "scripts/run-corpus.sh oracle PBL-NEUTRAL-005-R2",
+        "fixture": "fixtures/corpus/fortran/PBL-NEUTRAL-005-R2/"
       },
-      "expected": "Moderate vertical mixing through a 1500 m PBL; mean height above release; non-trivial vertical spread; PBL confined; mass conserved.",
+      "expected": "The FLEXPART 11.2 input observation resolves the intended regime and derived surface fields. The candidate comparison remains diagnostic under #151/#673.",
       "units": "heat flux W/m2, Obukhov 1/m, heights m",
       "thresholds": "mass_conservation_rel + pbl_confinement_margin_m",
-      "artifacts": "target/corpus/candidate/PBL-NEUTRAL-005/ + oracle + comparison metrics"
+      "artifacts": "target/corpus/candidate/PBL-NEUTRAL-005-R2/ + oracle + comparison metrics",
+      "synthetic": "candidate-and-oracle",
+      "input_equivalence": "INPUT_EQUIVALENCE_NOT_DEMONSTRATED"
     },
     {
-      "id": "PBL-UNSTABLE-006",
+      "id": "PBL-UNSTABLE-006-R2",
       "issue_requirement": 3,
       "title": "Unstable (convective) boundary-layer profile",
       "status": "implemented",
       "candidate": {
         "path": "production ForwardTimeLoopDriver with unstable surface forcing",
-        "runner": "src/bin/corpus-run.rs (case PBL-UNSTABLE-006)",
-        "fixture": "fixtures/corpus/cases/PBL-UNSTABLE-006.json"
+        "runner": "scripts/run-corpus.sh candidate PBL-UNSTABLE-006-R2",
+        "fixture": "fixtures/corpus/cases/PBL-UNSTABLE-006-R2.json"
       },
       "oracle": {
-        "runner": "scripts/run-corpus.sh oracle PBL-UNSTABLE-006 (Docker, unstable synthetic surface: positive heat flux, deep BLH)",
-        "fixture": "fixtures/corpus/fortran/PBL-UNSTABLE-006/"
+        "runner": "scripts/run-corpus.sh oracle PBL-UNSTABLE-006-R2",
+        "fixture": "fixtures/corpus/fortran/PBL-UNSTABLE-006-R2/"
       },
-      "expected": "Vigorous vertical mixing: large vertical standard deviation and mean height well above release within a 2000 m PBL. Deep convection itself stays disabled (LCONVECTION=0).",
+      "expected": "The FLEXPART 11.2 input observation resolves the intended regime and derived surface fields. The candidate comparison remains diagnostic under #151/#673.",
       "units": "heat flux W/m2, Obukhov 1/m, heights m",
       "thresholds": "pbl_confinement_margin_m; vertical quantiles reported diagnostically",
-      "artifacts": "target/corpus/candidate/PBL-UNSTABLE-006/ (10 seeds) + oracle + comparison metrics"
+      "artifacts": "target/corpus/candidate/PBL-UNSTABLE-006-R2/ (10 seeds) + oracle + comparison metrics",
+      "synthetic": "candidate-and-oracle",
+      "input_equivalence": "INPUT_EQUIVALENCE_NOT_DEMONSTRATED"
     },
     {
       "id": "DRY-007",
@@ -140,7 +149,8 @@
       "expected": "Total airborne mass decays exponentially with the dry-deposition rate; deposited reservoir grows complementarily; mass budget (airborne + deposited) conserved.",
       "units": "deposition velocity m/s, rate 1/s, mass kg",
       "thresholds": "deposition_cpu_abs / deposition_gpu_abs for isolated kernels; driver/oracle reservoir budgets gated by budget_closure_rel",
-      "artifacts": "target/corpus/candidate/DRY-007/ + oracle + process budgets"
+      "artifacts": "target/corpus/candidate/DRY-007/ + oracle + process budgets",
+      "synthetic": "candidate-and-oracle"
     },
     {
       "id": "WET-008",
@@ -159,7 +169,8 @@
       "expected": "Total airborne mass decays exponentially with the scavenging coefficient times precipitating fraction; wet-deposited reservoir grows complementarily.",
       "units": "scavenging coefficient 1/s, precipitating fraction 1, mass kg",
       "thresholds": "deposition_cpu_abs / deposition_gpu_abs for isolated kernels; driver/oracle reservoir budgets gated by budget_closure_rel",
-      "artifacts": "target/corpus/candidate/WET-008/ + oracle + process budgets"
+      "artifacts": "target/corpus/candidate/WET-008/ + oracle + process budgets",
+      "synthetic": "candidate-and-oracle"
     },
     {
       "id": "REPEAT-009",
@@ -178,7 +189,8 @@
       "expected": "Candidate reruns with the same seed produce bit-identical particle states and metrics.",
       "units": "Philox key/counter (u32), positions grid/m",
       "thresholds": "exact equality for candidate rerun",
-      "artifacts": "target/corpus/candidate/REPEAT-009/seed_*.json"
+      "artifacts": "target/corpus/candidate/REPEAT-009/seed_*.json",
+      "synthetic": "candidate"
     },
     {
       "id": "RESTART-010",
@@ -283,27 +295,6 @@
       "fixture": "fixtures/corpus/fortran/WIND-SHEAR-003"
     },
     {
-      "id": "PBL-STABLE-004-FP112",
-      "predecessor": "PBL-STABLE-004",
-      "reference": "11.2",
-      "manifest": "fixtures/corpus/cases/PBL-STABLE-004-FP112.json",
-      "fixture": "fixtures/corpus/fortran/PBL-STABLE-004"
-    },
-    {
-      "id": "PBL-NEUTRAL-005-FP112",
-      "predecessor": "PBL-NEUTRAL-005",
-      "reference": "11.2",
-      "manifest": "fixtures/corpus/cases/PBL-NEUTRAL-005-FP112.json",
-      "fixture": "fixtures/corpus/fortran/PBL-NEUTRAL-005"
-    },
-    {
-      "id": "PBL-UNSTABLE-006-FP112",
-      "predecessor": "PBL-UNSTABLE-006",
-      "reference": "11.2",
-      "manifest": "fixtures/corpus/cases/PBL-UNSTABLE-006-FP112.json",
-      "fixture": "fixtures/corpus/fortran/PBL-UNSTABLE-006"
-    },
-    {
       "id": "DRY-007-FP112",
       "predecessor": "DRY-007",
       "reference": "11.2",
@@ -324,5 +315,13 @@
       "manifest": "fixtures/corpus/cases/ETEX-MINI-013-FP112.json",
       "fixture": "fixtures/etex/mini/config"
     }
-  ]
+  ],
+  "superseded_cases": {
+    "PBL-STABLE-004": "PBL-STABLE-004-R2",
+    "PBL-NEUTRAL-005": "PBL-NEUTRAL-005-R2",
+    "PBL-UNSTABLE-006": "PBL-UNSTABLE-006-R2",
+    "PBL-STABLE-004-FP112": "PBL-STABLE-004-R2",
+    "PBL-NEUTRAL-005-FP112": "PBL-NEUTRAL-005-R2",
+    "PBL-UNSTABLE-006-FP112": "PBL-UNSTABLE-006-R2"
+  }
 }

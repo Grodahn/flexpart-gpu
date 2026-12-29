@@ -17,15 +17,15 @@ Reference: 11.2 `d511c8cf8877a7fd1e57c48308706d0930687a62`, `resolute-eccodes-2.
 | The neutral heat flux was zero in every cell | drops heat flux and stress if one of them is zero everywhere, and uses a profile method (`windfields_mod.f90:2412-2437`) | u* = 0.01 m/s instead of the declared 0.35 m/s |
 | The mixing height was written as parameter 159 | does not use it for ECMWF weather | none; the candidate used 500, 1500 and 2000 m |
 
-The old cases, fixtures, generator and artifacts are unchanged. Their #52 reports keep every byte.
+The #151 observations preserve the original measurements. [#684](../corpus-pbl-retirement.md)
+archives the first revision with its exact inputs and source identities.
 
 ## What changed
 
 - Weather profile [`flexpart-synthetic-grib-v2`](../../reference/oracle-meteorology/synthetic-grib-v2.json), written by
   [`generate_pbl_grib.py`](../../scripts/generate_pbl_grib.py). Every surface field that the original reads comes from the
   case. The heat flux changes sign once, there. A named column gives a mixed or stable layer below a stable one.
-- Three revised cases, listed in [`case-revisions.json`](../../fixtures/corpus/case-revisions.json). `corpus.json` keeps its bytes, because retained ensembles bind it.
-  They run only when selected by name.
+- Three revised cases, listed in [`case-revisions.json`](../../fixtures/corpus/case-revisions.json). They are the current PBL cases in corpus v2.
 - The neutral case has a heat flux of -0.01 W/m2, so that the original keeps the stress.
 - u*, 1/L, w*, mixing height and tropopause height of a case are results of the original, not chosen values.
 - The #52 gate knows the new profile. Its verdict rules are unchanged.

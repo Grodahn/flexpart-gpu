@@ -27,6 +27,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 from agent_validation import corpus_runner  # noqa: E402
 import audit_oracle_stochastic_11_2 as qualification  # noqa: E402
 from check_corpus_reference_11_2 import audit_shared_inputs  # noqa: E402
+from corpus import pbl_history  # noqa: E402
 from corpus.audit_corpus_inputs import audit_reference_successor  # noqa: E402
 from corpus.ensemble_contract import (  # noqa: E402
     INDEX_NAME, RECEIPT_ERRORS, EnsembleError, check_index_document, corpus_root, count_members,  # noqa: F401
@@ -209,7 +210,11 @@ def check_consumed_inputs(project, request, receipt, run_directory):
     prefix = f"{case_id}/repository/"
     for key, sha in inputs.items():
         name = key.removeprefix(prefix)
-        if key.startswith(prefix) and name.startswith(DURABLE_INPUTS):
+        if not key.startswith(prefix):
+            continue
+        if name == pbl_history.INDEX and digest(project / name) != sha:
+            pbl_history.historical_index(project, sha)
+        elif name == pbl_history.INDEX or name.startswith(DURABLE_INPUTS):
             require(digest(project / name) == sha, f"changed input after execution: {name}")
     build = cache / f"flexpart-{version}" / record["build_cache_key"] / "build.json"
     require(digest(build) == record["build_receipt_sha256"], "the pristine build receipt changed")

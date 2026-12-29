@@ -1,0 +1,82 @@
+{
+ "schema": "flexpart-gpu.turbulent-x-registration.v1",
+ "issue": 743,
+ "claim": "At which latitude and stage FLEXPART 11.2 converts the turbulent horizontal displacement to grid units.",
+ "reference": {"commit": "d511c8cf8877a7fd1e57c48308706d0930687a62", "environment": "resolute-eccodes-2.34.1",
+  "routines": ["advance_mod::advance", "advance_mod::adv_in_pbl", "advance_mod::petterssen_corr", "advance_mod::update_xy", "turbulence_mod::windalign"]},
+ "rule": {
+  "first_stage": "x1 = x0 + (u0 + ut) dt dxconst / cos(lat(y0)), y1 = y0 + (v0 + vt) dt dyconst. One conversion for each synchronization interval, at the latitude of its start, for mean and turbulent part together.",
+  "correction": "x2 = x1 + (u1 - u0)/2 dt dxconst / cos(lat(y1)), y2 = y1 + (v1 - v0)/2 dt dyconst. No turbulent part. The latitude y1 contains the turbulent displacement of the first stage.",
+  "condition": "The correction runs only if the proposal of the next local step equals LSYNCTIME.",
+  "frame": "(ut, vt) is the stored pair (along, across), turned into the direction of the accumulated displacement of the mean wind. Without a mean wind the turbulent part is zero.",
+  "velocity": "The pair after the Langevin update of the same local step. Several local steps are summed before the conversion.",
+  "correction_height": "u1 is read at the height after the turbulent displacement.",
+  "edge": "x < 0, x >= nx-1, y < 0 or y > ny-1 stops the particle after the first stage and without a correction."
+ },
+ "grid": {"nx": 17, "ny": 241, "dx_deg": 0.5, "dy_deg": 0.5, "xlon0_deg": 0.0, "ylat0_deg": -40.0},
+ "column": {"height_m": [0.0, 1024.0, 16384.0], "z_m": 256.0, "hmix_m": 1024.0, "ustar": 0.001, "wstar": 0.0, "inverse_obukhov": -0.01,
+  "why": "Very weak forcing and random numbers of zero keep the prescribed velocities almost constant. The velocity that moved the particle is recorded."},
+ "time": {"interval_s": 512, "memory_interval_s": 2048, "why": "Powers of two keep the wind at both stages exact in binary32."},
+ "sections": {
+  "main": {
+   "positions": [[8.4, 160.3], [8.4, 170.7], [8.4, 180.3], [8.4, 190.7], [8.4, 199.7], [8.4, 10.3], [8.4, 230.3]],
+   "latitudes_deg": [40.15, 45.35, 50.15, 55.35, 59.85, -34.85, 75.15],
+   "winds": [[8, 0, 8, 0], [8, 0, 32, 16], [8, 0, -24, -16]],
+   "velocities": [[0, 0], [4, 0], [-4, 0], [0, 4], [0, -4], [3, -2], [-3, 2], [10, 12], [-10, -12]]
+  },
+  "frame": {
+   "position": [8.4, 180.3],
+   "winds": [[8, 0], [0, 8], [-8, 0], [0, -8], [6, 8], [-6, 8], [6, -8], [-6, -8], [0, 0]],
+   "velocities": [[4, 0], [0, 4], [3, -2]]
+  },
+  "local_steps": {
+   "local_step_s": 128, "position": [8.4, 199.7], "winds": [[8, 0, 32, 16], [8, 0, -24, -16]],
+   "velocities": [[10, 12], [-10, -12], [3, -2]]
+  },
+  "height": {
+   "position": [8.4, 180.3], "u_at_levels": [0, 8, 128], "w_over_sigw": [40, -30], "velocities": [[0, 0], [3, -2]]
+  },
+  "edge": {
+   "wind": [0.5, 0],
+   "rows": [
+    {"at": [0.1, 180.3], "velocity": [-12, 0], "stops": true}, {"at": [0.3, 180.3], "velocity": [-12, 0], "stops": false},
+    {"at": [15.9, 180.3], "velocity": [12, 0], "stops": true}, {"at": [15.7, 180.3], "velocity": [12, 0], "stops": false},
+    {"at": [8.4, 0.05], "velocity": [0, -12], "stops": true}, {"at": [8.4, 0.2], "velocity": [0, -12], "stops": false},
+    {"at": [8.4, 239.95], "velocity": [0, 12], "stops": true}, {"at": [8.4, 239.8], "velocity": [0, 12], "stops": false}
+   ]
+  }
+ },
+ "bound": {
+  "unit": "grid intervals",
+  "x": "2^-24 (2 + K M), K = 20 + 2 tan|lat| (|y dy| + 2 |lat|) pi/180, M = |u0 dt s(y0)| + |ut dt s(y0)| + |(u1-u0)/2 dt s(y1)|, s = dxconst/cos",
+  "y": "2^-24 (2 + 12 M), M = (|v0| + |vt| + |(v1-v0)/2|) dt dyconst",
+  "derivation": [
+   "All terms are binary32 rounding errors of the original and of a candidate together, with unit 2^-24.",
+   "2: the candidate adds each of two increments to a cell fraction, whose sum stays below 2 in magnitude. Its split into cell and fraction is exact. The original adds in binary64.",
+   "20: sums and products of the velocities, dt and the scale (3 for each program and stage), cosine (2 for the C library, 4 for the polynomials of the kernel), division (1 and 5, the WGSL limit of 2.5 ulp).",
+   "2 tan|lat| (...): three roundings of the latitude operand in each program, multiplied by the relative slope of 1/cos.",
+   "M sums magnitudes and not the signed displacement, because mean and turbulent part can cancel."
+  ],
+  "ceiling": 3e-06,
+  "ceiling_why": "The bound of #286 for the deterministic increments. No row may have a larger bound."
+ },
+ "audit": {
+  "original": "The rule above, evaluated in binary64 from the recorded velocities and winds, has to reproduce every position of the original within the bound of its row.",
+  "height_absolute_m_s": 1e-05,
+  "wrong_rules": {
+   "main": ["fixed scale at 50 degrees", "first stage at the latitude of its end", "turbulent part at the latitude of the end", "correction at the start latitude", "turbulent part in the correction"],
+   "frame": ["turbulent pair taken as (x, y)"],
+   "local_steps": ["one conversion for each local step", "correction in spite of shorter local steps"],
+   "height": ["correction wind at the height before the turbulence"]
+  },
+  "wrong_rule_rejected_if": "at least one row differs by more than 10 times its bound"
+ },
+ "device_test": {
+  "status": "Not run. It belongs to the change of the driver.",
+  "rows": "main and edge. The mean wind points to +x there, so the stored pair of the original and the grid components of the candidate are the same.",
+  "input": "turb_u and turb_v are the recorded velocities of the original after its update, because the candidate moves with the stored pair. The sampled winds of both stages must have the bits of the recorded ones; otherwise the row is invalid, not passed.",
+  "compare": "X and Y of the placed predictor with the first stage, X and Y after the corrector with the second stage, each within the bound of its row. The stop flag has to be equal.",
+  "controls": "The fixed scale at 50 degrees and a correction at the start latitude have to fail.",
+  "excluded": {"frame": "#7", "local_steps": "#630", "height": "#630"}
+ }
+}

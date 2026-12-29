@@ -169,6 +169,29 @@ The failure column of the original gives no height and ends the preparation with
 [Tests](../../src/gpu/meteorology/calcpar_oracle_tests.rs): `cargo test --lib calcpar_oracle_tests -- --nocapture --test-threads=1`.
 Level: isolated kernel against the original `calcpar`. The two columns with orography excess are not in scope: unsupported.
 
+## Real analyses (#667)
+
+Input: the 11 analyses of `m1-scale-b-pbl-fluxes` (ERA5, 121 x 81 cells, 137 levels, 1994-10-23 15 UTC to 10-24 21 UTC).
+
+- **Sample:** 275 columns on a regular grid (x 0 to 120 by 30, y 0 to 80 by 20, each analysis).
+  [Rule](../../fixtures/turbulence/calcpar-real-667-v1/registration.json), committed before the first original and the first device value.
+- **Undecided comparisons:** the layers of real columns are thin, so rounding can change a level or sublevel. The rule therefore holds each
+  result that rounding admits ([`calcpar_real.py`](../../scripts/turbulence/calcpar_real.py)). 192 columns have one result, 83 have several. In 4
+  of them the admissible heights lie more than 50 m apart, in the first cell of 1994-10-23 18 UTC between 343 m and 651 m. This is
+  a property of the search in the original, not of the device.
+- **Original:** the unmodified `calcpar` meets the rule in all 275 columns. Each wrong rule of #63 fails in 8 or more columns.
+- **Limit:** the columns are not committed, only their hash. The oracle gate does not run this original again.
+
+- **Device:** WARP (DX12) completes all 107,811 columns and meets the rule in the 275 columns. The run on physical hardware is open.
+
+Test, with ecCodes and the prepared dataset (ignored by default, because CI has no such data):
+
+```bash
+FLEXPART_GPU_624_PREPARED="$FLEXPART_DATA_ROOT/Prepared/ERA5/m1-scale-b-pbl-fluxes" cargo test --locked --features eccodes --lib calcpar_real_tests -- --ignored --nocapture --test-threads=1
+```
+
+Level: isolated derivation on real input against the original routine. No run of a model and no parity claim.
+
 ## Split of the obligations of #63
 
 | Obligation | State | Owner |

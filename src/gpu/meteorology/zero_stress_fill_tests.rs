@@ -404,8 +404,10 @@ fn test_zero_stress_fill_costs_nothing_without_a_pair() {
     }
     let (first, bracket, step) = cost(&without, None);
     println!("ZERO-STRESS-113 [buffers, bytes, pipelines, bind groups] without a pair: bracket {bracket:?}, step {step:?}");
-    // Two analyses of eight fields and seven grids, and the input cells. Input cells, blend, height.
-    assert_eq!([bracket[0], bracket[2], bracket[3]], [31, 3, 0]);
+    // The counts of 3c4e8e45, the revision before the fill, measured there with the same calls.
+    // Two analyses of eight fields with two buffers each and of seven grids, and the input cells.
+    // Pipelines: input cells, blend, height.
+    assert_eq!([bracket[0], bracket[2], bracket[3]], [47, 3, 0]);
     // Per analysis two parts of the cells and the diagnosis. Then six blends with one uniform
     // buffer, and the mixing height.
     assert_eq!([step[0], step[2], step[3]], [8, 0, 13]);
@@ -463,9 +465,15 @@ fn test_zero_stress_fill_in_both_production_drivers() {
     // Valid host fields that no canonical source contains must have no influence.
     let foreign = [foreign_surface(), foreign_surface()];
     let zero = [0, 1].map(|_| SurfaceFields::zeros(SHAPE.0, SHAPE.1));
-    let forward = (run_forward as fn(&_, bool, &_) -> States, 0, 1);
-    let backward = (run_backward as fn(&_, bool, &_) -> States, SPAN_SECONDS, -1);
-    for (run, start, direction) in [forward, backward] {
+    // The forward release window begins with the first step, so its particles exist from the second.
+    let forward = (run_forward as fn(&_, bool, &_) -> States, 0, 1, 1);
+    let backward = (
+        run_backward as fn(&_, bool, &_) -> States,
+        SPAN_SECONDS,
+        -1,
+        0,
+    );
+    for (run, start, direction, first_step) in [forward, backward] {
         let canonical = run(&weather, true, &foreign);
         assert!(canonical == run(&weather, true, &zero), "host fields");
         assert_eq!(canonical.len(), STEPS);
@@ -475,7 +483,12 @@ fn test_zero_stress_fill_in_both_production_drivers() {
             assert!(*pbl == bits(&expected), "PBL grids of step {index}");
             let particles: Vec<Particle> = bytemuck::pod_collect_to_vec(particles);
             assert_eq!(particles.len(), PARTICLES);
+            if index < first_step {
+                assert!(particles.iter().all(|p| p.flags == 0), "step {index}");
+                continue;
+            }
             for particle in &particles {
+                assert!(particle.is_active(), "step {index}");
                 let state = [particle.pos_x, particle.pos_y, particle.pos_z];
                 let turbulence = [particle.turb_u, particle.turb_v, particle.turb_w];
                 assert!(state.iter().chain(&turbulence).all(|v| v.is_finite()));
@@ -486,6 +499,7 @@ fn test_zero_stress_fill_in_both_production_drivers() {
             let particles: Vec<Particle> = bytemuck::pod_collect_to_vec(&state.0);
             particles.iter().map(|p| p.pos_z.to_bits()).collect()
         };
-        assert_ne!(heights(&canonical[0]), heights(&canonical[STEPS - 1]));
+        let first = usize::try_from(first_step).unwrap();
+        assert_ne!(heights(&canonical[first]), heights(&canonical[STEPS - 1]));
     }
 }

@@ -245,7 +245,7 @@ provider requirements.
 | `friction_velocity` | `ustar`; `getfields_mod::calcpar -> scalev(ps,tt2,td2,sfcstress)` or profile fallback | X,Y; m/s | instantaneous derived | PBL; dry deposition |
 | `convective_velocity_scale` | `wstar`, diagnosed by `calcpar -> richardson` together with mixing height | X,Y; m/s | instantaneous derived | PBL/turbulence |
 | `mixing_height` | boundary-layer height `hmix`, diagnosed in `calcpar -> richardson` | X,Y; m AGL | instantaneous derived | PBL/turbulence |
-| `tropopause_height` | thermal tropopause `tropopause`, diagnosed in `calcpar` from thermodynamic profile | X,Y; m | instantaneous derived | vertical-regime logic |
+| `tropopause_height` | thermal tropopause `tropopause`, diagnosed in `calcpar` from thermodynamic profile ([#651](research/tropopause-height-651.md)) | X,Y; m AGL | instantaneous derived | vertical-regime logic |
 | `inverse_obukhov_length` | `oli=1/L`; `calcpar -> obukhov` from surface/thermodynamic forcing | X,Y; 1/m, signed | instantaneous derived | PBL; dry deposition |
 
 <!-- END DETAILED FIELD TRACE MATRIX -->

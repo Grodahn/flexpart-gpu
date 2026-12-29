@@ -1,0 +1,85 @@
+{
+  "cells": {
+    "etex": {
+      "first_cell": [
+        0,
+        0
+      ],
+      "size": [
+        5,
+        5
+      ],
+      "stride": [
+        16,
+        10
+      ]
+    },
+    "europe": {
+      "first_cell": [
+        0,
+        0
+      ],
+      "size": [
+        6,
+        15
+      ],
+      "stride": [
+        56,
+        12
+      ]
+    },
+    "europe-highest": {
+      "first_cell": [
+        216,
+        120
+      ],
+      "size": [
+        1,
+        1
+      ],
+      "stride": [
+        1,
+        1
+      ]
+    },
+    "europe-lowest": {
+      "first_cell": [
+        224,
+        4
+      ],
+      "size": [
+        1,
+        1
+      ],
+      "stride": [
+        1,
+        1
+      ]
+    }
+  },
+  "note": "Binary32 values of temperature, specific humidity, surface pressure, 2 m temperature and 2 m dew point. Contains modified Copernicus Climate Change Service information 2026, ERA5 Complete, DOI 10.24381/cds.143582cf, CC BY 4.0.",
+  "schema": "flexpart-gpu.tropopause-real-columns.v1",
+  "sha256": "f757e37fddb985c138282266d9e0fc27579936bda44610a0066aca4e55a238ab",
+  "sources": {
+    "etex": {
+      "grid": {
+        "dy": 0.25,
+        "nx": 65,
+        "ny": 41,
+        "ylat0": 43.0
+      },
+      "path": "fixtures/meteorology/prepared-flex-extract-v1/1994102321.grib",
+      "sha256": "e77663b63b6e0a6a421ae0d47f05db1c6d0dd82d4f4e02a81a921506dedb4bfd"
+    },
+    "europe": {
+      "grid": {
+        "dy": 0.25,
+        "nx": 281,
+        "ny": 169,
+        "ylat0": 30.0
+      },
+      "path": "Prepared/ERA5/europe-21d/members/2018122000/complete.grib",
+      "sha256": "2633b08186063f3ad1d09708c9a3848697cf7a24d2ddda23be148295d9319c06"
+    }
+  }
+}

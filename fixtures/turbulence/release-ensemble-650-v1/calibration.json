@@ -1,0 +1,85 @@
+{
+  "claim": "Simulated numbers of numpy. No original and no candidate value.",
+  "failed_simulations": 0,
+  "negative_controls": {
+    "not_limited": {
+      "cells_outside_range": 15,
+      "failed_tests": 0,
+      "kinds": [],
+      "rejected": true
+    },
+    "same_block_for_two_ids": {
+      "cells_outside_range": 0,
+      "failed_tests": 50,
+      "kinds": [
+        "neighbour",
+        "shape"
+      ],
+      "rejected": true
+    },
+    "same_number_twice": {
+      "cells_outside_range": 0,
+      "failed_tests": 30,
+      "kinds": [
+        "correlation",
+        "square_correlation"
+      ],
+      "rejected": true
+    },
+    "shifted": {
+      "cells_outside_range": 15,
+      "failed_tests": 93,
+      "kinds": [
+        "mean",
+        "shape"
+      ],
+      "rejected": true
+    },
+    "transport_number_reused": {
+      "cells_outside_range": 0,
+      "failed_tests": 3,
+      "kinds": [
+        "first_step"
+      ],
+      "rejected": true
+    },
+    "uniform": {
+      "cells_outside_range": 0,
+      "failed_tests": 45,
+      "kinds": [
+        "shape"
+      ],
+      "rejected": true
+    },
+    "wrong_scale": {
+      "cells_outside_range": 15,
+      "failed_tests": 138,
+      "kinds": [
+        "shape",
+        "square_correlation",
+        "variance"
+      ],
+      "rejected": true
+    },
+    "zero_state": {
+      "cells_outside_range": 0,
+      "failed_tests": 138,
+      "kinds": [
+        "shape",
+        "square_correlation",
+        "variance"
+      ],
+      "rejected": true
+    }
+  },
+  "numpy": "2.5.3",
+  "p_values": 114000,
+  "p_values_below": {
+    "0.0001": 5,
+    "0.001": 114,
+    "0.01": 1138
+  },
+  "registration_sha256": "f61d8979549847b07c1deda0c876a83bd898b633eb54ebc004b3278216ebb9b2",
+  "schema": "flexpart-gpu.release-ensemble-calibration.v1",
+  "simulations": 400
+}

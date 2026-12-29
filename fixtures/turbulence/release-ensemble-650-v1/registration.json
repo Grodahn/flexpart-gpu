@@ -1,0 +1,116 @@
+{
+ "schema": "flexpart-gpu.release-ensemble-registration.v1",
+ "issue": 650,
+ "statement": "Registered before the first original output of this probe and before any candidate value. Original evidence and the metrics for a later candidate. No candidate, no production initialization, no parity verdict.",
+ "reference": {
+  "version": "11.2",
+  "commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+  "environment": "resolute-eccodes-2.34.1",
+  "routines": ["initialise_mod::init_particle", "interpol_mod::interpol_pbl", "turbulence_mod::hanna", "random_mod::gasdev1", "random_mod::ran3"],
+  "configuration": "turbswitch true (CTL 5), CBLFLAG 0, eta=no, one thread, forward, no mesoscale turbulence"
+ },
+ "reused": {
+  "release-state-635-v1": "Nine single releases in constant fields: table index, arithmetic of u, v, w/sigw, sign, first proposal, and the start of three real model runs.",
+  "substep-500-v1": "Hanna values of the original and the registered profile rule for the device.",
+  "timestep-630-v1": "Traces of three model runs: every init_particle call of 12 synchronization intervals."
+ },
+ "gaps": {
+  "T": "Population of the original numbers: all start positions of the table rannumb, each once.",
+  "E": "Distribution over many releases and its height dependence.",
+  "P": "Which grid points and analyses the release reads if the fields are not constant, and the branch above the mixing height."
+ },
+ "profiles_from": "fixtures/turbulence/substep-500-v1/registration.json",
+ "ensemble": {
+  "profiles": ["stable", "neutral", "unstable"],
+  "zeta": [0.05, 0.2, 0.5, 0.8, 0.95],
+  "particles_per_cell": 65536,
+  "size_basis": "A power of two near the size of one ordinary run: 15 cells give 983040 releases. The detectable differences below follow from it. It was not chosen from an output."
+ },
+ "profile_cases": {
+  "corner_order": "(0,0), (1,0), (0,1), (1,1)",
+  "mixing_height_factor": [[1.0, 0.75, 0.875, 0.5], [0.625, 1.25, 1.0, 0.75]],
+  "ustar_factor": [[1.0, 1.25, 0.75, 1.5], [0.5, 1.0, 1.25, 0.75]],
+  "wstar_factor": [[1.0, 0.5, 1.5, 1.25], [0.75, 1.0, 0.5, 1.25]],
+  "inverse_obukhov_factor": [[1.0, 0.5, 2.0, 1.5], [1.5, 1.0, 0.5, 0.75]],
+  "changing_sign_inverse_obukhov_factor": [[1.0, -0.5, 2.0, 1.5], [-1.5, 1.0, 0.5, -0.75]],
+  "positions": [[0.25, 0.5], [0.75, 0.125]],
+  "times_s": [0, 2048],
+  "analysis_times_s": [0, 8192],
+  "heights": "0.25 h, the middle between the interpolated and the largest mixing height, h, the next binary32 number above h, and 1.5 h, with h the largest of the eight values"
+ },
+ "reference_distribution": {
+  "id": "clipped_normal_3",
+  "definition": "A standard normal number, limited to -3 and 3 as in gasdev1. The three numbers of one release are independent, and so are the numbers of two releases.",
+  "scale": "u/sigu, v/sigv and w/sigw at the release height",
+  "reason": "The original draws from a finite table of 6000000 numbers. Section T shows how far this table is from the ideal distribution. A candidate is compared with the ideal distribution, not with the accidental moments of the table."
+ },
+ "bins": {
+  "edges": "Below -a, 32 classes of equal probability of the normal distribution between -a and a, above a, with a = 2.9997",
+  "edge_basis": "The two outer classes hold the limited numbers. The distance 3e-4 to 3 is the registered relative profile rule 1e-4 of #500, so that a rounding error of sigma cannot move a limited number to another class."
+ },
+ "tests": {
+  "per_cell": {
+   "mean": "mean of each component; normal, variance s2/N",
+   "variance": "second moment about zero of each component; normal, variance (m4 - s2^2)/N",
+   "shape": "chi-square over the 34 classes of each component; 33 degrees of freedom",
+   "correlation": "mean product of u-v, u-w and v-w; normal, variance s2^2/N",
+   "square_correlation": "mean product of the squares of each pair, minus s2^2; variance m4^2 - s2^4 over N",
+   "neighbour": "mean product of the same component of consecutive releases; variance s2^2/(N-1)"
+  },
+  "pooled": {
+   "mean": "each component over all cells",
+   "variance": "each component over all cells",
+   "first_step": "mean product of each initial number with the first u, v and w number of the first local step; variance s2^2/N"
+  },
+  "constants": "s2 and m4 are the second and fourth moment of the reference distribution, in closed form",
+  "count": 285,
+  "family_false_alarm": 0.001,
+  "false_alarm_basis": "Convention, fixed here: a correct implementation fails once in 1000 choices of the key. One declared key is evaluated once. Each test gets 0.001/285 (Bonferroni), which holds for dependent tests too.",
+  "decision": "All p-values at or above 0.001/285. A failed test is a finding. It is not repeated with another key or sample size.",
+  "power": "The report lists the difference of mean and variance that a test finds with probability 0.99."
+ },
+ "expectations_original": {
+  "table": "No entry outside -3 and 3. Moments are reported beside their standard error, without a criterion.",
+  "index": "In all releases of E the state has the bits of three consecutive entries at one index, u and v multiplied by sigu and sigv, w unscaled, and the sign is 1.",
+  "ensemble": "The original ensemble passes the tests above. If it does not, the test or the reference distribution is wrong and no candidate is measured before that is resolved.",
+  "profile": "h is the largest of the eight mixing heights. u*, w* and 1/L are interpolated bilinearly and then in time, L is the reciprocal; equal bits in a binary32 replay. At h the release is in the layer, one binary32 step above it is not.",
+  "above": "Above h: u and v are 0.3 times the first two numbers, w = 0, sign 1, proposal = LSYNCTIME."
+ },
+ "negative_controls": {
+  "profile": ["interpolated_mixing_height", "first_analysis_only", "nearest_point", "interpolated_obukhov_length", "layer_without_edge"],
+  "distribution": {
+   "zero_state": "all numbers 0, as Particle::new",
+   "not_limited": "normal numbers without the limit of 3",
+   "wrong_scale": "numbers multiplied by 1.05",
+   "shifted": "0.05 added",
+   "uniform": "uniform numbers with the right variance",
+   "same_number_twice": "w uses the number of u",
+   "same_block_for_two_ids": "two consecutive releases share their numbers",
+   "transport_number_reused": "the first local step uses the numbers of the release"
+  }
+ },
+ "calibration": {
+  "purpose": "The p-values use normal and chi-square approximations. Independent simulations of a correct implementation show whether the approximation is good enough.",
+  "simulations": 400,
+  "seed": 650,
+  "rule": "Of 114000 p-values, the number below 0.001 lies between 80 and 150 (Poisson 114, about 0.1 % on each side), and at most 4 simulations fail as a whole (expected 0.4)."
+ },
+ "candidate_rules": {
+  "identity": {
+   "key": [3737180555, 305419896],
+   "base_counter": [0, 0, 0, 0],
+   "logical_ids": "0 to 983039 in the order of the cells; 65536 consecutive members for each cell",
+   "vertical_substeps": 4
+  },
+  "arithmetic": "With prescribed numbers in the 80 rows of P and the nine #635 rows: w/sigw has the bits of the number, u and v are within 1e-4 relative (the profile rule of #500), sign 1. The same branch in every row.",
+  "range": "No |u/sigu|, |v/sigv| or |w/sigw| above 3 (1 + 1e-4), with the sigma of the original.",
+  "distribution": "The tests above on the device state, divided by the sigma of the original.",
+  "addresses": "Recomputed on the host for the first, the last and the largest admitted logical ID and for all supported substep counts: no counter of the initial draw equals a counter of the transport or of the release position. Checked with integers, not with statistics.",
+  "invariance": "Equal bits for each logical ID after reordering of the slots, in one and in three cohorts, and for staggered release times.",
+  "once": "A particle that was not released in this step keeps its bits in turb_u, turb_v, turb_w and cbt through the release pass, also at a new weather bracket.",
+  "rejection": "A missing or nonfinite u*, w*, 1/L or mixing height, a missing logical ID, and a release above the mixing height while #643 is open end with an error before the state is used.",
+  "deterministic": "A run without turbulence has the same outputs, counters, pipelines and buffers as before.",
+  "execution": "WGSL on a software adapter and on a physical adapter, with recorded adapter, backend and driver.",
+  "scope": "These rules qualify the initial state. They say nothing about concentrations (#64)."
+ }
+}

@@ -78,11 +78,13 @@ ROUTINE_OUTPUTS = {
     "turbulence-substep": [("fixtures/turbulence/substep-500-v1/output.txt", "output.txt")],
     "density-gradient": [("fixtures/turbulence/density-gradient-625-v1/output", "output")],
     "release-state": [("fixtures/turbulence/release-state-635-v1/output.txt", "output.txt")],
+    "release-ensemble": [("fixtures/turbulence/release-ensemble-650-v1/output.txt", "output.txt")],
     "timestep-route": [("fixtures/turbulence/timestep-route-630-v1/output.txt", "output.txt")],
     "turbulence-boundary": [("fixtures/turbulence/vertical-boundaries-62-v1/output.txt", "output.txt")],
     "zero-surface-stress": [("fixtures/turbulence/zero-surface-stress-649-v1/output", "output")],
     "convective-pbl": [(f"fixtures/turbulence/convective-pbl-63-v1/{name}", name) for name in ("output.txt", "failure.txt")],
     "above-pbl": [("fixtures/turbulence/above-pbl-643-v1/output.txt", "output.txt")],
+    "tropopause": [("fixtures/meteorology/tropopause-651-v1/output.txt", "output.txt")],
 }
 
 RAIN_RECIPE = f"""set -euo pipefail
@@ -215,6 +217,10 @@ def run_release_state(work, _checkout):
     routine_probe(work, "release-state", ["bash", f"{SCRIPTS}/turbulence/release_state_oracle.sh"])
 
 
+def run_release_ensemble(work, _checkout):
+    routine_probe(work, "release-ensemble", ["bash", f"{SCRIPTS}/turbulence/release_ensemble_oracle.sh"])
+
+
 def run_timestep_route(work, _checkout):
     routine_probe(work, "timestep-route", ["bash", f"{SCRIPTS}/turbulence/timestep_route_oracle.sh"])
 
@@ -235,12 +241,18 @@ def run_above_pbl(work, _checkout):
     routine_probe(work, "above-pbl", ["bash", f"{SCRIPTS}/turbulence/above_pbl_oracle.sh"])
 
 
+def run_tropopause(work, _checkout):
+    routine_probe(work, "tropopause", ["bash", f"{SCRIPTS}/meteorology/tropopause_oracle.sh"])
+
+
 GROUPS = {"met-a": run_met_a, "met-b": run_met_b, "met-c": run_met_c, "darain": run_darain,
           "settling": run_settling, "top-boundary": run_top_boundary,
           "turbulence-substep": run_turbulence_substep, "density-gradient": run_density_gradient,
-          "release-state": run_release_state, "timestep-route": run_timestep_route,
+          "release-state": run_release_state, "release-ensemble": run_release_ensemble,
+          "timestep-route": run_timestep_route,
           "turbulence-boundary": run_turbulence_boundary, "zero-surface-stress": run_zero_surface_stress,
-          "convective-pbl": run_convective_pbl, "above-pbl": run_above_pbl}
+          "convective-pbl": run_convective_pbl, "above-pbl": run_above_pbl,
+          "tropopause": run_tropopause}
 
 
 def run_groups(work, status_path, checkout):

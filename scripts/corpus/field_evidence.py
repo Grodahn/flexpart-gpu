@@ -9,6 +9,8 @@ for each named field on the artifacts themselves. Requirements: docs/input-field
 * Missing or insufficient evidence is ``not_demonstrated``.
 * Values are compared as binary32 words. The only tolerance is the registered rule of #63, and only where
   #151 registered it: values of the original against the case. This module defines none.
+* Only the initial turbulent velocities may be equal in distribution instead, by the rule of #650
+  (``release_distribution.py``, #744).
 
 Covered: forward synthetic cases with uniform wind whose only weather-dependent operator is turbulence.
 """
@@ -24,6 +26,7 @@ sys.path[:0] = [str(ROOT / "scripts" / name) for name in ("corpus", "provenance"
 
 import oracle_reference  # noqa: E402
 import pbl_case_inputs as inputs  # noqa: E402
+import release_distribution as distribution  # noqa: E402
 import run_provenance as provenance  # noqa: E402
 import validation_case_schema as schemas  # noqa: E402
 
@@ -53,9 +56,11 @@ ARTIFACTS = {
     VERTICAL: ("comparison_rule", "original_run", *RESOLVED_ARTIFACTS),
     REPRESENTATION: ORIGINAL_ARTIFACTS + RESOLVED_ARTIFACTS,
 }
+# Used instead of equal initial velocities. A record that names one of them needs all of them.
+OPTIONAL = {REPRESENTATION: distribution.ARTIFACTS}
 # The checks of #151 read their rules from these files, so a record cannot bring other ones.
 FIXED_PATHS = {"registration": inputs.FIXTURE / "registration.json",
-               "comparison_rule": inputs.pbl.FIXTURE / "registration.json"}
+               "comparison_rule": inputs.pbl.FIXTURE / "registration.json", **distribution.FIXED_PATHS}
 
 # What advection and turbulence read. SURFACE maps the case name to the name in the #151 observation.
 SURFACE = {name: key for key, name in inputs.DERIVED.items()}
@@ -120,7 +125,7 @@ def load_record(record_path):
         raise BindingError(f"record unreadable: {error}") from None
     validate(document, RECORD_SCHEMA, "record")
     bind(len(set(document["fields"])) == len(document["fields"]), "the record repeats a field")
-    used = {name for field in document["fields"] for name in ARTIFACTS[field]}
+    used = {name for field in document["fields"] for name in (*ARTIFACTS[field], *OPTIONAL.get(field, ()))}
     bind(set(document["artifacts"]) <= used, "the record holds artifacts that no named field uses")
     return document
 
@@ -133,7 +138,7 @@ def bound_paths(record_path):
 
 
 class Evidence:
-    """One record, evaluated for one case. Every artifact is read once, after its hash was checked."""
+    """One record, evaluated for one case. The hash of every artifact is checked before it is read."""
 
     def __init__(self, record_path, case_path, oracle_dir, producers=None):
         self.path, self.oracle_dir, self.producers = Path(record_path), Path(oracle_dir), producers
@@ -149,15 +154,19 @@ class Evidence:
                                           "environment": self.reference.environment}, "the record names another original")
         self.documents = {}
 
-    def artifact(self, name):
+    def file(self, name):
+        """Path of an artifact whose bytes have the bound hash."""
         show(name in self.record["artifacts"], f"the record has no {name}")
+        item = self.record["artifacts"][name]
+        path = resolve(self.path, item["path"])
+        bind(name not in FIXED_PATHS or path == FIXED_PATHS[name].resolve(), f"{name} is not the registered file")
+        bind(text_sha256(path) == item["sha256"], f"{name} has another hash than the record")
+        return path
+
+    def artifact(self, name):
         if name not in self.documents:
-            item = self.record["artifacts"][name]
-            path = resolve(self.path, item["path"])
-            bind(name not in FIXED_PATHS or path == FIXED_PATHS[name].resolve(), f"{name} is not the registered file")
-            data = path.read_bytes().replace(b"\r\n", b"\n")
-            bind(hashlib.sha256(data).hexdigest() == item["sha256"], f"{name} has another hash than the record")
-            self.documents[name] = json.loads(data)
+            document = json.loads(self.file(name).read_text(encoding="utf-8"))
+            self.documents[name] = validate(document, distribution.SCHEMA, name) if name == distribution.RECORD else document
         return self.documents[name]
 
     # ------------------------------------------------------------ binding of the artifacts
@@ -353,9 +362,13 @@ class Evidence:
             self.uniform(document)
             show(document["release_state"]["count"] == case["release"]["particle_count"], f"{side}: incomplete release state")
             states.append(document["release_state"]["turbulent_velocity_sha256"])
-        show(states[0] == states[1], "the particles start with other turbulent velocities")
+        if set(distribution.ARTIFACTS) & set(self.record["artifacts"]):
+            start = distribution.check(self, bind, show)
+        else:
+            show(states[0] == states[1], "the particles start with other turbulent velocities")
+            start = "all particles start in the same turbulent state"
         return ("no limitation is open, the four other fields follow from this record, all fields are constant between analyses "
-                "that cover the run, and all particles start in the same turbulent state")
+                f"that cover the run, and {start}")
 
     # ------------------------------------------------------------ helpers
 

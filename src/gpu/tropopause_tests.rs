@@ -1,0 +1,171 @@
+//! Required-adapter tests of the tropopause kernel (#651) with prescribed level heights.
+//!
+//! The rules are in `device-registration.json`, committed before the first device value.
+
+use super::*;
+#[path = "../../tests/support/tropopause.rs"]
+mod original;
+
+const LIMIT_K_PER_M: f32 = 0.002;
+
+fn context() -> GpuContext {
+    pollster::block_on(GpuContext::new()).expect("#651 requires WGSL execution")
+}
+
+/// Run the kernel on `heights` and `temperatures`, both `[level][column]` with the ground first.
+fn run(
+    ctx: &GpuContext,
+    [nx, south_latitude, latitude_step]: [f32; 3],
+    heights: &[Vec<f32>],
+    temperatures: &[Vec<f32>],
+) -> (Vec<f32>, Vec<u32>) {
+    let columns = heights[0].len();
+    let native: Vec<[f32; 4]> = heights
+        .iter()
+        .flatten()
+        .map(|z| [*z, 0.0, 0.0, 1.0e5])
+        .collect();
+    let thermodynamics: Vec<[f32; 2]> = temperatures.iter().flatten().map(|t| [*t, 0.0]).collect();
+    assert_eq!(native.len(), thermodynamics.len());
+    let upload = |contents: &[u8]| {
+        ctx.device
+            .create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                label: None,
+                contents,
+                usage: wgpu::BufferUsages::STORAGE,
+            })
+    };
+    let buffers = [
+        upload(bytemuck::cast_slice(&native)),
+        upload(bytemuck::cast_slice(&thermodynamics)),
+    ];
+    let parameters = Parameters {
+        columns: columns as u32,
+        levels: heights.len() as u32,
+        nx: nx as u32,
+        padding: 0,
+        south_latitude,
+        latitude_step,
+        padding1: [0; 2],
+    };
+    let preparer = TropopausePreparer::new(ctx).unwrap();
+    let mut encoder = ctx
+        .device
+        .create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
+    let [height, status] = preparer
+        .encode(ctx, buffers.each_ref(), parameters, &mut encoder)
+        .unwrap();
+    ctx.submit(encoder.finish()).unwrap();
+    pollster::block_on(async {
+        (
+            height.read(ctx, "test height").await.unwrap(),
+            status.read(ctx, "test status").await.unwrap(),
+        )
+    })
+}
+
+fn assert_result(name: &str, expected: Option<f32>, height: f32, status: u32) {
+    match expected {
+        Some(value) => assert_eq!((height.to_bits(), status), (value.to_bits(), 2), "{name}"),
+        None => assert!(
+            height.is_nan() && status == 4,
+            "{name}: {height} status {status}"
+        ),
+    }
+}
+
+#[test]
+fn test_tropopause_kernel_selects_the_level_of_every_synthetic_original_row() {
+    let ctx = context();
+    let mut counts = [0_usize; 2];
+    for group in original::load("synthetic-columns.txt") {
+        let levels = group.a.len() + 1;
+        let heights: Vec<Vec<f32>> = (0..levels)
+            .map(|k| group.columns.iter().map(|c| c.heights[k]).collect())
+            .collect();
+        let temperatures: Vec<Vec<f32>> = (0..levels)
+            .map(|k| {
+                let value = |c: &original::Column| match k {
+                    0 => c.surface[1],
+                    _ => c.temperature[k - 1],
+                };
+                group.columns.iter().map(value).collect()
+            })
+            .collect();
+        let grid = [group.nx as f32, group.south_latitude, group.latitude_step];
+        let (height, status) = run(&ctx, grid, &heights, &temperatures);
+        for (index, column) in group.columns.iter().enumerate() {
+            let name = format!("{} {index}", group.name);
+            assert_result(&name, column.tropopause, height[index], status[index]);
+            counts[usize::from(column.tropopause.is_none())] += 1;
+        }
+    }
+    assert_eq!(counts, [105, 6], "columns with and without a tropopause");
+    println!(
+        "TROPOPAUSE-651 kernel: {counts:?} adapter={}",
+        ctx.device_name()
+    );
+}
+
+/// Arithmetic control: the integer decision equals the rounded quotient of IEEE binary32.
+#[test]
+fn test_lapse_decision_equals_the_rounded_binary32_quotient() {
+    const COLUMNS: usize = 65_535;
+    let ctx = context();
+    let mut state = 0x0651_u64;
+    let mut random = || {
+        // SplitMix64
+        state = state.wrapping_add(0x9E37_79B9_7F4A_7C15);
+        let mut z = state;
+        z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+        z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+        z ^ (z >> 31)
+    };
+    let mut heights = vec![vec![0.0_f32; COLUMNS]; 3];
+    let mut temperatures = vec![vec![280.0_f32; COLUMNS]; 3];
+    let (mut below, mut equal, mut above) = (0, 0, 0);
+    for index in 0..COLUMNS {
+        let unit = |bits: u64| (bits >> 40) as f32 / (1_u32 << 24) as f32;
+        let lower = 2500.0 + 20_000.0 * unit(random());
+        let upper = lower + 2000.5 + 1990.0 * unit(random());
+        // The drop is at most 8 K. Low temperatures give it a fine spacing near the limit.
+        let warm = 8.5 + unit(random());
+        let span = upper - lower;
+        let cold = warm - LIMIT_K_PER_M * span;
+        let steps = (random() % 9) as i32 - 4;
+        let cold = f32::from_bits(cold.to_bits().wrapping_add_signed(steps));
+        let quotient = (warm - cold) / span;
+        below += usize::from(quotient < LIMIT_K_PER_M);
+        equal += usize::from(quotient == LIMIT_K_PER_M);
+        above += usize::from(quotient > LIMIT_K_PER_M);
+        for (level, (z, t)) in [(lower, warm), (upper, cold)].into_iter().enumerate() {
+            heights[level + 1][index] = z;
+            temperatures[level + 1][index] = t;
+        }
+    }
+    assert!([below, equal, above].iter().all(|count| *count > 1000));
+    let (height, status) = run(&ctx, [1.0, 50.0, 0.0], &heights, &temperatures);
+    for index in 0..COLUMNS {
+        let [z, t] = [&heights, &temperatures].map(|field| [field[1][index], field[2][index]]);
+        let stable = (t[0] - t[1]) / (z[1] - z[0]) < LIMIT_K_PER_M;
+        let name = format!("{index}: {z:?} {t:?}");
+        assert_result(&name, stable.then_some(z[0]), height[index], status[index]);
+    }
+    println!("TROPOPAUSE-651 lapse: below={below} equal={equal} above={above}");
+}
+
+#[test]
+fn test_invalid_columns_have_no_tropopause() {
+    let ctx = context();
+    let valid = [0.0, 3000.0, 6000.0, 9000.0].map(|z| vec![z; 5]);
+    let warm = vec![vec![250.0; 5]; 4];
+    let (mut heights, mut temperatures) = (valid.to_vec(), warm);
+    temperatures[2][0] = f32::NAN;
+    temperatures[3][1] = f32::INFINITY;
+    heights[2][2] = 3000.0; // does not rise
+    heights[0][3] = 1.0; // the ground is not at zero
+    let (height, status) = run(&ctx, [5.0, 50.0, 1.0], &heights, &temperatures);
+    assert_eq!(status, [3, 3, 3, 3, 2]);
+    assert!(height[..4].iter().all(|value| value.is_nan()));
+    assert_eq!(height[4], 3000.0);
+}

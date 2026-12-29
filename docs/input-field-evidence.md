@@ -30,8 +30,9 @@ This is about inputs only. It says nothing about transport parity.
 | `vertical_coordinate` | original run, #63 rule, resolved inputs of both programs | Heights above ground. Wind, density and density gradient agree at the ground, the release, the highest particle, at every stored height of either program below it, and halfway between |
 | `representation_differences` | all of the above | No open limitation in the case, **and** the four other fields follow from the same record, all fields are constant between analyses that cover the run, all particles start in the same turbulent state, and every declared difference has a check |
 
-The [form for resolved inputs](../schemas/resolved-inputs-v1.schema.json) is the same for both programs. No program
-writes it yet. The checker binds such a file and evaluates its values, but it cannot see whether the program measured
+The [form for resolved inputs](../schemas/resolved-inputs-v1.schema.json) is the same for both programs. The
+original [writes it](research/pbl-input-equivalence-151.md#resolved-inputs-of-the-original) for the PBL cases, the
+candidate does not yet. The checker binds such a file and evaluates its values, but it cannot see whether the program measured
 them correctly. That proof belongs to the package that adds the export. The export comes from an earlier run of
 the same executable, because the scored run has it as an input.
 
@@ -60,9 +61,9 @@ executions, and the evidence must name the executables, revision and adapter of 
 | `meteorology.candidate_transformation` | open | Stored readback from `corpus-run`. The recorded values come from the isolated diagnosis kernel | #151 |
 | | | w\* of the unstable case (5.6 % lower) | #667 |
 | | | Density pair: the runner uses a constant quotient of zero | #520, #113, #625 |
-| `domain_grid` | open | Particle positions and grid of both programs. The #151 traces hold no horizontal position | #151 |
+| `domain_grid` | open | Particle positions and grid of the candidate. The original side exists | #151 |
 | `vertical_coordinate` | open | Density pair in the runner | #520, #113, #625 |
-| | | Samples of both programs at the common heights | #151 |
-| | | A registered rule, if the density pair does not agree bit for bit | maintainer |
+| | | Samples of the candidate at the common heights. The original side exists | #151 |
+| | | [Decision about the rule](research/pbl-input-equivalence-151.md#open-maintainer-decision-the-vertical-rule): the density pair may not agree bit for bit | maintainer |
 | `representation_differences` | open | The limitations that the cases name | #667, #625, #520, #650 |
 | | | Initial turbulent state. Two independent random draws can never be equal, so a common prescribed state or a registered rule is needed | #650, maintainer |

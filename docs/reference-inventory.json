@@ -1273,6 +1273,17 @@
    "comparison": "scripts/corpus/field_evidence.py derives meteorology.oracle_transformation from the bound artifacts. Input evidence only; #52 verdict INPUT_EQUIVALENCE_NOT_DEMONSTRATED."
   },
   {
+   "id": "CORPUS-ORIGINAL-RESOLVED-151",
+   "title": "Inputs that FLEXPART 11.2 resolves in the PBL cases, in the form of the #673 evidence",
+   "kind": "full_executable",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "fixtures/corpus/original-resolved-151-v1/"
+   ],
+   "sha256": "598a4bd8b07ef54e1f0898858a901a7d63fe989c3622d10de7c263f14e5f6dff",
+   "comparison": "Bindings, case values and sample heights (scripts/corpus/original_resolved_inputs.py check). Original side only; #52 verdict INPUT_EQUIVALENCE_NOT_DEMONSTRATED."
+  },
+  {
    "id": "CORPUS-DEPO-007-008",
    "title": "Dry and wet deposition corpus cases (FLEXPART 11.2)",
    "kind": "full_executable",

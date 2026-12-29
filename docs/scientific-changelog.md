@@ -3,6 +3,22 @@
 Track physics-affecting changes to flexpart-gpu. Every PR that modifies
 shaders, physics kernels, or advection logic must add an entry here.
 
+## Fill of zero stress pairs, and a zero stress as a value (#113, Z-2 and Z-3)
+
+**Impact**: none on existing runs. Only a bracket built with `with_pbl_surface` changes; no runner uses it yet.
+**Files**: `src/shaders/surface_stress_fill.wgsl`, `src/shaders/surface_stress_cell.wgsl`, `src/shaders/pbl_surface_input.wgsl`,
+`src/shaders/pbl_diagnostics.wgsl`, `src/gpu/meteorology/pbl_surface.rs`, `src/gpu/pbl.rs`
+
+A cell with zero in both stress components gets the mean of its neighbours, in place and in the scan order of
+`windfields_mod.f90:2371-2410`, for each analysis before the PBL derivation. Before, such an analysis was refused. A stress that stays
+zero is a value and gives the floor of u\*. Host fields keep the estimate from the 10 m wind.
+[Contract](canonical-timeloop-meteorology.md#surface-input-of-the-pbl-diagnosis-113).
+
+**Deviation**: the floor of u\* stays 1e-4 m/s; 11.2 has 1e-8 m/s (#667).
+
+**Validation**: 15 cases of the unmodified reader meet a rule that was registered before the first device value. Both production drivers
+run with zero pairs. MX150, Vulkan. No comparison of u\* or of a run with 11.2 and no parity claim.
+
 ## Exponents of the unstable Hanna profile (#648)
 
 **Impact**: every run with turbulence in an unstable boundary layer. Neutral and stable layers and runs without turbulence do not change.

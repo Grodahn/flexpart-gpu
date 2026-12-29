@@ -4,9 +4,12 @@
 //! `gpu::pbl`. Order, as in FLEXPART 11.2: `getfields_mod.f90:188-282` calls `calcpar` once for each
 //! analysis, and `interpol_mod.f90:719-750, 1124-1163` interpolates its results for the time step.
 //!
-//! 1. `pbl_surface_input.wgsl` forms the input cells of one analysis and owns the stress magnitude.
-//! 2. `pbl_diagnostics.wgsl`, unchanged, derives the PBL grids of this analysis.
-//! 3. The #89 kernel interpolates u\*, w\*, 1/L, both fluxes and the stress magnitude to the time of
+//! 1. `pbl_surface_input.wgsl` forms the input cells of one analysis with the stress magnitude.
+//! 2. Only if the analysis has cells with zero in both stress components, `surface_stress_fill.wgsl`
+//!    replaces them as the reader of 11.2 does. The canonical fields keep the zeros.
+//! 3. `pbl_diagnostics.wgsl` derives the PBL grids of this analysis. A stress that is still zero is
+//!    a value here and gives the floor of u\*.
+//! 4. The #89 kernel interpolates u\*, w\*, 1/L, both fluxes and the stress magnitude to the time of
 //!    the step. `pbl_mixing_height_bracket.wgsl` owns the rule of the mixing height.
 //!
 //! The derivation is recorded in every step, although its result is constant for a bracket. So no
@@ -32,12 +35,48 @@ use crate::gpu::{
 };
 use crate::meteorology::{ContractError, SnapshotRef, SnapshotSource};
 use crate::pbl::PblState;
-use std::sync::Arc;
+use serde::Serialize;
+use std::sync::{Arc, OnceLock};
 
-const CELLS_SHADER: &str = include_str!("../../shaders/pbl_surface_input.wgsl");
+const CELLS_SHADER: &str = concat!(
+    include_str!("../../shaders/surface_stress_cell.wgsl"),
+    include_str!("../../shaders/pbl_surface_input.wgsl")
+);
+const STRESS_FILL_SHADER: &str = concat!(
+    include_str!("../../shaders/surface_stress_cell.wgsl"),
+    include_str!("../../shaders/surface_stress_fill.wgsl")
+);
 const HEIGHT_SHADER: &str = include_str!("../../shaders/pbl_mixing_height_bracket.wgsl");
 /// Planes that one dispatch reads.
 const PLANES_PER_PART: usize = 4;
+/// Rule of the zero-stress fill (`docs/research/zero-surface-stress-649.md`).
+pub const ZERO_STRESS_CONTRACT: &str = "zero-surface-stress-649-v1";
+/// Largest number of loop iterations in one invocation of the zero-stress fill, all loops together.
+///
+/// One invocation scans a band of columns. Mesa's software drivers end all loops of an invocation
+/// after 65535 iterations without an error (`LP_MAX_TGSI_LOOP_ITERATIONS` in `lp_bld_limits.h`), and
+/// the rest of the band stays unfilled. Half of this leaves room for what else a driver counts.
+pub(super) const STRESS_FILL_LOOP_ITERATIONS: usize = 1 << 15;
+/// Iterations of one cell: itself, eight neighbours, and the pass that ends the loop over them.
+/// llvmpipe runs that loop also for a cell that needs no fill.
+const STRESS_FILL_CELL_ITERATIONS: usize = 10;
+/// Iterations of one column besides its cells: itself and the passes that end both outer loops.
+const STRESS_FILL_COLUMN_ITERATIONS: usize = 3;
+
+/// Columns of one band of the zero-stress fill for columns of `rows` cells.
+///
+/// # Errors
+/// A single column already exceeds the iterations of an invocation.
+pub(super) fn stress_fill_columns(rows: usize) -> Result<usize, MeteorologyCompositionError> {
+    let cells = rows.saturating_mul(STRESS_FILL_CELL_ITERATIONS);
+    let column = cells.saturating_add(STRESS_FILL_COLUMN_ITERATIONS);
+    match STRESS_FILL_LOOP_ITERATIONS / column {
+        0 => Err(MeteorologyCompositionError::Unsupported(
+            "the fill of a zero surface stress has too many rows for one invocation",
+        )),
+        columns => Ok(columns),
+    }
+}
 
 /// Canonical inputs of the PBL diagnosis, in the order of the planes of `pbl_surface_input.wgsl`.
 ///
@@ -60,15 +99,17 @@ pub const PBL_SURFACE_FIELDS: [FieldId; 2 * PLANES_PER_PART] = [
 pub(crate) struct ValidatedPblSurface {
     /// One series for each of [`PBL_SURFACE_FIELDS`].
     series: Vec<ValidatedTemporalSeries>,
+    /// Cells of each analysis with zero in both stress components.
+    zero_stress_pairs: [usize; 2],
 }
 
 impl ValidatedPblSurface {
     /// Check fields, times and fluxes of both analyses before any device resource exists.
     ///
     /// # Errors
-    /// Rejects a missing field, a flux that is not a point value, a changing grid, a heat flux of
-    /// zero in every cell (11.2 then uses the profile method, #63) and a cell without a stress
-    /// magnitude (#649, Z-1).
+    /// Rejects a missing or non-finite field, a flux that is not a point value, a changing grid, a
+    /// heat flux or a stress of zero in every cell (11.2 then uses the profile method, #63), and a
+    /// stress without a finite magnitude.
     pub(crate) fn new(sources: &[SnapshotRef<'_>; 2]) -> Result<Self, MeteorologyCompositionError> {
         let requirements = Requirements {
             required_fields: PBL_SURFACE_FIELDS.into_iter().collect(),
@@ -86,10 +127,11 @@ impl ValidatedPblSurface {
             .iter()
             .map(|id| ValidatedTemporalSeries::validate(*id, &snapshots))
             .collect::<Result<_, _>>()?;
-        for snapshot in snapshots {
-            require_fluxes(snapshot)?;
-        }
-        Ok(Self { series })
+        let zero_stress_pairs = [require_fluxes(snapshots[0])?, require_fluxes(snapshots[1])?];
+        Ok(Self {
+            series,
+            zero_stress_pairs,
+        })
     }
 }
 
@@ -101,8 +143,11 @@ fn surface_field(
     found.ok_or(ContractError::MissingRequiredField(id))
 }
 
-/// Refuse the states in which FLEXPART 11.2 does more than read the flux of the cell.
-fn require_fluxes(snapshot: &Snapshot) -> Result<(), MeteorologyCompositionError> {
+/// Count the cells to fill and refuse the states in which FLEXPART 11.2 does not use the fluxes.
+///
+/// 11.2 also has no test for a stress whose square overflows. The kernel would take it for a
+/// missing one, so it is an error here.
+pub(super) fn require_fluxes(snapshot: &Snapshot) -> Result<usize, MeteorologyCompositionError> {
     let heat = surface_field(snapshot, FieldId::SensibleHeatFlux)?;
     if heat.values.iter().all(|value| *value == 0.0) {
         return Err(MeteorologyCompositionError::Missing(
@@ -111,21 +156,45 @@ fn require_fluxes(snapshot: &Snapshot) -> Result<(), MeteorologyCompositionError
     }
     let east = surface_field(snapshot, FieldId::SurfaceStressEastward)?;
     let north = surface_field(snapshot, FieldId::SurfaceStressNorthward)?;
-    // `pbl_diagnostics.wgsl` takes a magnitude of zero for a missing stress and would use the 10 m
-    // wind. A pair whose squares underflow gives the same zero, and a device may flush subnormals.
-    let cells = east
-        .values
-        .iter()
-        .zip(&north.values)
-        .filter(|(east, north)| *east * *east + *north * *north < f32::MIN_POSITIVE)
-        .count();
-    if cells > 0 {
-        return Err(MeteorologyCompositionError::ZeroSurfaceStress {
-            valid_time_epoch_seconds: east.time.valid_time_epoch_seconds,
-            cells,
-        });
+    let mut pairs = 0;
+    for (east, north) in east.values.iter().zip(&north.values) {
+        if !(east * east + north * north).is_finite() {
+            return Err(MeteorologyCompositionError::Unsupported(
+                "the magnitude of a surface stress exceeds binary32",
+            ));
+        }
+        pairs += usize::from(*east == 0.0 && *north == 0.0);
     }
-    Ok(())
+    if pairs == east.values.len() {
+        return Err(MeteorologyCompositionError::Missing(
+            "surface stress: both components are zero in every cell of an analysis",
+        ));
+    }
+    let grid = &snapshot.horizontal_grid;
+    if pairs > 0 && (grid.nx < 2 || grid.ny < 2) {
+        return Err(MeteorologyCompositionError::Unsupported(
+            "the fill of a zero surface stress needs two cells in each direction (#649)",
+        ));
+    }
+    if pairs > 0 {
+        stress_fill_columns(grid.ny)?;
+    }
+    Ok(pairs)
+}
+
+/// What the zero-stress fill did in one analysis.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct ZeroStressEvidence {
+    /// [`ZERO_STRESS_CONTRACT`].
+    pub contract: &'static str,
+    /// Identity of the source analysis.
+    pub snapshot_sha256: String,
+    /// Valid time of the source analysis.
+    pub valid_time_epoch_seconds: i64,
+    /// Cells with zero in both components as decoded. The fill runs only if there is one.
+    pub zero_pairs: usize,
+    /// Cells whose magnitude on the device is zero after the fill. It is a value there.
+    pub zero_magnitudes_after: usize,
 }
 
 /// Grids with a linear interpolation in time. The mixing height has its own rule.
@@ -143,6 +212,8 @@ fn linear_grids(pbl: &PblBuffers) -> [&wgpu::Buffer; 6] {
 /// Pipelines of the canonical PBL input. Consecutive brackets of a run share them.
 struct PblSurfaceKernels {
     cells: QueryPass,
+    /// Built for the first analysis that needs it.
+    stress_fill: OnceLock<QueryPass>,
     blend: TemporalInterpolationKernel,
     mixing_height: QueryPass,
 }
@@ -156,6 +227,7 @@ impl PblSurfaceKernels {
                 CELLS_SHADER,
                 &[true, true, true, true, false],
             ),
+            stress_fill: OnceLock::new(),
             blend: TemporalInterpolationKernel::new(ctx)?,
             mixing_height: QueryPass::new(
                 ctx,
@@ -165,6 +237,17 @@ impl PblSurfaceKernels {
             ),
         })
     }
+
+    fn stress_fill(&self, ctx: &GpuContext) -> &QueryPass {
+        self.stress_fill.get_or_init(|| {
+            QueryPass::new(
+                ctx,
+                "fill of a zero surface stress",
+                STRESS_FILL_SHADER,
+                &[false],
+            )
+        })
+    }
 }
 
 /// Device owner of the canonical PBL input and of the diagnosis at both analyses of one bracket.
@@ -172,8 +255,9 @@ pub struct CanonicalPblSurface {
     fields: Vec<CanonicalGpuField<'static>>,
     shape: (usize, usize),
     kernels: Arc<PblSurfaceKernels>,
+    zero_stress_pairs: [usize; 2],
     /// Input cells of one analysis. Both analyses use them, one after the other.
-    cells: SurfaceFieldBuffer,
+    pub(super) cells: SurfaceFieldBuffer,
     /// PBL grids at the time of the lower and of the upper analysis.
     derived: [PblBuffers; 2],
     /// The same buffers as `derived`, one pair for each of [`linear_grids`].
@@ -215,6 +299,9 @@ impl CanonicalPblSurface {
             Some(previous) => Arc::clone(&previous.kernels),
             None => Arc::new(PblSurfaceKernels::new(ctx)?),
         };
+        if validated.zero_stress_pairs != [0, 0] {
+            kernels.stress_fill(ctx);
+        }
         let time = |analysis: usize| {
             let field = surface_field(sources[analysis].snapshot(), PBL_SURFACE_FIELDS[0])?;
             Ok::<_, ContractError>(field.time.valid_time_epoch_seconds)
@@ -240,6 +327,7 @@ impl CanonicalPblSurface {
             fields,
             shape,
             kernels,
+            zero_stress_pairs: validated.zero_stress_pairs,
             cells: SurfaceFieldBuffer::from_device_cells(cells, shape),
             derived,
             brackets,
@@ -262,6 +350,43 @@ impl CanonicalPblSurface {
         &self.derived
     }
 
+    /// Read back what the zero-stress fill did in both analyses. A submitted step has run it.
+    ///
+    /// This is an explicit readback for provenance and validation. No step needs it.
+    ///
+    /// # Errors
+    /// Rejects another device and errors of the readback.
+    pub async fn download_zero_stress_evidence(
+        &self,
+        ctx: &GpuContext,
+    ) -> Result<[ZeroStressEvidence; 2], MeteorologyCompositionError> {
+        self.require_device(ctx)?;
+        let after = [
+            self.derived[0].download_state(ctx).await?,
+            self.derived[1].download_state(ctx).await?,
+        ];
+        Ok([0, 1].map(|analysis| {
+            let member = &self.fields[0].members[analysis];
+            let stress = &after[analysis].surfstr;
+            ZeroStressEvidence {
+                contract: ZERO_STRESS_CONTRACT,
+                snapshot_sha256: member.snapshot_sha256.clone(),
+                valid_time_epoch_seconds: member.field.time.valid_time_epoch_seconds,
+                zero_pairs: self.zero_stress_pairs[analysis],
+                zero_magnitudes_after: stress.iter().filter(|value| **value == 0.0).count(),
+            }
+        }))
+    }
+
+    fn require_device(&self, ctx: &GpuContext) -> Result<(), MeteorologyCompositionError> {
+        if self.belongs_to(ctx) {
+            return Ok(());
+        }
+        Err(MeteorologyCompositionError::Incompatible(
+            "the PBL surface belongs to another GPU device",
+        ))
+    }
+
     /// Record the diagnosis at both analyses and its interpolation to one time.
     ///
     /// It uses the encoder of the caller and never submits, waits or reads back.
@@ -275,13 +400,13 @@ impl CanonicalPblSurface {
         diagnosis: PblDiagnosis<'_>,
         encoder: &mut wgpu::CommandEncoder,
     ) -> Result<(), MeteorologyCompositionError> {
-        if !self.belongs_to(ctx) {
-            return Err(MeteorologyCompositionError::Incompatible(
-                "the PBL surface belongs to another GPU device",
-            ));
-        }
+        self.require_device(ctx)?;
         for (analysis, derived) in self.derived.iter().enumerate() {
             self.encode_cells(ctx, analysis, encoder)?;
+            if self.zero_stress_pairs[analysis] > 0 {
+                let columns = stress_fill_columns(self.shape.1)?;
+                self.encode_stress_fill(ctx, columns, encoder)?;
+            }
             encode_pbl_diagnostics_gpu_with_kernel(
                 ctx,
                 &self.cells,
@@ -295,7 +420,7 @@ impl CanonicalPblSurface {
     }
 
     /// Arrange the canonical fields of one analysis as the input cells of the diagnosis.
-    fn encode_cells(
+    pub(super) fn encode_cells(
         &self,
         ctx: &GpuContext,
         analysis: usize,
@@ -312,6 +437,33 @@ impl CanonicalPblSurface {
             self.kernels
                 .cells
                 .encode(ctx, &buffers, grid_u32(self.cells.cell_count())?, encoder);
+        }
+        Ok(())
+    }
+
+    /// Fill the zero stress pairs in the input cells of the analysis that `encode_cells` arranged.
+    ///
+    /// The bands run in the order of the scan, so the number of `columns` in a band does not change the
+    /// result, as long as it is not above [`stress_fill_columns`].
+    pub(super) fn encode_stress_fill(
+        &self,
+        ctx: &GpuContext,
+        columns: usize,
+        encoder: &mut wgpu::CommandEncoder,
+    ) -> Result<(), MeteorologyCompositionError> {
+        let (nx, ny) = self.shape;
+        for first in (0..nx).step_by(columns) {
+            let end = nx.min(first + columns);
+            let words = [
+                grid_u32(nx)?,
+                grid_u32(ny)?,
+                grid_u32(first)?,
+                grid_u32(end)?,
+            ];
+            let buffers = [self.cells.buffer(), &uniform(ctx, &words)];
+            self.kernels
+                .stress_fill(ctx)
+                .encode(ctx, &buffers, 1, encoder);
         }
         Ok(())
     }

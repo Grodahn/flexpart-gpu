@@ -19,7 +19,10 @@
 //   - H is positive UPWARD (docs/meteorology-contract.md), so L has the opposite sign in H and
 //     w* exists for H > 0.
 //   - Provided u*, 1/L and mixing height are preferred; the original derives all three.
-//   - Without a stress, u* comes from a neutral log law with the 10 m wind. Floor 1e-4 m/s.
+//   - Floor of u* 1e-4 m/s, in the original 1e-8 m/s (#667).
+//   - Host fields have no mark for a missing stress. There a stress of zero counts as missing, and
+//     u* comes from a neutral log law with the 10 m wind. Canonical fields are complete: a stress
+//     of zero is a value and gives the floor (#649, Z-3).
 //   - Dry density, and the 2 m temperature instead of the virtual and potential temperatures.
 //   - |H| below a threshold gives 1/L = 0; the original keeps |1/L| >= 1e-4.
 //   - No Richardson mixing height: a missing height becomes the configured fallback. There is no
@@ -56,15 +59,17 @@ struct SurfaceCellInput {
     mixing_height_m: f32,
     friction_velocity_ms: f32,
     inv_obukhov_length_per_m: f32,
-    _pad0: f32,
-    _pad1: f32,
+    // Used by the producers of canonical cells, not read here (`surface_stress_cell.wgsl`).
+    stress_eastward_n_m2: f32,
+    stress_northward_n_m2: f32,
 };
 
 struct PblDiagnosticsParams {
     grid_nx: u32,
     grid_ny: u32,
     cell_count: u32,
-    _pad0: u32,
+    // Not zero: a stress of zero is a value. Zero: it means that the stress is missing.
+    zero_stress_is_value: u32,
     roughness_length_m: f32,
     wind_reference_height_m: f32,
     heat_flux_neutral_threshold_w_m2: f32,
@@ -145,7 +150,7 @@ fn positive_infinity() -> f32 {
 // ---------------------------------------------------------------------------
 // Physics: friction velocity u* [m/s]
 // Precedence:
-// 1. If valid stress and density: u* = sqrt(tau / rho)
+// 1. If the stress is known: u* = sqrt(tau / rho)
 // 2. Else neutral log-law from 10 m wind
 // ---------------------------------------------------------------------------
 
@@ -159,7 +164,7 @@ fn estimate_friction_velocity(
 ) -> f32 {
     let rho = sanitize_positive(air_density, 1.225);
     let safe_stress = sanitize_non_negative(stress, 0.0);
-    if (safe_stress > 0.0) {
+    if (safe_stress > 0.0 || params.zero_stress_is_value != 0u) {
         return max(sqrt(safe_stress / rho), USTAR_MIN);
     }
 

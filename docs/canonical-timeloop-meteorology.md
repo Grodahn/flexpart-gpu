@@ -99,29 +99,41 @@ host surface field, also if the `MetTimeBracket` has some.
 | --- | --- |
 | Fields | surface pressure, 2 m temperature, 10 m wind, both stress components, sensible heat flux, solar radiation |
 | Identity | snapshots, times and grid of the bracket. `CanonicalMeteorologyIdentity::pbl_surface` names the fields |
-| Path | #76 upload per bracket; [`pbl_surface_input.wgsl`](../src/shaders/pbl_surface_input.wgsl) forms the input cells of each analysis and the stress magnitude; [`pbl_diagnostics.wgsl`](../src/shaders/pbl_diagnostics.wgsl), unchanged, derives the PBL grids of each analysis; the #89 kernel interpolates them |
+| Path | #76 upload per bracket; [`pbl_surface_input.wgsl`](../src/shaders/pbl_surface_input.wgsl) forms the input cells of each analysis and the stress magnitude; [`surface_stress_fill.wgsl`](../src/shaders/surface_stress_fill.wgsl) follows only for an analysis with zero stress pairs; [`pbl_diagnostics.wgsl`](../src/shaders/pbl_diagnostics.wgsl) derives the PBL grids of each analysis; the #89 kernel interpolates them |
 | Order | derive at the time of each analysis, then interpolate the results, as FLEXPART 11.2 does (`getfields_mod.f90:188-282`, `interpol_mod.f90:719-750`). The other order is not reachable with canonical fields. The host path still blends first |
+| Zero stress pair | filled for each analysis on the complete grid, before the diagnosis and before the interpolation in time, with the in-place scan of 11.2 ([contract](research/zero-surface-stress-649.md#contract-v1)). Only the working cells change; the canonical fields keep the zeros |
+| Stress still zero | a value: u\* gets its floor and there is no estimate from the 10 m wind. The floor is 1e-4 m/s, in 11.2 1e-8 m/s; [#667](https://github.com/Grodahn/flexpart-gpu/issues/667) owns this difference. In host fields a stress of zero still means that it is missing |
 | Interpolated | u\*, w\*, 1/L, both fluxes and the stress magnitude: linear in time. At the time of an analysis they are the values of this analysis |
 | Mixing height | the larger of both analyses at every time, also at the time of an analysis: 11.2 does not interpolate it (`interpolhmix` is `.false.`). [`pbl_mixing_height_bracket.wgsl`](../src/shaders/pbl_mixing_height_bracket.wgsl) owns the rule. Today both have the fallback height |
 | Not provided | u\*, 1/L and mixing height: the kernel derives the first two and uses its fallback for the third, as before |
 
 The request fails before any upload if an analysis
 
-- lacks one of the fields, or a flux is not a point value;
-- has a heat flux of zero in every cell;
-- has a cell without a stress magnitude: both components zero, or so small that the sum of their squares is not a normal
-  binary32 number. The fill of such cells is open ([Z-2](research/zero-surface-stress-649.md#handoff-to-113)).
+- lacks one of the fields, has a value that is not finite, or a flux is not a point value;
+- has a heat flux of zero in every cell, or both stress components of zero in every cell;
+- has a stress whose square exceeds binary32;
+- has a zero stress pair and fewer than two cells in a direction, or more than 3,276 rows.
 
 `FLEXPART_GPU_PBL_CPU=1` cannot replace this diagnosis: the step ends with an error.
 
 - **Without the request** a run has no further pipeline, upload, buffer or dispatch, and its identity has no new key.
 - Every step derives both analyses again, so no step depends on the submission of an earlier one. `CanonicalPblSurface::derived` lends
   the grids of both analyses to a later sampler (P6).
+- An analysis without a zero pair needs nothing for the fill. An analysis with one needs a dispatch with its parameters for each
+  band of columns, about 3,200 cells, and the run one pipeline. The band bounds the loop iterations of an invocation, because Mesa's
+  software drivers [end all loops after 65,535 without an error](research/zero-surface-stress-649.md#device-result-113). The fill has no failure status: it is in the encoder of the step like the diagnosis.
+  `CanonicalPblSurface::download_zero_stress_evidence` reads back the pairs before and the zeros after it, only on request.
 - Memory: 232 bytes per column for each bracket. The [plan](cohort-planning.md) does not count them yet, because no
   weather stream asks for them. [P7](pbl-turbulence-meteorology-migration.md#p7-standard-mode-entry-on-the-native-weather-stream) must add them.
 - Evidence: [tests](../src/gpu/meteorology/pbl_surface_tests.rs) on software WGSL. The grids of each analysis have the bits of the
   host path at this time. A constructed case shows the order: for heat fluxes of +128 and -128 W/m² the old order gives w\* = 0 and
   1/L = 0 at the middle time, the new order gives half of w\* and an unstable 1/L. This is no comparison with 11.2.
+- Evidence of the fill: [tests](../src/gpu/meteorology/zero_stress_fill_tests.rs) on the MX150 (Vulkan). The magnitudes meet the registered rule against
+  the original reader (isolated kernels). Both drivers run with zero pairs in both analyses and have the grids of the standalone stages
+  (production composition, synthetic fields). This is no parity of u\* or of a run.
+- Stale text in two files that the [M1 registration](agent/reference-semantics-inventory.md#source-bindings) binds, for its next successor: the error
+  `ZeroSurfaceStress` in `src/gpu/meteorology.rs` says that the fill is not implemented and nothing returns it any more; the comment of
+  `with_pbl_surface` in `src/simulation/timeloop/meteorology.rs` says that cells with a stress of zero are refused.
 
 ## Air density and its gradient (#625)
 

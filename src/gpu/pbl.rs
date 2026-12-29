@@ -45,8 +45,9 @@ struct SurfaceCellInputGpu {
     mixing_height_m: f32,
     friction_velocity_ms: f32,
     inv_obukhov_length_per_m: f32,
-    _pad0: f32,
-    _pad1: f32,
+    /// Working values of the zero-stress fill (#113). The diagnosis does not read them.
+    stress_eastward_n_m2: f32,
+    stress_northward_n_m2: f32,
 }
 
 const _: () = assert!(
@@ -63,7 +64,7 @@ struct PblDiagnosticsDispatchParams {
     grid_nx: u32,
     grid_ny: u32,
     cell_count: u32,
-    _pad0: u32,
+    zero_stress_is_value: u32,
     roughness_length_m: f32,
     wind_reference_height_m: f32,
     heat_flux_neutral_threshold_w_m2: f32,
@@ -108,7 +109,7 @@ fn usize_to_u32(value: usize, field: &'static str) -> Result<u32, GpuPblDiagnost
 pub(crate) const SURFACE_CELL_WORDS: usize =
     std::mem::size_of::<SurfaceCellInputGpu>() / std::mem::size_of::<f32>();
 
-// `pbl_surface_input.wgsl` writes the same cells by word offset.
+// The offsets in `surface_stress_cell.wgsl`, with which device passes write the same cells.
 const _: () = {
     use std::mem::offset_of;
     assert!(offset_of!(SurfaceCellInputGpu, surface_pressure_pa) == 0);
@@ -119,6 +120,8 @@ const _: () = {
     assert!(offset_of!(SurfaceCellInputGpu, sensible_heat_flux_w_m2) == 5 * 4);
     assert!(offset_of!(SurfaceCellInputGpu, solar_radiation_w_m2) == 6 * 4);
     assert!(offset_of!(SurfaceCellInputGpu, mixing_height_m) == 7 * 4);
+    assert!(offset_of!(SurfaceCellInputGpu, stress_eastward_n_m2) == 10 * 4);
+    assert!(offset_of!(SurfaceCellInputGpu, stress_northward_n_m2) == 11 * 4);
 };
 
 // ---------------------------------------------------------------------------
@@ -142,8 +145,8 @@ fn pack_surface_fields(fields: &SurfaceFields) -> Vec<SurfaceCellInputGpu> {
                 mixing_height_m: fields.mixing_height_m[[i, j]],
                 friction_velocity_ms: fields.friction_velocity_ms[[i, j]],
                 inv_obukhov_length_per_m: fields.inv_obukhov_length_per_m[[i, j]],
-                _pad0: 0.0,
-                _pad1: 0.0,
+                stress_eastward_n_m2: 0.0,
+                stress_northward_n_m2: 0.0,
             });
         }
     }
@@ -163,6 +166,8 @@ pub struct SurfaceFieldBuffer {
     buffer: wgpu::Buffer,
     shape: (usize, usize),
     cell_count: usize,
+    /// Whether a stress of zero is a value. In host fields it means that the stress is missing.
+    zero_stress_is_value: bool,
 }
 
 impl SurfaceFieldBuffer {
@@ -185,6 +190,7 @@ impl SurfaceFieldBuffer {
             buffer,
             shape,
             cell_count,
+            zero_stress_is_value: false,
         }
     }
 
@@ -216,17 +222,20 @@ impl SurfaceFieldBuffer {
             buffer,
             shape,
             cell_count,
+            zero_stress_is_value: false,
         }
     }
 
     /// Take cells that a device pass writes, in the layout and order of [`Self::upload`].
     ///
-    /// Canonical meteorology uses this instead of host values (#113).
+    /// Canonical meteorology uses this instead of host values (#113). Its fields are complete, so a
+    /// stress of zero gives the floor of u\* and no estimate from the 10 m wind (#649, Z-3).
     pub(crate) fn from_device_cells(buffer: wgpu::Buffer, shape: (usize, usize)) -> Self {
         Self {
             buffer,
             shape,
             cell_count: shape.0 * shape.1,
+            zero_stress_is_value: true,
         }
     }
 
@@ -433,7 +442,7 @@ pub fn encode_pbl_diagnostics_gpu_with_kernel(
         grid_nx: usize_to_u32(nx, "grid_nx")?,
         grid_ny: usize_to_u32(ny, "grid_ny")?,
         cell_count: usize_to_u32(cell_count, "cell_count")?,
-        _pad0: 0,
+        zero_stress_is_value: u32::from(surface.zero_stress_is_value),
         roughness_length_m: options.roughness_length_m,
         wind_reference_height_m: options.wind_reference_height_m,
         heat_flux_neutral_threshold_w_m2: options.heat_flux_neutral_threshold_w_m2,

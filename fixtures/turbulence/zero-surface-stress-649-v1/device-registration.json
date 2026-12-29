@@ -1,0 +1,55 @@
+{
+  "claim": "The device fill of contract zero-surface-stress-649-v1, compared with the stress magnitudes of the original. Isolated kernels, no parity of u* or of a run.",
+  "criteria": {
+    "component": "bound(cell) = (sum of the bounds of its n neighbours + addition * epsilon * (n-1) * sum(|neighbour| + its bound)) / n + division * epsilon * |mean|. A neighbour that was filled before brings its own bound; all other bounds are zero.",
+    "failure": "A larger difference is a finding. The rule is not widened after a device run.",
+    "filled": "Exactly the cells in 'filled' change. Every other cell keeps the words of both decoded components.",
+    "magnitude": "|device - original| <= bound(east) + bound(north) + magnitude * epsilon * original + underflow_n_m2. The cases list the evaluated bounds, rounded up to four digits, x fastest, from the south-west.",
+    "snapshot": "The words of the canonical components on the device are the same before and after.",
+    "zero_after": "Exactly the cells in 'zero_after' have a magnitude of zero. Cancelling neighbours have an exact mean of zero in the order of the source, and WGSL returns an exact result where it can be represented."
+  },
+  "epsilons": {
+    "addition": 1.5,
+    "division": 3.0,
+    "magnitude": 7.0,
+    "underflow_n_m2": 2.168404344971009e-19
+  },
+  "excluded": {
+    "absent-heat-flux": "refused before any upload: heat flux of zero in every cell",
+    "absent-stress": "refused before any upload: stress of zero in every cell",
+    "missing-cell": "The decoder refuses a missing cell. The case only shows the arithmetic: 9999 N/m2 is no zero."
+  },
+  "issue": 113,
+  "negative_controls": "Each wrong rule of registration.json leaves this device rule in its registered case. scripts/turbulence/zero_stress.py check repeats this.",
+  "operation_errors": {
+    "device": "add, multiply 1 epsilon; divide 2.5 epsilon; inverseSqrt 2 epsilon; sqrt = 1/inverseSqrt, so 4.5 epsilon (WGSL accuracy table)",
+    "original": "0.5 epsilon for each operation, no contraction (x86-64, gfortran)"
+  },
+  "origin": {
+    "addition": "device 1 + original 0.5, for each of the n-1 additions, relative to the sum of the absolute neighbours. So the bound does not depend on the order of the additions and holds if neighbours cancel.",
+    "division": "device 2.5 + original 0.5, relative to the mean",
+    "magnitude": "device 1 for two squares and their sum, halved by the root, + root 4.5 + original 1 = 6.5, rounded up for the products of errors",
+    "underflow_n_m2": "2^-62. A device may flush subnormal numbers. Then a sum of squares loses less than 3 * 2^-126, and its root less than 2^-62 N/m2."
+  },
+  "package": "P5, obligation Z-2",
+  "schema": "flexpart-gpu.zero-surface-stress-device-registration.v1",
+  "status": "Registered before the first device value of the fill. registration.json stays unchanged because oracle.json binds it.",
+  "unit": "epsilon = 2^-23, the largest relative error of one binary32 operation that WGSL rounds in either direction",
+  "cases": {
+    "no-zero": {"filled": [], "zero_after": [], "magnitude_bound_n_m2": [1.612e-07, 1.065e-07, 1.586e-07, 1.838e-07, 1.432e-07, 1.32e-07, 2.185e-07, 1.944e-07, 1.479e-07, 1.518e-07, 1.771e-07, 1.802e-07, 1.333e-07, 1.703e-07, 1.935e-07, 1.525e-07, 1.332e-07, 1.904e-07, 2.228e-07, 2.178e-07]},
+    "isolated": {"filled": [[2, 1]], "zero_after": [], "magnitude_bound_n_m2": [1.612e-07, 1.065e-07, 1.586e-07, 1.838e-07, 1.432e-07, 1.32e-07, 2.185e-07, 3.904e-07, 1.479e-07, 1.518e-07, 1.771e-07, 1.802e-07, 1.333e-07, 1.703e-07, 1.935e-07, 1.525e-07, 1.332e-07, 1.904e-07, 2.228e-07, 2.178e-07]},
+    "one-component": {"filled": [], "zero_after": [], "magnitude_bound_n_m2": [1.262e-07, 1.065e-07, 1.586e-07, 1.838e-07, 1.432e-07, 1.32e-07, 2.185e-07, 6.228e-08, 1.479e-07, 1.518e-07, 1.771e-07, 9.334e-08, 1.333e-07, 1.703e-07, 1.935e-07, 1.525e-07, 1.332e-07, 1.904e-07, 2.228e-07, 2.178e-07]},
+    "corners": {"filled": [[0, 0], [4, 0], [0, 3], [4, 3]], "zero_after": [], "magnitude_bound_n_m2": [1.03e-07, 1.065e-07, 1.586e-07, 1.838e-07, 2.603e-07, 1.32e-07, 2.185e-07, 1.944e-07, 1.479e-07, 1.518e-07, 1.771e-07, 1.802e-07, 1.333e-07, 1.703e-07, 1.935e-07, 1.94e-07, 1.332e-07, 1.904e-07, 2.228e-07, 1.416e-07]},
+    "edges": {"filled": [[2, 0], [0, 1], [4, 2], [2, 3]], "zero_after": [], "magnitude_bound_n_m2": [1.612e-07, 1.065e-07, 2.31e-07, 1.838e-07, 1.432e-07, 2.8e-07, 2.185e-07, 1.944e-07, 1.479e-07, 1.518e-07, 1.771e-07, 1.802e-07, 1.333e-07, 1.703e-07, 2.971e-07, 1.525e-07, 1.332e-07, 2.382e-07, 2.228e-07, 2.178e-07]},
+    "cluster": {"filled": [[1, 1], [2, 1], [1, 2], [2, 2]], "zero_after": [], "magnitude_bound_n_m2": [1.612e-07, 1.065e-07, 1.586e-07, 1.838e-07, 1.432e-07, 1.32e-07, 2.316e-07, 3.441e-07, 1.479e-07, 1.518e-07, 1.771e-07, 2.754e-07, 3.642e-07, 1.703e-07, 1.935e-07, 1.525e-07, 1.332e-07, 1.904e-07, 2.228e-07, 2.178e-07]},
+    "corner-cluster": {"filled": [[0, 0], [1, 0], [0, 1], [1, 1]], "zero_after": [[0, 0]], "magnitude_bound_n_m2": [2.169e-19, 1.841e-07, 1.586e-07, 1.838e-07, 1.432e-07, 1.217e-07, 3.043e-07, 1.944e-07, 1.479e-07, 1.518e-07, 1.771e-07, 1.802e-07, 1.333e-07, 1.703e-07, 1.935e-07, 1.525e-07, 1.332e-07, 1.904e-07, 2.228e-07, 2.178e-07]},
+    "zero-neighbourhood": {"filled": [[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [2, 1], [0, 2], [1, 2], [2, 2]], "zero_after": [[0, 0], [1, 0], [0, 1]], "magnitude_bound_n_m2": [2.169e-19, 2.169e-19, 1.549e-07, 1.838e-07, 1.432e-07, 2.169e-19, 1.922e-08, 2.249e-07, 1.479e-07, 1.518e-07, 9.776e-08, 1.8e-07, 2.993e-07, 1.703e-07, 1.935e-07, 1.525e-07, 1.332e-07, 1.904e-07, 2.228e-07, 2.178e-07]},
+    "single-source-first": {"filled": [[1, 0], [2, 0], [3, 0], [4, 0], [0, 1], [1, 1], [2, 1], [3, 1], [4, 1], [0, 2], [1, 2], [2, 2], [3, 2], [4, 2], [0, 3], [1, 3], [2, 3], [3, 3], [4, 3]], "zero_after": [], "magnitude_bound_n_m2": [1.612e-07, 1.203e-07, 7.503e-08, 3.982e-08, 3.164e-08, 9.052e-08, 1.311e-07, 7.876e-08, 4.351e-08, 3.591e-08, 2.976e-08, 5.692e-08, 5.475e-08, 3.54e-08, 3.397e-08, 1.251e-08, 2.614e-08, 3.443e-08, 2.99e-08, 3.664e-08]},
+    "single-source-last": {"filled": [[0, 0], [1, 0], [2, 0], [3, 0], [4, 0], [0, 1], [1, 1], [2, 1], [3, 1], [4, 1], [0, 2], [1, 2], [2, 2], [3, 2], [4, 2], [0, 3], [1, 3], [2, 3], [3, 3]], "zero_after": [[0, 0], [1, 0], [2, 0], [3, 0], [4, 0], [0, 1], [1, 1], [2, 1], [3, 1], [0, 2], [1, 2], [2, 2], [0, 3], [1, 3], [2, 3]], "magnitude_bound_n_m2": [2.169e-19, 2.169e-19, 2.169e-19, 2.169e-19, 2.169e-19, 2.169e-19, 2.169e-19, 2.169e-19, 2.169e-19, 2.857e-08, 2.169e-19, 2.169e-19, 2.169e-19, 9.659e-08, 1.995e-07, 2.169e-19, 2.169e-19, 2.169e-19, 1.461e-07, 2.178e-07]},
+    "cancelling": {"filled": [[2, 1]], "zero_after": [[2, 1]], "magnitude_bound_n_m2": [1.612e-07, 1.065e-07, 1.333e-07, 1.802e-07, 1.432e-07, 1.32e-07, 1.479e-07, 2.917e-07, 1.479e-07, 1.518e-07, 1.771e-07, 1.802e-07, 1.333e-07, 1.065e-07, 1.935e-07, 1.525e-07, 1.332e-07, 1.904e-07, 2.228e-07, 2.178e-07]},
+    "eastward-only": {"filled": [[2, 1], [0, 3]], "zero_after": [], "magnitude_bound_n_m2": [1.004e-07, 7.272e-08, 5.343e-08, 1.767e-07, 1.243e-07, 7.789e-08, 1.312e-07, 1.841e-07, 5.994e-08, 1.141e-07, 1.702e-07, 9.334e-08, 7.405e-08, 1.497e-07, 4.609e-08, 1.481e-07, 1.193e-07, 1.629e-07, 8.482e-08, 1.99e-07]},
+    "northward-only": {"filled": [[2, 1], [0, 3]], "zero_after": [], "magnitude_bound_n_m2": [1.262e-07, 7.781e-08, 1.493e-07, 5.043e-08, 7.105e-08, 1.066e-07, 1.747e-07, 2.218e-07, 1.352e-07, 1e-07, 4.867e-08, 1.541e-07, 1.108e-07, 8.123e-08, 1.879e-07, 5.945e-08, 5.919e-08, 9.86e-08, 2.06e-07, 8.875e-08]},
+    "signed-zero": {"filled": [[1, 1], [3, 2]], "zero_after": [[3, 0]], "magnitude_bound_n_m2": [1.612e-07, 1.065e-07, 1.586e-07, 2.169e-19, 1.432e-07, 1.32e-07, 3.607e-07, 1.944e-07, 1.479e-07, 1.518e-07, 1.771e-07, 1.802e-07, 1.333e-07, 4.145e-07, 1.935e-07, 1.525e-07, 1.332e-07, 1.904e-07, 2.228e-07, 2.178e-07]},
+    "missing-cell": {"filled": [], "zero_after": [], "magnitude_bound_n_m2": [1.612e-07, 1.065e-07, 1.586e-07, 1.838e-07, 1.432e-07, 1.32e-07, 2.185e-07, 0.008348, 1.479e-07, 1.518e-07, 1.771e-07, 1.802e-07, 1.333e-07, 1.703e-07, 1.935e-07, 1.525e-07, 1.332e-07, 1.904e-07, 2.228e-07, 0.01181]}
+  }
+}

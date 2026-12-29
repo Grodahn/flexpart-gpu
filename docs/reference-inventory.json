@@ -841,8 +841,8 @@
     "scripts/turbulence/zero_stress_oracle.sh",
     "fixtures/turbulence/zero-surface-stress-649-v1/"
    ],
-   "sha256": "bfbf0e2edaf3c5e4a35b20fcf393cb4c0a6e8dd500ebf20c6bc43c026f0a4d10",
-   "comparison": "Exact raw bytes for regeneration; binary32 replay in registration.json. No device result."
+   "sha256": "117a39f296167dff38568c72a65d3fa0dd92fe82b54d338509b67e14a1bc027c",
+   "comparison": "Exact raw bytes for regeneration; binary32 replay in registration.json. Rule for the device fill (device-registration.json); the test is pbl_surface_tests."
   },
   {
    "id": "PHYS-CONVECTIVE-PBL-63",

@@ -257,6 +257,7 @@ pub enum MeteorologyOwnership {
 }
 
 /// Prepared analyses that exist at the same time.
+#[allow(clippy::struct_excessive_bools)] // independent requests of a run, serialized by name
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 pub struct MeteorologyResidency {
     /// Columns in X of the meteorological grid, which is also the release grid.

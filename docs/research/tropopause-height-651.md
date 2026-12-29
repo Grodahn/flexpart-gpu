@@ -171,7 +171,7 @@ column, and the height there is not a number.
 
 Without the request there is no pipeline, buffer or dispatch, and the plan has no new entry.
 
-| Check ([tests](../../tests/support/tropopause_stream.rs)) | Result on WARP (DX12) |
+| Check ([tests](../../tests/support/tropopause_stream.rs)) | Result on the GeForce MX150 (Vulkan, driver 582.42) and on WARP (DX12) |
 | --- | --- |
 | Real ERA5 columns through the stream, both analyses of a bracket: 246 cells | all heights have the bits of the original |
 | One and two columns without a tropopause, in the later two of three analyses | status 4 only there, all others keep their bits, the run ends regularly |
@@ -179,7 +179,14 @@ Without the request there is no pipeline, buffer or dispatch, and the plan has n
 | Cache: second pass, held field, eviction | three hits, the held entry stays, equal bits after a new preparation |
 | No request | same winds, one pipeline and two buffers per analysis less |
 
-The winds of these cases are zero, and the columns without a tropopause are synthetic. No particle is moved with the field.
+The hardware run used revision `5b1815ae`; it also repeated the kernel tests and the 117 columns above. On both adapters a program without
+the request gave the same resources, bytes, particles, density, winds and PBL grids as the revision before this work (`90976cde`).
+
+Limits of this evidence:
+
+- The winds of these cases are zero, and the columns without a tropopause are synthetic.
+- There is no consumer. No particle is moved with the field, and no run is compared with 11.2.
+- Nothing refuses the read of a missing column yet. [#643 must check the status](#handoff-and-open-work).
 
 ## Supported envelope
 

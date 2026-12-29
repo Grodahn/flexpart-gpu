@@ -76,7 +76,7 @@ heights and temperatures that are already on the device. The result is the uncha
 **Difference**: a column without a tropopause has a status and no number; the original keeps an old value (#737). It does not end the run.
 
 **Validation**: 222 original heights with equal bits and 6 columns without a tropopause, on a GeForce MX150 (Vulkan) and on
-software WGSL (WARP), 117 of them also through the weather stream. No consumer and no parity claim. [Report](research/tropopause-height-651.md#producer).
+software WGSL (WARP), 117 of them also through the weather stream (winds zero). No consumer and no parity claim. [Report](research/tropopause-height-651.md#producer).
 
 ## Originals and contract of the tropopause height (#651)
 

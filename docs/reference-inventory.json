@@ -830,8 +830,8 @@
     "scripts/turbulence/convective_oracle.sh",
     "fixtures/turbulence/convective-pbl-63-v1/"
    ],
-   "sha256": "2a1468fb4ffdcb30f3862e8c6887da6cf1a0381d733fd6d8fc3442f433fea214",
-   "comparison": "Exact raw bytes for regeneration; binary32 replay in registration.json. No device result."
+   "sha256": "c3dd4628b7a8ade3b58669a79c2994a5c619311de008fe32cd956e41c622738d",
+   "comparison": "Exact raw bytes for regeneration; binary32 replay in registration.json. Rule for the device derivation of section P (device-registration-667.json); no device result for the other sections."
   },
   {
    "id": "PHYS-ABOVE-PBL-643",

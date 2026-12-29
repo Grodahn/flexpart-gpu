@@ -51,8 +51,8 @@
   "probe": "The observer without sampling. It gives the particle extent that the sample heights need.",
   "observer": "The observer with sampling.",
   "repeat": "The same again.",
-  "control-pristine": "The pristine executable with one added option, LOUTRESTART = 300. The original then writes its complete particle state after each of the 12 outer steps: position (binary64), turbulent velocity, next time step, mass and output grid.",
-  "control-observer": "The observer with sampling and the same added option."
+  "control-pristine": "The pristine executable with two changed options, LOUTRESTART = 300 and IPOUT = 0. The original then writes its complete particle state after each of the 12 outer steps: position (binary64), turbulent velocity, next time step, mass and output grid.",
+  "control-observer": "The observer with sampling and the same two changed options."
  },
  "criteria": {
   "archive": "All six runs give the concentration bytes of the archived pristine run, which the run manifest binds.",
@@ -80,5 +80,14 @@
   "A changed particle bit, concentration byte or trace line stops the reduction.",
   "A missing cell, particle, outer step or sample stops the reduction.",
   "A file of another case, case version or original run is refused by the check."
+ ],
+ "amendments": [
+  {
+   "date": "2026-12-29",
+   "change": "The control runs also set IPOUT = 0. The first registration changed LOUTRESTART only.",
+   "reason": "The original stops at the start of such a run: with particle output (IPOUT = 2) it accepts restart intervals only as multiples of LOUTSTEP (readoptions_mod.f90:readpartoptions).",
+   "state_of_knowledge": "The runs pristine, probe, observer and repeat of the stable case had finished. Their traces were compared by hash only. No value had been reduced or read, and no control run had produced output.",
+   "effect": "No criterion changes. The criteria archive and repeat show that the changed options leave concentrations and trace as they are with the archived options."
+  }
  ]
 }

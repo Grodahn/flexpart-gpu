@@ -1,0 +1,288 @@
+{
+ "schema": "flexpart-gpu.weather-host-plan-check.v1",
+ "issues": [
+  573,
+  662
+ ],
+ "protocol": "docs/weather-host-plan.md#check-on-the-hardware",
+ "verdict": "PASS",
+ "adapter": {
+  "name": "NVIDIA GeForce MX150",
+  "backend": "vulkan",
+  "driver_info": "582.42"
+ },
+ "programs": {
+  "present": {
+   "source_revision": "8189bb2f66d4cf92b84c7cb6e54823fd5f2b4cf6",
+   "executable_sha256": "7eebfc347cefc01223a95c0afc5f0346922e43ed99e04f928ec6e4b0f6253b10"
+  },
+  "frozen": {
+   "source_revision": "b7c43927ce2ec2e36f816c2ad0d00a317c102cd9",
+   "executable_sha256": "031715eb3382ab03a6929ed6944ffd50678646a2750bc490126471e1aa33b234"
+  }
+ },
+ "dataset": {
+  "id": "m1-scale-b",
+  "dataset_sha256": "6a4cdf9747a76dfbc00333ccd53c26a6c2b1300ca25a4878f5dcdafa2c81a2f1"
+ },
+ "workloads": {
+  "point": {
+   "present": "fixtures/scale/deterministic-stage-b-point-v1.json",
+   "frozen": "fixtures/scale/deterministic-stage-b-point-573-lookahead-v1.json"
+  },
+  "batches": {
+   "present": "fixtures/scale/deterministic-stage-b-spread-batches-v1.json",
+   "frozen": "fixtures/scale/deterministic-stage-b-spread-662-both-v1.json"
+  }
+ },
+ "required": {
+  "point": {
+   "final_particles_sha256": "77cd286b7340eecc028b37c88218163d719d0862654597a575d4b65e473335fb",
+   "ledger_sha256": "448febf35759fc4cd65dba556aa311838aa5e9165512b657eca3f8bc0be2f277",
+   "workers": 7,
+   "host_cache_hits": 0
+  },
+  "batches": {
+   "final_particles_sha256": "d29ff2eac946c15b8f95125a40749049faa21b61ae06384b6a546774132292c3",
+   "ledger_sha256": "8a01c69f13ca2c109743ac11204debec7d52cb120e69fed5a981107716dba299",
+   "workers": 7,
+   "host_cache_hits": 18
+  },
+  "max_time_ratio": 1.05
+ },
+ "median_process_wall_ms": {
+  "point": {
+   "frozen": 10415.9059,
+   "present": 10448.645
+  },
+  "batches": {
+   "frozen": 18411.438700000002,
+   "present": 18554.6989
+  }
+ },
+ "host_weather_plan": {
+  "point": {
+   "analyses_per_pass": 9,
+   "analysis_host_bytes": 59511672,
+   "batches": 1,
+   "expected_host_preparations": 9,
+   "free_before_cache_bytes": 1928019202,
+   "host_budget_bytes": 4000000000,
+   "host_cache": {
+    "decision": "single_batch",
+    "entries": 0,
+    "expected_hits": 0,
+    "host_bytes": 0,
+    "reusable_analyses": 9
+   },
+   "host_reserve_bytes": 1000000000,
+   "lookahead": {
+    "decision": "admitted",
+    "expected_analyses": 7,
+    "host_bytes": 59511672
+   },
+   "planned_host_peak_bytes": 1071980798
+  },
+  "batches": {
+   "analyses_per_pass": 9,
+   "analysis_host_bytes": 59511672,
+   "batches": 3,
+   "expected_host_preparations": 9,
+   "free_before_cache_bytes": 2225619202,
+   "host_budget_bytes": 4000000000,
+   "host_cache": {
+    "decision": "admitted",
+    "entries": 9,
+    "expected_hits": 18,
+    "host_bytes": 535605048,
+    "reusable_analyses": 9
+   },
+   "host_reserve_bytes": 1000000000,
+   "lookahead": {
+    "decision": "admitted",
+    "expected_analyses": 7,
+    "host_bytes": 59511672
+   },
+   "planned_host_peak_bytes": 1309985846
+  }
+ },
+ "planned_device_peak_bytes": {
+  "point": 746284252,
+  "batches": 377606568
+ },
+ "runs": [
+  {
+   "workload": "point",
+   "order": 1,
+   "program": "frozen",
+   "process_wall_ms": 10423.8009,
+   "overlapped_ms": 2312.0963000000006,
+   "host_peak_resident_bytes": 678096896,
+   "device_allocator_peak": {
+    "allocated_bytes": 275488720,
+    "reserved_bytes": 503316480,
+    "samples": 8
+   },
+   "receipt_sha256": "758e9dc2ee89a472469b8b7cec5ed2699ec385f7930ed68c80727f14a38e6a36"
+  },
+  {
+   "workload": "point",
+   "order": 2,
+   "program": "present",
+   "process_wall_ms": 10523.9451,
+   "overlapped_ms": 2284.6674000000007,
+   "host_peak_resident_bytes": 679084032,
+   "device_allocator_peak": {
+    "allocated_bytes": 275488720,
+    "reserved_bytes": 503316480,
+    "samples": 8
+   },
+   "receipt_sha256": "ebadc32bdbb980730b2cc4294c092dd5d0eb73c3cd3d5bb5ce278ccbdfcf5ed8"
+  },
+  {
+   "workload": "point",
+   "order": 3,
+   "program": "present",
+   "process_wall_ms": 10402.1165,
+   "overlapped_ms": 2282.1926,
+   "host_peak_resident_bytes": 672288768,
+   "device_allocator_peak": {
+    "allocated_bytes": 275488720,
+    "reserved_bytes": 503316480,
+    "samples": 8
+   },
+   "receipt_sha256": "77adca9d10cd66cdc958c49fa5056540f68d64fa1c52943ae580318058b833ae"
+  },
+  {
+   "workload": "point",
+   "order": 4,
+   "program": "frozen",
+   "process_wall_ms": 10415.9059,
+   "overlapped_ms": 2299.842800000001,
+   "host_peak_resident_bytes": 672272384,
+   "device_allocator_peak": {
+    "allocated_bytes": 275488720,
+    "reserved_bytes": 503316480,
+    "samples": 8
+   },
+   "receipt_sha256": "68c18f4f4ea4f9450bbaa38dcabfb81f88d3a25a7200d91f2d98779c14890f8f"
+  },
+  {
+   "workload": "point",
+   "order": 5,
+   "program": "frozen",
+   "process_wall_ms": 10355.9272,
+   "overlapped_ms": 2294.3384,
+   "host_peak_resident_bytes": 672354304,
+   "device_allocator_peak": {
+    "allocated_bytes": 275488720,
+    "reserved_bytes": 503316480,
+    "samples": 8
+   },
+   "receipt_sha256": "09ee01d2c73c6bb4fe4637571d18079bca3937b8ebba791f9e6931b3ddfb67ba"
+  },
+  {
+   "workload": "point",
+   "order": 6,
+   "program": "present",
+   "process_wall_ms": 10448.645,
+   "overlapped_ms": 2290.3285,
+   "host_peak_resident_bytes": 672555008,
+   "device_allocator_peak": {
+    "allocated_bytes": 275488720,
+    "reserved_bytes": 503316480,
+    "samples": 8
+   },
+   "receipt_sha256": "143846dc000698b37f7ff42143e79c056e3518e3dea8c8b18d94af32825122b6"
+  },
+  {
+   "workload": "batches",
+   "order": 1,
+   "program": "frozen",
+   "process_wall_ms": 18411.438700000002,
+   "overlapped_ms": 3659.9415,
+   "host_peak_resident_bytes": 913141760,
+   "device_allocator_peak": {
+    "allocated_bytes": 137211040,
+    "reserved_bytes": 503316480,
+    "samples": 24
+   },
+   "receipt_sha256": "d99fb8c2bf71c0211ac77d841309a66fd1cac55f8f2b522b2866c80624668218"
+  },
+  {
+   "workload": "batches",
+   "order": 2,
+   "program": "present",
+   "process_wall_ms": 18502.8479,
+   "overlapped_ms": 3661.9530000000013,
+   "host_peak_resident_bytes": 913371136,
+   "device_allocator_peak": {
+    "allocated_bytes": 137211040,
+    "reserved_bytes": 503316480,
+    "samples": 24
+   },
+   "receipt_sha256": "bbd1d736e07208b8e2312b0233a728e7d9fb5d28fe628e75f9793c4764ea9fc1"
+  },
+  {
+   "workload": "batches",
+   "order": 3,
+   "program": "present",
+   "process_wall_ms": 18554.6989,
+   "overlapped_ms": 3652.0246,
+   "host_peak_resident_bytes": 913682432,
+   "device_allocator_peak": {
+    "allocated_bytes": 137211040,
+    "reserved_bytes": 503316480,
+    "samples": 24
+   },
+   "receipt_sha256": "c06ba95432d0360d2f33b36d48d7c564648c67cfcd899b211328cd480b55a763"
+  },
+  {
+   "workload": "batches",
+   "order": 4,
+   "program": "frozen",
+   "process_wall_ms": 18377.4607,
+   "overlapped_ms": 3678.9366999999997,
+   "host_peak_resident_bytes": 913354752,
+   "device_allocator_peak": {
+    "allocated_bytes": 137211040,
+    "reserved_bytes": 503316480,
+    "samples": 24
+   },
+   "receipt_sha256": "f9c2a179afeef7db373d3d0232acba4ea762e5bf7816bd5e1f80b15e3730da3e"
+  },
+  {
+   "workload": "batches",
+   "order": 5,
+   "program": "frozen",
+   "process_wall_ms": 18458.8449,
+   "overlapped_ms": 3660.2768000000005,
+   "host_peak_resident_bytes": 913412096,
+   "device_allocator_peak": {
+    "allocated_bytes": 137211040,
+    "reserved_bytes": 503316480,
+    "samples": 24
+   },
+   "receipt_sha256": "dde5b2de8bcabc0bfc2ad6368f497a927ee9b4ec8a1da94edd1dc5e3a2f75979"
+  },
+  {
+   "workload": "batches",
+   "order": 6,
+   "program": "present",
+   "process_wall_ms": 18554.8078,
+   "overlapped_ms": 3662.0685999999987,
+   "host_peak_resident_bytes": 913391616,
+   "device_allocator_peak": {
+    "allocated_bytes": 137211040,
+    "reserved_bytes": 503316480,
+    "samples": 24
+   },
+   "receipt_sha256": "76458bbd1c0e18f83d9972b6579b8e801e2e8c4c5a495f9e732c11e82f4543bf"
+  }
+ ],
+ "limits": [
+  "Three processes for each program and workload on one computer.",
+  "No new measurement against a run without the options; that is the registered one of 2026-12-28.",
+  "Dedicated device memory was not sampled from outside."
+ ]
+}

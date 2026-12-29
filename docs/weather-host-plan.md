@@ -75,7 +75,15 @@ that these replace: [lookahead](../fixtures/scale/deterministic-stage-b-point-57
 - **Required in every run:** the registered particles and ledger, 7 analyses from the worker, 0 or 18 hits, the same device plan, all within the budgets. Another value stops the check.
 - **Time:** the median `process_wall_ms` of the present program is at most 1.05 of that of the frozen one. So the measured gains are kept. This is no new qualification of a gain.
 
-@@HW@@
+**Passed on 2026-12-29** with revision `8189bb2f`, GeForce MX150, Vulkan, driver 582.42 ([receipt](../fixtures/scale/weather-host-plan-v1/receipt.json)):
+
+| Workload | Admitted plan | Frozen, median of 3 (range) [ms] | Present, median of 3 (range) [ms] | Ratio |
+| --- | --- | ---: | ---: | ---: |
+| [Point](../fixtures/scale/deterministic-stage-b-point-v1.json), 1 batch | lookahead 59,511,672 bytes; no cache, `single_batch` | 10,416 (10,356 to 10,424) | 10,449 (10,402 to 10,524) | 1.003 |
+| [Spread](../fixtures/scale/deterministic-stage-b-spread-batches-v1.json), 3 batches | lookahead 59,511,672 bytes; cache 9 entries, 535,605,048 bytes | 18,411 (18,377 to 18,459) | 18,555 (18,503 to 18,555) | 1.008 |
+
+- Planned host peak 1,071,980,798 and 1,309,985,846 bytes in a budget of 4,000,000,000 with a reserve of 1,000,000,000. Observed peak at most 679,084,032 and 913,682,432 bytes.
+- The device allocator had the same peaks in both programs. Dedicated memory was not sampled from outside.
 
 ## Historical arms
 

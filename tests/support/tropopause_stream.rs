@@ -118,8 +118,8 @@ fn winds(ctx: &GpuContext, bracket: &WeatherBracket) -> Vec<u32> {
 
 /// The whole column cools by 0.0021 K/m, so no level is below the limit of 0.002 K/m.
 ///
-/// The ground is warm, because the preparation of W refuses a column whose highest interface is below
-/// the second-highest common height, about 70 km here.
+/// The ground is warm, because the preparation of W refuses a column whose top is below the
+/// second-highest common height, about 70 km here.
 fn remove_tropopause(snapshot: &mut Snapshot, column: usize) {
     const GROUND_K: f32 = 320.0;
     /// The lapse times the gas constant of dry air, divided by gravity.

@@ -1361,7 +1361,32 @@ def build_report(case_id, case, oracle_dir, *, derived_from=None, oracle_inputs=
     }
 
 
-def evaluate_case_file(case_path, oracle_dir=None):
+def _with_field_evidence(report, record_path, case_path, oracle_dir, producers=None):
+    """Take in one evidence record (#673). ``field_evidence.py`` owns every rule and derives every status.
+
+    Only a field that this gate leaves open can become equivalent. A refused record also breaks
+    fields that were equivalent without it. Nothing here runs for a report without a record.
+    """
+    import field_evidence
+
+    results = field_evidence.evaluate(record_path, case_path, oracle_dir, producers)
+    conversion = f"{field_evidence.CONVERSION['id']}:{field_evidence.CONVERSION['version']}"
+    fields = []
+    for field in report["fields"]:
+        status, detail = results.get(field["field_id"], (None, None))
+        if status is not None and (field["status"] == "not_demonstrated"
+                                   or (field["status"], status) == ("equivalent", "integrity_error")):
+            field = dict(field, status=status, detail=detail, conversion=conversion)
+        fields.append(field)
+    return dict(report, fields=fields, verdict=_overall_verdict(fields),
+                conversions=[*report["conversions"], field_evidence.CONVERSION])
+
+
+def _uses_field_evidence(report):
+    return any(conversion["id"] == "field_evidence" for conversion in report["conversions"])
+
+
+def evaluate_case_file(case_path, oracle_dir=None, field_evidence=None):
     """Evaluate one case file through the canonical contract.
 
     Returns the report dict. Malformed manifests or missing artifacts yield
@@ -1381,7 +1406,10 @@ def evaluate_case_file(case_path, oracle_dir=None):
             f"manifest case_id {case.get('case_id')!r} does not match requested {case_id!r}",
             [_integrity(FIELD_CONVERSIONS, "manifest identity mismatch")],
         )
-    return build_report(case_id, case, Path(oracle_dir))
+    report = build_report(case_id, case, Path(oracle_dir))
+    if field_evidence is not None:
+        report = _with_field_evidence(report, field_evidence, case_path, oracle_dir)
+    return report
 
 
 def _successor_entry(case_id, root=REPO):
@@ -1409,8 +1437,11 @@ def _reference_successor_predecessor(case_id, root=REPO):
     return predecessor
 
 
-def equivalence_input_paths(case_path, case, oracle_dir, *, retained=False):
-    """The concrete input files read by the #52 field evaluator, by role."""
+def equivalence_input_paths(case_path, case, oracle_dir, *, retained=False, field_evidence=None):
+    """The concrete input files read by the #52 field evaluator, by role.
+
+    An evidence record and its artifacts (#673) belong to the inputs of both roles.
+    """
     oracle_dir = Path(oracle_dir)
     contract = REPO / case["release"]["species"]["physics_contract"]["path"]
     candidate = {"case": Path(case_path), "species_contract": contract}
@@ -1444,6 +1475,11 @@ def equivalence_input_paths(case_path, case, oracle_dir, *, retained=False):
         oracle["case"] = repository / "fixtures/corpus/cases" / f"{case['case_id']}.json"
         for name in ("INPUT_DERIVATION.json", "METEO_ARGS.txt"):
             oracle[name] = repository / successor["fixture"] / name
+    if field_evidence is not None:
+        import field_evidence as checker
+
+        for role in (candidate, oracle):
+            role.update(checker.bound_paths(field_evidence))
     return {"candidate": candidate, "oracle": oracle}
 
 
@@ -1472,6 +1508,8 @@ def _verify_equivalence_inputs(paths, case, manifest_path, selection, search_roo
                        "candidate_keys", "oracle_keys"}
     if selection.get("retained_original") is True:
         expected_fields.add("retained_original")
+    elif "field_evidence" in selection:
+        expected_fields.add("field_evidence")
     if set(selection) != expected_fields:
         raise InputEquivalenceError("invalid #52 provenance selection field surface")
     result = {}
@@ -1496,6 +1534,7 @@ def evaluate_verified_case_file(case_path, oracle_dir, manifest_path, selection,
     ``selection`` specifies independently expected producer run/execution IDs
     and label-to-key maps. The actual input paths are owned by the evaluator.
     No caller can omit a required file or supply its own expected digest.
+    The optional ``field_evidence`` entry is the path of an evidence record (#673).
     """
     case_path, oracle_dir = Path(case_path).resolve(), Path(oracle_dir).resolve()
     case_id = case_path.stem
@@ -1508,7 +1547,8 @@ def evaluate_verified_case_file(case_path, oracle_dir, manifest_path, selection,
         if case["case_id"] != case_id:
             raise InputEquivalenceError("case manifest identity mismatch")
         retained = selection.get("retained_original") is True
-        paths = equivalence_input_paths(case_path, case, oracle_dir, retained=retained)
+        record = selection.get("field_evidence")
+        paths = equivalence_input_paths(case_path, case, oracle_dir, retained=retained, field_evidence=record)
         binding = _verify_equivalence_inputs(paths, case, manifest_path, selection, roots)
         if case_sha256 != binding["candidate"]["case_manifest_sha256"]:
             raise InputEquivalenceError("case manifest changed during verification")
@@ -1532,6 +1572,10 @@ def evaluate_verified_case_file(case_path, oracle_dir, manifest_path, selection,
                 raise InputEquivalenceError("current meteorology profile differs from the verified retained producer input")
         report = build_report(case_id, case, oracle_dir, derived_from=predecessor,
                               oracle_inputs=paths["oracle"] if retained else None)
+        if record is not None:
+            by_id = {item["execution_id"]: item for item in provenance.load_manifest(manifest_path)["executions"]}
+            report = _with_field_evidence(report, record, case_path, oracle_dir,
+                                          {role: by_id[item["execution_id"]] for role, item in binding.items()})
         if _verify_equivalence_inputs(paths, case, manifest_path, selection, roots) != binding:
             raise InputEquivalenceError("provenance binding changed while evaluating inputs")
         if retained:
@@ -1625,6 +1669,10 @@ def read_equivalent_report(report_or_path, expected_case_id=None):
             f"paired scientific scoring refused: case {report['case_id']} used the obsolete "
             "forward release mass conversion; regenerate oracle outputs and input equivalence"
         )
+    if _uses_field_evidence(report) and report.get("provenance_binding") is None:
+        raise InputEquivalenceError(
+            f"paired scientific scoring refused: case {report['case_id']} used an evidence record without a #53 binding"
+        )
     return report
 
 
@@ -1695,6 +1743,8 @@ def main():
     parser.add_argument("--oracle-dir", default=None, help="Resolved oracle input directory (default: fixtures/corpus/fortran/<CASE> or fixtures/etex/mini/config for ETEX-MINI-013).")
     parser.add_argument("--run-manifest", help="Verified #53 producer run manifest for bound #52 evaluation.")
     parser.add_argument("--selection", help="JSON with expected run/execution IDs and exact input label/key maps.")
+    parser.add_argument("--field-evidence", help="Evidence record (#673) for an unbound, diagnostic report. "
+                        "A bound report takes it from the entry field_evidence of --selection.")
     parser.add_argument("--search-root", action="append", default=[], help="Root for #53 artifact resolution (repeatable).")
     parser.add_argument("--output", default=None, help="Machine-readable report JSON path.")
     parser.add_argument("--summary", default=None, help="Human-readable summary path.")
@@ -1705,6 +1755,8 @@ def main():
 
     if bool(args.run_manifest) != bool(args.selection):
         parser.error("--run-manifest and --selection must be supplied together")
+    if args.field_evidence and (args.run_manifest or args.reference_successor):
+        parser.error("--field-evidence applies only to the unbound report of a case file")
     if args.reference_successor is not None:
         if args.run_manifest:
             parser.error("use --case-file and --oracle-dir with a fully available verified producer run")
@@ -1737,7 +1789,7 @@ def main():
         except (OSError, ValueError) as exc:
             report = _integrity_report(case_id, case_path, oracle_dir, str(exc))
         return _finish(args, case_id, report, gate=True)
-    report = evaluate_case_file(case_path, oracle_dir)
+    report = evaluate_case_file(case_path, oracle_dir, args.field_evidence)
     return _finish(args, case_id, report, gate=False)
 
 

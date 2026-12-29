@@ -56,10 +56,11 @@ CHANGED_AFTER_EXECUTION = {
         "read this word, and the registered route runs none. Layout, position and mass are the same. "
         "Two comments now describe `turb_w` and the sign correctly."),
     "scripts/corpus/input_equivalence.py": (
-        "82b9ec3c1eef209a35e97a3d0e125441966eb82402d46d64e81edb313b058778",
+        "8b9e0c408b633c23783173a483d96300518d7658c8f30efab0fea9a82a57e5d4",
         "#457: The compact retained comparison verifies its producer inputs and validator context. "
         "The existing M1 field audit and registered execution binding are preserved. "
-        "#151: It names the weather profile of the revised PBL cases. Rules and all other reports are the same."),
+        "#151: It names the weather profile of the revised PBL cases. Rules and all other reports are the same. "
+        "#673: It takes in an evidence record if the caller supplies one. Without a record every report has the same bytes."),
     "scripts/corpus/generate_fortran_fixtures.py": (
         "c1dc105189cf31c54c690801887e73b96493acbd4695fe541b9ce3f79677f9ba",
         "#151 added generation of the corrected PBL cases. #684 selects those cases by default and "

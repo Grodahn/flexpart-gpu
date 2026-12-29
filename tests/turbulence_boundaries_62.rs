@@ -366,8 +366,7 @@ struct TracedRow {
     /// displacement by `mod(delz, h)`.
     reflections: f64,
     reduced: bool,
-    /// Whether the `sigw` of this substep stays inside the tolerance, so that a difference is
-    /// an amplified last digit and not a divergent profile.
+    /// Whether the `sigw` of this substep stays inside the relative tolerance.
     sigw_within_tolerance: bool,
 }
 
@@ -492,13 +491,10 @@ fn evidence(
     evidence
 }
 
-/// The two rows of the unstable regime whose height is a small difference of much larger numbers:
-/// 56.561 - 50.135 m, and 1346.540 - 1388.886 m with a ground reflection. The amplified last digits
-/// leave the registered height tolerance; `scripts/turbulence/vertical_boundaries.py` bounds them.
-const CANCELLATION: [(&str, usize, usize, usize); 2] =
-    [("coarse1", 2, 23, 1), ("coarse1", 2, 60, 1)];
-
-/// Sign, height and velocity of every substep, except the height of the two rows above.
+/// Sign, height, velocity and `sigw` of every substep.
+///
+/// Before #648 two heights of the unstable regime (`coarse1`, step 2, lanes 23 and 60) were outside.
+/// The profile then had the exponents 1/3 and 2/3 instead of those of the original.
 fn check_against_original(name: &str, rows: &[TracedRow]) {
     for row in rows {
         assert_eq!(row.candidate[2], row.original[2], "sign of {:?}", row.id());
@@ -508,11 +504,38 @@ fn check_against_original(name: &str, rows: &[TracedRow]) {
             row.id(),
             row.candidate[0]
         );
+        assert!(row.sigw_within_tolerance, "{name} sigw of {:?}", row.id());
     }
-    let exceptions = outside(name, rows.iter());
-    assert!(exceptions.iter().all(|row| row.sigw_within_tolerance));
-    let ids: Vec<_> = exceptions.iter().map(|row| row.id()).collect();
-    assert_eq!(ids, CANCELLATION, "a boundary operation differs");
+    let ids: Vec<_> = outside(name, rows.iter())
+        .iter()
+        .map(|row| row.id())
+        .collect();
+    assert_eq!(ids, [], "a boundary operation differs");
+    let error = |row: &TracedRow, component: usize| {
+        (row.candidate[component] - row.original[component]).abs()
+    };
+    for (component, quantity) in ["height m", "velocity m/s"].into_iter().enumerate() {
+        let row = rows
+            .iter()
+            .max_by(|a, b| error(a, component).total_cmp(&error(b, component)))
+            .expect("compared rows");
+        println!(
+            "VERTICAL-BOUNDARY-RESIDUAL: {name} {quantity}: {:.2e} at {:?}, original {}",
+            error(row, component),
+            row.id(),
+            row.original[component]
+        );
+    }
+    for row in rows
+        .iter()
+        .filter(|row| matches!(row.id(), ("coarse1", 2, 23 | 60, 1)))
+    {
+        println!(
+            "VERTICAL-BOUNDARY-RESIDUAL: {name} {:?} height {:.2e} m",
+            row.id(),
+            error(row, 0)
+        );
+    }
 }
 
 /// One reflection in exactly the substeps in which the original reflects.
@@ -529,14 +552,10 @@ fn check_reflections(rows: &[TracedRow]) {
 
 fn write_evidence(ctx: &GpuContext, rows: &[TracedRow]) {
     let all: Vec<_> = rows.iter().collect();
-    let heights: Vec<_> = rows
-        .iter()
-        .filter(|row| !CANCELLATION.contains(&row.id()))
-        .collect();
     let policy = |absolute, relative| ComparisonPolicy::new(absolute, relative).expect("policy");
     let records = [
         evidence(ctx, "sign", &all, 2, policy(0.0, 0.0)),
-        evidence(ctx, "height", &heights, 0, policy(HEIGHT_M, RELATIVE)),
+        evidence(ctx, "height", &all, 0, policy(HEIGHT_M, RELATIVE)),
         evidence(ctx, "velocity", &all, 1, policy(VELOCITY_M_S, RELATIVE)),
     ];
     let directory =
@@ -544,7 +563,6 @@ fn write_evidence(ctx: &GpuContext, rows: &[TracedRow]) {
     std::fs::create_dir_all(&directory).expect("evidence directory");
     let report = serde_json::json!({
         "scope": "isolated production kernel, all four lane classes",
-        "height_rows_with_cancellation": CANCELLATION,
         "gpu_evidence": records,
     });
     std::fs::write(

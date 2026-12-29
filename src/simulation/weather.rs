@@ -15,6 +15,7 @@
 //! [`WeatherStream::with_host_lookahead`] one thread does the host part of the coming analysis before
 //! that (#573). The upload and all device work stay with the caller of `next_bracket`. With
 //! [`WeatherStream::with_host_cache`] the host parts stay in memory for later passes (#662).
+//! [`HostWeatherPlan`] decides from the host budget which of both a run has.
 //!
 //! The first analysis of the run defines the heights of all others (`verttransform_init` of the
 //! original works on the first field, too). [`WeatherStream::restart`] keeps this target.
@@ -25,6 +26,7 @@ mod cache;
 #[cfg(feature = "eccodes")]
 mod dataset_manifest;
 mod host_cache;
+mod host_plan;
 mod lookahead;
 #[cfg(feature = "eccodes")]
 mod prepared_dataset;
@@ -32,6 +34,9 @@ pub use cache::{WeatherCacheCounts, WeatherCacheStatistics, WeatherMemory};
 #[cfg(feature = "eccodes")]
 pub use dataset_manifest::{dataset_sha256, DatasetIdentity};
 pub use host_cache::{WeatherHostCacheCounts, WeatherHostCacheStatistics};
+pub use host_plan::{
+    HostCacheAdmission, HostWeatherDecision, HostWeatherDemand, HostWeatherPlan, LookaheadAdmission,
+};
 pub use lookahead::{WeatherLookaheadStatistics, WeatherLookaheadTimes};
 #[cfg(feature = "eccodes")]
 pub use prepared_dataset::{DeclaredAnalysis, PreparedDatasetError, PreparedDatasetSource};

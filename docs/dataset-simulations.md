@@ -9,8 +9,8 @@ It is a declaration, a memory policy and a receipt around existing components, n
 | Weather, brackets | [native weather loader](native-weather-loader.md) (#579) |
 | Cohorts and batches, ledger, confirmation | [plan](cohort-planning.md) (#575) and [scheduler](cohort-scheduler.md) (#577) |
 | Reuse between batches | [weather cache](weather-cache.md) (#572), off unless declared |
-| Host data that stay between batches | [host cache](weather-cache.md#host-cache-662) (#662), off unless declared |
-| Reading ahead during the transport | [weather lookahead](weather-lookahead.md) (#573), off unless declared |
+| Host data that stay between batches | [host cache](weather-cache.md#host-cache-662) (#662), [planned](weather-host-plan.md) from the host budget |
+| Reading ahead during the transport | [weather lookahead](weather-lookahead.md) (#573), [planned](weather-host-plan.md) from the host budget |
 | Declaration, receipt | [`dataset_run.rs`](../src/bin/m1-scale-run/dataset_run.rs); the batch loop is the one of the mode `cohorts` |
 
 **Scope:** deterministic forward transport of one neutral species from one release. No concentration output, no other
@@ -63,8 +63,6 @@ Schema `flexpart-gpu.deterministic-workload.v1`. Example: the
 | **`resources`** | **Memory and execution. No result depends on it.** |
 | `host_budget_bytes`, `host_reserve_bytes`, `gpu_budget_bytes`, `gpu_reserve_bytes` | Budgets and the part of them that the plan must leave free |
 | `weather_cache` | `null`, or `host_bytes` and `gpu_bytes` |
-| `weather_lookahead` | Optional. `null`, or `host_bytes` for the one analysis that waits. Not less than one analysis; the plan does not change. |
-| `weather_host_cache` | Optional. `null`, or `host_bytes` for host data that stay between the batches. Not less than one analysis; the plan contains all of it. |
 | `preparation_between_steps` | Optional. `true` selects the [phase-aware device plan](cohort-resource-lifetimes.md#the-option-of-the-runner) (#663): larger cohorts in the same budget. Absent or `false`: the conservative plan. |
 | `transport_order` | Optional. `null`, or `cell_index` for the [cell index order](resident-advection.md#cell-index-order-opt-in-618) of the transport sampler. Admitted for the stage B workload only. |
 | `partition` | `null` for the automatic plan. For diagnosis `max_cohort_particles` and `max_resident_cohorts`. |
@@ -82,13 +80,14 @@ A point release has no seed: this physics draws no random number after the relea
 - **Real memory.** The host budget may not exceed the physical memory, and the planned host peak must be available at the start.
   Free device memory cannot be read portably, so the device budget stays a declaration.
 - **Per buffer** the ceiling of 2,000,000,000 bytes, the limits of the device and the margin of 5 % apply. A workload cannot change them.
-- The plan contains, in addition to the resources of the planner: snapshot and geometry of three analyses, one file and its
-  native motion, and the winds of the first analysis, which every driver keeps.
+- The plan contains, in addition to the resources of the planner: snapshot and geometry of the bracket, of the coming analysis and of
+  the host cache, one file and its native motion, and the winds of the first analysis, which every driver keeps.
 - **`ledger_only`** keeps no particle on the host beyond the resident batch. **`final_particles`** plans 312 bytes per logical
   particle and is meant for small regressions. A population that does not fit is refused, never reduced.
 - **Cache:** its complete host budget and the entries that fit the device budget are part of the plan. The automatic
   partition can therefore have more batches with a cache than without.
-- **Host cache:** its complete budget is part of the host plan, once. It takes no device memory. With one batch it has no hit.
+- **Host memory of the weather:** the [host plan](weather-host-plan.md) admits the lookahead and the host cache from `host_budget_bytes` and `host_reserve_bytes`. No key selects them, and
+  `weather_lookahead` and `weather_host_cache` of earlier workloads are refused as unknown.
 - **Phase-aware plan:** it does not add the uploads of a release to those of a weather preparation, because the batch loop never lets them meet. Budgets, reserves and margins do not change.
   Its partitions are calculated; the [hardware check](cohort-resource-lifetimes.md#hardware-check-open) is open.
 - **`partition`** can only lower the automatic plan. Several resident cohorts need at least *16 x columns x (levels + 1) / 96*
@@ -130,6 +129,7 @@ memory, so the device can refuse a run that its plan admits. Then declare a smal
 | `workload` | Digest of the file, the declaration, and `simulation_sha256` of the part `simulation`. Runs with another cache or partition keep the latter. |
 | `dataset`, `executable_sha256`, `adapter`, `device_limits` | Identities |
 | `plan` | The complete plan of #575 |
+| `host_weather_plan` | What the host budget admits for the weather and why, expected reuse, planned host peak and reserve ([fields](weather-host-plan.md#in-the-receipt)). Also in `plan.json`, and in `failure.json` after the planning. |
 | `particle_steps` | `logical` = population x intervals, `active` = particles in the domain at the start of each interval, `dispatched` = slots of all cohorts x intervals |
 | `population` | `active_by_interval`, `exits_by_interval`, `released`, `final_active`. Counted from the exact ledger, because all particles have one mass. |
 | `cohort_execution` | Cohorts, batches, adopted brackets, ledger readbacks |
@@ -157,8 +157,8 @@ memory, so the device can refuse a run that its plan admits. Then declare a smal
 | --- | --- |
 | Automatic plan, partition, cache off, partial and complete give the particles and the ledger of the ordinary driver; `ledger_only` gives the same ledger and no particle | `test_dataset_run_equals_the_ordinary_driver_for_every_partition_and_cache`, production path, 3,000 particles with exits |
 | Another dataset, missing coverage, other physics, a settling species, a release outside, budgets that are too small or do not exist have no result | `test_dataset_run_refuses_what_it_cannot_run` |
-| A lookahead gives the same files and the same plan, for one and three batches | `test_dataset_run_with_lookahead_equals_the_synchronous_run` |
-| A host cache gives the same files, alone and with a lookahead, for a partial and a complete budget | `test_dataset_run_with_host_cache_equals_the_uncached_run` |
+| Every admission of lookahead and host cache gives the particles and the ledger of the ordinary driver, for one and three batches, at each limit and one byte below | `test_dataset_run_equals_the_ordinary_driver_for_every_host_budget` |
+| A damaged coming analysis fails the run without a retry | `test_dataset_run_with_a_damaged_coming_analysis_fails_without_a_retry` |
 | The phase-aware plan gives the same files as the conservative one with each cache and the lookahead, for two release times and for resident cohorts | `test_dataset_run_with_phase_aware_plan_equals_the_conservative_plan`, `test_dataset_run_with_phase_aware_plan_keeps_resident_cohorts` |
 | `plan` reads no weather, and a damaged file ends the run without a receipt | `test_dataset_run_plan_reads_no_weather` |
 | Missing device memory during preparation, allocation, adoption, a step or the confirmation is an error with its cause | `test_cohort_run_without_device_memory_returns_the_cause` with an injected error; the tests `test_device_errors_*` with a genuine error of `wgpu` on a device that only allocates |

@@ -947,7 +947,7 @@
   },
   {
    "id": "WEATHER-LOOKAHEAD-573",
-   "title": "Workloads of the open hardware measurement of the weather lookahead: the point release of stage B with and without it (#573)",
+   "title": "Workloads of the hardware measurement of the weather lookahead, passed at b7c43927: the point release of stage B with and without it (#573)",
    "kind": "benchmark",
    "basis": "project",
    "paths": [
@@ -971,7 +971,7 @@
   },
   {
    "id": "WEATHER-HOST-CACHE-662",
-   "title": "Workloads of the open hardware measurement of the host weather cache: the spread release of stage B in three batches, with and without cache and lookahead (#662)",
+   "title": "Workloads of the hardware measurement of the host weather cache, passed at b7c43927: the spread release of stage B in three batches, with and without cache and lookahead (#662)",
    "kind": "benchmark",
    "basis": "project",
    "paths": [
@@ -982,6 +982,19 @@
    ],
    "sha256": "7aca32fbf7eb12b3830d76217050b158c23b378aba381b41d5795d3ecbd5a68a",
    "comparison": "Declarations without a result. The expected digests are those of the accepted spread run of #612, not of an original FLEXPART run."
+  },
+  {
+   "id": "WEATHER-HOST-PLAN",
+   "title": "Canonical stage B workloads of the automatic host plan with one and three batches, and their hardware check against the qualified arms (#573, #662)",
+   "kind": "benchmark",
+   "basis": "project",
+   "paths": [
+    "fixtures/scale/deterministic-stage-b-point-v1.json",
+    "fixtures/scale/deterministic-stage-b-spread-batches-v1.json",
+    "fixtures/scale/weather-host-plan-v1/"
+   ],
+   "sha256": "7063703e3a3316fc567a3d8fc07e2ca42d9bf465c3aa1c4c01cdf7ea5f537077",
+   "comparison": "Bit identity with accepted paths of the candidate, not an original FLEXPART run. Timing never implies correctness."
   },
   {
    "id": "M2-COMBINED-WORKLOADS",

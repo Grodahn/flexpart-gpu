@@ -109,7 +109,7 @@ A pass needs *N* analyses. With *C* of them in a cache, *B* batches need *N + (B
 
 - The planned host peak must be free at the start. #613 had 19.1 of 34.1 GB free. The lines with 24 GB plan 21.4 GB, so the runner would have refused them there.
 - The [table of #662](../weather-cache.md#plans-for-europe) has 43 entries for 16 GB, because its reserve is 1.2 GB. Here it is 10 %.
-- No device cache for #614 on this device. A lookahead can be added to each line without a change; [#573](../weather-lookahead.md#hardware-measurement-open) decides about its benefit.
+- No device cache for #614 on this device. A lookahead can be added to each line without a change; the [host plan](../weather-host-plan.md) admits it automatically.
 
 ## Reproduce
 
@@ -125,7 +125,7 @@ cargo test --release --locked --features eccodes --bin m1-scale-run -- memory_cl
 | The planner still gives every line of the matrix | `test_memory_class_plans_equal_the_committed_matrix` |
 | Budgets, partition and peaks of the #613 receipt, and its 12 cache plans | `test_memory_class_plans_reproduce_the_accepted_run` |
 | Invalid limits and budgets are errors; an infeasible line has a reason and no batches | `test_memory_class_plans_refuse_invalid_limits` |
-| The lookahead changes no plan | `test_memory_class_plans_do_not_depend_on_the_lookahead` |
+| The canonical plan of a run has the partition of the line without a cache, the lookahead and the entries that this partition leaves room for | `test_memory_class_plans_have_the_partition_of_the_canonical_plan` |
 
 After an accepted change of the planner, run the first test with `FLEXPART_WRITE_MEMORY_CLASS_PLANS=1`, review the difference, renew the hash in the
 [inventory](../reference-inventory.json) with `python scripts/reference_inventory.py --write` and correct the tables here. The earlier matrix stays in the Git history. The matrix names the digests of the

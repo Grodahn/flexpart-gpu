@@ -276,6 +276,7 @@ class LongCampaignTest(unittest.TestCase):
         changes += [(("program", "executable_sha256"), None), (("program", "source_revision"), "main"), (("adapter", "name"), None),
                     (("adapter", "driver_info"), None), (("id",), None), (("resources", "gpu_reserve_bytes"), 2 ** 31),
                     (("resources", "transport_order"), "cell_index"), (("retry",), True)]
+        changes += [(("resources", name), value) for name in europe.AUTOMATIC_RESOURCES for value in (None, {"host_bytes": 290_000_000})]
         for path, value in changes:
             changed = execution()
             target = changed

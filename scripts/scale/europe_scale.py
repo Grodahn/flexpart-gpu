@@ -120,6 +120,10 @@ def simulation(campaign, dataset_sha256):
     return {"dataset": {"id": declaration["id"], "dataset_sha256": dataset_sha256}} | campaign["simulation"]
 
 
+# The runner decides on both from the host budget since #573 and #662 were adopted.
+AUTOMATIC_RESOURCES = ("weather_lookahead", "weather_host_cache")
+
+
 def bind_execution(campaign, execution):
     """The campaign with its qualified execution. Everything open in the template must be decided."""
     require(campaign["schema"] == SCHEMA_OPEN, "this campaign owns its execution")
@@ -138,6 +142,8 @@ def bind_execution(campaign, execution):
     resources, stop = execution["resources"], execution["stop"]
     for name in campaign["excluded_resources"]:
         require(resources.get(name) is None, f"{name} is excluded: {campaign['excluded_resources'][name]}")
+    for name in AUTOMATIC_RESOURCES:
+        require(name not in resources, f"{name} is no resource: the runner plans it (docs/weather-host-plan.md)")
 
     def positive(value):
         return type(value) is int and value > 0

@@ -82,6 +82,9 @@ pub enum CohortPlanError {
     /// Not even one particle fits.
     #[error("no cohort fits: {0}")]
     NoAdmissibleCohort(LimitingConstraint),
+    /// The free host memory for prepared analyses was not free.
+    #[error("the host cache changes the partition that it was planned for")]
+    HostCachePartition,
 }
 
 /// Bytes that a limit keeps free, as an absolute size or as a share of the limit.
@@ -355,6 +358,23 @@ impl MeteorologyResidency {
             cached_host_bytes: if keeps_any { budget.host_bytes } else { 0 },
             ..self
         })
+    }
+
+    /// Analyses that the cache of [`Self::with_weather_cache`] can keep within both of its budgets, each
+    /// with `analysis_host_bytes` on the host.
+    ///
+    /// # Errors
+    /// Rejects a grid whose size overflows.
+    pub fn complete_cache_entries(
+        &self,
+        budget: WeatherMemory,
+        analysis_host_bytes: u64,
+        horizon: u32,
+    ) -> Result<u32, CohortPlanError> {
+        let fitting = |bytes: u64, one: u64| bytes.checked_div(one).unwrap_or(0);
+        let on_device = fitting(budget.gpu_bytes, inventory::prepared_analysis_bytes(self)?);
+        let entries = on_device.min(fitting(budget.host_bytes, analysis_host_bytes));
+        Ok(u32::try_from(entries).map_or(horizon, |entries| entries.min(horizon)))
     }
 
     fn columns(&self) -> Result<u64, CohortPlanError> {

@@ -66,6 +66,18 @@ on software WGSL (WARP). The two slopes that #500 left open are resolved, and so
 [#62](research/pbl-vertical-boundaries-62.md#reflection-adopted-641) left open. Isolated kernels only; no parity claim.
 [Residuals](research/turbulence-substep-500.md#original-exponents-648).
 
+## GPU producer of the tropopause height (#651)
+
+**Impact**: none. No run prepares or reads the field yet.
+**Files**: `src/shaders/tropopause_height.wgsl`, `src/gpu/tropopause.rs`
+
+One pass for each analysis applies the thermal criterion of `calcpar` (`getfields_mod.f90:958-970,1111-1141`) to the native level
+heights and temperatures that are already on the device. The result is the unchanged height of one model level.
+**Difference**: a column without a tropopause has a status and no number; the original keeps an old value (#737).
+
+**Validation**: 222 original heights with equal bits and 6 columns without a tropopause, on a GeForce MX150 (Vulkan) and on
+software WGSL (WARP). Isolated producer only; no parity claim. [Report](research/tropopause-height-651.md#producer).
+
 ## Originals and contract of the tropopause height (#651)
 
 **Impact**: none. Original results, preregistered candidate rules and the contract only; no shader or driver changes.

@@ -168,7 +168,15 @@ fn test_real_columns_have_the_tropopause_of_the_original() {
             expected.push(f64::from(height));
             actual.push(f64::from(heights[index]));
         }
-        inputs.push(json!(prepared.metadata()));
+        // Content only. The complete metadata also name the device context of this process.
+        let metadata = prepared.metadata();
+        let source = metadata.prepared_uv.source;
+        inputs.push(json!([
+            source.snapshot_sha256,
+            source.geometry_identity,
+            source.input_sha256,
+            metadata.source.thermodynamics_sha256,
+        ]));
     }
     assert!(pollster::block_on(scope.pop()).is_none());
     assert_eq!(expected.len(), 117);

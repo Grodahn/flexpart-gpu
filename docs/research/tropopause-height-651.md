@@ -1,8 +1,8 @@
 # Tropopause height of the original (#651)
 
-Phase A of [#651](https://github.com/Grodahn/flexpart-gpu/issues/651): where FLEXPART 11.2 takes the tropopause height
-from, which inputs it needs, and which contract a producer has to meet. This document gives no device result and no
-parity verdict. There is no producer yet, so there is no usable production field.
+[#651](https://github.com/Grodahn/flexpart-gpu/issues/651): where FLEXPART 11.2 takes the tropopause height from, which
+inputs it needs, which contract a producer has to meet, and the [GPU producer](#producer). The producer is isolated: no run
+prepares the field yet and nothing reads it. This document gives no parity verdict.
 
 - **Reference.** FLEXPART 11.2, commit `d511c8cf8877a7fd1e57c48308706d0930687a62`, environment
   `resolute-eccodes-2.34.1`, `eta=no`, unmodified routines, ECMWF branch, mother grid.
@@ -124,6 +124,30 @@ Its difference `z - zref` is the canonical height except for rounding. The canon
 are in the two buffers above, so #667 needs no second height integration on the GPU. If it needs the exact rounding of the
 original, this is a decision of #667.
 
+## Producer
+
+[`tropopause_height.wgsl`](../../src/shaders/tropopause_height.wgsl) owns the algorithm and its differences from the original.
+[`tropopause.rs`](../../src/gpu/tropopause.rs) binds the native wind lanes and the temperature columns and keeps one height
+and one status (8 bytes) for each column. It uploads no weather field.
+
+The kernel does not use the WGSL quotient, which may be wrong by 2.5 ULP. It decides with integers whether the exact quotient
+rounds to a number below binary32 0.002. Heights and temperature differences are exact in the qualified range. So the
+[device rule](../../fixtures/meteorology/tropopause-651-v1/device-registration.json), registered before the first device value,
+has no tolerance.
+
+A column without a tropopause has the status 4 and no number. The original keeps an old value there, which can be a finite
+height. This difference is deliberate; [#737](https://github.com/Grodahn/flexpart-gpu/issues/737) owns its reevaluation.
+
+| Check | Rows | GeForce MX150 (Vulkan, driver 582.42) | WARP (DX12) |
+| --- | ---: | --- | --- |
+| Kernel, synthetic originals | 105 with and 6 without a tropopause | all equal | all equal |
+| Preparation from a snapshot, real ERA5 columns | 117 | all equal | all equal |
+| Lapse decision against IEEE binary32 on the host (arithmetic control, no original) | 65,535, of which 24,054 equal the limit | all equal | all equal |
+
+"Equal" means the bits of the original height, or status 4 where the original assigns nothing. Other tests cover a nonfinite
+temperature, heights that do not rise, a foreign device, released uploads and a preparation that was not submitted. Repeat:
+`cargo test --lib gpu::tropopause::tests` and `cargo test --test tropopause_651`, both with `-- --nocapture --test-threads=1`.
+
 ## Supported envelope
 
 ECMWF hybrid levels on a regular latitude-longitude mother grid with a canonical geometry. Not supported: nests, GFS,
@@ -131,11 +155,10 @@ ICON-EU, a prescribed or constant tropopause.
 
 ## Handoff and open work
 
-- **#651, phase B**: the producer, its device evidence on software WGSL and on a physical adapter, and the connection to the
-  weather stream.
+- **#651**: the connection to the weather stream, only for runs that need the field.
 - **#643**: reads the field and its status with the sampling rule above.
-- **Reference discrepancy**: the old or undefined value has no reevaluation issue yet. The rule itself (one deciding level) is
-  the method of the original and stays.
+- **[#737](https://github.com/Grodahn/flexpart-gpu/issues/737)**: the old or undefined value of the original. The rule itself
+  (one deciding level) is the method of the original and stays.
 
 ## Repeat
 

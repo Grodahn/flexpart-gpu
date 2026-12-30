@@ -87,14 +87,16 @@ canonical winds and host surface fields. Each run has a release step, the step u
 velocity pair between two steps. The step itself is unchanged production code. Input, original values and bounds are in
 [`device-rows.json`](../../fixtures/turbulence/turbulent-x-743-v1/device-rows.json), written by `turbulent_x.py device` before the first device value.
 
-| Proof | Condition | Software WGSL (WARP) |
-| --- | --- | --- |
-| Rows main and edge, 197 | Winds within their limit, X and Y of both stages within the bound, equal stops | Pass: 193 rows at most 0.23 of the bound, 4 stops |
-| Control: fixed scale at 50 degrees | Every row fails in X | 63 of 63 fail, largest 163,000 times the bound |
-| Control: correction at the start latitude | More than 10 times the bound | 138 times; the first stage passes |
-| Zero forcing against the deterministic run | Equal bits of X and Y in every step | Pass: 96 particles, 4 steps |
-| Refusals | Error before a dispatch | Pass |
-| Existing runs, revision `cf0656fd` against `5b304a53` | Equal buffers, bytes, pipelines, operators and particle digests in every step | Pass: deterministic with both scales, standard with the fixed scale |
+| Proof | Condition | Software WGSL (WARP, DX12) | MX150 (Vulkan, driver 582.42) |
+| --- | --- | --- | --- |
+| Rows main and edge, 197 | Winds within their limit, X and Y of both stages within the bound, equal stops | Pass: 193 rows at most 0.23 of the bound, 4 stops | Pass: 0.23, 4 stops |
+| Control: fixed scale at 50 degrees | Every row fails in X | 63 of 63 fail, largest 163,000 times the bound | The same |
+| Control: correction at the start latitude | More than 10 times the bound | 138 times; the first stage passes | The same |
+| Zero forcing against the deterministic run | Equal bits of X and Y after every step, of Z after every transport | Pass: 96 particles, 4 steps | Pass |
+| Refusals | Error before a dispatch | Pass | Pass |
+| Existing runs, `cf0656fd` against `71d2b9ef` | Equal buffers, bytes, pipelines, operators and particle digests in every step | Pass: deterministic with both scales, standard with the fixed scale | Pass |
+
+Hardware run of 2026-12-30 on revision `71d2b9ef`, clean worktree.
 
 - **Stopped rows.** The device places no position beyond the edge: the particle keeps its start position, the original the one outside. For
   these 4 rows only the stop is compared.
@@ -102,11 +104,19 @@ velocity pair between two steps. The step itself is unchanged production code. I
   hook sets both. The kernels cannot do this themselves, because every sigma has a floor of 0.01 m/s; they still run in every step after the
   transport. Queries, sampled winds, the operands of both stages and all words after the transport, with Z, have equal bits.
 - **What differs.** After the complete step Z, the velocity triple and the reflection sign differ from the deterministic run, by up to 350 m in Z
-  and 1.4 m/s. This is the turbulence itself. The issue asks for equal Z in every step; that holds for the transport, not for the complete step.
-  With the pair left in place X and Y differ from the second step on.
-- **Refusals.** No run gets to a step on a periodic grid or up to a pole: the grid contract refuses a node on a pole, and the preparation of the
-  weather refuses a full circle and a cell edge on a pole. The check of the X scale in the step is therefore a second barrier. It cannot be reached
-  and is tested on the grid alone. Shifted grids are refused by the driver.
+  and 1.4 m/s. This is the turbulence itself, not the scaling
+  ([wording of the issue](https://github.com/Grodahn/flexpart-gpu/issues/743#issuecomment-8209416793)). With the pair left in place X and Y differ
+  from the second step on.
+- **Which layer refuses a grid.** All refusals come before the first dispatch of a step.
+
+  | Grid | Refused by |
+  | --- | --- |
+  | Node on a pole or beyond | Grid contract of the canonical weather (`meteorology/grid.rs`) |
+  | Full circle of longitude, or a cell edge on a pole | Preparation of the weather (`SharedHeightSource::upload`), for every run |
+  | Particle coordinates of another grid | `run_timestep` |
+
+  `run_timestep` also checks the grid of the X scale (`RegionalXGeometry::from_grid`: full circle, node on a pole). No such weather can reach it
+  today. This second barrier is therefore tested on the grid alone, not in a step.
 
 ## Limits
 

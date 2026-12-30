@@ -923,14 +923,15 @@
   },
   {
    "id": "EUROPE-CAMPAIGN-614",
-   "title": "Frozen workload, rules and template of the open execution of the Europe 21 days / 50M campaign (#614)",
+   "title": "Frozen workload, rules, template and bound execution of the Europe 21 days / 50M campaign (#614)",
    "kind": "input_definition",
    "basis": "project",
    "paths": [
     "fixtures/scale/europe-21d-50m-614-v1.json",
-    "fixtures/scale/europe-21d-50m-614-execution-template.json"
+    "fixtures/scale/europe-21d-50m-614-execution-template.json",
+    "fixtures/scale/europe-21d-50m-614-execution-v1.json"
    ],
-   "sha256": "065c22df4a500eb152f518cb27b99054ea0a99895962785c40bace961855b22a",
+   "sha256": "7a79909719967f7dcfe7f7c0609f6faab9e34d636d4024da2482d36c817a527b",
    "comparison": "Input declaration of a deterministic engineering run that has not run; no FLEXPART comparison."
   },
   {

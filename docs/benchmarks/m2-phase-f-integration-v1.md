@@ -1,6 +1,6 @@
 # M2 Phase F integrated qualification, version 1
 
-**M2-INTEGRATION: FAIL. EUROPE-614: NOT READY.** On 2026-12-30 all four canonical Stage B workloads confirmed the registered results on the MX150. The point and three-batch workloads exceeded the frozen 5% median process-time regression limit. The performance failure gates the [#614 execution](europe-21d-50m-614.md). This campaign establishes deterministic engineering evidence for these Stage B workloads.
+**Original qualification verdict on 2026-12-30: M2-INTEGRATION FAIL. EUROPE-614 NOT READY.** On that date all four canonical Stage B workloads confirmed the registered results on the MX150. The point and three-batch workloads exceeded the frozen 5% median process-time regression limit. The performance failure gated the [#614 execution](europe-21d-50m-614.md) at the time of the measurements. This campaign establishes deterministic engineering evidence for these Stage B workloads.
 
 ## Frozen candidate and procedure
 
@@ -77,8 +77,10 @@ The separate release-mode regression window held the same lock and began with a 
 
 ## Europe handoff
 
+**Maintainer disposition: ACCEPTED WITH PERFORMANCE EXCEPTION for the #614 launch.** The original process-time verdict and 5% threshold stand. The maintainer approved preparation and launch on the frozen program after the other gates passed. [Decision](https://github.com/Grodahn/flexpart-gpu/issues/154#issuecomment-8213115828), [deferred investigation #810](https://github.com/Grodahn/flexpart-gpu/issues/810).
+
 The [unchanged workload](../../fixtures/scale/europe-21d-50m-614-v1.json) and verified #611 manifest identity remain the basis of #614. The 50 million particles, 5 million kg, release and seed from #613, 2,016 intervals and 2,017 boundaries at 900 s, and `ledger_only` remain fixed.
 
 The [offline #664 expectation](memory-class-plans-664.md#handoff-to-614) is 23 sequential batches, up to 2,269,112 particles per batch, 29 host-cache entries and automatic lookahead. Europe uses direct order. The expected budgets are 2 GiB with a 429,496,730-byte device reserve and 12,000,000,000 with a 1,200,000,000-byte host reserve. #613's complete-analysis cache arm ran out of device memory, and its partial-cache plans reduced the partition without saving preparations. That evidence supports leaving #572's complete-analysis cache off on this device. The host cache serves a separate budget.
 
-The 3.4 to 6.9 h model-time estimate excludes cache and lookahead savings. The existing [Europe protocol](europe-21d-50m-614.md#limits) proposes a 36,000 s process cap, a 600 s bracket stall limit, 14 GB free host memory at start, a 2 GB host floor and 5 GB free disk at start. The Windows wrapper also checks mains power, adapter capacity and free device memory, and samples temperature and process memory. The failed integration gate leaves the execution file, binding plan against the actual device, guarded start check and maintainer launch command pending. The 21-day simulation was never started. #614 and the full #154 tracker remain open.
+The 3.4 to 6.9 h model-time estimate excludes cache and lookahead savings. The existing [Europe protocol](europe-21d-50m-614.md#limits) proposes a 36,000 s process cap, a 600 s bracket stall limit, 14 GB free host memory at start, a 2 GB host floor and 5 GB free disk at start. The Windows wrapper also checks mains power, adapter capacity and free device memory, and samples temperature and process memory. The later performance exception permits the launch under the [bound execution file, MX150 plan, successful preflight and maintainer command](europe-21d-50m-614.md#start-after-the-qualification). The 21-day simulation was never started. #614 and the full #154 tracker remain open.

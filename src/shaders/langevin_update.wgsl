@@ -33,34 +33,17 @@
 //   - The convective closure `cbl` (CBL option and -h/L > 5) is not composed. Owner: #63.
 // None of these is qualified against 11.2. Owner of the vertical boundaries: #62.
 //
+// No function here replaces an invalid value. The kernels check the result of the step (#668).
+//
 // Requires `hanna_profiles.wgsl`. Has no entry point; see there.
 
-fn sanitize_positive(value: f32) -> f32 {
-    if (is_finite_scalar(value) && value > 0.0) {
-        return value;
-    }
-    return 0.0;
-}
-
-fn update_horizontal_component(previous: f32, sigma_in: f32, tl_in: f32, dt: f32, eta: f32) -> f32 {
-    let sigma = sanitize_positive(sigma_in);
-    let tl = sanitize_positive(tl_in);
-    if (tl == 0.0) {
-        return 0.0;
-    }
-
+fn update_horizontal_component(previous: f32, sigma: f32, tl: f32, dt: f32, eta: f32) -> f32 {
     let ratio = dt / tl;
-    var next: f32;
     if (ratio < 0.5) {
-        next = (1.0 - ratio) * previous + eta * sigma * sqrt(max(2.0 * ratio, 0.0));
-    } else {
-        let corr = exp(-ratio);
-        next = corr * previous + eta * sigma * sqrt(max(1.0 - corr * corr, 0.0));
+        return (1.0 - ratio) * previous + eta * sigma * sqrt(max(2.0 * ratio, 0.0));
     }
-    if (is_finite_scalar(next)) {
-        return next;
-    }
-    return 0.0;
+    let corr = exp(-ratio);
+    return corr * previous + eta * sigma * sqrt(max(1.0 - corr * corr, 0.0));
 }
 
 // Returns the next w/sigw. `dt_over_tlw` is a parameter because it stays fixed over the substeps.
@@ -72,27 +55,14 @@ fn update_vertical_component(
     rho_grad_over_rho: f32,
     eta: f32
 ) -> f32 {
-    let sigma_w = sanitize_positive(hanna.sigw);
-    let tlw = sanitize_positive(hanna.tlw);
-    if (tlw == 0.0) {
-        return 0.0;
-    }
-
-    let drift = hanna.dsigwdz + rho_grad_over_rho * sigma_w;
-    var next: f32;
+    let drift = hanna.dsigwdz + rho_grad_over_rho * hanna.sigw;
     if (dt_over_tlw < 0.5) {
-        next = (1.0 - dt_over_tlw) * previous + eta * sqrt(max(2.0 * dt_over_tlw, 0.0)) + dt * drift;
-    } else {
-        let corr = exp(-dt_over_tlw);
-        next = corr * previous
-            + eta * sqrt(max(1.0 - corr * corr, 0.0))
-            + tlw * (1.0 - corr) * drift;
+        return (1.0 - dt_over_tlw) * previous + eta * sqrt(max(2.0 * dt_over_tlw, 0.0)) + dt * drift;
     }
-
-    if (is_finite_scalar(next)) {
-        return next;
-    }
-    return 0.0;
+    let corr = exp(-dt_over_tlw);
+    return corr * previous
+        + eta * sqrt(max(1.0 - corr * corr, 0.0))
+        + hanna.tlw * (1.0 - corr) * drift;
 }
 
 // Height [m] after one vertical displacement, and the sign of the next vertical update.

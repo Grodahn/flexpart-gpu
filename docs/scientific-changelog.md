@@ -3,6 +3,38 @@
 Track physics-affecting changes to flexpart-gpu. Every PR that modifies
 shaders, physics kernels, or advection logic must add an entry here.
 
+## The turbulence step ends on invalid values instead of replacing them (#668)
+
+**Impact**: runs with invalid values in the turbulence step end with an error. Valid states change at most by rounding, see below.
+**Files**: `src/shaders/hanna_profiles.wgsl`, `src/shaders/langevin_update.wgsl`, `src/shaders/langevin_fused.wgsl`,
+`src/shaders/hanna_params.wgsl`, `src/shaders/langevin.wgsl`, `src/shaders/turbulence_lane_inputs.wgsl`, `src/gpu/hanna.rs`,
+`src/gpu/langevin.rs`, `src/simulation/timeloop/forcing.rs`, both drivers
+
+The regime follows `turbulence_mod::hanna` and `hanna_short`: `h/|L| < 1` neutral, else `L < 0` unstable, else stable. The shaders
+already had this order, but limits around it turned invalid values into results:
+
+- Removed: the lower limits of w\* and the mixing height, the limits of every profile value, and the replacement of a non-finite
+  velocity by 0. The floor of u\* stays; it belongs to #746.
+- A non-finite velocity, profile or result raises the fatal word of the run. In the separated kernels the second stage raises it, too,
+  because the path with host winds has no later check. Finiteness is tested by the exponent bits.
+- A density gradient that is not finite is an error of the step in both drivers (`InvalidDensityGradient`).
+- 1/L = 0 gives L = 99999 m as in `interpol_mod.f90:719-750`. Before it was infinity, with the same regime and the same profile.
+
+There is no new dispatch, and the drivers allocate no new buffer. The second separated kernel binds the existing run status.
+`src/physics/hanna.rs` and `src/physics/langevin.rs` follow the same rule. Their formulas are diagnostic code only: tests use them, no run does.
+
+**Validation**: [result and limits](research/convective-pbl-63.md#device-result-668).
+No comparison of a run with 11.2 and no parity claim.
+
+**Valid states, before and after**: `1176ee50` against `f786d987`, one seed. Compared are the isolated reports of #62, #500, #630 and
+#635, deterministic runs with their resources, a canonical run with three regimes and nine corpus cases.
+
+- MX150 (Vulkan, driver 582.42): every bit is equal, except the stored L of neutral lanes (99999 m instead of infinity).
+- WARP (DX12): in WIND-SHEAR-003 215 and in WIND-UNI-002 174 of 1000 particles end at another height, by at most 0.0006 m. All else is equal.
+- The cause on WARP is the removed limit `max(w*, 0)`: with it alone put back, all bits return. It returns every valid w\* unchanged, so
+  only the compiled arithmetic can differ. This is inferred; the compiled code was not inspected.
+- The limit stays removed ([decision](https://github.com/Grodahn/flexpart-gpu/issues/668#issuecomment-8211155275)). 11.2 has none, and it would hide a negative or non-finite w\*, which the gate refuses before the profile.
+
 ## Stage-local X scaling with turbulence (#743)
 
 **Impact**: none on existing runs; the default is still the fixed X scale. A standard forward run with canonical sources can now select

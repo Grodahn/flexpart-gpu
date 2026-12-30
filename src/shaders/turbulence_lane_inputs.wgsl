@@ -18,10 +18,15 @@
 
 const LANE_VALID: u32 = 2u;
 
+// Fail the run. The caller must return without a result for its lane.
+fn refuse_step(fatal_word: u32) {
+    atomicStore(&run_status[fatal_word], 1u);
+}
+
 // Whether this active lane may be used. If not, the run has failed and the caller must return.
 fn admit_lane(lane: u32, gate_workgroups: u32, fatal_word: u32) -> bool {
     if (gate_permit[0] == gate_workgroups && gate_permit[1] == 0u
         && lane_status[0] == 0u && lane_status[lane + 1u] == LANE_VALID) { return true; }
-    atomicStore(&run_status[fatal_word], 1u);
+    refuse_step(fatal_word);
     return false;
 }

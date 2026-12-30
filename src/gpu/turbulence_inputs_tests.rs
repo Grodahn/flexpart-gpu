@@ -331,3 +331,53 @@ fn test_turbulence_sampling_refuses_foreign_resources() {
     assert!(encode(&ctx, &particles, &transposed, &run).is_err());
     assert!(sampling.inputs(&short_run).is_err());
 }
+
+/// A turbulent velocity that is not finite fails the run and is never replaced by zero (#668).
+#[test]
+fn test_turbulence_kernels_refuse_a_nonfinite_velocity() {
+    const BAD: usize = 7;
+    let ctx = context();
+    for path in [Path::Fused, Path::Separated] {
+        for component in 0..3 {
+            for value in [f32::NAN, f32::INFINITY, f32::NEG_INFINITY] {
+                let mut start = population();
+                let particle = &mut start[BAD];
+                *[
+                    &mut particle.turb_u,
+                    &mut particle.turb_v,
+                    &mut particle.turb_w,
+                ][component] = value;
+                let done = step(&ctx, &start, CAPACITY, path);
+                let label = format!("{path:?}, velocity {component} = {value}");
+                // The boundary-layer values are valid, so the kernel itself raises the error.
+                assert_eq!(done.permit, [GATE_WORKGROUPS, 0], "{label}");
+                assert_eq!(done.fatal, 1, "{label}");
+                assert!(done.other_words.iter().all(|word| *word == 0), "{label}");
+                assert_eq!(bytes(&start[BAD]), bytes(&done.particles[BAD]), "{label}");
+            }
+        }
+    }
+}
+
+/// An overflow of finite values also fails the run, in either stage that finds it (#668).
+#[test]
+fn test_turbulence_kernels_do_not_hide_an_overflow() {
+    const BAD: usize = 7;
+    let ctx = context();
+    let mut start = population();
+    start[BAD].turb_w = 3.0e38;
+    let fused = step(&ctx, &start, CAPACITY, Path::Fused);
+    assert_eq!(fused.fatal, 1);
+    assert_eq!(bytes(&start[BAD]), bytes(&fused.particles[BAD]));
+    let separated = step(&ctx, &start, CAPACITY, Path::Separated);
+    assert_eq!(separated.fatal, 1);
+    assert!(separated.other_words.iter().all(|word| *word == 0));
+    assert!(
+        !separated.particles[BAD].pos_z.is_finite(),
+        "stored as it is"
+    );
+    let others = separated.particles.iter().enumerate();
+    assert!(others
+        .filter(|(slot, _)| *slot != BAD)
+        .all(|(_, p)| p.pos_z.is_finite()));
+}

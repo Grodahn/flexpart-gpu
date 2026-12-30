@@ -144,6 +144,17 @@ impl BackwardTimeLoopDriver {
         self.particle_buffers.set_dispatch_count(count);
     }
 
+    /// Overwrite one 32-bit word of a particle on the device, after the last step has finished.
+    #[cfg(test)]
+    pub(crate) fn test_write_particle_word(&self, slot: usize, word: usize, bits: u32) {
+        let offset = slot * std::mem::size_of::<crate::particles::Particle>() + word * 4;
+        self.gpu_context.queue.write_buffer(
+            &self.particle_buffers.particle_buffer,
+            offset as u64,
+            bytemuck::bytes_of(&bits),
+        );
+    }
+
     #[cfg(test)]
     pub(crate) async fn test_raw_particles(&self) -> Vec<crate::particles::Particle> {
         self.particle_buffers
@@ -548,6 +559,7 @@ impl BackwardTimeLoopDriver {
                 .into(),
             );
         }
+        forcing.check_density_gradient()?;
         // A per-step override cannot replace the run-owned carrier route or enable a velocity producer.
         if forcing.settling_enabled {
             return Err(crate::gpu::meteorology::MeteorologyCompositionError::Unsupported(

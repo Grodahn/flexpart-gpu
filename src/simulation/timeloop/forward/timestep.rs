@@ -139,6 +139,7 @@ impl ForwardTimeLoopDriver {
                 .into(),
             );
         }
+        forcing.check_density_gradient()?;
         // A per-step override cannot replace the run-owned carrier route or enable a velocity producer.
         if forcing.settling_enabled {
             return Err(crate::gpu::meteorology::MeteorologyCompositionError::Unsupported(

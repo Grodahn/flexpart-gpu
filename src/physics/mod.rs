@@ -41,7 +41,8 @@ pub use deposition::{
     ParticleSpeciesDepositionInput,
 };
 pub use hanna::{
-    compute_hanna_params, compute_hanna_params_from_pbl, obukhov_length_from_inverse, HannaInputs,
+    compute_hanna_params, compute_hanna_params_from_pbl, obukhov_length_from_inverse,
+    turbulence_obukhov_length, HannaInputs,
 };
 pub use interpolation::{interpolate_wind_trilinear, WindVector};
 pub use langevin::{

@@ -110,6 +110,16 @@ impl ForwardStepForcing {
         self.dry_deposition_velocity_m_s.len()
     }
 
+    /// Refuse a density-gradient term that is not finite, before the step changes anything (#668).
+    pub(super) fn check_density_gradient(&self) -> Result<(), TimeLoopError> {
+        if self.rho_grad_over_rho.is_finite() {
+            return Ok(());
+        }
+        Err(TimeLoopError::InvalidDensityGradient {
+            value: self.rho_grad_over_rho,
+        })
+    }
+
     /// Validate per-species vector shapes for one timestep.
     ///
     /// All per-species vectors must agree in length within `1..=MAX_SPECIES`.

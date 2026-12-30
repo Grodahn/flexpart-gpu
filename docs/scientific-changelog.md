@@ -27,7 +27,7 @@ There is no new dispatch, and the drivers allocate no new buffer. The second sep
 No comparison of a run with 11.2 and no parity claim.
 
 **Rounding of valid states**: `f786d987` against `1176ee50`, one seed, on WARP (DX12). Deterministic runs and their resources, the
-isolated reports of #62, #500, #630 and #635, a canonical run with three regimes and nine corpus cases have equal bits. In WIND-SHEAR-003
+isolated reports of #62, #500, #630 and #635, a canonical run with three regimes and seven corpus cases have equal bits. In WIND-SHEAR-003
 215 and in WIND-UNI-002 174 of 1000 particles end at another height, by at most 0.0006 m. The only cause is the removed limit
 `max(w*, 0)`: with it alone put back, all bits return. It changes no valid value, only the arithmetic that the compiler makes of the profile.
 

@@ -1,8 +1,7 @@
 # Europe, 21 days, 50 million particles (#614)
 
-**Status: prepared, not run.** The workload, the evaluation and the guarded start exist. There is no measurement, no plan of a
-device and no acceptance of [#614](https://github.com/Grodahn/flexpart-gpu/issues/614). The execution is open until phase F of
-[#154](https://github.com/Grodahn/flexpart-gpu/issues/154) and the hardware qualification.
+**Status: execution gated.** The workload, the evaluation and the guarded start exist. There is no measurement, no plan of a
+device and no acceptance of [#614](https://github.com/Grodahn/flexpart-gpu/issues/614). The [integrated hardware qualification](m2-phase-f-integration-v1.md) missed the process-time limit. The execution remains gated on a pass.
 
 This will be a deterministic engineering run. It is no parity claim, no forecast and no acceptance of #116.
 

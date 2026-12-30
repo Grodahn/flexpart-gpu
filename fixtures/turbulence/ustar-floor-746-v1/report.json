@@ -1,0 +1,93 @@
+{
+ "schema": "flexpart-gpu.ustar-floor-report.v1",
+ "verdict": "Original values and replay of the documented formulas. No device result.",
+ "nonfinite_profiles": [],
+ "slopes_below_the_absolute_part": 468,
+ "subnormal_values": 24,
+ "profiles_outside_the_rule_by_control": {
+  "hanna": {
+   "stable-flux": {
+    "profiles": 84,
+    "floor_everywhere": 60,
+    "no_floor": 0
+   },
+   "stable": {
+    "profiles": 84,
+    "floor_everywhere": 60,
+    "no_floor": 0
+   },
+   "stable-limit": {
+    "profiles": 84,
+    "floor_everywhere": 60,
+    "no_floor": 0
+   },
+   "unstable-flux": {
+    "profiles": 84,
+    "floor_everywhere": 60,
+    "no_floor": 0
+   },
+   "unstable-weak": {
+    "profiles": 84,
+    "floor_everywhere": 60,
+    "no_floor": 0
+   },
+   "unstable-no-wstar": {
+    "profiles": 84,
+    "floor_everywhere": 60,
+    "no_floor": 0
+   },
+   "neutral": {
+    "profiles": 84,
+    "floor_everywhere": 0,
+    "no_floor": 5
+   },
+   "neutral-negative": {
+    "profiles": 84,
+    "floor_everywhere": 0,
+    "no_floor": 5
+   }
+  },
+  "hanna_short": {
+   "stable-flux": {
+    "profiles": 84,
+    "floor_everywhere": 60,
+    "no_floor": 0
+   },
+   "stable": {
+    "profiles": 84,
+    "floor_everywhere": 60,
+    "no_floor": 0
+   },
+   "stable-limit": {
+    "profiles": 84,
+    "floor_everywhere": 60,
+    "no_floor": 0
+   },
+   "unstable-flux": {
+    "profiles": 84,
+    "floor_everywhere": 0,
+    "no_floor": 0
+   },
+   "unstable-weak": {
+    "profiles": 84,
+    "floor_everywhere": 54,
+    "no_floor": 0
+   },
+   "unstable-no-wstar": {
+    "profiles": 84,
+    "floor_everywhere": 60,
+    "no_floor": 0
+   },
+   "neutral": {
+    "profiles": 84,
+    "floor_everywhere": 0,
+    "no_floor": 10
+   },
+   "neutral-negative": {
+    "profiles": 84,
+    "floor_everywhere": 0,
+    "no_floor": 10
+   }
+  }
+ }
+}

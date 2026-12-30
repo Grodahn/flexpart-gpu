@@ -37,19 +37,20 @@ fn sha256(bytes: &[u8]) -> String {
     format!("{:x}", Sha256::digest(bytes))
 }
 
-fn trace_shader(shader: &str) -> String {
+fn trace_shader(shader: &str, logarithm: &str) -> String {
     // Expose the same radius calculation in a second entry point so the
     // ordinary sample and its pipeline do not depend on instrumentation.
     let (_, body) = shader
         .split_once("fn box_muller_normals(u0: f32, u1: f32) -> vec2<f32> {")
         .expect("normal function signature");
+    let radius_expression = format!("    let radius = sqrt(-2.0 * {logarithm}(radius_uniform));");
     let (setup, _) = body
-        .split_once("    let radius = sqrt(-2.0 * log(radius_uniform));")
+        .split_once(radius_expression.as_str())
         .expect("production radius expression");
     let dispatch = include_str!("support/normal_trace_739.wgsl");
     format!(
         "{shader}\nfn trace_box_muller(u0: f32, u1: f32) -> vec4<f32> {{{setup}    \
-         let radius_log = log(radius_uniform);\n    \
+         let radius_log = {logarithm}(radius_uniform);\n    \
          let radius = sqrt(-2.0 * radius_log);\n    \
          return vec4<f32>(u0, radius_uniform, radius_log, radius);\n}}\n{dispatch}"
     )
@@ -129,6 +130,41 @@ fn capture(
     .collect()
 }
 
+fn record_route(
+    ctx: &GpuContext,
+    directory: &Path,
+    name: &str,
+    shader: &str,
+    logarithm: &str,
+) -> serde_json::Value {
+    let forced_count = u32::try_from(FORCED_WORDS.len()).unwrap();
+    let bytes = capture(
+        ctx,
+        shader,
+        "main",
+        SAMPLE_SIZE + forced_count,
+        SAMPLE_SIZE as usize * 3 + FORCED_WORDS.len(),
+    );
+    let trace_shader = trace_shader(shader, logarithm);
+    let trace = capture(
+        ctx,
+        &trace_shader,
+        "trace_forced",
+        forced_count,
+        2 * FORCED_WORDS.len(),
+    );
+    fs::write(directory.join(format!("{name}.wgsl")), shader).unwrap();
+    fs::write(directory.join(format!("{name}.f32le")), &bytes).unwrap();
+    fs::write(directory.join(format!("{name}-trace.wgsl")), &trace_shader).unwrap();
+    fs::write(directory.join(format!("{name}-trace.f32le")), &trace).unwrap();
+    json!({
+        "shader_sha256": sha256(shader.as_bytes()),
+        "output_sha256": sha256(&bytes),
+        "trace_shader_sha256": sha256(trace_shader.as_bytes()),
+        "trace_output_sha256": sha256(&trace),
+    })
+}
+
 #[test]
 #[ignore = "requires an explicitly scheduled WGSL qualification adapter"]
 fn test_normal_distribution_739_capture_device_pairs() {
@@ -142,41 +178,26 @@ fn test_normal_distribution_739_capture_device_pairs() {
         ("separated", include_str!("../src/shaders/langevin.wgsl")),
     ];
     let mut routes = serde_json::Map::new();
-    let forced_count = u32::try_from(FORCED_WORDS.len()).unwrap();
     for (name, source) in sources {
         let shader = shader(source);
-        let bytes = capture(
+        let mut baseline = record_route(&ctx, directory, name, &shader, "log");
+        let native_log = "log(radius_uniform)";
+        assert_eq!(shader.matches(native_log).count(), 1);
+        let stable = shader.replace(native_log, "stable_log_near_one(radius_uniform)");
+        let helper = include_str!("support/normal_stable_log_739.wgsl");
+        let stable = format!("{stable}\n{helper}");
+        baseline["production_source_sha256"] = json!(sha256(source.as_bytes()));
+        baseline["stable_near_one"] = record_route(
             &ctx,
-            &shader,
-            "main",
-            SAMPLE_SIZE + forced_count,
-            SAMPLE_SIZE as usize * 3 + FORCED_WORDS.len(),
+            directory,
+            &format!("{name}-stable"),
+            &stable,
+            "stable_log_near_one",
         );
-        let trace_shader = trace_shader(&shader);
-        let trace = capture(
-            &ctx,
-            &trace_shader,
-            "trace_forced",
-            forced_count,
-            2 * FORCED_WORDS.len(),
-        );
-        fs::write(directory.join(format!("{name}.wgsl")), &shader).unwrap();
-        fs::write(directory.join(format!("{name}.f32le")), &bytes).unwrap();
-        fs::write(directory.join(format!("{name}-trace.wgsl")), &trace_shader).unwrap();
-        fs::write(directory.join(format!("{name}-trace.f32le")), &trace).unwrap();
-        routes.insert(
-            name.into(),
-            json!({
-                "production_source_sha256": sha256(source.as_bytes()),
-                "shader_sha256": sha256(shader.as_bytes()),
-                "output_sha256": sha256(&bytes),
-                "trace_shader_sha256": sha256(trace_shader.as_bytes()),
-                "trace_output_sha256": sha256(&trace),
-            }),
-        );
+        routes.insert(name.into(), baseline);
     }
     let manifest = json!({
-        "schema": "flexpart-gpu.normal-probe-739.v2",
+        "schema": "flexpart-gpu.normal-probe-739.v3",
         "revision": revision,
         "adapter": GpuAdapterEvidence::from_context(&ctx),
         "forced_words": FORCED_WORDS,

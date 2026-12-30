@@ -134,11 +134,28 @@ def trace_row(words, observed, normal):
     }
 
 
-def evaluate(directory, adapter_class, revision):
+def paired_sample_changes(rows, baseline):
+    """Measure value changes for the same IDs and lanes, with no new threshold."""
+    counts = [0] * 6
+    largest = [0.0] * 6
+    for row, original in zip(rows, baseline, strict=True):
+        for lane, (value, previous) in enumerate(zip(row, original, strict=True)):
+            delta = abs(value - previous)
+            counts[lane] += value != previous
+            largest[lane] = max(largest[lane], delta)
+    return {"changed_by_lane": counts, "max_absolute_change_by_lane": largest}
+
+
+def evaluate(directory, adapter_class, revision, stable=False):
     manifest = json.loads((directory / "capture.json").read_text(encoding="utf-8"))
     adapter = manifest["adapter"]
+    schema = manifest["schema"]
     if (
-        manifest["schema"] not in ("flexpart-gpu.normal-probe-739.v1", "flexpart-gpu.normal-probe-739.v2")
+        schema not in (
+            "flexpart-gpu.normal-probe-739.v1", "flexpart-gpu.normal-probe-739.v2",
+            "flexpart-gpu.normal-probe-739.v3",
+        )
+        or (stable and schema != "flexpart-gpu.normal-probe-739.v3")
         or manifest["revision"] != revision
         or manifest["sample_size"] != SAMPLE_SIZE
         or manifest["forced_words"] != [list(pair) for pair in FORCED_WORDS]
@@ -151,11 +168,15 @@ def evaluate(directory, adapter_class, revision):
     ):
         raise ValueError("capture does not match the registered probe or requested adapter")
 
-    report = {"capture": manifest, "level": LEVEL, "routes": {}}
+    report = {"capture": manifest, "level": LEVEL, "stable_near_one": stable, "routes": {}}
+    output_hashes = []
     for route in ROUTES:
-        hashes = manifest["routes"][route]
-        checked_bytes(directory / f"{route}.wgsl", hashes["shader_sha256"])
-        data = checked_bytes(directory / f"{route}.f32le", hashes["output_sha256"])
+        baseline_hashes = manifest["routes"][route]
+        hashes = baseline_hashes["stable_near_one"] if stable else baseline_hashes
+        stem = f"{route}-stable" if stable else route
+        checked_bytes(directory / f"{stem}.wgsl", hashes["shader_sha256"])
+        data = checked_bytes(directory / f"{stem}.f32le", hashes["output_sha256"])
+        output_hashes.append(hashes["output_sha256"])
         sample_bytes = SAMPLE_SIZE * 24
         if len(data) != sample_bytes + 8 * len(FORCED_WORDS):
             raise ValueError(f"{route}: incomplete readback")
@@ -176,18 +197,24 @@ def evaluate(directory, adapter_class, revision):
             "range_pass": range_pass, "forced": controls,
             "passed": range_pass and not failures and all(row["passed"] for row in controls),
         }
-        if manifest["schema"] == "flexpart-gpu.normal-probe-739.v2":
-            checked_bytes(directory / f"{route}-trace.wgsl", hashes["trace_shader_sha256"])
-            trace = checked_bytes(directory / f"{route}-trace.f32le", hashes["trace_output_sha256"])
+        if stable:
+            baseline = checked_bytes(directory / f"{route}.f32le", baseline_hashes["output_sha256"])
+            if len(baseline) != len(data):
+                raise ValueError(f"{route}: incomplete baseline readback")
+            baseline_rows = list(struct.iter_unpack("<6f", baseline[:sample_bytes]))
+            if not all(math.isfinite(value) for row in baseline_rows for value in row):
+                raise ValueError(f"{route}: non-finite baseline readback")
+            report["routes"][route]["paired_sample_changes"] = paired_sample_changes(rows, baseline_rows)
+        if schema != "flexpart-gpu.normal-probe-739.v1":
+            checked_bytes(directory / f"{stem}-trace.wgsl", hashes["trace_shader_sha256"])
+            trace = checked_bytes(directory / f"{stem}-trace.f32le", hashes["trace_output_sha256"])
             if len(trace) != 16 * len(FORCED_WORDS):
                 raise ValueError(f"{route}: incomplete intermediate readback")
             report["routes"][route]["forced_intermediates"] = [
                 trace_row(words, observed, normal)
                 for words, observed, normal in zip(FORCED_WORDS, struct.iter_unpack("<4f", trace), forced)
             ]
-    report["routes_equal_bits"] = (
-        manifest["routes"]["fused"]["output_sha256"] == manifest["routes"]["separated"]["output_sha256"]
-    )
+    report["routes_equal_bits"] = output_hashes[0] == output_hashes[1]
     report["passed"] = report["routes_equal_bits"] and all(row["passed"] for row in report["routes"].values())
     return report
 
@@ -216,22 +243,35 @@ def observes_unbounded_baseline(report):
     return True
 
 
+def passes_stable_log_experiment(report):
+    """Keep the unbounded-law controls and require the upper-grid arithmetic to pass."""
+    return observes_unbounded_baseline(report) and all(
+        len(route["failed_tests"]) == 12 and all(row["passed"] for row in route["forced"][7:])
+        for route in report["routes"].values()
+    )
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
     parser.add_argument("--adapter-class", choices=("hardware_gpu", "software_wgsl"), required=True)
     parser.add_argument("--revision", required=True)
-    parser.add_argument("--expect-unbounded-baseline", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--expect-unbounded-baseline", action="store_true")
+    mode.add_argument("--expect-stable-near-one", action="store_true")
     args = parser.parse_args()
-    report = evaluate(args.directory, args.adapter_class, args.revision)
+    report = evaluate(args.directory, args.adapter_class, args.revision, args.expect_stable_near_one)
     if args.expect_unbounded_baseline:
         report["expected_unbounded_baseline_observed"] = observes_unbounded_baseline(report)
         report["additional_baseline_forced_failures"] = {
             name: [index for index, row in enumerate(route["forced"]) if index >= 7 and not row["passed"]]
             for name, route in report["routes"].items()
         }
-    (args.directory / "verdict.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
-    print("PASS" if report["passed"] else "FAIL", args.directory / "verdict.json")
+    if args.expect_stable_near_one:
+        report["stable_log_experiment_passed"] = passes_stable_log_experiment(report)
+    output = args.directory / ("stable-verdict.json" if args.expect_stable_near_one else "verdict.json")
+    output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    print("Clipped-law PASS" if report["passed"] else "Clipped-law FAIL", output)
     for name, route in report["routes"].items():
         for row in route.get("forced_intermediates", ()):
             if row["words"][0] == 2**32 - 1:
@@ -240,7 +280,16 @@ def main():
                       f"log={row['log']:.9g} (reference {row['reference_log_at_observed_input']:.9g}), "
                       f"radius={row['radius']:.9g} (from observed log "
                       f"{row['binary64_radius_from_observed_log']:.9g}), "
-                      f"unmodified normal magnitude={row['unmodified_normal_magnitude']:.9g}")
+                      f"normal magnitude={row['unmodified_normal_magnitude']:.9g}")
+    if args.expect_stable_near_one:
+        for name, route in report["routes"].items():
+            upper = route["forced"][7]
+            changes = route["paired_sample_changes"]
+            print(f"{name}: upper-grid {'PASS' if upper['passed'] else 'FAIL'}, "
+                  f"{len(route['failed_tests'])} failed statistical tests, "
+                  f"{sum(changes['changed_by_lane'])} changed sample components, "
+                  f"maximum sample change {max(changes['max_absolute_change_by_lane']):.9g}")
+        return 0 if report["stable_log_experiment_passed"] else 1
     if args.expect_unbounded_baseline:
         observed = report["expected_unbounded_baseline_observed"]
         additional = report["additional_baseline_forced_failures"]

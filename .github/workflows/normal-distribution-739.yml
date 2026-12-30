@@ -9,6 +9,7 @@ on:
       - tests/normal_distribution_739.rs
       - tests/support/normal_distribution_739.wgsl
       - tests/support/normal_trace_739.wgsl
+      - tests/support/normal_stable_log_739.wgsl
   workflow_dispatch:
 
 permissions:
@@ -52,13 +53,24 @@ jobs:
             printf 'revision=%s\nicd=%s\n' "$FLEXPART_GPU_CANDIDATE_REVISION" "$icd"
             dpkg-query -W mesa-vulkan-drivers
           } > target/normal-distribution-739/runner.txt
-      - name: Capture the unbounded baseline and check the expected rejection
+      - name: Capture baseline and stable-log normal readbacks
+        id: capture
         run: |
           set -euo pipefail
           python3 scripts/turbulence/test_normal_distribution_739.py
           cargo test --locked --test normal_distribution_739 test_normal_distribution_739_capture_device_pairs \
             -- --ignored --exact --nocapture 2>&1 | tee target/normal-distribution-739/device.log
           grep -q '1 passed; 0 failed; 0 ignored' target/normal-distribution-739/device.log
+      - name: Check the stable-log upper grid and distribution
+        run: |
+          set -euo pipefail
+          python3 scripts/turbulence/normal_distribution_739.py "$FLEXPART_GPU_739_OUTPUT" \
+            --adapter-class software_wgsl --revision "$FLEXPART_GPU_CANDIDATE_REVISION" \
+            --expect-stable-near-one 2>&1 | tee target/normal-distribution-739/stable-comparison.log
+      - name: Record the unbounded baseline comparison
+        if: ${{ !cancelled() && steps.capture.outcome == 'success' }}
+        run: |
+          set -euo pipefail
           python3 scripts/turbulence/normal_distribution_739.py "$FLEXPART_GPU_739_OUTPUT" \
             --adapter-class software_wgsl --revision "$FLEXPART_GPU_CANDIDATE_REVISION" \
             --expect-unbounded-baseline 2>&1 | tee target/normal-distribution-739/comparison.log

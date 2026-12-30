@@ -246,6 +246,25 @@ error or establish its behavior on other drivers. The original upper
 grid tolerance still fails. [Trace run](https://github.com/Grodahn/flexpart-gpu/actions/runs/52765782294).
 [Raw traces and verdict](https://github.com/Grodahn/flexpart-gpu/actions/runs/52765782294/artifacts/18246313703).
 
+### Test-only stable logarithm experiment
+
+For the near-one branch, let `d = 1 - u`. The probe variant uses
+`-d * (1 + d * (1/2 + d/3))` when `d <= 2⁻⁸` and the existing WGSL
+`log(u)` elsewhere. Subtracting these binary32 values near one is exact.
+The omitted series is bounded by `d⁴ / (4(1-d))` in exact arithmetic.
+The variant changes only the logarithm in the extracted test shader.
+Both routes use the same words, input guards and normal construction as
+the unbounded baseline.
+
+The experiment requires the existing upper-grid and interior forced
+controls to pass at the original absolute tolerance and applies the
+same 66 statistical tests per route. Of those, exactly the 12 signed
+endpoint tests should still fail for the unbounded law. The support
+and first seven forced controls should still reject that law. The
+variant and baseline verdicts are separate. Report the paired change
+counts and largest changes, with the existing means, second moments,
+bins, correlations and endpoint counts for both captures.
+
 ## Deferred commands
 
 Run only after the maintainer releases the workstation from #614 and

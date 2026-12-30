@@ -1,0 +1,1928 @@
+{
+ "schema": "flexpart-gpu.era5-input-domain-audit-614.v1",
+ "decoder": {
+  "repository_commit": "3c4e8e45d5f6ecbc8759c30fcefd20550fe3bc18",
+  "decoder_ids": [
+   "flexpart-gpu.prepared-flex-extract-decoder.v1",
+   "flexpart-gpu.prepared-flex-extract-decoder.v2"
+  ],
+  "eccodes_api_version": 23401,
+  "audit_source_sha256": "b9f4a13311d5aa98d67db1aaaf3c61c444461af839baefddd3395c56dd42ab58",
+  "audit_executable_sha256": "a516b66ca047b334c96c13767d509eb437357da4990dd1f033e1098ee8972bce"
+ },
+ "datasets": [
+  {
+   "id": "europe-21d",
+   "dataset_sha256": "2fb54718feba3f3d7728735492228e866929f6a20ec695b3bef8a067ff5e5e0b",
+   "analyses": 171,
+   "analyses_audited": 171,
+   "admitted_by_production_decoder_and_host_preparation": 168,
+   "rejected": [
+    {
+     "index": 83,
+     "file": "members/2018123006/complete.grib",
+     "error": "invalid canonical meteorology: invalid value domain for SpecificHumidity",
+     "accepted_with_listed_cells_zero": true
+    },
+    {
+     "index": 122,
+     "file": "members/2019010403/complete.grib",
+     "error": "invalid canonical meteorology: invalid value domain for SpecificHumidity",
+     "accepted_with_listed_cells_zero": true
+    },
+    {
+     "index": 124,
+     "file": "members/2019010409/complete.grib",
+     "error": "invalid canonical meteorology: invalid value domain for SpecificHumidity",
+     "accepted_with_listed_cells_zero": true
+    }
+   ],
+   "violation_count": 11,
+   "violations": [
+    {
+     "valid_time": "2018123006",
+     "expected_domain": "[0, 1]",
+     "field": "specific_humidity",
+     "latitude_deg": 45.25,
+     "longitude_deg": 15.0,
+     "message": 633,
+     "model_level": 84,
+     "packing": {
+      "binary_scale_factor": -27,
+      "bits_per_value": 16,
+      "decimal_scale_factor": 0,
+      "edition": 2,
+      "packing_type": "grid_simple",
+      "reference_value": -4.349634536993108e-07
+     },
+     "parameter": 133,
+     "value_binary32": -2.7105068056698656e-07,
+     "value_binary32_bits": "b49184ec",
+     "value_decoded_binary64": -2.7105068056698656e-07,
+     "x": 160,
+     "y": 61,
+     "file": "members/2018123006/complete.grib",
+     "file_sha256": "de09be1fd7de94f370dab17f421f9cb945d3780735e464e9fdb912d655eeb63a",
+     "raw": {
+      "file": "era5-2018-12-30-ml.grib",
+      "sha256": "792cf16dc09b9f51451137b4d40c121538122ffbce950a90dde5b792ea84348e",
+      "message": 1788,
+      "same_value": true,
+      "steps_below_zero": 36.37980651855469
+     }
+    },
+    {
+     "valid_time": "2018123006",
+     "expected_domain": "[0, 1]",
+     "field": "specific_humidity",
+     "latitude_deg": 45.0,
+     "longitude_deg": 15.0,
+     "message": 633,
+     "model_level": 84,
+     "packing": {
+      "binary_scale_factor": -27,
+      "bits_per_value": 16,
+      "decimal_scale_factor": 0,
+      "edition": 2,
+      "packing_type": "grid_simple",
+      "reference_value": -4.349634536993108e-07
+     },
+     "parameter": 133,
+     "value_binary32": -4.349634536993108e-07,
+     "value_binary32_bits": "b4e984ec",
+     "value_decoded_binary64": -4.349634536993108e-07,
+     "x": 160,
+     "y": 60,
+     "file": "members/2018123006/complete.grib",
+     "file_sha256": "de09be1fd7de94f370dab17f421f9cb945d3780735e464e9fdb912d655eeb63a",
+     "raw": {
+      "file": "era5-2018-12-30-ml.grib",
+      "sha256": "792cf16dc09b9f51451137b4d40c121538122ffbce950a90dde5b792ea84348e",
+      "message": 1788,
+      "same_value": true,
+      "steps_below_zero": 58.37980651855469
+     }
+    },
+    {
+     "valid_time": "2019010403",
+     "expected_domain": "[0, 1]",
+     "field": "specific_humidity",
+     "latitude_deg": 46.0,
+     "longitude_deg": -19.5,
+     "message": 635,
+     "model_level": 86,
+     "packing": {
+      "binary_scale_factor": -27,
+      "bits_per_value": 16,
+      "decimal_scale_factor": 0,
+      "edition": 2,
+      "packing_type": "grid_simple",
+      "reference_value": -1.5879777492955327e-09
+     },
+     "parameter": 133,
+     "value_binary32": -1.5879777492955327e-09,
+     "value_binary32_bits": "b0da4000",
+     "value_decoded_binary64": -1.5879777492955327e-09,
+     "x": 22,
+     "y": 64,
+     "file": "members/2019010403/complete.grib",
+     "file_sha256": "abbcda129bbcf8e4c4cd18b171f883198ec738befcb4ee5e7df1a80fe6375b7f",
+     "raw": {
+      "file": "era5-2019-01-04-ml.grib",
+      "sha256": "70db610e1ad85d0006a6dc26cd5825cc8edf39458f2b0b7a8298996b476ed996",
+      "message": 1113,
+      "same_value": true,
+      "steps_below_zero": 0.213134765625
+     }
+    },
+    {
+     "valid_time": "2019010403",
+     "expected_domain": "[0, 1]",
+     "field": "specific_humidity",
+     "latitude_deg": 45.75,
+     "longitude_deg": -19.5,
+     "message": 635,
+     "model_level": 86,
+     "packing": {
+      "binary_scale_factor": -27,
+      "bits_per_value": 16,
+      "decimal_scale_factor": 0,
+      "edition": 2,
+      "packing_type": "grid_simple",
+      "reference_value": -1.5879777492955327e-09
+     },
+     "parameter": 133,
+     "value_binary32": -1.5879777492955327e-09,
+     "value_binary32_bits": "b0da4000",
+     "value_decoded_binary64": -1.5879777492955327e-09,
+     "x": 22,
+     "y": 63,
+     "file": "members/2019010403/complete.grib",
+     "file_sha256": "abbcda129bbcf8e4c4cd18b171f883198ec738befcb4ee5e7df1a80fe6375b7f",
+     "raw": {
+      "file": "era5-2019-01-04-ml.grib",
+      "sha256": "70db610e1ad85d0006a6dc26cd5825cc8edf39458f2b0b7a8298996b476ed996",
+      "message": 1113,
+      "same_value": true,
+      "steps_below_zero": 0.213134765625
+     }
+    },
+    {
+     "valid_time": "2019010403",
+     "expected_domain": "[0, 1]",
+     "field": "specific_humidity",
+     "latitude_deg": 45.5,
+     "longitude_deg": -19.5,
+     "message": 635,
+     "model_level": 86,
+     "packing": {
+      "binary_scale_factor": -27,
+      "bits_per_value": 16,
+      "decimal_scale_factor": 0,
+      "edition": 2,
+      "packing_type": "grid_simple",
+      "reference_value": -1.5879777492955327e-09
+     },
+     "parameter": 133,
+     "value_binary32": -1.5879777492955327e-09,
+     "value_binary32_bits": "b0da4000",
+     "value_decoded_binary64": -1.5879777492955327e-09,
+     "x": 22,
+     "y": 62,
+     "file": "members/2019010403/complete.grib",
+     "file_sha256": "abbcda129bbcf8e4c4cd18b171f883198ec738befcb4ee5e7df1a80fe6375b7f",
+     "raw": {
+      "file": "era5-2019-01-04-ml.grib",
+      "sha256": "70db610e1ad85d0006a6dc26cd5825cc8edf39458f2b0b7a8298996b476ed996",
+      "message": 1113,
+      "same_value": true,
+      "steps_below_zero": 0.213134765625
+     }
+    },
+    {
+     "valid_time": "2019010403",
+     "expected_domain": "[0, 1]",
+     "field": "specific_humidity",
+     "latitude_deg": 45.5,
+     "longitude_deg": -19.25,
+     "message": 635,
+     "model_level": 86,
+     "packing": {
+      "binary_scale_factor": -27,
+      "bits_per_value": 16,
+      "decimal_scale_factor": 0,
+      "edition": 2,
+      "packing_type": "grid_simple",
+      "reference_value": -1.5879777492955327e-09
+     },
+     "parameter": 133,
+     "value_binary32": -1.5879777492955327e-09,
+     "value_binary32_bits": "b0da4000",
+     "value_decoded_binary64": -1.5879777492955327e-09,
+     "x": 23,
+     "y": 62,
+     "file": "members/2019010403/complete.grib",
+     "file_sha256": "abbcda129bbcf8e4c4cd18b171f883198ec738befcb4ee5e7df1a80fe6375b7f",
+     "raw": {
+      "file": "era5-2019-01-04-ml.grib",
+      "sha256": "70db610e1ad85d0006a6dc26cd5825cc8edf39458f2b0b7a8298996b476ed996",
+      "message": 1113,
+      "same_value": true,
+      "steps_below_zero": 0.213134765625
+     }
+    },
+    {
+     "valid_time": "2019010403",
+     "expected_domain": "[0, 1]",
+     "field": "specific_humidity",
+     "latitude_deg": 45.25,
+     "longitude_deg": -19.5,
+     "message": 635,
+     "model_level": 86,
+     "packing": {
+      "binary_scale_factor": -27,
+      "bits_per_value": 16,
+      "decimal_scale_factor": 0,
+      "edition": 2,
+      "packing_type": "grid_simple",
+      "reference_value": -1.5879777492955327e-09
+     },
+     "parameter": 133,
+     "value_binary32": -1.5879777492955327e-09,
+     "value_binary32_bits": "b0da4000",
+     "value_decoded_binary64": -1.5879777492955327e-09,
+     "x": 22,
+     "y": 61,
+     "file": "members/2019010403/complete.grib",
+     "file_sha256": "abbcda129bbcf8e4c4cd18b171f883198ec738befcb4ee5e7df1a80fe6375b7f",
+     "raw": {
+      "file": "era5-2019-01-04-ml.grib",
+      "sha256": "70db610e1ad85d0006a6dc26cd5825cc8edf39458f2b0b7a8298996b476ed996",
+      "message": 1113,
+      "same_value": true,
+      "steps_below_zero": 0.213134765625
+     }
+    },
+    {
+     "valid_time": "2019010409",
+     "expected_domain": "[0, 1]",
+     "field": "specific_humidity",
+     "latitude_deg": 45.75,
+     "longitude_deg": -18.0,
+     "message": 634,
+     "model_level": 85,
+     "packing": {
+      "binary_scale_factor": -27,
+      "bits_per_value": 16,
+      "decimal_scale_factor": 0,
+      "edition": 2,
+      "packing_type": "grid_simple",
+      "reference_value": -7.108610589057207e-09
+     },
+     "parameter": 133,
+     "value_binary32": -7.108610589057207e-09,
+     "value_binary32_bits": "b1f44000",
+     "value_decoded_binary64": -7.108610589057207e-09,
+     "x": 28,
+     "y": 63,
+     "file": "members/2019010409/complete.grib",
+     "file_sha256": "27b1ee2c159ba56b2cfb690ac1a6ff2610b03b9ce2cab1997b52fe96fb27c4ae",
+     "raw": {
+      "file": "era5-2019-01-04-ml.grib",
+      "sha256": "70db610e1ad85d0006a6dc26cd5825cc8edf39458f2b0b7a8298996b476ed996",
+      "message": 2478,
+      "same_value": true,
+      "steps_below_zero": 0.9541015625
+     }
+    },
+    {
+     "valid_time": "2019010409",
+     "expected_domain": "[0, 1]",
+     "field": "specific_humidity",
+     "latitude_deg": 45.5,
+     "longitude_deg": -18.0,
+     "message": 634,
+     "model_level": 85,
+     "packing": {
+      "binary_scale_factor": -27,
+      "bits_per_value": 16,
+      "decimal_scale_factor": 0,
+      "edition": 2,
+      "packing_type": "grid_simple",
+      "reference_value": -7.108610589057207e-09
+     },
+     "parameter": 133,
+     "value_binary32": -7.108610589057207e-09,
+     "value_binary32_bits": "b1f44000",
+     "value_decoded_binary64": -7.108610589057207e-09,
+     "x": 28,
+     "y": 62,
+     "file": "members/2019010409/complete.grib",
+     "file_sha256": "27b1ee2c159ba56b2cfb690ac1a6ff2610b03b9ce2cab1997b52fe96fb27c4ae",
+     "raw": {
+      "file": "era5-2019-01-04-ml.grib",
+      "sha256": "70db610e1ad85d0006a6dc26cd5825cc8edf39458f2b0b7a8298996b476ed996",
+      "message": 2478,
+      "same_value": true,
+      "steps_below_zero": 0.9541015625
+     }
+    },
+    {
+     "valid_time": "2019010409",
+     "expected_domain": "[0, 1]",
+     "field": "specific_humidity",
+     "latitude_deg": 45.25,
+     "longitude_deg": -18.0,
+     "message": 634,
+     "model_level": 85,
+     "packing": {
+      "binary_scale_factor": -27,
+      "bits_per_value": 16,
+      "decimal_scale_factor": 0,
+      "edition": 2,
+      "packing_type": "grid_simple",
+      "reference_value": -7.108610589057207e-09
+     },
+     "parameter": 133,
+     "value_binary32": -7.108610589057207e-09,
+     "value_binary32_bits": "b1f44000",
+     "value_decoded_binary64": -7.108610589057207e-09,
+     "x": 28,
+     "y": 61,
+     "file": "members/2019010409/complete.grib",
+     "file_sha256": "27b1ee2c159ba56b2cfb690ac1a6ff2610b03b9ce2cab1997b52fe96fb27c4ae",
+     "raw": {
+      "file": "era5-2019-01-04-ml.grib",
+      "sha256": "70db610e1ad85d0006a6dc26cd5825cc8edf39458f2b0b7a8298996b476ed996",
+      "message": 2478,
+      "same_value": true,
+      "steps_below_zero": 0.9541015625
+     }
+    },
+    {
+     "valid_time": "2019010409",
+     "expected_domain": "[0, 1]",
+     "field": "specific_humidity",
+     "latitude_deg": 45.0,
+     "longitude_deg": -17.75,
+     "message": 634,
+     "model_level": 85,
+     "packing": {
+      "binary_scale_factor": -27,
+      "bits_per_value": 16,
+      "decimal_scale_factor": 0,
+      "edition": 2,
+      "packing_type": "grid_simple",
+      "reference_value": -7.108610589057207e-09
+     },
+     "parameter": 133,
+     "value_binary32": -7.108610589057207e-09,
+     "value_binary32_bits": "b1f44000",
+     "value_decoded_binary64": -7.108610589057207e-09,
+     "x": 29,
+     "y": 60,
+     "file": "members/2019010409/complete.grib",
+     "file_sha256": "27b1ee2c159ba56b2cfb690ac1a6ff2610b03b9ce2cab1997b52fe96fb27c4ae",
+     "raw": {
+      "file": "era5-2019-01-04-ml.grib",
+      "sha256": "70db610e1ad85d0006a6dc26cd5825cc8edf39458f2b0b7a8298996b476ed996",
+      "message": 2478,
+      "same_value": true,
+      "steps_below_zero": 0.9541015625
+     }
+    }
+   ],
+   "fields": {
+    "convective_precipitation": {
+     "parameter": 143,
+     "expected_domain": "finite; negative values become zero in the original reader",
+     "records": 171,
+     "values": 8120619,
+     "non_finite": 0,
+     "missing_value_sentinels": 0,
+     "outside_domain": 0,
+     "minimum": {
+      "latitude_deg": 72.0,
+      "longitude_deg": -25.0,
+      "model_level": 0,
+      "value": 0.0
+     },
+     "maximum": {
+      "latitude_deg": 34.75,
+      "longitude_deg": -19.0,
+      "model_level": 0,
+      "value": 9.903564453125
+     }
+    },
+    "dewpoint_2m": {
+     "parameter": 168,
+     "expected_domain": "> 0",
+     "records": 171,
+     "values": 8120619,
+     "non_finite": 0,
+     "missing_value_sentinels": 0,
+     "outside_domain": 0,
+     "minimum": {
+      "latitude_deg": 70.0,
+      "longitude_deg": -25.0,
+      "model_level": 0,
+      "value": 233.41207885742188
+     },
+     "maximum": {
+      "latitude_deg": 30.75,
+      "longitude_deg": -21.5,
+      "model_level": 0,
+      "value": 291.522216796875
+     }
+    },
+    "interface_motion": {
+     "parameter": 77,
+     "expected_domain": "finite",
+     "records": 23427,
+     "values": 1112524803,
+     "non_finite": 0,
+     "missing_value_sentinels": 0,
+     "outside_domain": 0,
+     "minimum": {
+      "latitude_deg": 42.0,
+      "longitude_deg": 20.0,
+      "model_level": 108,
+      "value": -8.193660736083984
+     },
+     "maximum": {
+      "latitude_deg": 64.25,
+      "longitude_deg": -17.0,
+      "model_level": 104,
+      "value": 7.150247097015381
+     }
+    },
+    "large_scale_precipitation": {
+     "parameter": 142,
+     "expected_domain": "finite; negative values become zero in the original reader",
+     "records": 171,
+     "values": 8120619,
+     "non_finite": 0,
+     "missing_value_sentinels": 0,
+     "outside_domain": 0,
+     "minimum": {
+      "latitude_deg": 72.0,
+      "longitude_deg": -8.0,
+      "model_level": 0,
+      "value": 0.0
+     },
+     "maximum": {
+      "latitude_deg": 42.5,
+      "longitude_deg": -23.75,
+      "model_level": 0,
+      "value": 8.136474609375
+     }
+    },
+    "orography": {
+     "parameter": 129,
+     "expected_domain": "finite",
+     "records": 171,
+     "values": 8120619,
+     "non_finite": 0,
+     "missing_value_sentinels": 0,
+     "outside_domain": 0,
+     "minimum": {
+      "latitude_deg": 42.0,
+      "longitude_deg": 8.25,
+      "model_level": 0,
+      "value": -80.16468048095703
+     },
+     "maximum": {
+      "latitude_deg": 43.0,
+      "longitude_deg": 43.25,
+      "model_level": 0,
+      "value": 2719.615234375
+     }
+    },
+    "specific_humidity": {
+     "parameter": 133,
+     "expected_domain": "[0, 1]",
+     "records": 23427,
+     "values": 1112524803,
+     "non_finite": 0,
+     "missing_value_sentinels": 0,
+     "outside_domain": 11,
+     "minimum": {
+      "latitude_deg": 45.0,
+      "longitude_deg": 15.0,
+      "model_level": 84,
+      "value": -4.349634536993108e-07
+     },
+     "maximum": {
+      "latitude_deg": 59.25,
+      "longitude_deg": -7.5,
+      "model_level": 127,
+      "value": 0.014472242444753647
+     }
+    },
+    "surface_pressure": {
+     "parameter": 134,
+     "expected_domain": "> 0",
+     "records": 171,
+     "values": 8120619,
+     "non_finite": 0,
+     "missing_value_sentinels": 0,
+     "outside_domain": 0,
+     "minimum": {
+      "latitude_deg": 43.0,
+      "longitude_deg": 43.25,
+      "model_level": 1,
+      "value": 70245.5
+     },
+     "maximum": {
+      "latitude_deg": 64.0,
+      "longitude_deg": -15.5,
+      "model_level": 1,
+      "value": 105167.4140625
+     }
+    },
+    "temperature": {
+     "parameter": 130,
+     "expected_domain": "> 0",
+     "records": 23427,
+     "values": 1112524803,
+     "non_finite": 0,
+     "missing_value_sentinels": 0,
+     "outside_domain": 0,
+     "minimum": {
+      "latitude_deg": 55.25,
+      "longitude_deg": 45.0,
+      "model_level": 1,
+      "value": 168.29624938964844
+     },
+     "maximum": {
+      "latitude_deg": 64.75,
+      "longitude_deg": -4.0,
+      "model_level": 17,
+      "value": 329.803955078125
+     }
+    },
+    "temperature_2m": {
+     "parameter": 167,
+     "expected_domain": "> 0",
+     "records": 171,
+     "values": 8120619,
+     "non_finite": 0,
+     "missing_value_sentinels": 0,
+     "outside_domain": 0,
+     "minimum": {
+      "latitude_deg": 67.25,
+      "longitude_deg": 45.0,
+      "model_level": 0,
+      "value": 242.06332397460938
+     },
+     "maximum": {
+      "latitude_deg": 30.5,
+      "longitude_deg": -9.0,
+      "model_level": 0,
+      "value": 300.50518798828125
+     }
+    },
+    "wind_u": {
+     "parameter": 131,
+     "expected_domain": "finite",
+     "records": 23427,
+     "values": 1112524803,
+     "non_finite": 0,
+     "missing_value_sentinels": 0,
+     "outside_domain": 0,
+     "minimum": {
+      "latitude_deg": 70.75,
+      "longitude_deg": -25.0,
+      "model_level": 14,
+      "value": -100.49436950683594
+     },
+     "maximum": {
+      "latitude_deg": 54.5,
+      "longitude_deg": 45.0,
+      "model_level": 15,
+      "value": 164.16424560546875
+     }
+    },
+    "wind_u_10m": {
+     "parameter": 165,
+     "expected_domain": "finite",
+     "records": 171,
+     "values": 8120619,
+     "non_finite": 0,
+     "missing_value_sentinels": 0,
+     "outside_domain": 0,
+     "minimum": {
+      "latitude_deg": 71.5,
+      "longitude_deg": 17.5,
+      "model_level": 0,
+      "value": -17.22027587890625
+     },
+     "maximum": {
+      "latitude_deg": 60.0,
+      "longitude_deg": -11.75,
+      "model_level": 0,
+      "value": 24.998600006103516
+     }
+    },
+    "wind_v": {
+     "parameter": 132,
+     "expected_domain": "finite",
+     "records": 23427,
+     "values": 1112524803,
+     "non_finite": 0,
+     "missing_value_sentinels": 0,
+     "outside_domain": 0,
+     "minimum": {
+      "latitude_deg": 72.0,
+      "longitude_deg": -25.0,
+      "model_level": 23,
+      "value": -103.57252502441406
+     },
+     "maximum": {
+      "latitude_deg": 71.75,
+      "longitude_deg": 33.0,
+      "model_level": 15,
+      "value": 166.95274353027344
+     }
+    },
+    "wind_v_10m": {
+     "parameter": 166,
+     "expected_domain": "finite",
+     "records": 171,
+     "values": 8120619,
+     "non_finite": 0,
+     "missing_value_sentinels": 0,
+     "outside_domain": 0,
+     "minimum": {
+      "latitude_deg": 65.75,
+      "longitude_deg": -9.5,
+      "model_level": 0,
+      "value": -24.39984130859375
+     },
+     "maximum": {
+      "latitude_deg": 64.75,
+      "longitude_deg": -25.0,
+      "model_level": 0,
+      "value": 19.370525360107422
+     }
+    }
+   },
+   "surface_flux_normalization_of_admitted_analyses": [],
+   "prepared_files": {
+    "members/2018121921/complete.grib": "dd37d77d1856c742d98721327317cdf69796835c3ab2f2c46cfa7b426b4d32fe",
+    "members/2018122000/complete.grib": "2633b08186063f3ad1d09708c9a3848697cf7a24d2ddda23be148295d9319c06",
+    "members/2018122003/complete.grib": "e934d66f2e29325d369f2be38b11ac417db74e7ac07dcbdacc1885c907ca7ecd",
+    "members/2018122006/complete.grib": "9137614a2d801e17a41125c2dba5c787afae1ec3cfd86087d31aa85da6c60aa7",
+    "members/2018122009/complete.grib": "3f298038051b077a5135f79366984deb13cf5824ee7f28a0ba2166bcd8b51b2d",
+    "members/2018122012/complete.grib": "407cfd79311b23ebb6f624ca8748d86a715e51cc133047a49e90702cbf76b05c",
+    "members/2018122015/complete.grib": "8048b886be38ea111ab01973e882b19c76766aeb35479a4edb492d995fd1adfc",
+    "members/2018122018/complete.grib": "a0484a2c98046f0478c4909f30254fcb75df78688809ab184e215c2b077bd28c",
+    "members/2018122021/complete.grib": "8159764c55d834d5dd73d5d00e620eea9e8fbce937e887b6138bc92c490130e4",
+    "members/2018122100/complete.grib": "5e76804c60aac3a4cae6724fe084faed6ffbbb96b130333b5d6d19c39ec696e8",
+    "members/2018122103/complete.grib": "ead611e297b7447e8a8c6f0fcd462a46d4864c18f15021c9ef5c7e24d117ca19",
+    "members/2018122106/complete.grib": "f96a5486d20953a7293c357e608d9c4edb4b80fa04b47d8dccdcd3e68c5a379b",
+    "members/2018122109/complete.grib": "905353e3ff9a2483eb365b71be50a8d0bfbb5467c7cb921e13beabe65f2b36be",
+    "members/2018122112/complete.grib": "1a2be5d823a43878a314cd7154bef0a82a09d4052c69efae597a477ad46f4977",
+    "members/2018122115/complete.grib": "677ebb7bd248d87e6e2d40ff73aee736effde2210a6ee2f495537f69295d0974",
+    "members/2018122118/complete.grib": "601505277c16309e9ff0a23e034977e205134b44146eb0730b043f75c737ad8f",
+    "members/2018122121/complete.grib": "3cd92516a8dc061f32ea253ed53cad89e5f001e92b6f657e6a6d5a45642f994a",
+    "members/2018122200/complete.grib": "e67d0d1a78fcae24a6a59d4e40b46ef989a03c97a4425ff6431fe79675322e75",
+    "members/2018122203/complete.grib": "a73ac910b5f89c0fc1ac066ea1db561c7aa94f2657ef2f64c8df6f9fb178ca20",
+    "members/2018122206/complete.grib": "65579813030459cfc01ac6dc662a2f06f0d63ba02e91328953c679dfe8b3da20",
+    "members/2018122209/complete.grib": "18ec636f3473f985dbc12b85c0974d2334c4e948915f5932c9aa008016d39a99",
+    "members/2018122212/complete.grib": "b9b9aa17602c05c77b3e01f3a583fd2062f2a32396c78dc1cd8afb5c55d8e988",
+    "members/2018122215/complete.grib": "da655588eb8b0374c260a583470ac48e12f0678275dd0244f7ae823448942f4f",
+    "members/2018122218/complete.grib": "c3ed479294c2d3da706dad31925a4c0ad3729c0d48ac6873f3e17cc9a46513db",
+    "members/2018122221/complete.grib": "ae1e99a4fd287d555e8f735b7615977e07f7ffa4fff95a0b25f515717f9b15cc",
+    "members/2018122300/complete.grib": "dd54c21f6100b2a5122097bd4949f53ba5ec34f1f7a185a24988889f0396649b",
+    "members/2018122303/complete.grib": "d95dc05ebcb7b7c86a955b8fff395acc65acdcfa08429c100eb42cb505a9b7a7",
+    "members/2018122306/complete.grib": "09efd173a030efd4ed93474b7d184ba9045136aff0d3ae3863de93d4a1e38e12",
+    "members/2018122309/complete.grib": "dc45e40a75413786226caca9ed2a7fb72eab78fc1a11eacf11536cca16557771",
+    "members/2018122312/complete.grib": "59fb4ea3104a9d3ba3b566882c201396987e9f52945d44f67b6f909d8a2ce0a5",
+    "members/2018122315/complete.grib": "625fcc22265fa77fde7d71b6f3f984ca3d45d8e62eabb55594cebc29f67f846f",
+    "members/2018122318/complete.grib": "9557ae803221640059e3ecfa099b7915fdefb55242874ae56187d5e2437763b2",
+    "members/2018122321/complete.grib": "9bcbc4cd71c6a535e3663ad38c49c7520edf11fbbe75400736442f4d5864a6a7",
+    "members/2018122400/complete.grib": "e4012d6d0eecb32df7a7bfc881d36c67f81c260e915b1cc4f2f1f8e7541ac10b",
+    "members/2018122403/complete.grib": "eddf300abda578f75d554da6421ab866ebcea2c920c458a2614bf716baa833a0",
+    "members/2018122406/complete.grib": "32b78379083130c7b2dcb84fc611f8b4c1ebc05894a8478dee82d76eba6df076",
+    "members/2018122409/complete.grib": "478bc1a5e35eecb26ad831badf18cd4d08d228e58f05e05d93d2e45670014298",
+    "members/2018122412/complete.grib": "35c137c754e1ad2c7e390f7c21453f7f5bdbdb20ab026c69a9a7a6e8727e5d00",
+    "members/2018122415/complete.grib": "b3d6b36b7e18eb801c2b8df051130e0e35bad6875d05e6b8e229869e49e242e6",
+    "members/2018122418/complete.grib": "f1c36c310ada3542086d009de45f8236d7ab6d7bc70ec8d2d7499260e252b120",
+    "members/2018122421/complete.grib": "6f82321dbeafd7a31ea3879baa6075eeb50ae0fd8a354f9689f5acc7806d6ac9",
+    "members/2018122500/complete.grib": "39aaf8e42c315ab6e96543baf242a6f8f1aee78d46b2e3fb143ab28f8cc4f27f",
+    "members/2018122503/complete.grib": "2c7f4867ae9722925b7681325c7cc71b331c950fc0a2114ec79960e450ff8366",
+    "members/2018122506/complete.grib": "0b63d9887aa7245c2597862a49d13abcf9a863734ff6a9a357ec8ac966f0ffa8",
+    "members/2018122509/complete.grib": "9c9d8e87dd4411ca64d4c61697a4acaae5a65b59bca250272f65d3dec2f27f65",
+    "members/2018122512/complete.grib": "7ab2c789dd42a21926173198ededc865a82bc96c3a3b5aa7207302f98cd4c2ea",
+    "members/2018122515/complete.grib": "16e21eae644e4ee42419fa8b601c522119613e1494fd3b14ec0b4d190970cdf4",
+    "members/2018122518/complete.grib": "903ef7dc0329dc0fea604c0034f1cd9e09739102e374e68fcc7c7652fd6b1241",
+    "members/2018122521/complete.grib": "62bcb9f5a5d86898d0404c7f1b477175bc03fc7ff6ffaadedb6255c9c3a6a81c",
+    "members/2018122600/complete.grib": "776cb01794f8bcc62ba3a02b25b4eeaa0b13853c2b114c55de3e80d300f8afc6",
+    "members/2018122603/complete.grib": "b990d8ff7329498047c2f807cd0c82d473dfb7ba9341016327665a219c469269",
+    "members/2018122606/complete.grib": "2b4f2799f1f04144f36eafc5e666bcd37aaff9171f2da92e0bd75ac98c10c287",
+    "members/2018122609/complete.grib": "82c87a42694450d0bd4ad64f439e803728ba6556930b3b439df0c5f390f7ca54",
+    "members/2018122612/complete.grib": "aa8e5e06b91eae9b3df7229a5252d9257be629751a7cb1b30d6c5646b346161b",
+    "members/2018122615/complete.grib": "d749b5c1ed860c0a7c492b8c74f75e87251002f70c84722a5961c48c3f7c801a",
+    "members/2018122618/complete.grib": "d5402ccd223b865aa482010a08896969a0b3b4ac19c3b1ebe55a8a2c94f649bc",
+    "members/2018122621/complete.grib": "02e80a7a562838a80b1ce21ef24b0dc520720b115e6bcdee706f50d0d880d8f3",
+    "members/2018122700/complete.grib": "71b5b872aafe2e5f09408979fc5bb316806292551f5bb09b78f3f77796f12f01",
+    "members/2018122703/complete.grib": "dd42b081bd5a600f23526adf224cb0d70bf288c9c5cf7baa50bd93c95e286fb2",
+    "members/2018122706/complete.grib": "d8a8520154e72eb12c58c8874feec112aac005686a68d4fb8c0f10e90e9a2925",
+    "members/2018122709/complete.grib": "eb914cc27028ea8ba929ce94a53e672862d6164314f6f18081e90834b3c02de3",
+    "members/2018122712/complete.grib": "0162edb9ab5cc202b1387d4eb89660e0aab509285c8fcbbcd826744b72d56597",
+    "members/2018122715/complete.grib": "6253d3ea737d4c29a9929e13814c83a0a80f00c9196c9ad1a106bc8aac411f4a",
+    "members/2018122718/complete.grib": "1ed65230d8e67fa63741628946d7a510584b8d6bdf262c6e0da6f3217825cf4f",
+    "members/2018122721/complete.grib": "61a5decde1ec320725868a00bd474d794e7a1e7396a3a5789bf9a265c53cfd98",
+    "members/2018122800/complete.grib": "fcd34980672a5743fb4f15fab869f4aca3a924d66e061798fb6fef7e1cc14821",
+    "members/2018122803/complete.grib": "4bc28affd2cfa7fe0f931a34c7950d7e85b4a045b706cee6f2ddb5ae0a93f129",
+    "members/2018122806/complete.grib": "de04312e4c11c7462c73b4fc306925d67e520d0170957a9df79ea36cd733651f",
+    "members/2018122809/complete.grib": "f718e003be2bc54ebdcb57fdd48b93eb76f43aa98198a875c706cffc20d97313",
+    "members/2018122812/complete.grib": "5d6ddd4e4c638ab03edc4ee5218b1ae5d7243aedd8ef1f2b676dca1fd132d838",
+    "members/2018122815/complete.grib": "45c52eec79db6cbd4bcd02b03bfd3ccdf6967fa826f1efe9093162f3507a8bda",
+    "members/2018122818/complete.grib": "13fa578d608a91960e32b0ba1d4ddb4dc01ab21b659b0b6a18dc00212cff63d6",
+    "members/2018122821/complete.grib": "67baede48cb421aa318a3775520ac020db11b7d7a4b40ed3b73be71213f8e73e",
+    "members/2018122900/complete.grib": "184bfb89ad40c563a7edc4e5ddcd10772c068f6d7e9c0fc4ce58543637b17c0e",
+    "members/2018122903/complete.grib": "3cb5116facaeceecf3a1c70a4e7549f7d3a4bd891df158ff94cfb9c9b4e749e1",
+    "members/2018122906/complete.grib": "b2c045e4ba26a83828d6531768a855cbe8b9e5381224ecdc8f3aa9e04a5b186a",
+    "members/2018122909/complete.grib": "ae29b20f0e7d31c04f157258106e17317d49fd4f4e135bc9dfcb303c4d41b107",
+    "members/2018122912/complete.grib": "a184f82b60fe6ec1414f69dc112e228436dbdc303e3b2f3280d6d15270d0471e",
+    "members/2018122915/complete.grib": "8a170bbe3d3952d4f7178cb2d3eef3e5a1b3450cf9f766a21633ef692f2dc015",
+    "members/2018122918/complete.grib": "558760262430c14809c8405d796aad4b3857cae3d49df9064e5129ecd56931aa",
+    "members/2018122921/complete.grib": "5d189508efe3a951c4c98abfa4f1f1b7a80f29bef593e30a6ffe5b12805b6254",
+    "members/2018123000/complete.grib": "817f7d9ee3ef4fdd6baff5370eaa8affad9ad246e09d551706a0ac3576292196",
+    "members/2018123003/complete.grib": "7462245a041765a6fcca3accd274c95af0022b10d734f9f5dc3783b291634aab",
+    "members/2018123006/complete.grib": "de09be1fd7de94f370dab17f421f9cb945d3780735e464e9fdb912d655eeb63a",
+    "members/2018123009/complete.grib": "049895bef0ea72a50ece9273ef3cdeb436cf5c1812d407f7bd765cc0d8d0859f",
+    "members/2018123012/complete.grib": "04504afea81fc015de62848d41f38671592544aa2415b80602b15a1178eeb510",
+    "members/2018123015/complete.grib": "80c500c1fb22a5ec163de42af0b173be092916c10c2227a969d9764acb9d0ba0",
+    "members/2018123018/complete.grib": "8adbd106862fba5e2cc63911137c9b3860b873060084cc8c8ea2d83a2e267411",
+    "members/2018123021/complete.grib": "b515c49606a898c3b65e323889d38e4dae37c366b0687a0b07bea52a49036643",
+    "members/2018123100/complete.grib": "028937609ea111e5a6f24ca968105e703aaddd048a5bbab6436ce6d670b9ac46",
+    "members/2018123103/complete.grib": "b0a149594ef8fe581bd96b16db3772e0a5a79d70b558886cebae4e3573ea6dce",
+    "members/2018123106/complete.grib": "908e9ae8739a493bab3b06ac85ce40928c6d3ae8de854eb86a26065973a59cf0",
+    "members/2018123109/complete.grib": "cf356df63beda9203c3f1cae3f94fe20639683048e677c1a87ec2abd0fe766fa",
+    "members/2018123112/complete.grib": "a79e8f4eb8da6cfaf0f1b65f7b7795bb2728f18ba190d28c27d5dfa9611bed63",
+    "members/2018123115/complete.grib": "9f009e91fd1fb61b2f0e87af8af54cce35dc0f74f580cfe43256c96219db7ec9",
+    "members/2018123118/complete.grib": "d8d23ef93aa2b744407acf4cff6edec6aa4072f8024218373f385b475befbb29",
+    "members/2018123121/complete.grib": "9218e3f6c613765888e6bb3805c9722caf608c7cf20900c3a2614c08a45cda63",
+    "members/2019010100/complete.grib": "36fcc2c99a645e9e63cb5b5604d435ed5ba129e39aa1a3b160057c955725dbb4",
+    "members/2019010103/complete.grib": "248eb62782e91f75d072ae4e3cabab6cd7174afceaee40e48573c88558114044",
+    "members/2019010106/complete.grib": "d69c225dfb6ccb428405b753caa43347fcbc3f86690ee8a31128f6c8c2836c27",
+    "members/2019010109/complete.grib": "96efd457b7c3701dd19c9e9c5273c434ad8ac530982ff9fe251fbeecd0308e50",
+    "members/2019010112/complete.grib": "d65fb1f03e88ff655cbbcf502ef5124b1d555d59ae1df4de81da758b926a8824",
+    "members/2019010115/complete.grib": "c1eaf0cbb68f44da56b5a0740e5516c9976f146d29482c0e5011288655b052f6",
+    "members/2019010118/complete.grib": "f7f61fbae4e983770df473cd74d268ade46ecc3e58c78e0f4e4e30314b52fe3c",
+    "members/2019010121/complete.grib": "c0178d65e044ae831c3f80da7d07355500c66adbd08f289ed5d70a6d737bc1b3",
+    "members/2019010200/complete.grib": "ac59e549e330ebb72bfa52cd5ab9c66f5398ec853c1d43335ec6409a7fd0beb7",
+    "members/2019010203/complete.grib": "aa707f265ca30516e201d29038e36ef8a62ac389a0c82ad8dae663150038c4a1",
+    "members/2019010206/complete.grib": "fc7d5b76eb83455302f3eca812e9b252d0be0de664cf14a5c1c856bcf2d45d5d",
+    "members/2019010209/complete.grib": "f3293e653bab59c5bd687bea5b046914055e1e487a2f0c31203cb240919a4496",
+    "members/2019010212/complete.grib": "2263c1bf45f9549936ad7c38ee36f85296b6abcbc2b510e703ff93baa9f10958",
+    "members/2019010215/complete.grib": "f6e26f76f333ac846564a07e3ade087cb7b90ee46858533f13bb5847cb248578",
+    "members/2019010218/complete.grib": "462e673fdca0008c93635b566965c04e1d1a67eda38b8f235faee4dea9a05004",
+    "members/2019010221/complete.grib": "2ad713eaee64e677cd8b2f16dce6e5bd78830b333e7d5e5cc41ce43d56f46d54",
+    "members/2019010300/complete.grib": "c5d18587fe3e2d09c72314aa2bb06393dcf60d1e4b0dc32437aab955ca160ef3",
+    "members/2019010303/complete.grib": "cc61f4b9436aa26082678d0ae2d29a1943f9c2ca1a615801886a86cf78974c46",
+    "members/2019010306/complete.grib": "940f28d425126cc5ae6a8f7d3675a098178e9b3c093e1052f85685502c1b9244",
+    "members/2019010309/complete.grib": "0738441fa540d64b73f04c97099e5241f31cf567175f1baf37ea5288953ce7fa",
+    "members/2019010312/complete.grib": "1ebd65e9ff3951225862395907cca52eb5a7b00f33f9b4963f170fdae6622362",
+    "members/2019010315/complete.grib": "a841d933f9ac5ebe674fe11a35b76918e4ee1b0e0ef6ab1bdfcea902ad80a30a",
+    "members/2019010318/complete.grib": "fabe6c1d2e8b2b984eca91c4086d7fb63b68b3deec33e5a0f780ab198c55f6e5",
+    "members/2019010321/complete.grib": "1ee8973f1101afddb373cb9421763b6c9645b6e2da0f0dec5a9ccdf6bfdbc902",
+    "members/2019010400/complete.grib": "48a58d07f8374d010de4827c454525c9427fb1e94b4e8bc777629f540465823e",
+    "members/2019010403/complete.grib": "abbcda129bbcf8e4c4cd18b171f883198ec738befcb4ee5e7df1a80fe6375b7f",
+    "members/2019010406/complete.grib": "a84f78af25649d4d0f8ec878f4eefd4b745cdc6e86b1fefcfd5ded6874c13e08",
+    "members/2019010409/complete.grib": "27b1ee2c159ba56b2cfb690ac1a6ff2610b03b9ce2cab1997b52fe96fb27c4ae",
+    "members/2019010412/complete.grib": "17d25f097f820cc2369d61689c8a0ec1d1f24faf3918627405bf88982dc63bb3",
+    "members/2019010415/complete.grib": "30ab86ce7caca93490da35a7e991e8a03b176fc37e0bc2ff6768aa7f956a2cd4",
+    "members/2019010418/complete.grib": "4d0f3f2dc54069b8f48a3567c480c9f1c6e37737c5b0a35a60a42083f4b28253",
+    "members/2019010421/complete.grib": "15ddcbc1fa3b86752809e47600ffd74f200d6a4e0df3b3f4c10911c3c895c011",
+    "members/2019010500/complete.grib": "8ab85c0ee61347459c69ffa11bee4a3c1139ab3030db529e562d0b22fa878fd6",
+    "members/2019010503/complete.grib": "bbfb92602500f4932bce46fbb79dfffbbe0e6823301e9e866d46aa439ead4168",
+    "members/2019010506/complete.grib": "b5f3888c5e2537da762d9b5eb26a08620093214dbfe3ab15ee5c8cd5966a27a2",
+    "members/2019010509/complete.grib": "b76a36707edefbeb24745154ddd4c5d2f5c3b93826dbf251ed3e40a89279a613",
+    "members/2019010512/complete.grib": "38e3082a29b8e886e7b647bf574953c1d8653b65bb3d9a6fc619a228e5fbd062",
+    "members/2019010515/complete.grib": "85e09998396772016cb0a1a828d508f4aab44ab45b2948274f6fba97347bf875",
+    "members/2019010518/complete.grib": "a48406bb452ee10452ad23bf4c62c30f1f6b147c57fec86d3990c37dce2bb152",
+    "members/2019010521/complete.grib": "019fe2c2d6bf8f4d488c087e7d9e0d8e4b26d2e0fee9c10055cb98a67fcf6eb7",
+    "members/2019010600/complete.grib": "9dcea846243d0bd07523b55bd1d5742faf75d2fffe6a9ea829ba99fd117683be",
+    "members/2019010603/complete.grib": "acef0ff133daaf00a2bb2772ae8e4b3c8975d2541158d6e0a8275deadb35b7d6",
+    "members/2019010606/complete.grib": "035e8b8b312167a38bcc3b7daf6302d781c928f7d9a736a8e852a8e1ee5e600b",
+    "members/2019010609/complete.grib": "fb8f07f5f9b9d2b57496545db219fe43af2eac5101c2435b4207f41c7fe54708",
+    "members/2019010612/complete.grib": "8baa621f680cc1a2aa35baf86d195b615c4062a34fc21b086abf055d82ed1b79",
+    "members/2019010615/complete.grib": "ffa1f0789288e8f5a8b825a3e2be9ae5d1889e96710127bc489751290d477e46",
+    "members/2019010618/complete.grib": "17b92effd2a0f1c7accd98252a2992d66b80abd0c50fd9cd26884cd4571b3a2c",
+    "members/2019010621/complete.grib": "f11567fbd75b130f7a9fd18220fd7f4485de271ebe357753ca6b3117c295c680",
+    "members/2019010700/complete.grib": "82d70d7919afa8cfeca2674f72fe3bd1a241eb0e77b8a9488baad62504c26c18",
+    "members/2019010703/complete.grib": "1beba9d7bd81232dd877853aebe2e8d1039e93498418a28b25a1ede19a3ce4e4",
+    "members/2019010706/complete.grib": "6d97b0464ff065560c24a93352a99835f4596f87c7142da3aaebb41d6bc6e988",
+    "members/2019010709/complete.grib": "06b13a2e14fbf5d39c7a6dba50a5dfc443cddbbfea5488105c4018647a4069ac",
+    "members/2019010712/complete.grib": "3f44ed8156516ffdef31b0e20b3d81ca5fc300f03d02a44c08b191762ac298a0",
+    "members/2019010715/complete.grib": "393911fcd068e541163c642838214d960a2a15e7ea04cc7970ed818be3c8be75",
+    "members/2019010718/complete.grib": "d35d74b4c3849434f9197e6eb1f7e762bea1aa97390b060ec5e601d95d3e419a",
+    "members/2019010721/complete.grib": "e6c7aff699c440c046481086a9d08ccbe32a84cbad1474af8f302fdc831f020d",
+    "members/2019010800/complete.grib": "ff501936034192b1246082896b95fe4fddfd82b441daa0b64084ecdbf1755d3c",
+    "members/2019010803/complete.grib": "89df22aba75c5194f931de172f22f5278bf060e35bfffcf6486f7a89b02324bd",
+    "members/2019010806/complete.grib": "9b6d1981f29e9bf46c7f7474033b0de5837fc2de205718451dfde1b92a4ca7ee",
+    "members/2019010809/complete.grib": "388d4b599f1adc20f2f20df3d2f99c8c2f218280e4f4419513847d10ad9b199f",
+    "members/2019010812/complete.grib": "e68382d9bd048c916835fe8923a747c7365a4ff708e42f06c20e60729ad47857",
+    "members/2019010815/complete.grib": "006a60b53dcc9696d4b6ec94eb608ac42dd7b36bdadc3fc878e6b5a8b8740910",
+    "members/2019010818/complete.grib": "8f4e92d851e0723f8e5b6fc2b7b075b6d735fb918d9a6667a7218c90367d0f64",
+    "members/2019010821/complete.grib": "f66ce5c4a3043da6c392f93e5642326811e2edfc90fc2694c6c42b9dda1cd4c8",
+    "members/2019010900/complete.grib": "3fbc0f6221719a54fd877584cd4e3c1c85b803001c84dc4a6601ed503b196df8",
+    "members/2019010903/complete.grib": "0711e0440fbcd9edcc6016de1dab54af2338f385f523b185d08646e64860612c",
+    "members/2019010906/complete.grib": "2cdcaf6c640a20b6bbbc96e7170cae0810f6ec0326f1ddeb044ce3377ced6205",
+    "members/2019010909/complete.grib": "4833ea8b55387e2aff8fc0d1bab66d36b0f9764b3832627eec4fe63228f3d5d3",
+    "members/2019010912/complete.grib": "79eae612b3369195c4efda04661e67927f870206ffa61abcf8b60f0ae3bc96a2",
+    "members/2019010915/complete.grib": "939954bb80ece0a31f07101caab1e0b0a65ed5b880eb6c0cf266c30ddd66a152",
+    "members/2019010918/complete.grib": "036630ca6d3af8803426dad79fde1a42bdda3de04b0d0a55ae147b398b2fb18b",
+    "members/2019010921/complete.grib": "dd088624897971c546710af810a92ca133118facba569027ae55c7288beb7b7b",
+    "members/2019011000/complete.grib": "db23007065a6681c3bd52fe4acbd3413fd7e738b164057675ccb9487dc2eaf36",
+    "members/2019011003/complete.grib": "587df938f0417b170eb8b0ddffca1e0ea6db021eb06ffd5488789d04108d4756"
+   }
+  },
+  {
+   "id": "europe-21d-pbl-fluxes",
+   "dataset_sha256": "20b0f148d42fc1d150fbb190546172ab1fd4b079ea23c1b1276a58d6a3f33220",
+   "analyses": 171,
+   "analyses_audited": 171,
+   "admitted_by_production_decoder_and_host_preparation": 168,
+   "rejected": [
+    {
+     "index": 83,
+     "file": "members/2018123006/complete.grib",
+     "error": "invalid canonical meteorology: invalid value domain for SpecificHumidity",
+     "accepted_with_listed_cells_zero": true
+    },
+    {
+     "index": 122,
+     "file": "members/2019010403/complete.grib",
+     "error": "invalid canonical meteorology: invalid value domain for SpecificHumidity",
+     "accepted_with_listed_cells_zero": true
+    },
+    {
+     "index": 124,
+     "file": "members/2019010409/complete.grib",
+     "error": "invalid canonical meteorology: invalid value domain for SpecificHumidity",
+     "accepted_with_listed_cells_zero": true
+    }
+   ],
+   "violation_count": 11,
+   "violations": [
+    {
+     "valid_time": "2018123006",
+     "expected_domain": "[0, 1]",
+     "field": "specific_humidity",
+     "latitude_deg": 45.25,
+     "longitude_deg": 15.0,
+     "message": 633,
+     "model_level": 84,
+     "packing": {
+      "binary_scale_factor": -27,
+      "bits_per_value": 16,
+      "decimal_scale_factor": 0,
+      "edition": 2,
+      "packing_type": "grid_simple",
+      "reference_value": -4.349634536993108e-07
+     },
+     "parameter": 133,
+     "value_binary32": -2.7105068056698656e-07,
+     "value_binary32_bits": "b49184ec",
+     "value_decoded_binary64": -2.7105068056698656e-07,
+     "x": 160,
+     "y": 61,
+     "file": "members/2018123006/complete.grib",
+     "file_sha256": "41c26bed0b779a4b65c91a3ac40e237711fafe75f784d496a3552dc96c1570b8",
+     "raw": {
+      "file": "era5-2018-12-30-ml.grib",
+      "sha256": "792cf16dc09b9f51451137b4d40c121538122ffbce950a90dde5b792ea84348e",
+      "message": 1788,
+      "same_value": true,
+      "steps_below_zero": 36.37980651855469
+     }
+    },
+    {
+     "valid_time": "2018123006",
+     "expected_domain": "[0, 1]",
+     "field": "specific_humidity",
+     "latitude_deg": 45.0,
+     "longitude_deg": 15.0,
+     "message": 633,
+     "model_level": 84,
+     "packing": {
+      "binary_scale_factor": -27,
+      "bits_per_value": 16,
+      "decimal_scale_factor": 0,
+      "edition": 2,
+      "packing_type": "grid_simple",
+      "reference_value": -4.349634536993108e-07
+     },
+     "parameter": 133,
+     "value_binary32": -4.349634536993108e-07,
+     "value_binary32_bits": "b4e984ec",
+     "value_decoded_binary64": -4.349634536993108e-07,
+     "x": 160,
+     "y": 60,
+     "file": "members/2018123006/complete.grib",
+     "file_sha256": "41c26bed0b779a4b65c91a3ac40e237711fafe75f784d496a3552dc96c1570b8",
+     "raw": {
+      "file": "era5-2018-12-30-ml.grib",
+      "sha256": "792cf16dc09b9f51451137b4d40c121538122ffbce950a90dde5b792ea84348e",
+      "message": 1788,
+      "same_value": true,
+      "steps_below_zero": 58.37980651855469
+     }
+    },
+    {
+     "valid_time": "2019010403",
+     "expected_domain": "[0, 1]",
+     "field": "specific_humidity",
+     "latitude_deg": 46.0,
+     "longitude_deg": -19.5,
+     "message": 635,
+     "model_level": 86,
+     "packing": {
+      "binary_scale_factor": -27,
+      "bits_per_value": 16,
+      "decimal_scale_factor": 0,
+      "edition": 2,
+      "packing_type": "grid_simple",
+      "reference_value": -1.5879777492955327e-09
+     },
+     "parameter": 133,
+     "value_binary32": -1.5879777492955327e-09,
+     "value_binary32_bits": "b0da4000",
+     "value_decoded_binary64": -1.5879777492955327e-09,
+     "x": 22,
+     "y": 64,
+     "file": "members/2019010403/complete.grib",
+     "file_sha256": "bc20709fd900be316fe7e4b8e1a38758182529953a845fba51933f847a23782c",
+     "raw": {
+      "file": "era5-2019-01-04-ml.grib",
+      "sha256": "70db610e1ad85d0006a6dc26cd5825cc8edf39458f2b0b7a8298996b476ed996",
+      "message": 1113,
+      "same_value": true,
+      "steps_below_zero": 0.213134765625
+     }
+    },
+    {
+     "valid_time": "2019010403",
+     "expected_domain": "[0, 1]",
+     "field": "specific_humidity",
+     "latitude_deg": 45.75,
+     "longitude_deg": -19.5,
+     "message": 635,
+     "model_level": 86,
+     "packing": {
+      "binary_scale_factor": -27,
+      "bits_per_value": 16,
+      "decimal_scale_factor": 0,
+      "edition": 2,
+      "packing_type": "grid_simple",
+      "reference_value": -1.5879777492955327e-09
+     },
+     "parameter": 133,
+     "value_binary32": -1.5879777492955327e-09,
+     "value_binary32_bits": "b0da4000",
+     "value_decoded_binary64": -1.5879777492955327e-09,
+     "x": 22,
+     "y": 63,
+     "file": "members/2019010403/complete.grib",
+     "file_sha256": "bc20709fd900be316fe7e4b8e1a38758182529953a845fba51933f847a23782c",
+     "raw": {
+      "file": "era5-2019-01-04-ml.grib",
+      "sha256": "70db610e1ad85d0006a6dc26cd5825cc8edf39458f2b0b7a8298996b476ed996",
+      "message": 1113,
+      "same_value": true,
+      "steps_below_zero": 0.213134765625
+     }
+    },
+    {
+     "valid_time": "2019010403",
+     "expected_domain": "[0, 1]",
+     "field": "specific_humidity",
+     "latitude_deg": 45.5,
+     "longitude_deg": -19.5,
+     "message": 635,
+     "model_level": 86,
+     "packing": {
+      "binary_scale_factor": -27,
+      "bits_per_value": 16,
+      "decimal_scale_factor": 0,
+      "edition": 2,
+      "packing_type": "grid_simple",
+      "reference_value": -1.5879777492955327e-09
+     },
+     "parameter": 133,
+     "value_binary32": -1.5879777492955327e-09,
+     "value_binary32_bits": "b0da4000",
+     "value_decoded_binary64": -1.5879777492955327e-09,
+     "x": 22,
+     "y": 62,
+     "file": "members/2019010403/complete.grib",
+     "file_sha256": "bc20709fd900be316fe7e4b8e1a38758182529953a845fba51933f847a23782c",
+     "raw": {
+      "file": "era5-2019-01-04-ml.grib",
+      "sha256": "70db610e1ad85d0006a6dc26cd5825cc8edf39458f2b0b7a8298996b476ed996",
+      "message": 1113,
+      "same_value": true,
+      "steps_below_zero": 0.213134765625
+     }
+    },
+    {
+     "valid_time": "2019010403",
+     "expected_domain": "[0, 1]",
+     "field": "specific_humidity",
+     "latitude_deg": 45.5,
+     "longitude_deg": -19.25,
+     "message": 635,
+     "model_level": 86,
+     "packing": {
+      "binary_scale_factor": -27,
+      "bits_per_value": 16,
+      "decimal_scale_factor": 0,
+      "edition": 2,
+      "packing_type": "grid_simple",
+      "reference_value": -1.5879777492955327e-09
+     },
+     "parameter": 133,
+     "value_binary32": -1.5879777492955327e-09,
+     "value_binary32_bits": "b0da4000",
+     "value_decoded_binary64": -1.5879777492955327e-09,
+     "x": 23,
+     "y": 62,
+     "file": "members/2019010403/complete.grib",
+     "file_sha256": "bc20709fd900be316fe7e4b8e1a38758182529953a845fba51933f847a23782c",
+     "raw": {
+      "file": "era5-2019-01-04-ml.grib",
+      "sha256": "70db610e1ad85d0006a6dc26cd5825cc8edf39458f2b0b7a8298996b476ed996",
+      "message": 1113,
+      "same_value": true,
+      "steps_below_zero": 0.213134765625
+     }
+    },
+    {
+     "valid_time": "2019010403",
+     "expected_domain": "[0, 1]",
+     "field": "specific_humidity",
+     "latitude_deg": 45.25,
+     "longitude_deg": -19.5,
+     "message": 635,
+     "model_level": 86,
+     "packing": {
+      "binary_scale_factor": -27,
+      "bits_per_value": 16,
+      "decimal_scale_factor": 0,
+      "edition": 2,
+      "packing_type": "grid_simple",
+      "reference_value": -1.5879777492955327e-09
+     },
+     "parameter": 133,
+     "value_binary32": -1.5879777492955327e-09,
+     "value_binary32_bits": "b0da4000",
+     "value_decoded_binary64": -1.5879777492955327e-09,
+     "x": 22,
+     "y": 61,
+     "file": "members/2019010403/complete.grib",
+     "file_sha256": "bc20709fd900be316fe7e4b8e1a38758182529953a845fba51933f847a23782c",
+     "raw": {
+      "file": "era5-2019-01-04-ml.grib",
+      "sha256": "70db610e1ad85d0006a6dc26cd5825cc8edf39458f2b0b7a8298996b476ed996",
+      "message": 1113,
+      "same_value": true,
+      "steps_below_zero": 0.213134765625
+     }
+    },
+    {
+     "valid_time": "2019010409",
+     "expected_domain": "[0, 1]",
+     "field": "specific_humidity",
+     "latitude_deg": 45.75,
+     "longitude_deg": -18.0,
+     "message": 634,
+     "model_level": 85,
+     "packing": {
+      "binary_scale_factor": -27,
+      "bits_per_value": 16,
+      "decimal_scale_factor": 0,
+      "edition": 2,
+      "packing_type": "grid_simple",
+      "reference_value": -7.108610589057207e-09
+     },
+     "parameter": 133,
+     "value_binary32": -7.108610589057207e-09,
+     "value_binary32_bits": "b1f44000",
+     "value_decoded_binary64": -7.108610589057207e-09,
+     "x": 28,
+     "y": 63,
+     "file": "members/2019010409/complete.grib",
+     "file_sha256": "d77563a3524811c3ee9968023b1ae9503da274d6d3061e23c0a53cec8f273e8d",
+     "raw": {
+      "file": "era5-2019-01-04-ml.grib",
+      "sha256": "70db610e1ad85d0006a6dc26cd5825cc8edf39458f2b0b7a8298996b476ed996",
+      "message": 2478,
+      "same_value": true,
+      "steps_below_zero": 0.9541015625
+     }
+    },
+    {
+     "valid_time": "2019010409",
+     "expected_domain": "[0, 1]",
+     "field": "specific_humidity",
+     "latitude_deg": 45.5,
+     "longitude_deg": -18.0,
+     "message": 634,
+     "model_level": 85,
+     "packing": {
+      "binary_scale_factor": -27,
+      "bits_per_value": 16,
+      "decimal_scale_factor": 0,
+      "edition": 2,
+      "packing_type": "grid_simple",
+      "reference_value": -7.108610589057207e-09
+     },
+     "parameter": 133,
+     "value_binary32": -7.108610589057207e-09,
+     "value_binary32_bits": "b1f44000",
+     "value_decoded_binary64": -7.108610589057207e-09,
+     "x": 28,
+     "y": 62,
+     "file": "members/2019010409/complete.grib",
+     "file_sha256": "d77563a3524811c3ee9968023b1ae9503da274d6d3061e23c0a53cec8f273e8d",
+     "raw": {
+      "file": "era5-2019-01-04-ml.grib",
+      "sha256": "70db610e1ad85d0006a6dc26cd5825cc8edf39458f2b0b7a8298996b476ed996",
+      "message": 2478,
+      "same_value": true,
+      "steps_below_zero": 0.9541015625
+     }
+    },
+    {
+     "valid_time": "2019010409",
+     "expected_domain": "[0, 1]",
+     "field": "specific_humidity",
+     "latitude_deg": 45.25,
+     "longitude_deg": -18.0,
+     "message": 634,
+     "model_level": 85,
+     "packing": {
+      "binary_scale_factor": -27,
+      "bits_per_value": 16,
+      "decimal_scale_factor": 0,
+      "edition": 2,
+      "packing_type": "grid_simple",
+      "reference_value": -7.108610589057207e-09
+     },
+     "parameter": 133,
+     "value_binary32": -7.108610589057207e-09,
+     "value_binary32_bits": "b1f44000",
+     "value_decoded_binary64": -7.108610589057207e-09,
+     "x": 28,
+     "y": 61,
+     "file": "members/2019010409/complete.grib",
+     "file_sha256": "d77563a3524811c3ee9968023b1ae9503da274d6d3061e23c0a53cec8f273e8d",
+     "raw": {
+      "file": "era5-2019-01-04-ml.grib",
+      "sha256": "70db610e1ad85d0006a6dc26cd5825cc8edf39458f2b0b7a8298996b476ed996",
+      "message": 2478,
+      "same_value": true,
+      "steps_below_zero": 0.9541015625
+     }
+    },
+    {
+     "valid_time": "2019010409",
+     "expected_domain": "[0, 1]",
+     "field": "specific_humidity",
+     "latitude_deg": 45.0,
+     "longitude_deg": -17.75,
+     "message": 634,
+     "model_level": 85,
+     "packing": {
+      "binary_scale_factor": -27,
+      "bits_per_value": 16,
+      "decimal_scale_factor": 0,
+      "edition": 2,
+      "packing_type": "grid_simple",
+      "reference_value": -7.108610589057207e-09
+     },
+     "parameter": 133,
+     "value_binary32": -7.108610589057207e-09,
+     "value_binary32_bits": "b1f44000",
+     "value_decoded_binary64": -7.108610589057207e-09,
+     "x": 29,
+     "y": 60,
+     "file": "members/2019010409/complete.grib",
+     "file_sha256": "d77563a3524811c3ee9968023b1ae9503da274d6d3061e23c0a53cec8f273e8d",
+     "raw": {
+      "file": "era5-2019-01-04-ml.grib",
+      "sha256": "70db610e1ad85d0006a6dc26cd5825cc8edf39458f2b0b7a8298996b476ed996",
+      "message": 2478,
+      "same_value": true,
+      "steps_below_zero": 0.9541015625
+     }
+    }
+   ],
+   "fields": {
+    "convective_precipitation": {
+     "parameter": 143,
+     "expected_domain": "finite; negative values become zero in the original reader",
+     "records": 171,
+     "values": 8120619,
+     "non_finite": 0,
+     "missing_value_sentinels": 0,
+     "outside_domain": 0,
+     "minimum": {
+      "latitude_deg": 72.0,
+      "longitude_deg": -25.0,
+      "model_level": 0,
+      "value": 0.0
+     },
+     "maximum": {
+      "latitude_deg": 34.75,
+      "longitude_deg": -19.0,
+      "model_level": 0,
+      "value": 9.903564453125
+     }
+    },
+    "dewpoint_2m": {
+     "parameter": 168,
+     "expected_domain": "> 0",
+     "records": 171,
+     "values": 8120619,
+     "non_finite": 0,
+     "missing_value_sentinels": 0,
+     "outside_domain": 0,
+     "minimum": {
+      "latitude_deg": 70.0,
+      "longitude_deg": -25.0,
+      "model_level": 0,
+      "value": 233.41207885742188
+     },
+     "maximum": {
+      "latitude_deg": 30.75,
+      "longitude_deg": -21.5,
+      "model_level": 0,
+      "value": 291.522216796875
+     }
+    },
+    "interface_motion": {
+     "parameter": 77,
+     "expected_domain": "finite",
+     "records": 23427,
+     "values": 1112524803,
+     "non_finite": 0,
+     "missing_value_sentinels": 0,
+     "outside_domain": 0,
+     "minimum": {
+      "latitude_deg": 42.0,
+      "longitude_deg": 20.0,
+      "model_level": 108,
+      "value": -8.193660736083984
+     },
+     "maximum": {
+      "latitude_deg": 64.25,
+      "longitude_deg": -17.0,
+      "model_level": 104,
+      "value": 7.150247097015381
+     }
+    },
+    "large_scale_precipitation": {
+     "parameter": 142,
+     "expected_domain": "finite; negative values become zero in the original reader",
+     "records": 171,
+     "values": 8120619,
+     "non_finite": 0,
+     "missing_value_sentinels": 0,
+     "outside_domain": 0,
+     "minimum": {
+      "latitude_deg": 72.0,
+      "longitude_deg": -8.0,
+      "model_level": 0,
+      "value": 0.0
+     },
+     "maximum": {
+      "latitude_deg": 42.5,
+      "longitude_deg": -23.75,
+      "model_level": 0,
+      "value": 8.136474609375
+     }
+    },
+    "orography": {
+     "parameter": 129,
+     "expected_domain": "finite",
+     "records": 171,
+     "values": 8120619,
+     "non_finite": 0,
+     "missing_value_sentinels": 0,
+     "outside_domain": 0,
+     "minimum": {
+      "latitude_deg": 42.0,
+      "longitude_deg": 8.25,
+      "model_level": 0,
+      "value": -80.16468048095703
+     },
+     "maximum": {
+      "latitude_deg": 43.0,
+      "longitude_deg": 43.25,
+      "model_level": 0,
+      "value": 2719.615234375
+     }
+    },
+    "sensible_heat_flux": {
+     "parameter": 146,
+     "expected_domain": "finite",
+     "records": 171,
+     "values": 8120619,
+     "non_finite": 0,
+     "missing_value_sentinels": 0,
+     "outside_domain": 0,
+     "minimum": {
+      "latitude_deg": 69.25,
+      "longitude_deg": -21.0,
+      "model_level": 0,
+      "value": -499.155517578125
+     },
+     "maximum": {
+      "latitude_deg": 59.75,
+      "longitude_deg": 10.75,
+      "model_level": 0,
+      "value": 222.292724609375
+     }
+    },
+    "specific_humidity": {
+     "parameter": 133,
+     "expected_domain": "[0, 1]",
+     "records": 23427,
+     "values": 1112524803,
+     "non_finite": 0,
+     "missing_value_sentinels": 0,
+     "outside_domain": 11,
+     "minimum": {
+      "latitude_deg": 45.0,
+      "longitude_deg": 15.0,
+      "model_level": 84,
+      "value": -4.349634536993108e-07
+     },
+     "maximum": {
+      "latitude_deg": 59.25,
+      "longitude_deg": -7.5,
+      "model_level": 127,
+      "value": 0.014472242444753647
+     }
+    },
+    "surface_pressure": {
+     "parameter": 134,
+     "expected_domain": "> 0",
+     "records": 171,
+     "values": 8120619,
+     "non_finite": 0,
+     "missing_value_sentinels": 0,
+     "outside_domain": 0,
+     "minimum": {
+      "latitude_deg": 43.0,
+      "longitude_deg": 43.25,
+      "model_level": 1,
+      "value": 70245.5
+     },
+     "maximum": {
+      "latitude_deg": 64.0,
+      "longitude_deg": -15.5,
+      "model_level": 1,
+      "value": 105167.4140625
+     }
+    },
+    "surface_solar_radiation": {
+     "parameter": 176,
+     "expected_domain": "finite; negative values become zero in the original reader",
+     "records": 171,
+     "values": 8120619,
+     "non_finite": 0,
+     "missing_value_sentinels": 0,
+     "outside_domain": 2235707,
+     "minimum": {
+      "latitude_deg": 36.25,
+      "longitude_deg": 23.5,
+      "model_level": 0,
+      "value": -7.260741233825684
+     },
+     "maximum": {
+      "latitude_deg": 30.25,
+      "longitude_deg": -9.75,
+      "model_level": 0,
+      "value": 599.2908935546875
+     }
+    },
+    "surface_stress_eastward": {
+     "parameter": 180,
+     "expected_domain": "finite",
+     "records": 171,
+     "values": 8120619,
+     "non_finite": 0,
+     "missing_value_sentinels": 0,
+     "outside_domain": 0,
+     "minimum": {
+      "latitude_deg": 39.25,
+      "longitude_deg": 21.5,
+      "model_level": 0,
+      "value": -5.405223846435547
+     },
+     "maximum": {
+      "latitude_deg": 65.75,
+      "longitude_deg": -18.25,
+      "model_level": 0,
+      "value": 10.66284465789795
+     }
+    },
+    "surface_stress_northward": {
+     "parameter": 181,
+     "expected_domain": "finite",
+     "records": 171,
+     "values": 8120619,
+     "non_finite": 0,
+     "missing_value_sentinels": 0,
+     "outside_domain": 0,
+     "minimum": {
+      "latitude_deg": 64.5,
+      "longitude_deg": -15.0,
+      "model_level": 0,
+      "value": -9.644590377807617
+     },
+     "maximum": {
+      "latitude_deg": 44.0,
+      "longitude_deg": 39.75,
+      "model_level": 0,
+      "value": 6.83280086517334
+     }
+    },
+    "temperature": {
+     "parameter": 130,
+     "expected_domain": "> 0",
+     "records": 23427,
+     "values": 1112524803,
+     "non_finite": 0,
+     "missing_value_sentinels": 0,
+     "outside_domain": 0,
+     "minimum": {
+      "latitude_deg": 55.25,
+      "longitude_deg": 45.0,
+      "model_level": 1,
+      "value": 168.29624938964844
+     },
+     "maximum": {
+      "latitude_deg": 64.75,
+      "longitude_deg": -4.0,
+      "model_level": 17,
+      "value": 329.803955078125
+     }
+    },
+    "temperature_2m": {
+     "parameter": 167,
+     "expected_domain": "> 0",
+     "records": 171,
+     "values": 8120619,
+     "non_finite": 0,
+     "missing_value_sentinels": 0,
+     "outside_domain": 0,
+     "minimum": {
+      "latitude_deg": 67.25,
+      "longitude_deg": 45.0,
+      "model_level": 0,
+      "value": 242.06332397460938
+     },
+     "maximum": {
+      "latitude_deg": 30.5,
+      "longitude_deg": -9.0,
+      "model_level": 0,
+      "value": 300.50518798828125
+     }
+    },
+    "wind_u": {
+     "parameter": 131,
+     "expected_domain": "finite",
+     "records": 23427,
+     "values": 1112524803,
+     "non_finite": 0,
+     "missing_value_sentinels": 0,
+     "outside_domain": 0,
+     "minimum": {
+      "latitude_deg": 70.75,
+      "longitude_deg": -25.0,
+      "model_level": 14,
+      "value": -100.49436950683594
+     },
+     "maximum": {
+      "latitude_deg": 54.5,
+      "longitude_deg": 45.0,
+      "model_level": 15,
+      "value": 164.16424560546875
+     }
+    },
+    "wind_u_10m": {
+     "parameter": 165,
+     "expected_domain": "finite",
+     "records": 171,
+     "values": 8120619,
+     "non_finite": 0,
+     "missing_value_sentinels": 0,
+     "outside_domain": 0,
+     "minimum": {
+      "latitude_deg": 71.5,
+      "longitude_deg": 17.5,
+      "model_level": 0,
+      "value": -17.22027587890625
+     },
+     "maximum": {
+      "latitude_deg": 60.0,
+      "longitude_deg": -11.75,
+      "model_level": 0,
+      "value": 24.998600006103516
+     }
+    },
+    "wind_v": {
+     "parameter": 132,
+     "expected_domain": "finite",
+     "records": 23427,
+     "values": 1112524803,
+     "non_finite": 0,
+     "missing_value_sentinels": 0,
+     "outside_domain": 0,
+     "minimum": {
+      "latitude_deg": 72.0,
+      "longitude_deg": -25.0,
+      "model_level": 23,
+      "value": -103.57252502441406
+     },
+     "maximum": {
+      "latitude_deg": 71.75,
+      "longitude_deg": 33.0,
+      "model_level": 15,
+      "value": 166.95274353027344
+     }
+    },
+    "wind_v_10m": {
+     "parameter": 166,
+     "expected_domain": "finite",
+     "records": 171,
+     "values": 8120619,
+     "non_finite": 0,
+     "missing_value_sentinels": 0,
+     "outside_domain": 0,
+     "minimum": {
+      "latitude_deg": 65.75,
+      "longitude_deg": -9.5,
+      "model_level": 0,
+      "value": -24.39984130859375
+     },
+     "maximum": {
+      "latitude_deg": 64.75,
+      "longitude_deg": -25.0,
+      "model_level": 0,
+      "value": 19.370525360107422
+     }
+    }
+   },
+   "surface_flux_normalization_of_admitted_analyses": {
+    "analyses": 168,
+    "clipped_solar_radiation_cells": 2208516,
+    "unfilled_zero_stress_cells": 0
+   },
+   "prepared_files": {
+    "members/2018121921/complete.grib": "69227e526dee24e1954e8711aa10cae9a8d6608469f5789ac96254f17b32f608",
+    "members/2018122000/complete.grib": "6fbc8ba355011668b358c86f33f51f25e74493c8a1ee8b26fc13c4aaef85c386",
+    "members/2018122003/complete.grib": "321f077cd945d97fd37f603cc5a79a6d425af0cbdb47f268b14bef6b1df82328",
+    "members/2018122006/complete.grib": "464cc45589e13f04bc83fe65c95abf5e5854e0cc30c669036c400a53b2999822",
+    "members/2018122009/complete.grib": "c8143c9f86afc7ae610120e3ad7143dcdb95e98a3ae8dbd0e4f563b231e73b27",
+    "members/2018122012/complete.grib": "0a6b2aef97e43cba50f73287b40da52f623af28b8f4a5f2cf8df6cce181ad846",
+    "members/2018122015/complete.grib": "2b5d6edfc498fcb29b47b29910830b84104e622bd12adf385c0ef14cc2a8c18c",
+    "members/2018122018/complete.grib": "da459aa1b867a61ca0d10bca3a9d5c328f42222b808f5354cbee6deaf8e81550",
+    "members/2018122021/complete.grib": "6b1ff80e747b83ad56ef6ac91fdab51a2e922188fa3c569d93c3ed4e9b773659",
+    "members/2018122100/complete.grib": "6aa9252196eea6e731d6daa5d366dca8ebb44e0b356a3e94051d032e1174ffb7",
+    "members/2018122103/complete.grib": "494ef3d357b3c6302553f41add106cfb3d5f04c637f5ad96d64588461521b8d3",
+    "members/2018122106/complete.grib": "8ab64c724d685993ed090bd5658ab3fcf853336bcb31da04c60183a1c625c0a5",
+    "members/2018122109/complete.grib": "9041d39926660c8f8facc752b6c04829f96599b76cc7164269d1a21acac0cb47",
+    "members/2018122112/complete.grib": "b20492718a157d608981d0d4f09fcc68b4d759b940bfa53e4583b3ca5f89c76d",
+    "members/2018122115/complete.grib": "a2dea8ac90fd6cf8848b87aef1ef2ae6e00b23e48fa83469169006bb19c56d86",
+    "members/2018122118/complete.grib": "c7a7b2d9a3b159586e20d16d49aaa48f3dc7d10a983fa058e622dcce9ccd1faa",
+    "members/2018122121/complete.grib": "ba48f8898e8d3312d5e1eb0dcfbce4aed04778c82c4a3a0df46e59e4b38c2828",
+    "members/2018122200/complete.grib": "66a674f5fe5e3816194a237a9c1d6ed50201c9ad8a112a1b12b437ef7f991da9",
+    "members/2018122203/complete.grib": "60218c8f1414bf7a805dde071680b3ca2b3301c0e824e2e65162a663394d4bbb",
+    "members/2018122206/complete.grib": "754bf23fe7fa385c6fa09ae197ddee1b034b52aa4311b7c433436dfbc0f9adfa",
+    "members/2018122209/complete.grib": "88d44a5b37bb934e06242551463d4e6a44f2d0f8a4163325f60968578834533b",
+    "members/2018122212/complete.grib": "7ac71927434e8a943a15f7f9064e3984bf11f28e3b6a502ff7a16466b95b0cdf",
+    "members/2018122215/complete.grib": "bfea842185aa3cec8c1086cac76bfdae56f0797151cb96a9bf41bea50ed4ab33",
+    "members/2018122218/complete.grib": "45ad1d66adcbfabe9d6d70ae0619cf590ae463a4f09b2be0b4489a79b0d34236",
+    "members/2018122221/complete.grib": "6ad3c886d367792ceeb76cc36ca6be90632ef2ef01b4702d42f3eada1f15d774",
+    "members/2018122300/complete.grib": "0b21946ca3eaaac2084be965c1cff037f9f3db409e79c024256d4d011817929f",
+    "members/2018122303/complete.grib": "34d593f9b95e061ed3f27d21edc6413ffd72ffcc3efe719a5edf35cd04ee9d12",
+    "members/2018122306/complete.grib": "867399f0afac829ac86168eafa155e922a2ca375b569c032ba3c471b1faa5860",
+    "members/2018122309/complete.grib": "db66027caee5caaa6a64e94059b1cf6b6b86abe6517db738388eee8e1c7de99b",
+    "members/2018122312/complete.grib": "d404f6287e92fcb2bf7a440a379be01fa4fc55a9253d9a76714fcdc4f494f1d9",
+    "members/2018122315/complete.grib": "dc625f4e63bd1426c9667e2ad4680468f9f18793a1171900b845b90b496f466c",
+    "members/2018122318/complete.grib": "f1783c2effe609d88217698b64870baffced523835fa8c03cb2e9e1f80f4e84c",
+    "members/2018122321/complete.grib": "88def8b52c826594b015c0a2b39c6250006e410a703929cd08ba5137b877af75",
+    "members/2018122400/complete.grib": "81d33a7a99a62190538ecdf9afec7d48916deafe8079da613e347faafae16228",
+    "members/2018122403/complete.grib": "552551332bbc7544b5dc21f24b87cf4980ab42b35f7bbfba016155d736f59c84",
+    "members/2018122406/complete.grib": "3d33271143e475d1dd99eada7b843f0e29a19cd965113b20525b8c608cd3b697",
+    "members/2018122409/complete.grib": "f8f2119e7fa2516e08dffd394138af88d05622d4feac76d61373ca924f9dd13c",
+    "members/2018122412/complete.grib": "6f3e4906640596266e50214c986cdcb0e04a05f054f2c4cb028f1d27a8006029",
+    "members/2018122415/complete.grib": "c60a17e6e7c4e43a847c8125b3a8a895d7696beedfa257c2102aedd882114383",
+    "members/2018122418/complete.grib": "e807933d61041b96bd697008b5d55bc5e32153fd9b940f49f54917c784967549",
+    "members/2018122421/complete.grib": "868ab9abbb0d316f7a599e59e66703de48adafdbb6e54dcd7ebb6b602da5d6a8",
+    "members/2018122500/complete.grib": "9db8c2e68855cba3715435b382f46690640d2557b1b86729dc1a30d0b674a6fa",
+    "members/2018122503/complete.grib": "6963f80ccbd03d3590fafd44229c24d0c4998a103ab4c55248f7d50e28ff6f35",
+    "members/2018122506/complete.grib": "23412632b2fd70e69cdbf1b934ce9ca270846501195c0238f4f490967cb49e6e",
+    "members/2018122509/complete.grib": "ab096e32ddd743c5518df6e3339cfb8cac6d59c538971fead51531e9e8948256",
+    "members/2018122512/complete.grib": "ac9f9574147009db0abab9c78f117f01d0407918294fdd9baff1dcf097306085",
+    "members/2018122515/complete.grib": "b165bc8c4a0ede8e9f411ef5a62787c7f8a43c7d406ff9a13795dcca8af15627",
+    "members/2018122518/complete.grib": "3af0b1813e02d30433e5f771c0eb9d069938cb5c1a92879c93adbc43d351d1d3",
+    "members/2018122521/complete.grib": "176dcbf393db7ea9f9ddbdb82c57d6fa3799e93ada01ce68a4118cb0e1d37274",
+    "members/2018122600/complete.grib": "3a641f81a627eb4be4db0c5320017f1ea8d9b5d3d5bf172807a10516343ef45f",
+    "members/2018122603/complete.grib": "89e5ef0b06872ea27c47ba6b9930c0e34f9e54f79ed65c1b73d7ed2e05fa8a64",
+    "members/2018122606/complete.grib": "9261dd5742621a094a911efe4ab7db3807f3eafd23b9b8e775718e58772a206a",
+    "members/2018122609/complete.grib": "f10e7c2ffc12975f79ab59ab003875f86170eac944cdcb56618492a71b3749ca",
+    "members/2018122612/complete.grib": "e3795d735b7c665cb9db445c44422e85ad05f3cc303047ca3959e93cc87d1702",
+    "members/2018122615/complete.grib": "1f92912b7a756433ea55b711ae87bb3ec889075eb8040e8c0991a06fc2b2c5b0",
+    "members/2018122618/complete.grib": "352d5656c90acc4de28cce91abb7aa9c1fbfc7e94dbbc63581752a01ff1e1a2a",
+    "members/2018122621/complete.grib": "ebee41ad90d04144a20175ea88974dc83a971f887ff883630b77b6d5460fd4d9",
+    "members/2018122700/complete.grib": "5893d58d8d1354a145bf1676feccd9fc36085bca2e4e2efd94d042eea068788b",
+    "members/2018122703/complete.grib": "8dedd00801a580e79267005d2220e8f22b9ca0f177aec6a092790805e658f147",
+    "members/2018122706/complete.grib": "11db23b6ce18cd895fb8f300c836cac7988b2769200d3debe05183a4af3c4d53",
+    "members/2018122709/complete.grib": "80582e4667e8e00704f44fcbad039a18e7120c51a06b3c07ef4c8d17e3a0554e",
+    "members/2018122712/complete.grib": "ffe56c18079fe2fe20b8dfccb46581bd37ae64c3fdf6e4ca014cc239561104db",
+    "members/2018122715/complete.grib": "b18294f8a75d08e392b590619dc0c6289e3db562547b6b187ba508d43500eb2a",
+    "members/2018122718/complete.grib": "f82dcb25fea61ab9939a7277858cd10f3acb18c5a58b9d404d33a4be78dbf6ff",
+    "members/2018122721/complete.grib": "fca55600081c68ff2599973da6d1dce4ad4d500c9660e03321bc3799844412d4",
+    "members/2018122800/complete.grib": "40f22061f923ce6d8e17e37f2a865b8af8358a3da6d4720af4f767023232ad73",
+    "members/2018122803/complete.grib": "bf86c1748be2136c8460048e36ad503284ffdc3628b46f3829205d833bc420ce",
+    "members/2018122806/complete.grib": "2486e21e7bb3bccc3820ef1af68a1ec83f78b1fb706f03057423922610ff7008",
+    "members/2018122809/complete.grib": "55457637b533a4bcff5f3539205d78d7fd524deb900b546e41bb163082b415d4",
+    "members/2018122812/complete.grib": "1a925a9f26913985efb3fb45510f6c8a72abc54e67bf74b6bd3aa56d541a03ee",
+    "members/2018122815/complete.grib": "c449a870ffa151d023c38df9751008961a44071c16bc9799e1e5ed7a13fe6333",
+    "members/2018122818/complete.grib": "b9940be8a3fb0b12c217e6c4a8a8f4317aae284c80f289e74abaeddf84714223",
+    "members/2018122821/complete.grib": "f1327d2b2f7c0fe0f926e351bc507e0a00ad1410faac7fbf750b9ad5aa1530da",
+    "members/2018122900/complete.grib": "3dcd1a7054b9d4838d388aa92aef48293fbfaaced6e923dcaae9a168c468b273",
+    "members/2018122903/complete.grib": "f41fd654160159bdac2af95ef4837d9576de917299085b49d66ea8b89660baf8",
+    "members/2018122906/complete.grib": "8d4a9105ae16d7be933deabbc8197a45b7c408f6dfe2fbdaccb5fe1392f7e03b",
+    "members/2018122909/complete.grib": "f1d8d71c027de43e92acc6ffe0e658aa1ba5021f0589f8d2799bd833a4441052",
+    "members/2018122912/complete.grib": "f3cd0c1be23ee5df4cce1fc2f45c089199c3de1db696104b6f86f10026df075b",
+    "members/2018122915/complete.grib": "4da350f270dfbb6a062f1ff3b19b197c025b4b0395ceecc0daee81caf8bab4e4",
+    "members/2018122918/complete.grib": "14f250652c563c37ead27ef94fea876cd4270b3366061fd87b367f04a33f3ff7",
+    "members/2018122921/complete.grib": "0083db7f1a643f20421d94f51b6f9f1cdb60840fa7ddb90117ab1f100d0650ae",
+    "members/2018123000/complete.grib": "f7978daac8046e59ee9d41157c8b51b1e57480f33c9aeb0d63cb2ae6baf21b62",
+    "members/2018123003/complete.grib": "a58d5c38df5303701079d3fd242fc81bee94c64e14571d3f338d95e428e2a373",
+    "members/2018123006/complete.grib": "41c26bed0b779a4b65c91a3ac40e237711fafe75f784d496a3552dc96c1570b8",
+    "members/2018123009/complete.grib": "c8de99e6e03ec35343899764e009f6e095b1de763b44049b675cadb302e473e3",
+    "members/2018123012/complete.grib": "544a084c324df062f2556d893f94790ef4f2ab35c486aacdf7d03b9c935c9b23",
+    "members/2018123015/complete.grib": "87c42b9def95ba7c192b7b0e7d206f6e85ec93763d0b88170adebcb7fb613a8d",
+    "members/2018123018/complete.grib": "2e00eb510188af2617688a06b80ee481c94d217707122cc4d47a42cdf1e3c99c",
+    "members/2018123021/complete.grib": "a01d70add4b3524937fb696cf0ac2ac54993abc40430843158884f4700d81ebf",
+    "members/2018123100/complete.grib": "ce55c342330830895966c3ecee336970b533ad2a5b207c4f1f888a92457a0b90",
+    "members/2018123103/complete.grib": "65b7310f8a68e8c904014a1ca9cf022674ce9b3e6789796acddff410a689a71e",
+    "members/2018123106/complete.grib": "6b89548854808901653332672aca857552863c003df8ebb35d2aae9bbde0b889",
+    "members/2018123109/complete.grib": "10c5df322842977919af99e84923179a671ade4d6475c4e3d3ec92d067293fd5",
+    "members/2018123112/complete.grib": "ac574902c18988186a596e9b47dd1d55928bb97c6912f07794c1543435e0cc0e",
+    "members/2018123115/complete.grib": "11dbff740e2402e5a4209bf92be87f52c5b3978baf00409ec0978710519b21f7",
+    "members/2018123118/complete.grib": "2aa525c075aad09891b6425607d52032fb7d7b6a5a898216a0eb5adf16367b7b",
+    "members/2018123121/complete.grib": "5cd143e1fde01abc916692b50a5f2cfda3b4043b10f554577d7cb48c67a8f910",
+    "members/2019010100/complete.grib": "f0930df466ab3f2817bd1551db6cdd236189163174ad42439e439217fedd11f9",
+    "members/2019010103/complete.grib": "405f9426cbe4094e104b4b68c23103c3e250c32767dca9211d7428eacd11ddbd",
+    "members/2019010106/complete.grib": "55549b7e6e52b8a6bbea3bffd2947f8b8a868970cbf6ec37389261c7a1acfd30",
+    "members/2019010109/complete.grib": "e850e66421157655d56c6fb33a3457f67d7d08380ad6f42ec0f389b0071a970d",
+    "members/2019010112/complete.grib": "e42b9b32b98f87b4900e9cab1c17643a1c45d7fcb9235b93adc97f5e96a4b1ec",
+    "members/2019010115/complete.grib": "1bdfea161007c19e71e3361bc37f9b77f710a16f4da2a051b03e4385323fc8fa",
+    "members/2019010118/complete.grib": "498c1101047a82e33779a5e0d7701d12b6a64535d0ce3e375bae485a3cd21251",
+    "members/2019010121/complete.grib": "066c68ad88c9db12e51b8580524f34cac949da566a9c0637edde3ed9ce66f926",
+    "members/2019010200/complete.grib": "74989c5eb182cfda69ca0f8ce97a2eae60732bea94c101d799d3aa443f689b88",
+    "members/2019010203/complete.grib": "646ce9c48366cb2a92ed6b6bcab488a024f9f38ec6b2eab393662f208996597d",
+    "members/2019010206/complete.grib": "6b3f82550e76e13799be9acee167b891a34d1fb361a256249af477f9b45a34e1",
+    "members/2019010209/complete.grib": "fd4cd0b95dc8d82cdc850b1aa9418bcaed5e50550c9ba2ca09f936751e6cc642",
+    "members/2019010212/complete.grib": "f2278164e5915e643188bdbd5b11f2b421ce981ec74109742e89f4353189f661",
+    "members/2019010215/complete.grib": "1881ba4d3f9cf9d4683acb5f150f64d4a20737e22b5cad3a49d9255105d722a3",
+    "members/2019010218/complete.grib": "410172bb6f7a6ee94717e1da72d37e180984688a852fdce4ae110d52a4a9d354",
+    "members/2019010221/complete.grib": "70ede889e32c4a680d551cf4649b455d7c18593acb61bd62e327511d1b76be81",
+    "members/2019010300/complete.grib": "c6a7bad2af9d50b820d36fae2a181d7775cffeefb3a422608a33e469888d6fcf",
+    "members/2019010303/complete.grib": "b3148c28dc7b2893a7b806c7a28f3b2141db91705607aacecb4603430bfc2d37",
+    "members/2019010306/complete.grib": "62944663b069360d226e34e378d0f93f59e16dc6e033feff1b2ce6e5e28403a1",
+    "members/2019010309/complete.grib": "29f1385032d6cbfb00a9198dd7e77f9123b8d33958c05034ea74d06dcc2972c5",
+    "members/2019010312/complete.grib": "86056276239aa10fb7d7137e4c51a262c62b21f6d1aae7d855b0313fe39d447c",
+    "members/2019010315/complete.grib": "b23248a2cf010404cbb45de5452aae842ea3fc4dd4670fbb7e76a34865ab90b8",
+    "members/2019010318/complete.grib": "861e612642865f01beb643bef029b5c0bd994914d52a7af230afee7152f7e9ba",
+    "members/2019010321/complete.grib": "726e90cc5834fccb386f2eca844f092cd4e9fb198b3bf922c750153a3de85a0b",
+    "members/2019010400/complete.grib": "76b2613e6bfa90cc584b63c3e7cb73ced6ba47bded58c1ac76ec0f1db3cdd47c",
+    "members/2019010403/complete.grib": "bc20709fd900be316fe7e4b8e1a38758182529953a845fba51933f847a23782c",
+    "members/2019010406/complete.grib": "2947ead92b57ac209365e496076cbb27ed131b900c0020886b99ffe80871b498",
+    "members/2019010409/complete.grib": "d77563a3524811c3ee9968023b1ae9503da274d6d3061e23c0a53cec8f273e8d",
+    "members/2019010412/complete.grib": "b0d4a22a04c981717ee314091e3f4285c8e2f4a99b7ded28cb540bc72a3d577d",
+    "members/2019010415/complete.grib": "8e89b048433bb41a1ce303e61df2ac871288bd0f369581df84f95efeeddaa9e5",
+    "members/2019010418/complete.grib": "671da3685431db2f70ff6cdc3c0c0776fd46e0b499ef935067a811f48c23236e",
+    "members/2019010421/complete.grib": "0f3edccdd7a6e9b32b09b4a04a306de3fe1b02d06c3e4ebf5a6927d2b144a993",
+    "members/2019010500/complete.grib": "45c43a9789f97421e720b2472e7032d1b18b9fb7545ae409ee99ccdfa29cd236",
+    "members/2019010503/complete.grib": "42548fbddacec3bdc8f3f6325fb57251cbfd1bb01d2b5dad1125e6f4dcf550f6",
+    "members/2019010506/complete.grib": "acdbd70729e8a671299717c2b8505afebb20b99781b971a6ba9381280036d79c",
+    "members/2019010509/complete.grib": "8b8bd64d9b4e2100c8dea19961831a996833923f33c4a6c73a27c4c5af88f657",
+    "members/2019010512/complete.grib": "90e3e5079265d7bd78646da5d70509dbb6bbea33c225769fa1c6731a56b63e5d",
+    "members/2019010515/complete.grib": "61b95f09bf83d0c3589a97cd111cae70a8000cbdfe00e6ceb6d2e23e6527e49b",
+    "members/2019010518/complete.grib": "8d38c70f0448826e4c423039d60479257881a9ce4bf57b5fd70d7151a9628ab2",
+    "members/2019010521/complete.grib": "7ee5ab655fad6d9c26877b58a8c8d1d7caeeb1e73f501f303eaead7e65d4f81f",
+    "members/2019010600/complete.grib": "fd22d49ebabc3c7a018bf8abb216fb7097e33ddaf21fe4f8dfd28d47abb732d1",
+    "members/2019010603/complete.grib": "4961b1100dfc72f027a571ab37d6c7287be8ba17b05079c2c6d38ec2bca2da98",
+    "members/2019010606/complete.grib": "1a0f20ae1ff9052b393c0e8d885146074a37ef7178b411d7d81b81abbf8b10a9",
+    "members/2019010609/complete.grib": "0dd01bcfeb81208c625338e1fe6ef5652606829175bc88b04cdca4f5ddce8316",
+    "members/2019010612/complete.grib": "2920c1279e4c47892a692207cc3d1f5383345eab1358f726e69d4a97dcbdbb3f",
+    "members/2019010615/complete.grib": "3f6799abeb3c8182c8d4b57aa3f099712e7d8b8392a1ec1ce3f98d0a915da5ca",
+    "members/2019010618/complete.grib": "c4acba7e8a42fbe725a45835fed7a55cbd281f198ce08a5e7bf43b1cfa21b6b7",
+    "members/2019010621/complete.grib": "acebe30f8569c49de8a887af43fbed15e63cde150b2eaa801381a2e2a101cf57",
+    "members/2019010700/complete.grib": "ee3eb299da82031e2473065e42bc66ca9f4595f760976910e91d0d6d3e35c9ed",
+    "members/2019010703/complete.grib": "98506ea420de519131557255dee440068600fff4fa3e994080e72e25f07e5585",
+    "members/2019010706/complete.grib": "80c14ddd5acc45f5e85fb5d09dfc6b0ddea0659c7150f83d0c75ea149dd74702",
+    "members/2019010709/complete.grib": "1c879de8290a098fb3a7ba46867f128a9edd8828e726d924a8bb8bd83925fecf",
+    "members/2019010712/complete.grib": "0d6c1079c96bd6f3957cf2fa85a5ba8c3e621ea57a13fc0b30958a20513beafb",
+    "members/2019010715/complete.grib": "c1a2dd3c04c15dd4127aad5f3dfe13243808cb03ec69f91b0f230f6eeeefb626",
+    "members/2019010718/complete.grib": "02ab4d22ea713f0d737dc9ffd937a2f2d7520b78651d11508aeaf8a1013411b7",
+    "members/2019010721/complete.grib": "f00353a9198eca7eb9f34b17dfbedb00d9c4c07c94a05e992d9850271c66425b",
+    "members/2019010800/complete.grib": "31e49b0903ca3e39454d1151210b016bfcb547e25c635adb1d8b76d644a1ccae",
+    "members/2019010803/complete.grib": "4e2c04aaafe1d6b838ceddbbd01760fd52b087a44de01bacbe965137595633e7",
+    "members/2019010806/complete.grib": "0061a1906ddd38ca4f4ce45b54f04daf6df4929251643e0019e1aee693a5dc27",
+    "members/2019010809/complete.grib": "7d44d4143168ea82db65f4134fac9a5c3dbcb74c58ba134b16c924e75e31a768",
+    "members/2019010812/complete.grib": "67417fddfe0181c3e7c93a0f418066a2c89b70b94e86748b06f7044c3a1d53c8",
+    "members/2019010815/complete.grib": "b26978515cbe165abdd926980d5aad5b1fdd3f2f50babe9efb1e3752689f3c3e",
+    "members/2019010818/complete.grib": "07bd85ec7f4cffae29b563c1950236b258268d50fbdb2a9c8f92c4748d2f7d41",
+    "members/2019010821/complete.grib": "b1c803e5e03e6737292fecfe0697ba2e7c1cb1b8110d8c1fb80b9180dff1a044",
+    "members/2019010900/complete.grib": "3dfa7fec0bb1d6a6f5a76d3ad2212599be0a858ee95d912ac37902762d573870",
+    "members/2019010903/complete.grib": "bc603a90883a0e2d56243d4cf12def923fc5789aba77fea0ce8496aca11cbc5c",
+    "members/2019010906/complete.grib": "0f35cc5c055d5c062d19d4c056c9266862dce9809a8974ab75acab63b57d1abc",
+    "members/2019010909/complete.grib": "1b1840846c5e9f712d20a2f1f1dd8ebce85b634e7bb4d6527ca6783bfa642f4d",
+    "members/2019010912/complete.grib": "f6310d836f10e970abdf04209e21e254da7fef02e875bbb1650650dd893770b8",
+    "members/2019010915/complete.grib": "9d43b1dc6324d6d813cf71790a41c005f940ffe09e3f1effc8791db963a9e8f7",
+    "members/2019010918/complete.grib": "743e10286227e2ef73c6cf8d1af1fd12a44a7cce8cbc78a9e22204a6b233655d",
+    "members/2019010921/complete.grib": "8f1a6ebffb6e5346b40e997172f42659eabe8cd16b81f5e3555cfd19a0fab065",
+    "members/2019011000/complete.grib": "bca9fc0edf7b65a3c2e7696fafb89aeadda3c2116f8cd1ec4e45ba5786d1165c",
+    "members/2019011003/complete.grib": "99ad72c9796e5ad5ab16e1d42c3d1149e3f028f3d360297b44f3cefc90c60889"
+   }
+  }
+ ],
+ "raw_scan": {
+  "decoder": "Python binding of ecCodes 2.34.1",
+  "source_sha256": "2770d9f98eb16c2b9bb12994e044a6be578747c1763642011c9752113c7bc7a5",
+  "files": 155,
+  "bytes": 11800864986,
+  "fields_by_parameter": {
+   "77": {
+    "records": 23427,
+    "values": 1112524803,
+    "non_finite": 0,
+    "missing": 0,
+    "negative": 526616620,
+    "minimum": -9.147443779511377e-05,
+    "maximum": 9.163358117803e-05
+   },
+   "130": {
+    "records": 23427,
+    "values": 1112524803,
+    "non_finite": 0,
+    "missing": 0,
+    "negative": 0,
+    "minimum": 168.29624938964844,
+    "maximum": 329.80393981933594
+   },
+   "133": {
+    "records": 23427,
+    "values": 1112524803,
+    "non_finite": 0,
+    "missing": 0,
+    "negative": 11,
+    "minimum": -4.349634536993108e-07,
+    "maximum": 0.014472242561168969
+   },
+   "131": {
+    "records": 23427,
+    "values": 1112524803,
+    "non_finite": 0,
+    "missing": 0,
+    "negative": 235430539,
+    "minimum": -100.49436950683594,
+    "maximum": 164.16424751281738
+   },
+   "132": {
+    "records": 23427,
+    "values": 1112524803,
+    "non_finite": 0,
+    "missing": 0,
+    "negative": 647917760,
+    "minimum": -103.57252502441406,
+    "maximum": 166.95273780822754
+   },
+   "142": {
+    "records": 514,
+    "values": 24409346,
+    "non_finite": 0,
+    "missing": 0,
+    "negative": 0,
+    "minimum": 0.0,
+    "maximum": 0.009935379028320312
+   },
+   "143": {
+    "records": 514,
+    "values": 24409346,
+    "non_finite": 0,
+    "missing": 0,
+    "negative": 0,
+    "minimum": 0.0,
+    "maximum": 0.006783962249755859
+   },
+   "152": {
+    "spectral": true,
+    "records": 171
+   },
+   "129": {
+    "records": 171,
+    "values": 8120619,
+    "non_finite": 0,
+    "missing": 0,
+    "negative": 1941192,
+    "minimum": -786.41552734375,
+    "maximum": 26679.42431640625
+   },
+   "165": {
+    "records": 171,
+    "values": 8120619,
+    "non_finite": 0,
+    "missing": 0,
+    "negative": 3105195,
+    "minimum": -17.22027587890625,
+    "maximum": 24.998600959777832
+   },
+   "166": {
+    "records": 171,
+    "values": 8120619,
+    "non_finite": 0,
+    "missing": 0,
+    "negative": 3702400,
+    "minimum": -24.39984130859375,
+    "maximum": 19.370525360107422
+   },
+   "167": {
+    "records": 171,
+    "values": 8120619,
+    "non_finite": 0,
+    "missing": 0,
+    "negative": 0,
+    "minimum": 242.06332397460938,
+    "maximum": 300.5052032470703
+   },
+   "168": {
+    "records": 171,
+    "values": 8120619,
+    "non_finite": 0,
+    "missing": 0,
+    "negative": 0,
+    "minimum": 233.41207885742188,
+    "maximum": 291.52223205566406
+   },
+   "146": {
+    "records": 514,
+    "values": 24409346,
+    "non_finite": 0,
+    "missing": 0,
+    "negative": 12383211,
+    "minimum": -1829371.0,
+    "maximum": 884947.0
+   },
+   "180": {
+    "records": 514,
+    "values": 24409346,
+    "non_finite": 0,
+    "missing": 0,
+    "negative": 9055985,
+    "minimum": -19441.87109375,
+    "maximum": 40166.46875
+   },
+   "181": {
+    "records": 514,
+    "values": 24409346,
+    "non_finite": 0,
+    "missing": 0,
+    "negative": 11374595,
+    "minimum": -37998.37109375,
+    "maximum": 27840.2109375
+   },
+   "176": {
+    "records": 514,
+    "values": 24409346,
+    "non_finite": 0,
+    "missing": 0,
+    "negative": 0,
+    "minimum": 3.5999987713086767e-12,
+    "maximum": 2208640.0
+   }
+  },
+  "negative_specific_humidity_values": 11
+ },
+ "not_checked": [
+  "device upload, device kernels and their column status: no GPU execution was allowed",
+  "quantities derived on the device: common heights, W, density, u*, 1/L, mixing height, w*, tropopause",
+  "rain 142 and 143: finite, not missing and not negative, but the production decoder does not map them",
+  "spectral ln(ps) of the raw files: no grid point values; the prepared surface pressure is checked"
+ ]
+}

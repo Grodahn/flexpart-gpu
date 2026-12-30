@@ -149,6 +149,7 @@ read the sampled u\*, w\*, 1/L and mixing height of their lane ([owner](../src/g
 
 | Item | Rule |
 | --- | --- |
+| Input of a forward step (P7) | the canonical bracket alone, if it has PBL grids, or a bracket with host surface fields. Without grids or with a domain-wide density-gradient value, canonical weather alone is refused before the release |
 | Canonical PBL grids | sampled from both analyses: linear in space, then in time; mixing height is the largest of the eight nodes |
 | Host surface fields | the one grid that was derived at the step time stands for both analyses. Known difference from 11.2; ends with #117. `CanonicalMeteorologyIdentity::pbl_surface` is present only in the first case |
 | Refused lane | an unusable node, or a position outside the grid. The whole run ends; no particle moves in that step. No transport leaves an active particle outside: the diagnostic one with host winds stops it at the edge node, the canonical one ends it |

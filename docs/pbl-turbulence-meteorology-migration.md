@@ -38,7 +38,7 @@ criterion of #113 beyond the migration inventory that #113 and #77 require as a 
 | ID | Finding | Evidence |
 | --- | --- | --- |
 | F1 | The production turbulence path does not use the #76 composition facade or the #171 resident query batches at all. PBL diagnosis consumes a host-packed per-cell buffer, and the Langevin kernels read PBL diagnostics by nearest-cell index from the particle's own split coordinates. No canonical field identity, bracket identity, #30 geometry provenance or query status protocol takes part. | `src/shaders/pbl_diagnostics.wgsl`, `src/shaders/langevin_fused.wgsl:198-205`, `src/shaders/hanna_params.wgsl` |
-| F2 | `ForwardTimeLoopMode::Standard` — the only mode that dispatches PBL and turbulence — requires `ForwardStepMeteorology::WithSurface`, i.e. a legacy `MetTimeBracket`. No native-weather runner constructs one: `MetTimeBracket` is built only in benchmarks, legacy/diagnostic binaries, validation and tests, and every native or scale runner opens the driver in `DeterministicAdvectionOnly`. **There is currently no production run that executes turbulence on canonically decoded weather.** | `src/simulation/timeloop/forward/timestep.rs:114-121`; construction sites of `MetTimeBracket`; `ForwardTimeLoopMode::Standard` occurrences |
+| F2 | `ForwardTimeLoopMode::Standard` — the only mode that dispatches PBL and turbulence — requires `ForwardStepMeteorology::WithSurface`, i.e. a legacy `MetTimeBracket`. No native-weather runner constructs one: `MetTimeBracket` is built only in benchmarks, legacy/diagnostic binaries, validation and tests, and every native or scale runner opens the driver in `DeterministicAdvectionOnly`. **There is currently no production run that executes turbulence on canonically decoded weather.** **Changed by P7:** [`standard-run`](standard-runs.md) does. | `src/simulation/timeloop/forward/timestep.rs:114-121`; construction sites of `MetTimeBracket`; `ForwardTimeLoopMode::Standard` occurrences |
 | F3 | The PBL kernel receives raw surface fields that were **time-blended on the host first** (`interpolate_surface_fields_linear`) and derives `ustar/oli/hmix/wstar` from the blend. FLEXPART 11.2 derives those quantities in `calcpar` at each source snapshot and interpolates the *derived* quantities afterwards. The order is inverted. | `src/simulation/timeloop/forward/meteorology.rs:140-177`; `getfields_mod.f90:879-1151`; `interpol_mod.f90:658-834`; #113 comment on the #120 follow-up. **Closed for canonical surface fields** by [P5](#p5-derive-the-diagnostics-at-source-times-and-interpolate-the-derived-quantities); host fields keep the old order |
 | F4 | Particle-level PBL quantities use a nearest-cell lookup; 11.2 uses bilinear horizontal plus temporal interpolation for `ustar`, `wstar` and `oli` (inverting the interpolated `oli`, not interpolating `ol`), and for `hmix` either bilinear interpolation or the **maximum over the four stencil cells**, selected by `interpolhmix`. | `src/shaders/langevin_fused.wgsl:198-205`; `interpol_mod.f90:719-750`, `interpol_mod.f90:1124-1163` |
 | F5 | The Langevin density drift uses one host `f32` for the whole population (`ForwardStepForcing::rho_grad_over_rho`), while 11.2 interpolates `rho` and `drhodz` bilinearly and temporally per particle and then vertically per substep position. Deterministic mode rejects any nonzero value. | `src/simulation/timeloop/forcing.rs:90-101`; `interpol_mod.f90:782-820`, `interpol_mod.f90:909-924` |
@@ -89,13 +89,11 @@ composition without a test harness. F2 qualifies what that currently means in pr
 ```
 native weather (#579)  ->  canonical bracket only  ->  DeterministicAdvectionOnly  ->  no PBL, no turbulence
 legacy MetTimeBracket  ->  WithSurface            ->  Standard                     ->  A-1 .. A-5
+native weather with PBL grids  ->  canonical bracket only  ->  Standard (forward)    ->  A-1 .. A-5   (P7)
 ```
 
-`Standard` mode additionally requires canonical meteorology for non-legacy runs, so the only
-configuration that would exercise A-1..A-5 on canonical input is "legacy surface bracket plus
-canonical fields", which exists in `tests/canonical_timeloop_meteorology.rs` and
-`tests/device_wait_timeout.rs` and in no runner. Closing that gap is itself a migration package
-([P7](#p7-standard-mode-entry-on-the-native-weather-stream)).
+Before [P7](#p7-standard-mode-entry-on-the-native-weather-stream) the only configuration of `Standard` mode on canonical
+input was "legacy surface bracket plus canonical fields", in tests and in no runner. The backward driver still needs it.
 
 ### A.3 Test, diagnostic and legacy consumers
 
@@ -198,20 +196,20 @@ first; no status below is a completion claim.
 | Field or consumer | Status | Blocked by |
 | --- | --- | --- |
 | `wind_u`, `wind_v` for transport | MIGRATED (#112/#184/#188, not this issue) | — |
-| `surface_pressure`, `temperature2m`, `wind_u10m`, `wind_v10m` into A-1 | MIGRATED on request, both drivers ([P4](#p4-feed-pbl-diagnosis-from-canonical-fields-through-76)); no runner asks yet | P7 for a runner |
-| `dewpoint2m` | MIGRATED on request: virtual temperature at 2 m (#667) | P7 for a runner |
-| `sensible_heat_flux`, `surface_stress_eastward`, `surface_stress_northward` into A-1 | MIGRATED on request (P4), for datasets with fluxes (#624); zero stress pairs are filled (P5) | P7 for a runner |
+| `surface_pressure`, `temperature2m`, `wind_u10m`, `wind_v10m` into A-1 | MIGRATED on request, both drivers ([P4](#p4-feed-pbl-diagnosis-from-canonical-fields-through-76)) | read by [`standard-run`](standard-runs.md) (P7) |
+| `dewpoint2m` | MIGRATED on request: virtual temperature at 2 m (#667) | read by `standard-run` (P7) |
+| `sensible_heat_flux`, `surface_stress_eastward`, `surface_stress_northward` into A-1 | MIGRATED on request (P4), for datasets with fluxes (#624); zero stress pairs are filled (P5) | read by `standard-run` (P7) |
 | `surface_solar_radiation` | MIGRATED on request (P4); the kernel only passes it on | scientific ownership #114 |
-| `friction_velocity`, `inverse_obukhov_length`, `convective_velocity_scale` | Derived at the source times and interpolated in time on request ([P5](#p5-derive-the-diagnostics-at-source-times-and-interpolate-the-derived-quantities)); sampled at the particle on request ([P6](#p6-sample-pbl-diagnostics-on-resident-particle-lanes)) | P7 for a runner |
-| `mixing_height` | Larger of both analyses on request (P5), and of the four nodes at the particle (P6) | P7 for a runner |
+| `friction_velocity`, `inverse_obukhov_length`, `convective_velocity_scale` | Derived at the source times and interpolated in time on request ([P5](#p5-derive-the-diagnostics-at-source-times-and-interpolate-the-derived-quantities)); sampled at the particle on request ([P6](#p6-sample-pbl-diagnostics-on-resident-particle-lanes)) | read by `standard-run` (P7) |
+| `mixing_height` | Larger of both analyses on request (P5), and of the four nodes at the particle (P6) | read by `standard-run` (P7) |
 | `air_density`, `density_gradient` | BLOCKED | #625; GPU producer, canonical adoption and a sampler for particle lanes (#647) exist, the handoff is open: [#625 contract](research/air-density-gradient-625.md) |
 | `tropopause_height` | NOT APPLICABLE while #62 is open | no consumer exists (F8) |
-| `temperature`, `specific_humidity` for PBL | MIGRATED on request: the Richardson mixing height reads the native columns (#667) | P7 for a runner |
+| `temperature`, `specific_humidity` for PBL | MIGRATED on request: the Richardson mixing height reads the native columns (#667) | read by `standard-run` (P7) |
 | A-2/A-3 particle-level PBL lookup | MIGRATED (P6): both drivers sample in every step with turbulence; with host fields from one grid at the step time | #117 for the host fields |
 | A-4 substep orchestration | NOT APPLICABLE to this migration | #500 owns the differences |
 | A-5 transport coupling | MIGRATED | — |
 | CPU PBL override | BLOCKED | [P8](#p8-retire-the-cpu-pbl-replacement-on-the-production-path), with #117/#132 |
-| Standard mode on canonical weather | BLOCKED | [P7](#p7-standard-mode-entry-on-the-native-weather-stream) |
+| Standard mode on canonical weather | MIGRATED forward ([`standard-run`](standard-runs.md)); backward still needs the legacy bracket | [P7](#p7-standard-mode-entry-on-the-native-weather-stream) |
 
 
 ## Part C — target architecture
@@ -349,7 +347,7 @@ Packages are deliberately small enough to be implemented and proven one at a tim
   the composition gap against #76's limitations.
 - **Result**: implemented for the forward and the backward driver, only on request:
   [contract and evidence](canonical-timeloop-meteorology.md#surface-input-of-the-pbl-diagnosis-113). The host path stays for brackets without
-  the request. P5 replaced its order. Open for P7: a weather stream that asks for the fields, and their memory in the plan.
+  the request. P5 replaced its order. #667 and P7 added the weather stream that asks for the fields, and the memory plan.
 
 ### P5 Derive the diagnostics at source times and interpolate the derived quantities
 
@@ -430,6 +428,9 @@ Packages are deliberately small enough to be implemented and proven one at a tim
   required; a missing requirement fails closed.
 - **Stop rule**: if standard mode needs a field that no decoder produces, record it and keep the mode
   refused for that configuration.
+- **Result**: implemented for the forward driver. A step takes canonical weather alone if the bracket has the PBL grids of its
+  analyses; otherwise it is refused before the release. Runner, evidence and the missing parts: [standard runs](standard-runs.md).
+  Without fluxes in the dataset there are no grids, and the run does not start.
 
 ### P8 Retire the CPU PBL replacement on the production path
 

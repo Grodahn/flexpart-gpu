@@ -67,6 +67,8 @@ jobs:
           cargo test --release --locked --features eccodes --bin m1-scale-run native_weather
           # Declared simulations on a generic dataset (#612).
           cargo test --release --locked --features eccodes --bin m1-scale-run -- dataset_run host_memory
+          # Forward run with turbulence on native files (#113 P7).
+          cargo test --release --locked --features eccodes --bin standard-run
       - name: Build calc_etadot from the pinned flex_extract source (#578)
         run: |
           sudo apt-get install -y --no-install-recommends gfortran libemos-dev python3-genshi

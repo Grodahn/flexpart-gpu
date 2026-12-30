@@ -140,8 +140,8 @@ counts them from the start, so a run that fits cannot fail there.
 | cell index order | refused, as by the driver |
 
 `CohortRun` still runs deterministic advection only. A plan with turbulence is no permission to run it in cohorts.
-Until the driver takes canonical weather alone in this mode, the step input also has host wind and surface fields. The
-caller declares their size in `HostMemory::declared_fixed_bytes`.
+A step with [native weather alone](standard-runs.md) has no host fields. A caller that also passes a legacy bracket declares
+its size in `HostMemory::declared_fixed_bytes`.
 
 **The plan counts memory. It does not say that turbulence is scientifically complete.** The density drift (#625) adds its
 rows later. The assumptions in the report say the same.

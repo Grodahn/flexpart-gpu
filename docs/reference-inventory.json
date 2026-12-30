@@ -1024,6 +1024,17 @@
    "comparison": "Research probe outside the production path (src/bin/vertical-coordinate-probe.rs at 02200486b686d1e9fb4626da06a57b7687b0c32b). It adds retained FLEXPART 11.2 operands in several formats; no trajectory acceptance (#292)."
   },
   {
+   "id": "STANDARD-STAGE-B-113",
+   "title": "Workload and registered criteria of the native stage B run with turbulence (#113 P7)",
+   "kind": "input_definition",
+   "basis": "project",
+   "paths": [
+    "fixtures/scale/standard-stage-b-113-v1/"
+   ],
+   "sha256": "b915ffecf2cbd8dfdb88c99e7c44b81453c4c2410c7a53a01d08d95faa9f104b",
+   "comparison": "Input declaration and criteria of a composition run on native weather. Executed on the MX150, result in docs/standard-runs.md; no FLEXPART comparison."
+  },
+  {
    "id": "EUROPE-CAMPAIGN-613",
    "title": "Frozen workload, limits, rules and receipts of the Europe 48 h / 50M campaign (#613)",
    "kind": "benchmark",

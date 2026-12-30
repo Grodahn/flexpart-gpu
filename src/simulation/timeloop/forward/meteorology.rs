@@ -1,14 +1,17 @@
 //! Bracket residency and PBL input preparation before the previous-step wait.
 
 use super::ForwardTimeLoopDriver;
+use crate::gpu::meteorology::MeteorologyCompositionError;
 use crate::gpu::DualWindBuffers;
 use crate::io::{
     compute_pbl_parameters_from_met, interpolate_surface_fields_linear, PblMetInputGrids,
 };
+use crate::simulation::timeloop::config::ForwardTimeLoopMode;
 use crate::simulation::timeloop::error::TimeLoopError;
+use crate::simulation::timeloop::forcing::ForwardStepForcing;
 use crate::simulation::timeloop::meteorology::{
-    CanonicalMeteorologyBracket, CanonicalMeteorologySlot, MetTimeBracket,
-    PreparedCanonicalMeteorology,
+    CanonicalMeteorologyBracket, CanonicalMeteorologyResources, CanonicalMeteorologySlot,
+    MetTimeBracket, PreparedCanonicalMeteorology,
 };
 use crate::simulation::timeloop::options::is_gpu_pbl_enabled;
 use crate::simulation::timeloop::time::interpolation_alpha;
@@ -25,10 +28,35 @@ pub(super) struct PreparedMeteorology {
     pub(super) pbl_upload_dur: Duration,
 }
 
+/// Admit canonical weather as the only input of a step with turbulence (#113 P7).
+///
+/// Call it before the step changes anything. Without the PBL grids the diagnosis would read a host
+/// buffer that nobody has filled.
+/// # Errors
+/// Rejects weather without PBL grids, the diagnostic host replacement of the PBL kernel, and a density
+/// value for the whole domain, which is no input of a run on real weather (#625).
+pub(super) fn admit_native_turbulence(
+    canonical: &CanonicalMeteorologyResources<'_>,
+    forcing: &ForwardStepForcing,
+) -> Result<(), MeteorologyCompositionError> {
+    if !canonical.drives_pbl(is_gpu_pbl_enabled())? {
+        return Err(MeteorologyCompositionError::Missing(
+            "PBL grids of the weather stream (`with_pbl_surface`) for turbulence without host fields",
+        ));
+    }
+    if forcing.rho_grad_over_rho != 0.0 {
+        return Err(MeteorologyCompositionError::Unsupported(
+            "one density-gradient value for a run on canonical weather; the sampled density drift needs #625",
+        ));
+    }
+    Ok(())
+}
+
 impl ForwardTimeLoopDriver {
-    pub(super) fn prepare_deterministic_meteorology(
+    /// Step input of either mode if canonical weather is the only one. No host field exists.
+    pub(super) fn prepare_native_meteorology(
         &self,
-        canonical: &super::super::meteorology::CanonicalMeteorologyResources<'_>,
+        canonical: &CanonicalMeteorologyResources<'_>,
     ) -> Result<PreparedMeteorology, TimeLoopError> {
         let [lower, upper] = canonical.bracket().identity().source_times;
         Ok(PreparedMeteorology {
@@ -38,7 +66,7 @@ impl ForwardTimeLoopDriver {
                 self.current_time_seconds,
                 crate::io::TimeBoundsBehavior::Strict,
             )?,
-            use_gpu_pbl: false,
+            use_gpu_pbl: self.mode == ForwardTimeLoopMode::Standard,
             wind_upload_dur: Duration::ZERO,
             wind_interp_dur: Duration::ZERO,
             surf_interp_dur: Duration::ZERO,

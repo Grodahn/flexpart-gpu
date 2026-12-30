@@ -1,7 +1,7 @@
 //! Forward timestep phases, pending-work transitions, report and inclusive time advancement.
 
 use super::forcing::PreparedForcing;
-use super::meteorology::PreparedMeteorology;
+use super::meteorology::{admit_native_turbulence, PreparedMeteorology};
 use super::operators::SubmittedStep;
 use super::ForwardTimeLoopDriver;
 use crate::release::ReleaseStepReport;
@@ -113,15 +113,11 @@ impl ForwardTimeLoopDriver {
         }
         let (met_with_surface, canonical) = match met {
             ForwardStepMeteorology::WithSurface(met) => (Some(met), met.canonical),
-            ForwardStepMeteorology::CanonicalOnly(canonical) if deterministic => {
+            ForwardStepMeteorology::CanonicalOnly(canonical) => {
+                if !deterministic {
+                    admit_native_turbulence(canonical, forcing)?;
+                }
                 (None, Some(canonical))
-            }
-            ForwardStepMeteorology::CanonicalOnly(_) => {
-                return Err(TimeLoopError::CanonicalMeteorology(
-                    crate::gpu::meteorology::MeteorologyCompositionError::Missing(
-                        "standard forward mode requires PBL surface fields",
-                    ),
-                ));
             }
         };
         let deterministic_forcing = deterministic
@@ -161,7 +157,7 @@ impl ForwardTimeLoopDriver {
         }
         if let Some(canonical) = canonical {
             canonical.validate_production(&self.gpu_context)?;
-            if deterministic {
+            if deterministic || met_with_surface.is_none() {
                 canonical
                     .bracket()
                     .require_run_target(&self.canonical_run_target)?;
@@ -328,14 +324,14 @@ impl ForwardTimeLoopDriver {
                 .set_dispatch_count(self.particle_store.active_count());
         }
 
-        let prepared_met = if deterministic {
-            self.prepare_deterministic_meteorology(canonical.expect("canonical preflight"))?
-        } else {
-            let met = met_with_surface.expect("standard surface preflight");
-            if legacy_diagnostic {
-                self.upload_dual_wind_if_bracket_changed(met)?;
+        let prepared_met = match met_with_surface {
+            Some(met) if !deterministic => {
+                if legacy_diagnostic {
+                    self.upload_dual_wind_if_bracket_changed(met)?;
+                }
+                self.prepare_meteorology(met, profiling)?
             }
-            self.prepare_meteorology(met, profiling)?
+            _ => self.prepare_native_meteorology(canonical.expect("canonical preflight"))?,
         };
         let PreparedMeteorology {
             interpolation_alpha,

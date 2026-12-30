@@ -50,7 +50,7 @@ With CTL >= 0.1 and CBLFLAG 0, `D = dsigwdz + (rhograd/rhoa) * sigw` and `r = dt
 | The Hanna profile uses the height after the transport. The pair has to use the start height, as `turbulence_inputs.rs` does for the PBL values | #642 |
 | A particle above `h` is brought back into the layer | #642, #643 |
 | u\* is limited to 1e-4 m/s in every regime | #746 |
-| A non-finite update becomes zero. The Gaussian branch of the original has no guard | none, see [Open points](#open-points) |
+| A non-finite update becomes zero. The Gaussian branch of the original has no guard | #668, which removes the replacement and refuses the step |
 
 #679 concerns only the drift with CBLFLAG 1.
 
@@ -138,10 +138,11 @@ fatal word, as today.
 | Row of the memory plan | Bytes | Life |
 | --- | --- | --- |
 | `turbulence_density_samples`, new | 8 C, so 60 C + 4 for all lanes instead of 52 C + 4 | run |
-| `turbulence_control`, exists | 32 more; the allowance of 1024 is enough | run |
-| Fields and uploads, exist with `with_air_density()` | 10 859 664 for each analysis of stage B | bracket |
+| `turbulence_control`, exists | 64 more with the upload of the parameters, 428 in all; the allowance of 1024 is enough | run |
+| `prepared_winds`, `loading_winds`, `wind_column_status`, larger with `with_air_density()` | 10 859 508 for each analysis of stage B | as today |
+| `native_density_upload` and `native_density_staging` | nothing new: `with_pbl_surface()` already has them, and turbulence needs it | as today |
 
-The plan must then refuse turbulence without `with_air_density()`, as it does for the PBL grids. A deterministic run owns none of this.
+Names and sizes are those of the merged plan of #113 (`824b1f1a`). The plan must then refuse turbulence without `with_air_density()`, as it does for the PBL grids. A deterministic run owns none of this.
 
 **No bound source changes.** `forward/operators.rs` is bound to the M1 registration. The design needs no line of it. That is the reason for `pad0` and for
 the prescribed value in the uniform.
@@ -181,9 +182,10 @@ Removal of `rho_grad_over_rho` from `ForwardStepForcing`, `LangevinStep`, both u
 
 ## Open points
 
-- **Guard for non-finite updates.** The candidate returns zero, the original keeps the value. No row of this evidence reaches it. No issue owns it.
 - **Existing runs.** Turbulence on canonical weather works today without air density. After D it is refused. Tests of #113 and #743 then need `with_air_density()`.
-- **Dependencies.** #668 and #746 change the same kernels. D should start after them.
+- **Dependencies.** D starts after #668 and #746, which change the same kernels. This design describes the code before them. #668 also changes the
+  conditions around the lanes: the kernels refuse a step with a value that is not finite, and both drivers refuse such a `rho_grad_over_rho`. Compare the
+  design with the merged state before the implementation. The check of the first separated kernel then has to include the quotient in `pad0`.
 
 ## Reproduce
 

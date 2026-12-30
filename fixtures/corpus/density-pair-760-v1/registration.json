@@ -1,0 +1,69 @@
+{
+ "schema": "flexpart-gpu.density-pair-rule.v1",
+ "issue": 760,
+ "status": "Registered before the first density value of the corpus runner exists and before this rule was applied to any stored value.",
+ "decision": "Maintainer decision of 2026-12-30 in #760: for the vertical rule, take what represents FLEXPART 11.2 best. The original interpolates in binary32, so its own density at one height is not one bit pattern.",
+ "statement": "The candidate stores and samples the same levels with the same operations as 11.2, and each difference stays inside the rounding of these operations. No scientific tolerance.",
+ "scope": "Only air_density_kg_m3 and density_gradient_kg_m4 in the check vertical_coordinate of scripts/corpus/field_evidence.py, and only for a record that names this file. Without it, equal bits stay required. Wind and all other checks keep their rules.",
+ "basis": {
+  "fixtures/turbulence/density-gradient-625-v1/device-registration.json": "df59dc09fe715555f0d523e42c0335709a3e0290d93cb9c302a82a803130379b",
+  "fixtures/turbulence/density-gradient-625-v1/sampling-registration.json": "011f484438bf10f3ec04fe2edf6240eb21a670e61ff7cc18e605235a36e5bfdb"
+ },
+ "unit": "epsilon = 2^-23, as in the basis",
+ "levels": {
+  "heights": "The stored heights of both programs are equal words, all of them. Therefore no bound contains a height error.",
+  "uniform": "Each program has one value in all cells and both analyses for each compared level.",
+  "compared": "Every stored level from the ground to the first one at or above the highest particle of both programs. Samples read no other level.",
+  "density": {
+   "rule": "abs(candidate - original) <= T, T = relative * original",
+   "relative": 2.86e-06,
+   "origin": "criteria.density of device-registration.json: 24 epsilon"
+  },
+  "gradient": {
+   "rule": "abs(candidate - original) <= (T(upper) + T(lower)) / (h_upper - h_lower) + own_relative * abs(original)",
+   "own_relative": 7.2e-07,
+   "origin": "criteria.gradient of device-registration.json. The bound follows from the density bound of the two nodes and their distance, because the gradient near the ground is a small difference of large densities.",
+   "nodes": "The nodes of the difference quotient of 11.2 (verttransform_mod.f90:661-670): 0 and 1 at the ground, k-1 and k+1 inside, and the top has the value and the bound of the level below."
+  }
+ },
+ "samples": {
+  "rule": "For both programs and each quantity: abs(sample - sum of w * v) <= operations * epsilon * sum of w * abs(v). v are the two values that the SAME program stores around the height, w the exact linear weights.",
+  "operations": {
+   "candidate": 18,
+   "original": 10
+  },
+  "origin": {
+   "candidate": "sampling-registration.json: horizontal 7 + vertical 6.5 + temporal 4 = 17.5, and 0.5 for products of errors",
+   "original": "sampling-registration.json: 18 operations with 0.5 each = 9, and 1 for products of errors",
+   "sum": "28 epsilon, rounding_relative of sampling-registration.json"
+  },
+  "why_own_levels": "In uniform weather the horizontal and temporal parts are only rounding, so the exact sample follows from two stored values. This separates the error of the sampler from the error of the levels. A sampler that reads another level or interpolates another quantity is then not hidden by the larger bound of the levels.",
+  "consequence": "Both rules together imply the sample rule of sampling-registration.json between the two programs: sum of w * (T + 28 epsilon * abs(v))."
+ },
+ "incomplete": "A missing level, height or sample, a value that is not finite, a density that is not positive, or other stored heights do not demonstrate the field.",
+ "proof": {
+  "original_against_itself": "For the three R2 cases: the samples of fixtures/corpus/original-resolved-151-v1 pass the sample rule against their own stored levels. The stored spread over 5 positions and 3 times is at most 2 * 10 epsilon relative, because each of two samples may be 10 epsilon from the exact value.",
+  "negative_controls": {
+   "how": "Each control changes a copy of the original document of an R2 case into what a candidate with the wrong rule would export. Original values only, no candidate value.",
+   "expected": "Refused in each of the three cases",
+   "dry_density": "Density without the moisture terms at every level, its difference quotient, and samples of both",
+   "quotient_on_the_grid": "gradient / density is formed at the levels and interpolated. The form has no field for the quotient, so the exported gradient is the interpolated quotient times the interpolated density",
+   "nearest_level": "Both quantities from the nearest stored level",
+   "gradient_on_other_levels": "One-sided quotient to the level above instead of the centred one, at every level inside",
+   "zero_gradient": "The constant of the present corpus runner"
+  },
+  "failure": "If a control is not refused in a case, that is reported with a case that separates it. No number of this file changes."
+ },
+ "not_visible": "The check sees the exported pair. It does not see how a turbulence kernel forms the quotient from it. That evidence belongs to #625 D.",
+ "knowledge_before_registration": [
+  "The report of #151 with both lists under 'Open maintainer decision': the spread of the original (up to 3.2e-7) and the unregistered replay (density up to 4.1e-7, gradient up to 5.5e-5). The stored spread of the observation was also printed.",
+  "The first two stored levels of the three exports, from a look at their form.",
+  "Rough estimates from the scale height of the atmosphere: 'gradient_on_other_levels' and 'quotient_on_the_grid' lie closest to their bounds. The second one may be too small in thin layers.",
+  "None of these numbers is used. Every bound is a sum of operation errors that #625 registered for another purpose and before #760 existed."
+ ],
+ "not_a_claim": [
+  "a candidate export or value",
+  "a verdict for a case",
+  "the check meteorology.candidate_transformation, which still needs equal bits of the pair at the release height"
+ ]
+}

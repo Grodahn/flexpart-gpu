@@ -935,6 +935,19 @@
    "comparison": "Registered rule and bound in registration.json, with one amendment before any device value. No device result. Exact raw bytes for regeneration."
   },
   {
+   "id": "PHYS-WIND-FRAME-757",
+   "title": "Direction of the turbulent horizontal displacement on FLEXPART 11.2",
+   "kind": "direct_routine_oracle",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "scripts/turbulence/wind_frame_oracle.f90",
+    "scripts/turbulence/wind_frame_oracle.sh",
+    "fixtures/turbulence/wind-frame-757-v1/"
+   ],
+   "sha256": "8b9209b2a5c6beb811de7498958b62727b60b8abe34c20bdc0743d39c83e9e3c",
+   "comparison": "Registered rule and bound in registration.json. No device result. Exact raw bytes for regeneration."
+  },
+  {
    "id": "MET-TROPOPAUSE-651",
    "title": "Thermal tropopause height of calcpar on FLEXPART 11.2",
    "kind": "direct_routine_oracle",
@@ -1361,6 +1374,17 @@
    ],
    "sha256": "18bf1b9b5b3bc386473544334347e7dfbc19dfb8424abaf35c77f9fbee2cb762",
    "comparison": "scripts/corpus/field_evidence.py derives meteorology.oracle_transformation from the bound artifacts. Input evidence only; #52 verdict INPUT_EQUIVALENCE_NOT_DEMONSTRATED."
+  },
+  {
+   "id": "CORPUS-DENSITY-PAIR-RULE-760",
+   "title": "Registered rounding rule for the density pair in the vertical check of the #673 evidence",
+   "kind": "input_definition",
+   "basis": "project",
+   "paths": [
+    "fixtures/corpus/density-pair-760-v1/"
+   ],
+   "sha256": "d2b232db1ec94b64be331f82b8fed58d529712371744b638b60d358f692db46a",
+   "comparison": "Bound from the operation counts of #625 for scripts/corpus/field_evidence.py. A rule only; no candidate value and no verdict."
   },
   {
    "id": "CORPUS-ORIGINAL-RESOLVED-151",

@@ -106,10 +106,9 @@ analyses, eight transport steps and the terminal ledger boundary. Raw
 particles, ledger boundaries, operator traces and reported Philox counters
 matched. Both final raw particle buffers had SHA-256
 `4bef219606be21d8d7bc8b698bbb8acc93ae7394add962c0a53a1a5cbf1b1214`.
-Before #625 D, at `90cb1d350efdd6dc3894eba1ca1436ef3ad39d13`, both had
-`be61ced365186107ffdaaf25d73fbc692c5055aa027722fe101ad6662f65bd4d`.
-The legacy one-seed R2 regression, host admission check and offline
-#52/#673, density, release-distribution and original-observer tests also passed.
+Earlier runs of this slice, before the #625 D base, also passed the legacy
+one-seed R2 regression, the host admission check and the offline #52/#673,
+density, release-distribution and original-observer tests.
 The local logs and three diagnostic reports are under `target/520-checks/`.
 
 Run the focused observer test with the shared measurement lock on MX150

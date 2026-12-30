@@ -1,0 +1,70 @@
+{
+  "schema": "flexpart-gpu.density-drift-registration.v1",
+  "issue": 625,
+  "package": "D, density pair of each particle in the Gaussian Langevin drift",
+  "status": "Registered before the first original run of these cases and before any candidate value.",
+  "statement": "Rule for one Langevin step whose drift reads density and gradient at the particle, against the same local step of the unmodified advance. Isolated sampler and kernel; no model run, no parity verdict.",
+  "reference": {
+    "version": "11.2",
+    "commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "environment": "resolute-eccodes-2.34.1",
+    "routines": ["advance_mod::advance", "advance_mod::adv_in_pbl", "interpol_mod::interpol_pbl", "interpol_mod::interpol_pbl_misslev", "interpol_mod::interpol_pbl_short", "turbulence_mod::turbulence_pbl", "turbulence_mod::hanna", "turbulence_mod::hanna_short"],
+    "options": "CTL >= 0.1 (turbswitch), CBLFLAG 0, IFINE 4, LTURBULENCE 1, no settling, no mean wind"
+  },
+  "density": {
+    "fixture": "fixtures/turbulence/density-gradient-625-v1",
+    "cases": ["order", "superadiabatic", "real-lowland", "real-relief"],
+    "use": "The stored original density and gradient on the common heights. A device test prepares the same fields from the same inputs.",
+    "points": {
+      "synthetic": [[1800, 0.5, 0.25], [900, 0.25, 0.75]],
+      "real": [[5400, 0.5, 0.5], [8100, 0.75, 0.25]]
+    }
+  },
+  "regimes": [
+    {"id": "neutral", "ustar_m_s": 0.4, "wstar_m_s": 0.0, "inverse_obukhov_per_m": 7.62939453125e-06, "h_m": 1000.0, "start_heights_m": [0.0, 5.0, 40.0, 300.0, 700.0, 1000.0]},
+    {"id": "stable", "ustar_m_s": 0.3, "wstar_m_s": 0.0, "inverse_obukhov_per_m": 0.0078125, "h_m": 400.0, "start_heights_m": [1.5, 8.0, 60.0, 160.0, 300.0, 400.0]},
+    {"id": "unstable", "ustar_m_s": 0.35, "wstar_m_s": 1.6, "inverse_obukhov_per_m": -0.015625, "h_m": 1200.0, "start_heights_m": [2.0, 20.0, 100.0, 500.0, 900.0, 1200.0]}
+  ],
+  "lanes": {
+    "order": "regime, point, start height; 36 lanes in each density case",
+    "w_over_sigw": [0.0, 0.8, -0.6, 1.3, -1.1],
+    "negative_sign_every": 7,
+    "eta": [0.413, -1.127, 0.862, -0.294, 1.618, 0.0, -0.731, 0.225, -1.904, 1.043, 0.577, -0.452, 0.119, -0.968, 1.351, -0.083],
+    "eta_index": "(5 * lane + 4 * pass + substep) mod 16, all counted from 0"
+  },
+  "groups": [
+    {"id": "full", "local_step_s": 300, "passes": 1, "direction": 1, "gradient": true},
+    {"id": "short", "local_step_s": 20, "passes": 1, "direction": 1, "gradient": true},
+    {"id": "passes", "local_step_s": 75, "passes": 4, "direction": 1, "gradient": true},
+    {"id": "backward", "local_step_s": 300, "passes": 1, "direction": -1, "gradient": true},
+    {"id": "zero", "local_step_s": 300, "passes": 1, "direction": 1, "gradient": false}
+  ],
+  "group_notes": {
+    "passes": "Four passes of the PBL loop in one call of advance. The pair must be sampled again at the height of each pass.",
+    "backward": "Same start and interval, LSYNCTIME negative, the later analysis in the first memory slot.",
+    "zero": "The original with a density gradient of zero, which is the input of the candidate today. Not a target; it measures the effect."
+  },
+  "criteria": {
+    "regeneration": "Two independent links and runs give the same bytes. The oracle gate repeats this.",
+    "replay": "The documented rule, evaluated in binary32, gives the words of the original for density and gradient of every pass, and w/sigw, height and sign inside the bounds below. The number of equal words is reported.",
+    "device": {
+      "scope": "Each pass of the groups full, short, passes and backward, started from the original state before it with the registered random numbers.",
+      "pair": "density, gradient and quotient obey sampling-registration.json of the density fixture, unchanged",
+      "w_over_sigw": "|device - original| <= bound_w of the row",
+      "height": "|device - original| <= bound_z of the row",
+      "sign": "equal",
+      "no_exclusion": "Every row is in scope. In every row each comparison of the rule is farther from its bound than the largest rounding difference, so rounding cannot change a branch, a reflection or a sign."
+    },
+    "basis": "First-order propagation of the documented error of each operation, both evaluations together, from the start of the pass through the four substeps. The error of the quotient is that of the quotient rule in sampling-registration.json.",
+    "failure": "A larger difference is a finding. The rule is not widened after a device run."
+  },
+  "epsilons": {"addition": 1.5, "multiplication": 1.5, "division": 3.0, "square_root": 5.0, "library": 1.0, "constant": 1.0},
+  "epsilon_source": "fixtures/turbulence/convective-pbl-63-v1/device-registration-667.json; exp has 3 + 2|x| ULP on the device",
+  "negative_controls": {
+    "comparison": "Replay with one wrong rule against the original rows. Each must leave the bounds.",
+    "zero_quotient": "no density term, as in the candidate today: rejected in every regime and in both forms of the update",
+    "quotient_on_grid": "quotient formed on the weather grid, then interpolated: rejected in the case order in every regime",
+    "start_height_only": "the pair of the first pass kept for all passes: rejected in the group passes in every regime",
+    "each_substep": "the pair sampled again at the height of each substep, which the original does not do: rejected in every regime"
+  }
+}

@@ -986,7 +986,8 @@ fn test_pbl_surface_forward_run_on_the_weather_stream() {
     let ctx = Arc::new(pollster::block_on(GpuContext::new()).expect("required WGSL adapter"));
     let mut driver = forward_driver(Arc::clone(&ctx));
     let snapshots: Vec<_> = (0..3).map(pbl_snapshot).collect();
-    let mut stream = stream(&ctx, snapshots.clone()).with_pbl_surface().unwrap();
+    let stream = stream(&ctx, snapshots.clone()).with_pbl_surface().unwrap();
+    let mut stream = pollster::block_on(stream.with_air_density()).unwrap();
     let foreign = [foreign_surface(), foreign_surface()];
     let wind = unused_wind();
     let mut analyses: Vec<Arc<PreparedPblSurface>> = Vec::new();

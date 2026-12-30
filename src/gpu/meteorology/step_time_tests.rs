@@ -174,8 +174,8 @@ fn test_production_steps_resolve_times_without_reading_wind_values() {
                 Arc::clone(prepared.resources())
             })
         });
-        // U and V in the bracket, then the U, V and W owners, each for two snapshots.
-        assert_eq!(scans, 10, "the adoption reads the values");
+        // U and V in the bracket, then the owners of U, V, W, density and gradient, each for two snapshots.
+        assert_eq!(scans, 14, "the adoption reads the values");
         let met = MetTimeBracket {
             canonical: Some(&owners),
             wind_t0: &legacy_wind,

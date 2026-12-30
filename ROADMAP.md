@@ -26,7 +26,26 @@ A production-ready forward-dispersion worker must have:
 9. fail-closed behavior for unsupported inputs, missing evidence, and resource
    limits.
 
-## Milestone 1 — Validation and GPU foundations
+## Acceptance milestones
+
+The milestone tracking issues, not the thematic workstreams below, own current
+scope, progress and acceptance. The former numbered roadmap headings described
+workstreams and did not correspond to the subsequently adopted M1/M2/M3
+acceptance identifiers.
+
+| Milestone | Authoritative tracker or current owning issues | Status |
+| --- | --- | --- |
+| M1 — Deterministic regional forward transport | [#263](https://github.com/Grodahn/flexpart-gpu/issues/263) | Accepted for five registered cases |
+| M2 — Scalable deterministic transport | [#154](https://github.com/Grodahn/flexpart-gpu/issues/154), [#613](https://github.com/Grodahn/flexpart-gpu/issues/613), [#614](https://github.com/Grodahn/flexpart-gpu/issues/614) | 48-hour / 50M-particle benchmark complete; final 21-day acceptance pending |
+| M3 — Canonical turbulence and PBL transport | [#113](https://github.com/Grodahn/flexpart-gpu/issues/113), [#7](https://github.com/Grodahn/flexpart-gpu/issues/7), [#8](https://github.com/Grodahn/flexpart-gpu/issues/8), [#62](https://github.com/Grodahn/flexpart-gpu/issues/62)–[#64](https://github.com/Grodahn/flexpart-gpu/issues/64); milestone tracker to be linked at workflow handoff | In progress; branch integration is not acceptance on main |
+| Initial regional forward radionuclide release | [#4](https://github.com/Grodahn/flexpart-gpu/issues/4) | Not accepted |
+| M_11.2 — Complete scientific and user-facing compatibility | [#805](https://github.com/Grodahn/flexpart-gpu/issues/805), extended feature register [#763](https://github.com/Grodahn/flexpart-gpu/issues/763), admission decisions [#19](https://github.com/Grodahn/flexpart-gpu/issues/19) | Long-term goal; extensions activated separately |
+
+The M_11.2 goal does not broaden #4 or delay the current M2/M3 milestones.
+Future milestones should use the tracker convention in [AGENTS.md](AGENTS.md);
+replace provisional owner links with the authoritative tracker when available.
+
+## Workstream 1 — Validation and GPU foundations
 
 **Status: substantially established**
 
@@ -45,13 +64,13 @@ Completed foundations include:
 These foundations are intended to be reused rather than reimplemented by later
 physics and production work.
 
-The acceptance tracker M1 (#263) is a separate, narrower claim across Milestones 1
+The acceptance tracker M1 (#263) is a separate, narrower claim across Workstreams 1
 and 2: deterministic regional forward transport with real ERA5 meteorology on the
 GPU Petterssen path. It is **accepted for five registered cases**
-([report](docs/research/m1-acceptance-263.md)). It completes no milestone of this
-document, and the project status stays `NONPASSING`.
+([report](docs/research/m1-acceptance-263.md)). It does not complete the broader workstreams, and the project status stays
+`NONPASSING`.
 
-## Milestone 2 — Canonical production dataflow
+## Workstream 2 — Canonical production dataflow
 
 **Status: in progress**
 
@@ -69,7 +88,7 @@ Primary work:
 Exit condition: a supported release and real meteorology can enter one canonical
 production GPU path without hidden alternate scientific implementations.
 
-## Milestone 3 — Full physics and scientific outputs
+## Workstream 3 — Full physics and scientific outputs
 
 **Status: active, not yet closed**
 
@@ -87,11 +106,12 @@ Exit condition: source mass can be followed through airborne, deposited, decayed
 and exited reservoirs into scientifically defined output fields with closed mass
 budgets.
 
-## Milestone 4 — Scientific release validation
+## Workstream 4 — Scientific release validation
 
 **Status: foundations available; final evidence pending**
 
-Reusable validation infrastructure continues through #54–#61.
+The reusable contracts in #54–#59 are completed in their bounded scope; #60 and
+#61 remain open. See #48 and the active 11.2 successor evidence.
 
 Final release validation is tracked by #17:
 
@@ -102,13 +122,16 @@ Final release validation is tracked by #17:
 Exit condition: the supported model envelope is stated explicitly and backed by
 reproducible, attributable evidence rather than isolated kernel tests.
 
-## Milestone 5 — Production performance and scaling
+## Workstream 5 — Production performance and scaling
 
-**Status: preliminary benchmarks exist; production envelope pending**
+**Status: deterministic scaling demonstrated; full-physics envelope pending**
 
-Existing replicated synthetic campaigns provide useful engineering baselines,
-including 1M and 10M GPU-vs-Fortran measurements. They are not substitutes for
-the final full-physics production workload.
+Existing paired synthetic deterministic campaigns (#199, 100k and 1M particles)
+and exploratory real-ERA5 timings provide bounded engineering baselines. The
+[48-hour Europe benchmark (#613)](docs/benchmarks/europe-48h-50m-613.md) completed
+50M logical particles twice using sequential deterministic cohorts. #614 remains
+open; none of these results substitutes for the final full-physics production
+workload.
 
 Primary work:
 
@@ -126,7 +149,7 @@ Exit condition: supported hardware and workload limits are explicit, large
 logical particle populations can be processed without coupling scientific meaning
 to single-GPU VRAM, and performance claims are reproducible.
 
-## Principles that apply across all milestones
+## Principles that apply across all workstreams and milestones
 
 - FLEXPART 11.2 is the pinned normative model oracle where parity is claimed.
 - Scientific contracts precede performance optimization.
@@ -141,6 +164,8 @@ to single-GPU VRAM, and performance claims are reproducible.
 ## Navigation
 
 - Main scientific/production epic: #4
+- Long-term complete compatibility milestone: #805 (M_11.2)
+- Extended capability register: #763; existing admission decisions: #19
 - Reusable validation pipeline: #48
 - Production meteorology: #12 / #31 / #77
 - Source terms: #11

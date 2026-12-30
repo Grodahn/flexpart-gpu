@@ -330,6 +330,9 @@ particle and 556 dispatches for one time, calculated from its buffers, and D sam
 **D also needs** P6 and P7 of #113, the substep rule of #630, and the decision D3 for CBL. It must not form the quotient on
 the grid. An absent field or a failed lane ends the step.
 
+The original evidence, the comparison rule and the design of D are in [density-drift-625.md](density-drift-625.md). The original samples the pair once
+for each pass of the PBL loop, not for each substep.
+
 **E** stays as planned: it removes `rho_grad_over_rho` after D covers the forward and the backward path.
 
 ## Implementation order

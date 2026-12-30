@@ -64,8 +64,12 @@ pub enum ForwardXDisplacementScaling {
     /// Issue #286: the predictor uses its current latitude and the corrector applies the
     /// half wind difference at the latitude of the same lane's placed predictor.
     ///
-    /// Admitted only for deterministic forward advection on non-periodic, cell-centred
-    /// canonical lon/lat grids whose latitude extent lies strictly inside the poles.
+    /// The turbulent displacement is converted with the mean one, in the predictor only, as in
+    /// the original (#743, `docs/research/turbulent-x-scaling-743.md`).
+    ///
+    /// Admitted for canonical forward advection, with and without turbulence, on non-periodic,
+    /// cell-centred lon/lat grids whose latitude extent lies strictly inside the poles. The
+    /// legacy diagnostic route has no such mode.
     StageLocalLatitude,
 }
 

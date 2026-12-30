@@ -3,8 +3,8 @@
 [#757](https://github.com/Grodahn/flexpart-gpu/issues/757), part 1: what FLEXPART 11.2 does, original rows with a comparison rule, and a design. No
 production code changed, no device ran, and there is no parity verdict.
 
-**Status: the implementation (part 2) is not started.** The candidate still adds the pair as (x, y). The [design](#design) is a proposal for whoever implements it.
-Its three [decisions](#open-decisions) are open.
+**Status: the implementation (part 2) is not started.** The candidate still adds the pair as (x, y). #757 stays open. The [design](#design) is for whoever
+implements it later. The coordinator of the M3 workflow made its three [decisions](#decisions-for-the-design); the implementation can revise them.
 
 Original: FLEXPART 11.2 `d511c8cf8877a7fd1e57c48308706d0930687a62`, `eta=no`, `resolute-eccodes-2.34.1`.
 
@@ -54,7 +54,7 @@ device value. The [driver](../../scripts/turbulence/wind_frame_oracle.f90) calls
 
 **Underflow in the original below 3e-23 m.** There the square of the displacement is zero in binary32, but the displacement is not. The limit `eps = 1e-30` then
 gives a factor far above 1: with a wind of 1e-26 m/s the particle moves 282 000 grid intervals and is stopped (section `underflow`, 2 rows, not judged).
-Real fields hardly reach this, but it is finite behavior of the original. No issue names it yet; #749 is the closest one.
+Real fields hardly reach this, but it is finite behavior of the original. It is recorded on #749.
 
 ## Design
 
@@ -87,14 +87,14 @@ as today. The Langevin kernels then read the pair from the lane buffer and store
 **Alternative.** One optional pass inside `advection_resident.rs`, between the first sample and the predictor. It saves the third wind sample and 16 C bytes, but it needs a
 successor binding of M1. When the maintainer approves one for another reason, this is the better place.
 
-### Open decisions
+### Decisions for the design
 
-Nobody has decided these. The proposals are not approved.
+Decided by the coordinator of the M3 workflow on 2026-12-30. They can be revised at the implementation.
 
-1. **Place.** Proposed: the gate, without a bound file. The alternative needs a decision of the maintainer about the M1 binding.
-2. **Wind whose square is not a normal binary32 number** (below about 1e-19 m/s, but not zero). A device may treat such squares as zero, so it cannot follow the original there. Proposed:
-   refuse the step. Exact zero stays calm, as in the original.
-3. **Legacy route with host winds.** It has no canonical wind to sample. Proposed: it keeps the pair as (x, y), documented as a difference, until #117 removes the route.
+1. **Place.** The gate, without a bound file. The alternative needs a decision of the maintainer about the M1 binding.
+2. **Wind whose square is not a normal binary32 number** (below about 1e-19 m/s, but not zero). A device may treat such squares as zero, so it cannot follow the original there.
+   The step is refused. Exact zero stays calm, as in the original.
+3. **Legacy route with host winds.** It has no canonical wind to sample. It keeps the pair as (x, y), a documented difference, until #117 removes the route.
 
 ### Proof obligations
 
@@ -112,10 +112,13 @@ Nobody has decided these. The proposals are not approved.
 
 ### Dependencies
 
+The implementation comes after #668, #746 and #625 D. Compare this design with their merged state first.
+
 | Issue | Relation |
 | --- | --- |
-| #668 | Changes the gate conditions, `turbulence_lane_inputs.wgsl` and the Hanna and Langevin kernels. Start after its merge and compare this design with the merged state |
-| #625 D | [Its design](air-density-gradient-625.md) adds a binding to the same gate and kernels. One after the other, not in parallel; the second one counts the bindings again |
+| #668 | Changes the gate conditions, `turbulence_lane_inputs.wgsl` and the Hanna and Langevin kernels |
+| #746 | Changes the Hanna kernels |
+| #625 D | [Its design](air-density-gradient-625.md) adds a binding to the same gate and kernels. It comes first, so count the bindings again |
 | #630 | Not needed for one pass. Its step with several passes has to carry the sum |
 | #643 | Not needed. A step above h adds its displacement to the sum that gives the direction |
 | #749 | Owns the question of a better rule for calm wind. Reproduce the original first |

@@ -384,6 +384,22 @@ impl TurbulenceSampling {
     }
 }
 
+/// Values that end a step if one particle samples them (#668), with the index of the grid:
+/// u\*, w\*, 1/L and mixing height.
+#[cfg(test)]
+pub(crate) const INVALID_PBL_VALUES: [(usize, f32); 10] = [
+    (0, f32::NAN),
+    (0, f32::INFINITY),
+    (1, f32::NAN),
+    (1, f32::INFINITY),
+    (2, f32::NAN),
+    (2, f32::INFINITY),
+    (3, f32::NAN),
+    (3, f32::INFINITY),
+    (3, 0.0),
+    (3, -900.0),
+];
+
 // Number of lanes that the next gate dispatches instead of all, for a test of a missing part.
 #[cfg(test)]
 thread_local! {

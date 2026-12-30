@@ -2,7 +2,8 @@
 //
 // First stage of the separated turbulence path (validation mode and backward runs): stores the
 // Hanna profile of each active particle for `langevin.wgsl`. A refused lane gets zeros, and the
-// mixing height zero tells the second stage to leave its particle alone.
+// mixing height zero tells the second stage to leave its particle alone. The second stage cannot
+// raise the status of the run, so its inputs are checked here (#668).
 // The profile, its FLEXPART origin and the differences are in `hanna_profiles.wgsl`.
 //
 // Inputs:
@@ -86,5 +87,13 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(num_workgroups) 
     let sampled = pbl_samples[particle_id];
     let ol = obukhov_length_from_inverse(sampled.z);
 
-    outputs[particle_id] = compute_hanna(sampled.x, sampled.y, ol, sampled.w, particle.pos_z);
+    let hanna = compute_hanna(sampled.x, sampled.y, ol, sampled.w, particle.pos_z);
+    if (!are_finite(vec4<f32>(particle.pos_z, particle.turb_u, particle.turb_v, particle.turb_w))
+        || !are_finite(vec4<f32>(hanna.sigu, hanna.sigv, hanna.sigw, hanna.dsigwdz))
+        || !are_finite(vec4<f32>(hanna.tlu, hanna.tlv, hanna.tlw, hanna.zeta))) {
+        refuse_step(params.fatal_word);
+        outputs[particle_id] = zero_hanna_params();
+        return;
+    }
+    outputs[particle_id] = hanna;
 }

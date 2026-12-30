@@ -339,7 +339,7 @@ mod tests {
     use crate::gpu::{prescribed_pbl::prescribed_pbl, GpuError, PrescribedPblSamples};
     use crate::particles::{Particle, ParticleInit, ParticleStore, MAX_SPECIES};
     use crate::pbl::PblState;
-    use crate::physics::{compute_hanna_params, obukhov_length_from_inverse, HannaInputs};
+    use crate::physics::{compute_hanna_params, turbulence_obukhov_length, HannaInputs};
 
     fn make_particle(x: f32, y: f32, z: f32) -> Particle {
         let cell_x = x.floor() as i32;
@@ -371,7 +371,7 @@ mod tests {
         compute_hanna_params(HannaInputs {
             ust: pbl.ustar[[i, j]],
             wst: pbl.wstar[[i, j]],
-            ol: obukhov_length_from_inverse(pbl.oli[[i, j]]),
+            ol: turbulence_obukhov_length(pbl.oli[[i, j]]),
             h: pbl.hmix[[i, j]],
             z: particle.pos_z,
         })

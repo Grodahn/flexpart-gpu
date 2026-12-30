@@ -56,8 +56,8 @@ pub(super) fn encode_turbulence_sampling(
         None => PblSource::StepTime(met.step_grids),
     };
     #[cfg(test)]
-    if TEST_UNUSABLE_STEP_GRIDS.take() {
-        encoder.clear_buffer(&met.step_grids.hmix, 0, None);
+    if let Some((grid, value)) = TEST_STEP_GRID_VALUE.take() {
+        overwrite_step_grid(context, met.step_grids, grid, value, encoder);
     }
     let sampling = match sampling {
         Some(sampling) => sampling,
@@ -93,11 +93,33 @@ pub(super) fn require_accepted_samples(
     }
 }
 
-// Whether the next step finds mixing heights of zero, as if its diagnosis had not run.
+// One value in every node of u*, w*, 1/L or mixing height (0 to 3) of the next step, instead of the
+// values of its diagnosis. A mixing height of zero is what a diagnosis that did not run leaves.
 #[cfg(test)]
 thread_local! {
-    pub(super) static TEST_UNUSABLE_STEP_GRIDS: std::cell::Cell<bool> =
-        const { std::cell::Cell::new(false) };
+    pub(super) static TEST_STEP_GRID_VALUE: std::cell::Cell<Option<(usize, f32)>> =
+        const { std::cell::Cell::new(None) };
+}
+
+#[cfg(test)]
+fn overwrite_step_grid(
+    context: &GpuContext,
+    grids: &PblBuffers,
+    grid: usize,
+    value: f32,
+    encoder: &mut wgpu::CommandEncoder,
+) {
+    use wgpu::util::DeviceExt;
+    let target = [&grids.ustar, &grids.wstar, &grids.oli, &grids.hmix][grid];
+    let words = vec![value; usize::try_from(target.size() / 4).unwrap()];
+    let source = context
+        .device
+        .create_buffer_init(&wgpu::util::BufferInitDescriptor {
+            label: Some("test step grid"),
+            contents: bytemuck::cast_slice(&words),
+            usage: wgpu::BufferUsages::COPY_SRC,
+        });
+    encoder.copy_buffer_to_buffer(&source, 0, target, 0, target.size());
 }
 
 #[cfg(test)]

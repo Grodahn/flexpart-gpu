@@ -257,6 +257,14 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(num_workgroups) 
         }
     }
 
+    // The first stage checked the inputs. An overflow from finite values is still possible. This stage
+    // has no run status, so it leaves a height that `turbulence_model_top.wgsl` refuses (#668).
+    if (!are_finite(vec4<f32>(particle.pos_z, particle.turb_u, particle.turb_v, particle.turb_w))) {
+        var quiet_nan_bits = 0x7fc00000u;
+        particles[particle_id].pos_z = bitcast<f32>(quiet_nan_bits);
+        return;
+    }
+
     // Only the changed fields. A mass word is never assigned here (docs/mass-ledger.md).
     particles[particle_id].pos_z = particle.pos_z;
     particles[particle_id].turb_u = particle.turb_u;

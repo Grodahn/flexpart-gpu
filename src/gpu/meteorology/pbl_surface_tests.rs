@@ -1141,13 +1141,25 @@ mod calcpar_oracle_tests;
 #[path = "zero_stress_fill_tests.rs"]
 mod zero_stress_fill_tests;
 
+/// Write one value into every node of u*, w*, 1/L or mixing height (0 to 3) of the given analyses.
+fn overwrite_grids(
+    ctx: &GpuContext,
+    owners: &CanonicalMeteorologyResources<'_>,
+    analyses: &[usize],
+    (grid, value): (usize, f32),
+) {
+    let prepared = owners.pbl_surface().unwrap().prepared();
+    for analysis in analyses {
+        let grids = prepared[*analysis].grids();
+        let target = [&grids.ustar, &grids.wstar, &grids.oli, &grids.hmix][grid];
+        ctx.queue
+            .write_buffer(target, 0, bytemuck::cast_slice(&[value; CELLS]));
+    }
+}
+
 /// Remove the mixing heights of both analyses, as a derivation that failed would leave them.
 fn spoil_mixing_heights(ctx: &GpuContext, owners: &CanonicalMeteorologyResources<'_>) {
-    for prepared in owners.pbl_surface().unwrap().prepared() {
-        let absent = [f32::NAN; CELLS];
-        ctx.queue
-            .write_buffer(&prepared.grids().hmix, 0, bytemuck::cast_slice(&absent));
-    }
+    overwrite_grids(ctx, owners, &[0, 1], (3, f32::NAN));
 }
 
 /// Words of the permit after the last step: finished workgroups and the refusal of the gate.
@@ -1307,6 +1319,123 @@ fn test_pbl_sample_refusal_ends_backward_run_without_result() {
             bytemuck::cast_slice::<_, u8>(&host),
             bytemuck::cast_slice::<_, u8>(driver.particle_store().as_slice()),
             "{attempt}"
+        );
+    }
+}
+
+/// Each invalid value in one analysis ends both canonical runs without a moved particle (#668).
+///
+/// The state of the turbulence takes part in the same check: a velocity that is not finite, and in
+/// the backward run an overflow of finite values that only the second stage of the kernel sees.
+#[test]
+fn test_pbl_sample_invalid_values_end_both_canonical_runs() {
+    use crate::gpu::turbulence_inputs::INVALID_PBL_VALUES;
+    use crate::simulation::timeloop::{LedgerFault, TEST_LEDGER_FAULT};
+    const TURB_U: usize = 13;
+    const TURB_W: usize = 15;
+    assert_eq!(std::mem::offset_of!(Particle, turb_u), 4 * TURB_U);
+    assert_eq!(std::mem::offset_of!(Particle, turb_w), 4 * TURB_W);
+    enum Fault {
+        Grid(usize, (usize, f32)),
+        Velocity(usize, f32),
+    }
+    let faults = INVALID_PBL_VALUES
+        .iter()
+        .enumerate()
+        .map(|(index, invalid)| Fault::Grid(index % 2, *invalid))
+        .chain([
+            Fault::Velocity(TURB_U, f32::NAN),
+            Fault::Velocity(TURB_W, f32::NAN),
+            Fault::Velocity(TURB_W, 3.0e38),
+        ]);
+    let weather = Weather::new();
+    let (wind, absent) = (
+        unused_wind(),
+        [0, 1].map(|_| SurfaceFields::zeros(SHAPE.0, SHAPE.1)),
+    );
+    let forcing = ForwardStepForcing::default();
+    let still = |before: &[Particle], after: &[Particle], label: &str| {
+        for (before, after) in before.iter().zip(after) {
+            assert_eq!([before.cell_x, before.cell_y], [after.cell_x, after.cell_y]);
+            let place = |p: &Particle| [p.pos_x, p.pos_y, p.pos_z, p.mass[0]].map(f32::to_bits);
+            assert_eq!(place(before), place(after), "{label}");
+        }
+    };
+    for fault in faults {
+        let label = match &fault {
+            Fault::Grid(analysis, invalid) => format!("analysis {analysis}, grid {invalid:?}"),
+            Fault::Velocity(word, value) => format!("particle word {word} = {value}"),
+        };
+        let ctx = Arc::new(pollster::block_on(GpuContext::new()).expect("required WGSL adapter"));
+        let mut driver = forward_driver(ctx);
+        let mut slot = CanonicalMeteorologySlot::default();
+        let source = weather.bracket(driver.meteorology_context());
+        let prepared = driver
+            .prepare_canonical_meteorology(source, &mut slot)
+            .unwrap();
+        let owners = Arc::clone(prepared.resources());
+        drop(prepared);
+        let met = with_host_fields(&owners, &wind, &absent);
+        pollster::block_on(driver.run_timestep(&met, &forcing)).unwrap();
+        if let Fault::Velocity(word, value) = &fault {
+            TEST_LEDGER_FAULT.set(Some(LedgerFault::ParticleWord {
+                slots: [0, 0],
+                word: *word,
+                bits: value.to_bits(),
+            }));
+        }
+        pollster::block_on(driver.run_timestep(&met, &forcing)).unwrap();
+        let before = pollster::block_on(driver.test_raw_particles());
+        assert!(before[0].is_active(), "{label}");
+        if let Fault::Grid(analysis, invalid) = &fault {
+            overwrite_grids(
+                driver.meteorology_context(),
+                &owners,
+                &[*analysis],
+                *invalid,
+            );
+        }
+        let _ = pollster::block_on(driver.run_timestep(&met, &forcing));
+        let after = pollster::block_on(driver.test_raw_particles());
+        if matches!(fault, Fault::Grid(..)) {
+            still(&before, &after, &label);
+        }
+        assert!(
+            pollster::block_on(driver.sync_particle_store()).is_err(),
+            "{label}"
+        );
+        assert!(pollster::block_on(driver.finalize()).is_err(), "{label}");
+
+        let mut driver = backward_driver();
+        let mut slot = CanonicalMeteorologySlot::default();
+        let source = weather.bracket(driver.meteorology_context());
+        let prepared = driver
+            .prepare_canonical_meteorology(source, &mut slot)
+            .unwrap();
+        let owners = Arc::clone(prepared.resources());
+        drop(prepared);
+        let met = with_host_fields(&owners, &wind, &absent);
+        pollster::block_on(driver.run_timestep(&met, &forcing)).unwrap();
+        match &fault {
+            Fault::Grid(analysis, invalid) => overwrite_grids(
+                driver.meteorology_context(),
+                &owners,
+                &[*analysis],
+                *invalid,
+            ),
+            Fault::Velocity(word, value) => {
+                driver.test_write_particle_word(0, *word, value.to_bits());
+            }
+        }
+        let before = pollster::block_on(driver.test_raw_particles());
+        let result = pollster::block_on(driver.run_timestep(&met, &forcing));
+        let error = result.expect_err(&label);
+        println!("PBL-INVALID-668 backward, {label}: {error}");
+        let after = pollster::block_on(driver.test_raw_particles());
+        assert_eq!(
+            bytemuck::cast_slice::<_, u8>(&before),
+            bytemuck::cast_slice::<_, u8>(&after),
+            "{label}"
         );
     }
 }

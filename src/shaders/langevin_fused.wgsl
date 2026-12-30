@@ -263,6 +263,12 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(num_workgroups) 
         }
     }
 
+    // An invalid velocity, height or density gradient ends the run. It is never replaced (#668).
+    if (!are_finite(vec4<f32>(particle.pos_z, particle.turb_u, particle.turb_v, particle.turb_w))) {
+        refuse_step(params.fatal_word);
+        return;
+    }
+
     // Only the changed fields. A mass word is never assigned here (docs/mass-ledger.md).
     particles[particle_id].pos_z = particle.pos_z;
     particles[particle_id].turb_u = particle.turb_u;

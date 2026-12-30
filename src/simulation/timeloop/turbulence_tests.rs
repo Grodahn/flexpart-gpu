@@ -5,6 +5,7 @@
 //! `pbl_surface_tests.rs` has the same tests for the path with canonical weather.
 
 use super::*;
+use crate::gpu::turbulence_inputs::INVALID_PBL_VALUES;
 use crate::gpu::{ConcentrationGridShape, ConcentrationGriddingParams};
 use crate::particles::{Particle, FLAG_ACTIVE};
 use crate::physics::VelocityToGridScale;
@@ -21,6 +22,8 @@ const LEVELS: usize = 8;
 const STEPS: usize = 9;
 /// First step with a particle.
 const RELEASE_STEP: usize = 2;
+/// Mixing heights of zero.
+const NO_DIAGNOSIS: (usize, f32) = (3, 0.0);
 
 struct Weather {
     wind: WindField3D,
@@ -183,7 +186,7 @@ fn test_turbulence_legacy_forward_refused_lane_ends_run_without_result() {
         let before = pollster::block_on(driver.test_raw_particles());
         assert!(before[0].is_active() && before[0].turb_u != 0.0);
         assert_eq!(driver.particle_store().active_count(), 1);
-        TEST_UNUSABLE_STEP_GRIDS.set(true);
+        TEST_STEP_GRID_VALUE.set(Some(NO_DIAGNOSIS));
         let mut result =
             pollster::block_on(driver.run_legacy_diagnostic_timestep(&met, &forcing)).map(|_| ());
         if !sync_each_step {
@@ -216,7 +219,7 @@ fn test_turbulence_legacy_forward_refusal_of_last_step_is_found() {
         let met = weather.bracket(driver.current_time_seconds());
         let forcing = ForwardStepForcing::default();
         for step in 0..STEPS {
-            TEST_UNUSABLE_STEP_GRIDS.set(step == STEPS - 1);
+            TEST_STEP_GRID_VALUE.set((step == STEPS - 1).then_some(NO_DIAGNOSIS));
             pollster::block_on(driver.run_legacy_diagnostic_timestep(&met, &forcing)).unwrap();
         }
         assert!(!driver.has_remaining_steps());
@@ -276,7 +279,7 @@ fn test_turbulence_legacy_backward_refused_lane_ends_run_without_result() {
     let before = pollster::block_on(driver.test_raw_particles());
     assert!(before[0].is_active() && before[0].turb_u != 0.0);
     let host = words(driver.particle_store().as_slice()).to_vec();
-    TEST_UNUSABLE_STEP_GRIDS.set(true);
+    TEST_STEP_GRID_VALUE.set(Some(NO_DIAGNOSIS));
     for request in ["refused step", "later step"] {
         let result = pollster::block_on(driver.run_legacy_diagnostic_timestep(&met, &forcing));
         assert_refused(result.map(|_| ()), request);
@@ -286,5 +289,79 @@ fn test_turbulence_legacy_backward_refused_lane_ends_run_without_result() {
             "{request}"
         );
         assert_eq!(words(driver.particle_store().as_slice()), host, "{request}");
+    }
+}
+
+/// Each invalid value ends the step in both drivers, before the turbulence moves a particle (#668).
+#[test]
+fn test_turbulence_legacy_invalid_values_end_the_step() {
+    let weather = Weather::new();
+    let forcing = ForwardStepForcing::default();
+    for invalid in INVALID_PBL_VALUES {
+        let label = format!("{invalid:?}");
+        let mut forward = forward_driver(2.5, true);
+        let met = weather.bracket(forward.current_time_seconds());
+        for _ in 0..=RELEASE_STEP {
+            pollster::block_on(forward.run_legacy_diagnostic_timestep(&met, &forcing)).unwrap();
+        }
+        let before = pollster::block_on(forward.test_raw_particles());
+        TEST_STEP_GRID_VALUE.set(Some(invalid));
+        let result = pollster::block_on(forward.run_legacy_diagnostic_timestep(&met, &forcing));
+        assert_refused(result.map(|_| ()), &label);
+        let after = pollster::block_on(forward.test_raw_particles());
+        assert_eq!(words(&after), words(&stopped(&before)), "{label}");
+        assert_refused(pollster::block_on(forward.finalize()).map(|_| ()), &label);
+
+        let mut backward = backward_driver();
+        let met = weather.bracket(backward.current_time_seconds() - 60);
+        pollster::block_on(backward.run_legacy_diagnostic_timestep(&met, &forcing)).unwrap();
+        let before = pollster::block_on(backward.test_raw_particles());
+        TEST_STEP_GRID_VALUE.set(Some(invalid));
+        let result = pollster::block_on(backward.run_legacy_diagnostic_timestep(&met, &forcing));
+        assert_refused(result.map(|_| ()), &label);
+        let after = pollster::block_on(backward.test_raw_particles());
+        assert_eq!(words(&after), words(&stopped(&before)), "{label}");
+    }
+}
+
+/// A density gradient that is not finite is refused before the step changes anything (#668).
+#[test]
+fn test_turbulence_drivers_refuse_a_nonfinite_density_gradient() {
+    let weather = Weather::new();
+    for value in [f32::NAN, f32::INFINITY, f32::NEG_INFINITY] {
+        let invalid = ForwardStepForcing {
+            rho_grad_over_rho: value,
+            ..Default::default()
+        };
+        let valid = ForwardStepForcing::default();
+        let mut forward = forward_driver(2.5, true);
+        let mut backward = backward_driver();
+        let met = weather.bracket(forward.current_time_seconds());
+        let back = weather.bracket(backward.current_time_seconds() - 60);
+        for _ in 0..=RELEASE_STEP {
+            pollster::block_on(forward.run_legacy_diagnostic_timestep(&met, &valid)).unwrap();
+            pollster::block_on(backward.run_legacy_diagnostic_timestep(&back, &valid)).unwrap();
+        }
+        let state = |forward: &ForwardTimeLoopDriver, backward: &BackwardTimeLoopDriver| {
+            [
+                words(&pollster::block_on(forward.test_raw_particles())).to_vec(),
+                words(&pollster::block_on(backward.test_raw_particles())).to_vec(),
+            ]
+        };
+        let before = state(&forward, &backward);
+        let results = [
+            pollster::block_on(forward.run_legacy_diagnostic_timestep(&met, &invalid)).map(drop),
+            pollster::block_on(backward.run_legacy_diagnostic_timestep(&back, &invalid)).map(drop),
+        ];
+        for result in results {
+            assert!(
+                matches!(result, Err(TimeLoopError::InvalidDensityGradient { .. })),
+                "{value}: {result:?}"
+            );
+        }
+        assert_eq!(state(&forward, &backward), before, "{value}");
+        // The refused forcing did not start a step, so both runs go on.
+        pollster::block_on(forward.run_legacy_diagnostic_timestep(&met, &valid)).unwrap();
+        pollster::block_on(backward.run_legacy_diagnostic_timestep(&back, &valid)).unwrap();
     }
 }

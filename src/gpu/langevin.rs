@@ -391,9 +391,9 @@ mod tests {
     use crate::particles::{Particle, ParticleInit, MAX_SPECIES};
     use crate::pbl::{HannaParams, PblState};
     use crate::physics::{
-        compute_cbl_bigaussian_pdf, compute_hanna_params, obukhov_length_from_inverse,
-        sample_cbl_vertical_velocity, update_particles_turbulence_langevin_with_rng_cpu,
-        CblPdfInputs, HannaInputs, PhiloxRng,
+        compute_cbl_bigaussian_pdf, compute_hanna_params, sample_cbl_vertical_velocity,
+        turbulence_obukhov_length, update_particles_turbulence_langevin_with_rng_cpu, CblPdfInputs,
+        HannaInputs, PhiloxRng,
     };
 
     #[test]
@@ -625,7 +625,7 @@ mod tests {
         compute_hanna_params(HannaInputs {
             ust: pbl.ustar[[i, j]],
             wst: pbl.wstar[[i, j]],
-            ol: obukhov_length_from_inverse(pbl.oli[[i, j]]),
+            ol: turbulence_obukhov_length(pbl.oli[[i, j]]),
             h: pbl.hmix[[i, j]],
             z: particle.pos_z,
         })

@@ -4,13 +4,14 @@
 // Hanna profile of each active particle for `langevin.wgsl`. A refused lane gets zeros, and the
 // mixing height zero tells the second stage to leave its particle alone. The state of the particle is
 // checked here, too, so that an invalid one is not changed by the second stage (#668).
+// The quotient of the density pair goes to the second stage in the word `density_quotient` (#625).
 // The profile, its FLEXPART origin and the differences are in `hanna_profiles.wgsl`.
 //
 // Inputs:
 //   binding(0): particles storage buffer (Particle[particle_count])
-//   binding(1-4): `turbulence_lane_inputs.wgsl`
-//   binding(5): output HannaParams storage buffer (HannaParams[particle_count])
-//   binding(6): uniform params (particle_count, gate_workgroups, fatal_word, pad)
+//   binding(1-5): `turbulence_lane_inputs.wgsl`
+//   binding(6): output HannaParams storage buffer (HannaParams[particle_count])
+//   binding(7): uniform params (particle_count, gate_workgroups, fatal_word, pad)
 
 const FLAG_ACTIVE: u32 = 1u;
 
@@ -49,12 +50,12 @@ struct HannaDispatchParams {
 @group(0) @binding(0)
 var<storage, read> particles: array<Particle>;
 
-// Bindings 1 to 4 are in `turbulence_lane_inputs.wgsl`.
-
-@group(0) @binding(5)
-var<storage, read_write> outputs: array<HannaParams>;
+// Bindings 1 to 5 are in `turbulence_lane_inputs.wgsl`.
 
 @group(0) @binding(6)
+var<storage, read_write> outputs: array<HannaParams>;
+
+@group(0) @binding(7)
 var<uniform> params: HannaDispatchParams;
 
 fn zero_hanna_params() -> HannaParams {
@@ -87,10 +88,12 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(num_workgroups) 
     let sampled = pbl_samples[particle_id];
     let ol = obukhov_length_from_inverse(sampled.z);
 
-    let hanna = compute_hanna(sampled.x, sampled.y, ol, sampled.w, particle.pos_z);
+    var hanna = compute_hanna(sampled.x, sampled.y, ol, sampled.w, particle.pos_z);
+    hanna.density_quotient = density_quotient(particle_id);
     if (!are_finite(vec4<f32>(particle.pos_z, particle.turb_u, particle.turb_v, particle.turb_w))
         || !are_finite(vec4<f32>(hanna.sigu, hanna.sigv, hanna.sigw, hanna.dsigwdz))
-        || !are_finite(vec4<f32>(hanna.tlu, hanna.tlv, hanna.tlw, hanna.zeta))) {
+        || !are_finite(vec4<f32>(hanna.tlu, hanna.tlv, hanna.tlw, hanna.zeta))
+        || !are_finite(vec4<f32>(hanna.density_quotient))) {
         refuse_step(params.fatal_word);
         outputs[particle_id] = zero_hanna_params();
         return;

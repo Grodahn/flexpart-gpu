@@ -314,8 +314,8 @@ heights and their neighbours in binary32, the interior, both analyses and times 
 | WARP, software WGSL | all of the above; `density-sampler.json` of the test names the adapter |
 | GeForce MX150, Vulkan, driver 582.42 (2026-12-29, revision `3c4e8e45`) | all of the above. 344 of 344 rows inside the registered rule; largest share: density 5.2 %, gradient 4.3 %, quotient at the particle 4.3 %. 35,544 values with equal bits. SHA-256 of `density-sampler.json`: `4e0fffa74ed768055d67a08e903707742d289124dc7cbfde1dfea8ea74eae365` |
 
-Evidence level: isolated device stage with a test consumer. No run uses the sampler, so the deterministic path has no
-new pipeline, buffer or dispatch.
+Evidence level: isolated device stage with a test consumer. Runs with turbulence use the sampler since [D](density-drift-625.md#implementation). The deterministic
+path has no new pipeline, buffer or dispatch.
 
 ## Handoff to D and E
 
@@ -330,8 +330,8 @@ particle and 556 dispatches for one time, calculated from its buffers, and D sam
 **D also needs** P6 and P7 of #113, the substep rule of #630, and the decision D3 for CBL. It must not form the quotient on
 the grid. An absent field or a failed lane ends the step.
 
-The original evidence, the comparison rule and the design of D are in [density-drift-625.md](density-drift-625.md). The original samples the pair once
-for each pass of the PBL loop, not for each substep.
+D is implemented for one pass in each step: [evidence, design and result](density-drift-625.md#implementation). The original samples the pair once
+for each pass of the PBL loop, not for each substep. Several passes stay with #630.
 
 **E** stays as planned: it removes `rho_grad_over_rho` after D covers the forward and the backward path.
 

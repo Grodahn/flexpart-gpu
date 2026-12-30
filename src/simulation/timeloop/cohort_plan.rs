@@ -209,8 +209,9 @@ impl CohortRunFeatures {
 
     /// Transport with turbulence, without deposition and gridded output (#113 P7).
     ///
-    /// The plan needs [`MeteorologyResidency::with_pbl_surface`] and one cohort. It counts memory. It
-    /// does not say that the physics of such a run is complete.
+    /// The plan needs [`MeteorologyResidency::with_pbl_surface`],
+    /// [`MeteorologyResidency::with_air_density`] and one cohort. It counts memory. It does not say
+    /// that the physics of such a run is complete.
     pub const STANDARD: Self = Self {
         mode: ForwardTimeLoopMode::Standard,
         ..Self::DETERMINISTIC
@@ -268,6 +269,11 @@ impl CohortRunFeatures {
         if !met.pbl_surface {
             return Err(CohortPlanError::UnsupportedFeature(
                 "turbulence without the PBL grids of the weather stream",
+            ));
+        }
+        if !met.air_density {
+            return Err(CohortPlanError::UnsupportedFeature(
+                "turbulence without the air density of the weather stream",
             ));
         }
         // Only the scheduler waits for every step, and it does not run turbulence.
@@ -695,7 +701,7 @@ const ASSUMPTIONS: &[&str] = &[
 /// Further conditions of a run with turbulence.
 const TURBULENCE_ASSUMPTIONS: &[&str] = &[
     "host wind and surface fields of the step input are part of the declared bytes",
-    "memory only: turbulence is not scientifically complete, and the density drift (#625) will add resources",
+    "memory only: turbulence is not scientifically complete",
 ];
 
 impl CohortPlan {

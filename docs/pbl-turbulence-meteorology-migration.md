@@ -202,7 +202,7 @@ first; no status below is a completion claim.
 | `surface_solar_radiation` | MIGRATED on request (P4); the kernel only passes it on | scientific ownership #114 |
 | `friction_velocity`, `inverse_obukhov_length`, `convective_velocity_scale` | Derived at the source times and interpolated in time on request ([P5](#p5-derive-the-diagnostics-at-source-times-and-interpolate-the-derived-quantities)); sampled at the particle on request ([P6](#p6-sample-pbl-diagnostics-on-resident-particle-lanes)) | read by `standard-run` (P7) |
 | `mixing_height` | Larger of both analyses on request (P5), and of the four nodes at the particle (P6) | read by `standard-run` (P7) |
-| `air_density`, `density_gradient` | BLOCKED | #625; GPU producer, canonical adoption and a sampler for particle lanes (#647) exist, the handoff is open: [#625 contract](research/air-density-gradient-625.md) |
+| `air_density`, `density_gradient` | ACTIVE | #625; canonical runs sample the pair of each particle: [handoff](research/density-drift-625.md#implementation). Host winds keep the prescribed value of F5 until package E |
 | `tropopause_height` | NOT APPLICABLE while #62 is open | no consumer exists (F8) |
 | `temperature`, `specific_humidity` for PBL | MIGRATED on request: the Richardson mixing height reads the native columns (#667) | read by `standard-run` (P7) |
 | A-2/A-3 particle-level PBL lookup | MIGRATED (P6): both drivers sample in every step with turbulence; with host fields from one grid at the step time | #117 for the host fields |

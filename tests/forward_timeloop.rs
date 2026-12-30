@@ -1,3 +1,5 @@
+#[path = "support/bracket_density.rs"]
+mod bracket_density;
 #[path = "support/gpu_context.rs"]
 mod gpu_context;
 
@@ -1055,12 +1057,14 @@ fn test_forward_timeloop_verified_release_injection_production() {
             Arc::new(wp.prepare(ctx, &s, &mut encoder).unwrap())
         });
         ctx.queue.submit(Some(encoder.finish()));
+        let density = bracket_density::prepared_density(ctx, snapshots.each_ref(), views, &uv);
         let bracket = CanonicalMeteorologyBracket::from_shared_height_vector(
             snapshots.each_ref(),
             views,
             uv,
             w,
         )
+        .and_then(|bracket| bracket.with_air_density(density))
         .unwrap();
         let prepared = driver
             .prepare_canonical_meteorology(bracket, &mut slot)

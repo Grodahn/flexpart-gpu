@@ -10,7 +10,7 @@ use flexpart_gpu::{simulation::weather::dataset_sha256, validation::mass_ledger:
 const FIXTURES: &str = "fixtures/meteorology/prepared-flex-extract-v1";
 const FLUX_MANIFEST: &str =
     "fixtures/meteorology/era5-dataset-v1/m1-scale-b-pbl-fluxes.dataset.json";
-const WORKLOAD: &str = "fixtures/scale/standard-stage-b-113-v1/workload.json";
+const WORKLOAD: &str = "fixtures/scale/standard-stage-b-625-v1/workload.json";
 const STAMPS: [&str; 3] = ["1994102321", "1994102400", "1994102403"];
 /// 1994-10-23 21 UTC.
 const FIRST_EPOCH: i64 = 782_946_000;
@@ -202,7 +202,9 @@ fn test_standard_run_completes_and_repeats_on_native_files() {
     let plan = planned.json("plan.json");
     assert_eq!(plan["state"], "PLANNED");
     let rows = plan["plan"]["resources"].as_array().expect("resources");
-    assert!(rows.iter().any(|row| row["name"] == "turbulence_queries"));
+    for name in ["turbulence_queries", "turbulence_density_samples"] {
+        assert!(rows.iter().any(|row| row["name"] == name), "{name}");
+    }
     assert_eq!(plan["plan"]["cohort_count"], 1);
     assert!(!planned.path("receipt.json").exists());
 
@@ -300,7 +302,8 @@ fn test_standard_run_workload_accepts_the_declared_physics_only() {
         ("/simulation/particles", json!(0)),
         ("/simulation/mass_kg", json!(-1.0)),
         ("/simulation/physics/model", json!("skewed_pbl_turbulence")),
-        ("/simulation/physics/density_drift", json!("canonical")),
+        // The declaration of the runs before the density drift, for example of #113.
+        ("/simulation/physics/density_drift", json!("none")),
         ("/simulation/physics/density_drift", json!(0.0)),
         (
             "/simulation/physics/x_displacement_scaling",

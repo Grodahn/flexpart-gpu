@@ -82,7 +82,7 @@ struct Outcome {
 
 /// Sampler, gate and turbulence for the first `active` slots.
 fn step(ctx: &GpuContext, start: &[Particle], active: usize, path: Path) -> Outcome {
-    let sampling = TurbulenceSampling::new(ctx, &host_grid(&domain(5.0, SHAPE.0)), CAPACITY)
+    let sampling = TurbulenceSampling::new(ctx, &host_grid(&domain(5.0, SHAPE.0)), CAPACITY, false)
         .expect("lanes of the test");
     let run = ResidentTransportStatus::new(ctx, CAPACITY).unwrap();
     let mut particles = ParticleBuffers::from_particles(ctx, start);
@@ -94,6 +94,7 @@ fn step(ctx: &GpuContext, start: &[Particle], active: usize, path: Path) -> Outc
             ctx,
             &particles,
             &PblSource::StepTime(&pbl),
+            None,
             &run,
             &mut encoder,
         )
@@ -244,7 +245,7 @@ fn test_turbulence_kernels_refuse_without_complete_gate() {
 fn test_turbulence_verdict_stays_refused() {
     let ctx = context();
     let grid = host_grid(&domain(5.0, SHAPE.0));
-    let sampling = TurbulenceSampling::new(&ctx, &grid, CAPACITY).unwrap();
+    let sampling = TurbulenceSampling::new(&ctx, &grid, CAPACITY, false).unwrap();
     let run = ResidentTransportStatus::new(&ctx, CAPACITY).unwrap();
     let pbl = grids(&ctx, SHAPE);
     let submit = |start: &[Particle]| {
@@ -252,7 +253,7 @@ fn test_turbulence_verdict_stays_refused() {
         let mut encoder = ctx.device.create_command_encoder(&Default::default());
         let source = PblSource::StepTime(&pbl);
         sampling
-            .encode(&ctx, &particles, &source, &run, &mut encoder)
+            .encode(&ctx, &particles, &source, None, &run, &mut encoder)
             .unwrap();
         sampling.encode_verdict(&run, &mut encoder);
         ctx.submit(encoder.finish()).unwrap();
@@ -278,11 +279,11 @@ fn test_turbulence_host_grid_is_never_sampled_without_its_wrap() {
     let particles = ParticleBuffers::from_particles(&ctx, &[particle(1)]);
     let sample = |xlon0: f64, nx: usize| {
         let grid = host_grid(&domain(xlon0, nx));
-        let sampling = TurbulenceSampling::new(&ctx, &grid, 1)?;
+        let sampling = TurbulenceSampling::new(&ctx, &grid, 1, false)?;
         let mut encoder = ctx.device.create_command_encoder(&Default::default());
         let pbl = grids(&ctx, (nx, SHAPE.1));
         let source = PblSource::StepTime(&pbl);
-        sampling.encode(&ctx, &particles, &source, &run, &mut encoder)
+        sampling.encode(&ctx, &particles, &source, None, &run, &mut encoder)
     };
     // The full circle in both conventions.
     for xlon0 in [0.0, -180.0] {
@@ -308,7 +309,7 @@ fn test_turbulence_host_grid_is_never_sampled_without_its_wrap() {
 fn test_turbulence_sampling_refuses_foreign_resources() {
     let (ctx, other) = (context(), context());
     let grid = host_grid(&domain(5.0, SHAPE.0));
-    let sampling = TurbulenceSampling::new(&ctx, &grid, CAPACITY).unwrap();
+    let sampling = TurbulenceSampling::new(&ctx, &grid, CAPACITY, false).unwrap();
     let run = ResidentTransportStatus::new(&ctx, CAPACITY).unwrap();
     let short_run = ResidentTransportStatus::new(&ctx, CAPACITY - 1).unwrap();
     let (own, foreign) = (grids(&ctx, SHAPE), grids(&other, SHAPE));
@@ -320,7 +321,7 @@ fn test_turbulence_sampling_refuses_foreign_resources() {
     let encode = |ctx: &GpuContext, particles, grids, run| {
         let mut encoder = ctx.device.create_command_encoder(&Default::default());
         let source = PblSource::StepTime(grids);
-        sampling.encode(ctx, particles, &source, run, &mut encoder)
+        sampling.encode(ctx, particles, &source, None, run, &mut encoder)
     };
     encode(&ctx, &particles, &own, &run).unwrap();
     assert!(encode(&other, &particles, &own, &run).is_err());

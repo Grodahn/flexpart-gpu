@@ -675,12 +675,12 @@ fn test_cohort_plan_unsupported_features_are_refused_by_name() {
 fn turbulence_request(particles: u64) -> CohortPlanRequest {
     CohortPlanRequest {
         features: CohortRunFeatures::STANDARD,
-        meteorology: STAGE_B.with_pbl_surface(),
+        meteorology: STAGE_B.with_pbl_surface().with_air_density(),
         ..request(particles)
     }
 }
 
-/// The plan with turbulence is the deterministic one of the same weather and four rows more (#113 P7).
+/// The plan with turbulence is the deterministic one of the same weather and five rows more (#113 P7, #625).
 #[test]
 fn test_cohort_plan_turbulence_adds_exactly_its_resources() {
     for particles in [1, 1_000_000] {
@@ -711,11 +711,12 @@ fn test_cohort_plan_turbulence_adds_exactly_its_resources() {
                 ("turbulence_queries", storage, 32 * particles),
                 ("turbulence_lane_status", storage, 4 * particles + 4),
                 ("turbulence_pbl_samples", storage, 16 * particles),
+                ("turbulence_density_samples", storage, 8 * particles),
                 ("turbulence_control", ResourcePlace::DeviceControl, 1_024),
             ]
         );
-        // 52 bytes for each slot. They count in every phase, on the device only.
-        let bytes = 52 * particles + 4 + 1_024;
+        // 60 bytes for each slot. They count in every phase, on the device only.
+        let bytes = 60 * particles + 4 + 1_024;
         let peak = |plan: &CohortPlan| plan.gpu.batch_peak_bytes;
         assert_eq!(peak(&plan) - peak(&base), bytes);
         assert_eq!(
@@ -743,7 +744,7 @@ fn test_cohort_plan_turbulence_refuses_what_it_does_not_count() {
         change(&mut request);
         CohortPlan::new(&request).expect_err("refused").to_string()
     };
-    let cases: [(Change, &str); 10] = [
+    let cases: [(Change, &str); 11] = [
         (|r| r.features.compaction = true, "particle compaction"),
         (
             |r| r.features.separated_turbulence = true,
@@ -767,6 +768,10 @@ fn test_cohort_plan_turbulence_refuses_what_it_does_not_count() {
         (
             |r| r.meteorology.pbl_surface = false,
             "turbulence without the PBL grids of the weather stream",
+        ),
+        (
+            |r| r.meteorology.air_density = false,
+            "turbulence without the air density of the weather stream",
         ),
         (
             |r| r.meteorology.preparation_between_steps = true,

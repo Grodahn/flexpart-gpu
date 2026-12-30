@@ -93,8 +93,8 @@ const LOADING_UNIFORMS: &[u64] = &[16, 16, 48, 16, 48];
 /// What the turbulence keeps beside its lanes: permit and verdict (`turbulence_inputs.rs`).
 const TURBULENCE_KEPT: &[Small] = &[(STORAGE_COPIED, &[8]), (READBACK, &[4])];
 /// Uniforms of a turbulence step, each with its upload: reset and particle queries, weights and mixing
-/// height of the PBL grids at the step time, sampler, gate and fused kernel.
-const TURBULENCE_UNIFORMS: &[u64] = &[16, 16, 16, 16, 32, 16, 64];
+/// height of the PBL grids at the step time, both samplers, gate and fused kernel.
+const TURBULENCE_UNIFORMS: &[u64] = &[16, 16, 16, 16, 32, 32, 16, 64];
 /// Uniform of the PBL derivation of one analysis.
 const DERIVATION_UNIFORMS: &[u64] = &[16];
 /// Largest share of the estimate that the device may stay below it [percent].
@@ -443,7 +443,6 @@ fn usage_of(resource: &ResourceEstimate) -> BufferUse {
             | "cached_winds"
             | "cached_column_status"
             | "target_heights"
-            | "turbulence_pbl_samples"
             | "pbl_derivation_output",
         ) => STORAGE_READ,
         (
@@ -456,6 +455,8 @@ fn usage_of(resource: &ResourceEstimate) -> BufferUse {
             | "pbl_fields"
             | "turbulence_queries"
             | "turbulence_lane_status"
+            | "turbulence_pbl_samples"
+            | "turbulence_density_samples"
             | "derived_pbl_grids"
             | "loading_pbl_grids",
         ) => STORAGE_COPIED,
@@ -823,7 +824,10 @@ fn test_cohort_plan_covers_device_memory_of_a_run_with_turbulence() {
     println!("adapter: {:?}", ctx.adapter_info());
     release_startup_upload(&ctx);
     let allocated = AllocatedBytes::of_device(&ctx.device, &ctx.queue);
-    let loading = Weather::new().residency().with_pbl_surface();
+    let loading = Weather::new()
+        .residency()
+        .with_pbl_surface()
+        .with_air_density();
     let resident_only = MeteorologyResidency {
         loading_analyses: 0,
         ..loading
@@ -861,10 +865,11 @@ fn test_cohort_plan_covers_device_memory_of_a_run_with_turbulence() {
         };
         let [start, end] = [FIRST_STEP, STAGGERED_END].map(|text| time(text).unix_seconds());
         let stream = WeatherStream::new(Arc::clone(&ctx), source, start, end);
-        let mut weather = pollster::block_on(stream)
+        let weather = pollster::block_on(stream)
             .expect("weather stream")
             .with_pbl_surface()
             .expect("PBL grids");
+        let mut weather = pollster::block_on(weather.with_air_density()).expect("air density");
         let bracket = pollster::block_on(weather.next_bracket())
             .expect("prepared bracket")
             .expect("first bracket");
@@ -963,7 +968,7 @@ fn test_cohort_plan_covers_device_memory_of_a_run_with_turbulence() {
             "TURBULENCE-PLAN-113 {particles} particles: {} bytes more, {lanes} in lanes",
             with - without
         );
-        assert_eq!(rows.len(), 4);
+        assert_eq!(rows.len(), 5);
         assert_eq!(with - without, lanes + allocated.sum(TURBULENCE_KEPT));
 
         // The next analysis is prepared while the driver with turbulence exists.

@@ -7,6 +7,7 @@
 use super::{CohortPlanError, MeteorologyOwnership, MeteorologyResidency};
 use crate::gpu::advection_resident::{ResidentTransportStatus, PREDICTOR_STATE_REGIONS};
 use crate::gpu::meteorology::resident::ResidentQueryLane;
+use crate::gpu::meteorology::shared_density_sample::DENSITY_SAMPLE_BYTES;
 use crate::gpu::meteorology::shared_wind::cell_index_order::CellIndexOrderBytes;
 use crate::gpu::pbl_sample::PBL_SAMPLE_BYTES;
 use crate::gpu::release::ReleaseSampling;
@@ -47,8 +48,8 @@ const STEP_CONTROL_ALLOWANCE: u64 = 8_192;
 /// Allowance for target status, qualification word, placeholders and uniforms of the wind
 /// preparation [bytes].
 const PREPARATION_CONTROL_ALLOWANCE: u64 = 4_096;
-/// Allowance for permit, verdict and the seven uniform buffers of a turbulence step [bytes].
-/// They need 364 bytes, with the uploads of the uniforms.
+/// Allowance for permit, verdict and the eight uniform buffers of a turbulence step [bytes].
+/// They need 428 bytes, with the uploads of the uniforms.
 const TURBULENCE_CONTROL_ALLOWANCE: u64 = 1_024;
 
 /// Who holds a resource, which decides how often a resident batch needs it.
@@ -244,12 +245,12 @@ fn population_resources() -> Vec<Resource> {
     .into()
 }
 
-/// What a run with turbulence has in addition: boundary-layer values at the particles,
-/// `TurbulenceSampling` (#113 P6).
+/// What a run with turbulence has in addition: boundary-layer values and density pair at the
+/// particles, `TurbulenceSampling` (#113 P6, #625).
 ///
 /// The first step with turbulence allocates them and the driver keeps them, so the run needs them
 /// from its start. The fused kernel owns no other buffer, and the model top of #644 has none.
-pub(super) fn turbulence_resources() -> [Resource; 4] {
+pub(super) fn turbulence_resources() -> [Resource; 5] {
     use ResourcePlace::{DeviceControl, DeviceStorage};
 
     let query = size_of::<ResidentQueryLane>() as u64;
@@ -266,6 +267,11 @@ pub(super) fn turbulence_resources() -> [Resource; 4] {
             "turbulence_pbl_samples",
             DeviceStorage,
             per_particle(PBL_SAMPLE_BYTES),
+        ),
+        (
+            "turbulence_density_samples",
+            DeviceStorage,
+            per_particle(DENSITY_SAMPLE_BYTES),
         ),
         ("turbulence_control", DeviceControl, control),
     ]

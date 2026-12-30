@@ -132,7 +132,8 @@ pub fn compute_hanna_params(inputs: HannaInputs) -> HannaParams {
         tlu,
         tlv,
         tlw,
-        _pad: [0.0; 3],
+        density_quotient: 0.0,
+        _pad: [0.0; 2],
     }
 }
 

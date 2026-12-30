@@ -102,7 +102,9 @@ impl PblSamples {
             ctx.device.create_buffer(&wgpu::BufferDescriptor {
                 label: Some("PBL values at the particles"),
                 size,
-                usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_SRC,
+                usage: wgpu::BufferUsages::STORAGE
+                    | wgpu::BufferUsages::COPY_SRC
+                    | wgpu::BufferUsages::COPY_DST,
                 mapped_at_creation: false,
             })
         })?;

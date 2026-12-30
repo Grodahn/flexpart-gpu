@@ -12,8 +12,8 @@
 //
 // Bindings:
 //   @binding(0): particles (read_write)
-//   @binding(1-4): `turbulence_lane_inputs.wgsl`
-//   @binding(5): uniform FusedLangevinParams
+//   @binding(1-5): `turbulence_lane_inputs.wgsl`
+//   @binding(6): uniform FusedLangevinParams
 
 const FLAG_ACTIVE: u32 = 1u;
 
@@ -75,9 +75,9 @@ struct FusedLangevinParams {
 @group(0) @binding(0)
 var<storage, read_write> particles: array<Particle>;
 
-// Bindings 1 to 4 are in `turbulence_lane_inputs.wgsl`.
+// Bindings 1 to 5 are in `turbulence_lane_inputs.wgsl`.
 
-@group(0) @binding(5)
+@group(0) @binding(6)
 var<uniform> params: FusedLangevinParams;
 
 // ---------------------------------------------------------------------------
@@ -186,6 +186,8 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(num_workgroups) 
     let wst = sampled.y;
     let h_pbl = sampled.w;
     let ol = obukhov_length_from_inverse(sampled.z);
+    // One of the two is zero: the host refuses a prescribed value beside sampled lanes (#625).
+    let rho_grad_over_rho = params.rho_grad_over_rho + density_quotient(particle_id);
 
     // --- Compute full Hanna params inline (replaces separate Hanna dispatch) ---
     var hanna = compute_hanna(ust, wst, ol, h_pbl, particle.pos_z);
@@ -227,7 +229,7 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(num_workgroups) 
     if (params.n_substeps == 0u) {
         particle.turb_w = update_vertical_component(
             particle.turb_w, hanna, params.dt_seconds,
-            params.dt_seconds / hanna.tlw, params.rho_grad_over_rho, eta_w01.x);
+            params.dt_seconds / hanna.tlw, rho_grad_over_rho, eta_w01.x);
     } else {
         let dt_sub = params.dt_seconds / f32(params.n_substeps);
         let dt_over_tlw = dt_sub / hanna.tlw;
@@ -240,7 +242,7 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(num_workgroups) 
             // The sign that the previous substep left, also if it belongs to an earlier step.
             particle.turb_w = f32(particle.cbt) * update_vertical_component(
                 particle.turb_w, hanna, dt_sub,
-                dt_over_tlw, params.rho_grad_over_rho, eta);
+                dt_over_tlw, rho_grad_over_rho, eta);
 
             let z_before = particle.pos_z;
             let position = displace_in_layer(z_before, particle.turb_w * hanna.sigw * dt_sub, h);

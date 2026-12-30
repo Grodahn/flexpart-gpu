@@ -8,7 +8,6 @@ use crate::io::{
 };
 use crate::simulation::timeloop::config::ForwardTimeLoopMode;
 use crate::simulation::timeloop::error::TimeLoopError;
-use crate::simulation::timeloop::forcing::ForwardStepForcing;
 use crate::simulation::timeloop::meteorology::{
     CanonicalMeteorologyBracket, CanonicalMeteorologyResources, CanonicalMeteorologySlot,
     MetTimeBracket, PreparedCanonicalMeteorology,
@@ -33,20 +32,14 @@ pub(super) struct PreparedMeteorology {
 /// Call it before the step changes anything. Without the PBL grids the diagnosis would read a host
 /// buffer that nobody has filled.
 /// # Errors
-/// Rejects weather without PBL grids, the diagnostic host replacement of the PBL kernel, and a density
-/// value for the whole domain, which is no input of a run on real weather (#625).
+/// Rejects weather without PBL grids and the diagnostic host replacement of the PBL kernel. The density
+/// term has its own admission, `admit_density_term`.
 pub(super) fn admit_native_turbulence(
     canonical: &CanonicalMeteorologyResources<'_>,
-    forcing: &ForwardStepForcing,
 ) -> Result<(), MeteorologyCompositionError> {
     if !canonical.drives_pbl(is_gpu_pbl_enabled())? {
         return Err(MeteorologyCompositionError::Missing(
             "PBL grids of the weather stream (`with_pbl_surface`) for turbulence without host fields",
-        ));
-    }
-    if forcing.rho_grad_over_rho != 0.0 {
-        return Err(MeteorologyCompositionError::Unsupported(
-            "one density-gradient value for a run on canonical weather; the sampled density drift needs #625",
         ));
     }
     Ok(())

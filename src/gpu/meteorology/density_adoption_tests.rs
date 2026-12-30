@@ -1,7 +1,9 @@
 //! Adoption of density and gradient into a canonical bracket (#625, package B). Required adapter.
 
 use super::wind_qualification_tests::driver;
-use super::{analytic_snapshot, overwrite_at, prepared_vector, runtime, START_SECONDS};
+use super::{
+    analytic_snapshot, overwrite_at, prepared_density, prepared_vector, runtime, START_SECONDS,
+};
 use crate::{
     gpu::{
         meteorology::{CanonicalGpuField, MeteorologyCompositionError},
@@ -43,17 +45,12 @@ impl Weather {
     }
 
     fn density(&self, ctx: &GpuContext) -> Density {
-        let preparer = pollster::block_on(SharedHeightDensityPreparer::new(ctx)).unwrap();
-        let mut encoder = ctx.device.create_command_encoder(&Default::default());
-        let density = [0, 1].map(|i| {
-            let view = self.runtimes[i].runtime_view().unwrap();
-            let uv = Arc::clone(&self.uv[i]);
-            let source =
-                SharedHeightDensitySource::upload(ctx, &self.snapshots[i], view, uv).unwrap();
-            Arc::new(preparer.prepare(ctx, &source, &mut encoder).unwrap())
-        });
-        ctx.submit(encoder.finish()).unwrap();
-        density
+        prepared_density(
+            ctx,
+            self.snapshots.each_ref(),
+            self.runtimes.each_ref(),
+            &self.uv,
+        )
     }
 
     fn bracket(&self) -> CanonicalMeteorologyBracket<'_> {

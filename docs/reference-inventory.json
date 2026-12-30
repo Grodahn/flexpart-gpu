@@ -766,8 +766,8 @@
     "scripts/turbulence/ustar_floor_oracle.sh",
     "fixtures/turbulence/ustar-floor-746-v1/"
    ],
-   "sha256": "aad911d4e0e3f0f8e193dce68fcb349ff3b77165a6be9c9718f134ece8387021",
-   "comparison": "Exact raw bytes for regeneration. Profile rule of the #500 registration for a later device comparison; no device result yet."
+   "sha256": "58c3ae7c1d4ee155c0157b027de63d5b00429ec1ef73ef017e7edbd1522c0cea",
+   "comparison": "Exact raw bytes for regeneration. Rule for the device profiles (device-registration.json), the profile rule of #500; the test is turbulence_ustar_floor_746."
   },
   {
    "id": "PHYS-TURBULENCE-TIMESTEP-630",

@@ -1,0 +1,39 @@
+{
+ "schema": "flexpart-gpu.ustar-floor-device-registration.v1",
+ "issue": 746,
+ "status": "Registered before the first device value of this issue.",
+ "statement": "Device rule for the floor of u* in the Hanna profiles. No new original values, isolated kernels, no parity verdict.",
+ "reference": {
+  "version": "11.2",
+  "commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+  "environment": "resolute-eccodes-2.34.1",
+  "routines": ["turbulence_mod::hanna", "turbulence_mod::hanna_short"]
+ },
+ "original": {
+  "registration": "fixtures/turbulence/ustar-floor-746-v1/registration.json",
+  "registration_sha256": "7798fe9d19d98a322869d68149385d06a49cb21264068838c86643a6f70e6248",
+  "input": "fixtures/turbulence/ustar-floor-746-v1/input.txt",
+  "input_sha256": "ce1c90e081b8b0080c3b162b6457cb0f7b4abd8b5e22447af41b86a0d184b688",
+  "output": "fixtures/turbulence/ustar-floor-746-v1/output.txt",
+  "output_sha256": "fb452f661a3f1dff79d1e6c2cb63aedfabc69e82056771e32a71683c7b090326",
+  "profiles": 1344
+ },
+ "profile": {
+  "rule": "equal if |c-o| <= absolute or |c-o| <= relative * max(|c|,|o|); a value that is not finite is never equal",
+  "relative": 1e-4,
+  "absolute": 1e-9,
+  "basis": "The comparison of registration.json, which is the profile rule of #500, unchanged. The largest operand of pow here is 5.6e22 (12 - 0.5 h/L at u* = 1e-8 m/s). WGSL defines pow by exp2(y log2(x)); with the 3 ULP of log2 this gives about 1e-5 relative."
+ },
+ "paths": {
+  "prescribed_length": "All 672 states in both functions, in the production kernel langevin_fused.wgsl. Diagnostic text replaces only 1/L by L of the state and returns the profile instead of a step. stable-limit has h/L = 1, which no 1/L holds safely (#668).",
+  "inverse_length": "The unmodified separated kernel hanna_params.wgsl with 1/L, full profile. Left out are the states at a branch bound, because 1/(1/L) may fall on its other side: h = |L|, and z = |L| in an unstable column. These are 98 of 672.",
+  "ustar": "The u* that the full profile hands to the later substeps is max(1e-4, u*) in neutral columns and has the word of the input in all others."
+ },
+ "unchanged": "For u* >= 1e-4 m/s both functions give equal bits with and without the former floor, on the same adapter and in the same run. A changed bit fails the test; it is reported with its cause and is not accepted by a wider rule.",
+ "negative_controls": {
+  "floor_everywhere": "The former candidate. For u* < 1e-4 m/s it leaves the rule in hanna in every stable and unstable column, and in hanna_short in every stable column, in unstable-weak and in unstable-no-wstar. Never in a neutral column.",
+  "no_floor": "No floor in any branch. For u* < 1e-4 m/s it leaves the rule in both functions in every neutral column. Never in a stable or unstable column."
+ },
+ "cpu_counterpart": "src/physics/hanna.rs meets the same rule for all rows of hanna. This is a diagnostic check and no device evidence.",
+ "adapters": "One Vulkan hardware adapter and one independent software WGSL adapter. A missing adapter is a failure."
+}

@@ -25,6 +25,8 @@ A freeze file selects a version with `registry` and `registry_sha256`.
 
 ## Start
 
+These commands reproduce the historical A/B series at their pinned revisions. See the [integrated qualification](m2-phase-f-integration-v1.md) for the canonical runner.
+
 In the root of a clean checkout of the frozen revision, with [ecCodes](../windows-eccodes.md#setup) loaded and `FLEXPART_DATA_ROOT` set. Keep the freeze file and the
 campaign folder outside of the checkout.
 

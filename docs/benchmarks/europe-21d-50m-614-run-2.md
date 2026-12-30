@@ -1,6 +1,6 @@
 # Second run of the Europe campaign (#614)
 
-**Status: ready for a maintainer launch, not started.**** [#614](https://github.com/Grodahn/flexpart-gpu/issues/614) stays open.
+**Status: complete, `ACCEPTED` on 2026-12-30.** [Result](europe-21d-50m-614-result.md). The text below was written before the start.
 
 Run 1 ended `FAILED` after 254 s, because the decoder rejected an analysis with negative humidity ([investigation](../research/era5-input-domain-614.md)). Its folder and its execution file stay unchanged. This page binds a new attempt with a new program. The workload, the evaluation and the limits are those of the [protocol](europe-21d-50m-614.md).
 

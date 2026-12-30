@@ -1,0 +1,52 @@
+{
+ "schema": "flexpart-gpu.ustar-floor-registration.v1",
+ "issue": 746,
+ "statement": "Registered before the first original run. Isolated profile routines with prescribed states; no model run, no device result, no parity verdict.",
+ "reference": {
+  "version": "11.2",
+  "commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+  "environment": "resolute-eccodes-2.34.1",
+  "routines": ["turbulence_mod::hanna", "turbulence_mod::hanna_short"],
+  "configuration": "turbswitch true (CTL >= 0.1), cblflag 0"
+ },
+ "states": {
+  "ustar_m_s": [1e-8, 1e-7, 1e-6, 1e-5, 5e-5, 1e-4, 1e-3],
+  "zeta": [0.01, 0.05, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 0.99],
+  "columns": [
+   {"id": "stable-flux", "branch": "stable", "wst": 0.0, "h": 100.0, "ol_per_ustar3": 8900.0},
+   {"id": "stable", "branch": "stable", "wst": 0.0, "h": 1000.0, "ol": 50.0},
+   {"id": "stable-limit", "branch": "stable", "wst": 0.0, "h": 100.0, "ol": 100.0},
+   {"id": "unstable-flux", "branch": "unstable", "wst": 0.65, "h": 1000.0, "ol_per_ustar3": -8900.0},
+   {"id": "unstable-weak", "branch": "unstable", "wst": 0.01, "h": 100.0, "ol": -50.0},
+   {"id": "unstable-no-wstar", "branch": "unstable", "wst": 0.0, "h": 100.0, "ol": -50.0},
+   {"id": "neutral", "branch": "neutral", "wst": 0.0, "h": 100.0, "ol": 9999.0},
+   {"id": "neutral-negative", "branch": "neutral", "wst": 0.0, "h": 100.0, "ol": -9999.0}
+  ],
+  "basis": {
+   "ustar": "1e-8 m/s is the lower limit of calcpar (getfields_mod.f90:981). 1e-4 and 1e-3 m/s are controls that the floor does not change.",
+   "ol": "ol_per_ustar3 times ustar cubed is the Obukhov length of 10 W/m2 at 290 K and 1.2 kg/m3. A fixed length stands for a mixture of cells and times, because the original interpolates 1/L and ustar separately (interpol_mod.f90:725-749). 9999 m is the limit of obukhov. stable-limit has h/L = 1, which is not neutral.",
+   "h": "100 m is the lower limit of the mixing height (par_mod.f90:81).",
+   "unstable-no-wstar": "Limit case that shows only the term with ustar. calcpar gives a positive wstar with an upward heat flux.",
+   "zeta": "The heights of the #500 registration."
+  }
+ },
+ "comparison": {
+  "rule": "equal if |c-o| <= absolute or |c-o|/max(|c|,|o|) <= relative; the profile rule of the #500 registration, unchanged",
+  "relative": 0.0001,
+  "absolute": 1e-09,
+  "hanna": ["sigu", "sigv", "sigw", "dsigwdz", "tlu", "tlv", "tlw"],
+  "hanna_short": ["sigw", "dsigwdz", "tlw"],
+  "limit": "For dsigwdz below 1e-9 1/s the absolute part decides. The report counts these values."
+ },
+ "criteria": {
+  "regeneration": "Two independent links and runs give the same bytes.",
+  "finite": "Every word of the original is finite. If not, the state is reported, no rule is derived for it, and the present behaviour stays there.",
+  "ustar": "After the call the module variable ust is max(1e-4, ust) in the neutral branch and has its old word in both other branches.",
+  "replay": "The documented formulas with the floor only in the neutral branch, evaluated in binary32, are within the rule for every value.",
+  "device": "Later, after #668: every value of the candidate is within the rule, on hardware and on software WGSL."
+ },
+ "negative_controls": {
+  "floor_everywhere": "The present candidate: ust >= 1e-4 m/s in every branch. Leaves the rule in hanna for every stable and unstable column, and in hanna_short for every stable column and for unstable-no-wstar. Never for ust >= 1e-4 m/s and never in a neutral column.",
+  "no_floor": "No limit in any branch. Leaves the rule in both routines for every neutral column. Never for ust >= 1e-4 m/s and never in a stable or unstable column."
+ }
+}

@@ -193,6 +193,19 @@ For turbulence it runs one driver of each mode on the same weather, with 43,680 
 warm and closing step. The difference between both drivers must be exactly the lanes, the permit and the verdict. The
 next analysis is then prepared beside the driver.
 
+Result at 08a14723, in bytes. Allocated is what the device counts for one driver, its bracket not included.
+
+| Adapter | Particles | Release step, plan / allocated | Resident, plan / allocated | More than without turbulence |
+| --- | ---: | ---: | ---: | ---: |
+| MX150, Vulkan, 582.42 | 43,680 | 31,745,488 / 31,739,280 | 18,248,144 / 18,237,664 | 2,271,408 |
+| MX150, Vulkan, 582.42 | 20,000 | 15,964,192 / 15,957,984 | 9,286,688 / 9,276,208 | 1,040,048 |
+| WARP, DX12 | 43,680 | 31,745,488 / 34,144,256 | 18,248,144 / 18,743,296 | 2,490,368 |
+| WARP, DX12 | 20,000 | 15,964,192 / 18,677,760 | 9,286,688 / 9,961,472 | 1,245,184 |
+
+The last column is allocated memory. The driver requests 52 C + 16 bytes: 2,271,376 and 1,040,016. The MX150 rounds each
+buffer to 16 bytes, WARP to blocks of 64 KiB. This is why WARP allocates more than the plan, within the rounding that
+the test accounts for. The WARP rows are from 499943d4, which differs only in a host test.
+
 It does not cover the particle readback, the host estimate or the driver memory of a hardware device.
 
 ## Handoff to #577

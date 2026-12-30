@@ -49,7 +49,7 @@ With CTL >= 0.1 and CBLFLAG 0, `D = dsigwdz + (rhograd/rhoa) * sigw` and `r = dt
 | One pass with a fixed step and four substeps | #630 |
 | The Hanna profile uses the height after the transport. The pair has to use the start height, as `turbulence_inputs.rs` does for the PBL values | #642 |
 | A particle above `h` is brought back into the layer | #642, #643 |
-| u\* is limited to 1e-4 m/s in every regime | #746 |
+| u\* was limited to 1e-4 m/s in every regime; now in the neutral one only | #746 |
 | A non-finite update becomes zero. The Gaussian branch of the original has no guard | #668, which removes the replacement and refuses the step |
 
 #679 concerns only the drift with CBLFLAG 1.

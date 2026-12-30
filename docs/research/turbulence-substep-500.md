@@ -75,9 +75,10 @@ Raw residuals: [profile](../../fixtures/turbulence/hanna-gradient-648-v1/profile
 
 ## Small friction velocity (#746)
 
-Original values only. The [candidate](../../src/shaders/hanna_profiles.wgsl) is not changed yet, and no device ran.
+**State: corrected, hardware qualification pending.** The [candidate](../../src/shaders/hanna_profiles.wgsl) now limits u\* as the original does.
+No hardware adapter ran this change; see [below](#pending-hardware-qualification-746).
 
-`hanna` (303-304) and `hanna_short` (559-560) limit u\* to 1e-4 m/s only in the neutral branch. The candidate limits it in every branch.
+`hanna` (303-304) and `hanna_short` (559-560) limit u\* to 1e-4 m/s only in the neutral branch. The candidate limited it in every branch.
 `calcpar` gives u\* down to 1e-8 m/s (`getfields_mod.f90:981`), and so does the
 [device derivation](../../src/shaders/pbl_derivation.wgsl).
 
@@ -88,7 +89,7 @@ Both unmodified routines ran twice with equal bytes: 1344 profiles, 6720 values.
 - After the call, `ust` is 1e-4 m/s in neutral columns and has its old word in all others.
 - A binary32 replay of the documented formulas, with the floor only in the neutral branch, gives every word of the original.
 
-Largest effect of the present floor, from the replay at u\* = 1e-8 m/s:
+Largest effect of the former floor, from the replay at u\* = 1e-8 m/s:
 
 | Column | Quantity | Original | With the floor |
 | --- | --- | --- | --- |
@@ -111,6 +112,66 @@ are subnormal; a device may return them as zero, and the candidate then gives 1e
 
 Check: `python scripts/turbulence/test_ustar_floor.py` (no Docker, no device). The oracle gate runs the
 original again ([`gate_oracle.py`](../../scripts/gate_oracle.py), group `ustar-floor`).
+
+### Correction (#746)
+
+The [device rule](../../fixtures/turbulence/ustar-floor-746-v1/device-registration.json) was committed before the change and before any device value.
+It keeps the bounds of #500. The fused and the separated kernels compile the one changed file, so both drivers use the correction.
+[`physics/hanna.rs`](../../src/physics/hanna.rs) changed with it.
+
+| Check in [`turbulence_ustar_floor_746.rs`](../../tests/turbulence_ustar_floor_746.rs) | Rows |
+| --- | --- |
+| Fused kernel with L of the state, `hanna` and `hanna_short` | 672 each |
+| Unmodified separated kernel with 1/L, `hanna` | 574; 98 at a branch bound are left out |
+| u\* that the full profile hands to the later substeps | equal word in all rows |
+| Former floor put back, and no floor at all | each must fail in its registered columns only |
+| u\* >= 1e-4 m/s, with and without the former floor | 192 rows with equal bits |
+
+**Reach.** Only canonical weather gives u\* below 1e-4 m/s. The legacy diagnosis from host surface fields
+([`pbl_diagnostics.wgsl`](../../src/shaders/pbl_diagnostics.wgsl)) has its own lower limit of 1e-4 m/s and ends with these fields (#117).
+The profile then never sees a smaller value there. The deterministic mode has no turbulence kernel.
+
+### Pending hardware qualification (#746)
+
+Do not start before the maintainer releases the workstation from #614. Prerequisites: a clean tree at the head of the pull request, a
+second clean worktree `<base>` at its merge base with `feat/m3-integration`, a `target/` without old reports for each worktree, a physical Vulkan
+adapter, and the [measurement lock](../benchmarks.md#hardware-campaign-coordination) for the whole run. Build before you take the lock.
+
+```powershell
+$env:WGPU_BACKEND = 'vulkan'; $env:FLEXPART_GPU_SOFTWARE = '0'; $env:WGPU_FORCE_FALLBACK_ADAPTER = '0'
+```
+
+1. Head only, the claim of #746:
+
+```powershell
+cargo test --test turbulence_ustar_floor_746 -- --nocapture --test-threads=1
+```
+
+2. Head **and** `<base>`, the present fixtures:
+
+```powershell
+cargo test --test turbulence_regime_668 --test turbulence_substep_500 --test turbulence_boundaries_62 --test turbulence_release_state_635 --test turbulence_timestep_630 -- --nocapture --test-threads=1
+```
+
+3. Head only, kernels and drivers:
+
+```powershell
+cargo test --lib gpu::hanna::tests -- --nocapture --test-threads=1
+cargo test --lib gpu::langevin::tests -- --nocapture --test-threads=1
+cargo test --lib turbulence -- --nocapture --test-threads=1
+cargo test --lib pbl_surface_tests -- --nocapture --test-threads=1
+cargo test --test forward_timeloop --test backward_timeloop -- --nocapture --test-threads=1
+```
+
+4. Compare the reports of step 2. Only `shader_sha256` and `revision` may differ:
+
+```powershell
+git diff --no-index <base>/target/ci-gate target/ci-gate
+```
+
+Pass: every test passes, the reports `target/ci-gate/ustar-floor-746/{fused,separated}.json` name the hardware adapter, and step 4 shows no
+changed value. The directory of #746 exists only at the head. Keep the reports, the logs, both revisions and the driver version.
+A changed value is reported with its cause; the rule stays.
 
 ## Source crosswalk
 

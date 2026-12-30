@@ -9,7 +9,8 @@
 
 use crate::pbl::{HannaParams, PblState, StabilityClass};
 
-const USTAR_MIN: f32 = 1.0e-4;
+/// Lower limit of u* in the neutral branch, the only one with a limit (#746) [m/s].
+const NEUTRAL_USTAR_MIN: f32 = 1.0e-4;
 const TLU_MIN: f32 = 10.0;
 const TLV_MIN: f32 = 10.0;
 const TLW_MIN: f32 = 30.0;
@@ -42,7 +43,7 @@ pub struct HannaInputs {
 #[allow(clippy::similar_names)]
 #[must_use]
 pub fn compute_hanna_params(inputs: HannaInputs) -> HannaParams {
-    let ust = inputs.ust.max(USTAR_MIN);
+    let mut ust = inputs.ust;
     let wst = inputs.wst;
     let h = inputs.h;
     let z = inputs.z.clamp(0.0, h);
@@ -62,6 +63,7 @@ pub fn compute_hanna_params(inputs: HannaInputs) -> HannaParams {
     // 2) unstable if ol < 0
     // 3) stable otherwise
     if h / ol.abs() < 1.0 {
+        ust = ust.max(NEUTRAL_USTAR_MIN);
         let corr = z / ust;
         sigu = SIGMA_FLOOR + 2.0 * ust * (-3.0e-4 * corr).exp();
         sigw = 1.3 * ust * (-2.0e-4 * corr).exp();
@@ -205,6 +207,56 @@ mod tests {
             (lower..=upper).contains(&actual),
             "{case_name}: {quantity}={actual:.4} not within table-style range [{lower:.4}, {upper:.4}] around expected {expected:.4}",
         );
+    }
+
+    /// Every original profile for u* below, at and above 1e-4 m/s, with the registered rule (#746).
+    #[test]
+    fn test_hanna_small_friction_velocity_matches_original_in_each_regime() {
+        let states: Vec<Vec<f32>> =
+            include_str!("../../fixtures/turbulence/ustar-floor-746-v1/input.txt")
+                .lines()
+                .skip(2)
+                .map(|line| line.split(' ').map(|v| v.parse().unwrap()).collect())
+                .collect();
+        let mut profiles = [0; 3];
+        for line in include_str!("../../fixtures/turbulence/ustar-floor-746-v1/output.txt").lines()
+        {
+            let fields: Vec<&str> = line.split_whitespace().collect();
+            if fields[0] != "H" {
+                continue;
+            }
+            let state = &states[fields[1].parse::<usize>().unwrap() - 1];
+            let original: Vec<f32> = fields[3..]
+                .iter()
+                .map(|word| f32::from_bits(u32::from_str_radix(word, 16).unwrap()))
+                .collect();
+            let p = compute_hanna_params(HannaInputs {
+                ust: state[0],
+                wst: state[1],
+                ol: state[2],
+                h: state[3],
+                z: original[0],
+            });
+            assert_eq!(p.ust.to_bits(), original[2].to_bits(), "u* of {state:?}");
+            let candidate = [p.sigu, p.sigv, p.sigw, p.dsigwdz, p.tlu, p.tlv, p.tlw];
+            for (value, expected) in candidate.iter().zip(&original[3..]) {
+                let error = (value - expected).abs();
+                assert!(
+                    error <= 1.0e-9 || error <= 1.0e-4 * value.abs().max(expected.abs()),
+                    "{value} instead of {expected} for {state:?} at {} m",
+                    original[0]
+                );
+            }
+            let regime = if state[3] / state[2].abs() < 1.0 {
+                0
+            } else if state[2] < 0.0 {
+                1
+            } else {
+                2
+            };
+            profiles[regime] += 1;
+        }
+        assert_eq!(profiles, [168, 252, 252], "neutral, unstable, stable");
     }
 
     #[test]

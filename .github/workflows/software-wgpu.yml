@@ -872,6 +872,14 @@ jobs:
             FLEXPART_GPU_COMPACTION=1 FLEXPART_GPU_VALIDATION="$validation" RUST_LOG=flexpart_gpu=info cargo test --test forward_timeloop -- --nocapture --skip test_forward_timeloop_operator_call_order_is_preserved > "$log" 2>&1
             python3 scripts/check_ci_test_coverage.py --log "$log" --compaction 1 --validation "$validation"
           done
+      - name: Compare the Hanna profiles for small friction velocities with the original (#746)
+        id: ustar-floor-746
+        run: |
+          set -euo pipefail
+          cargo test --test turbulence_ustar_floor_746 -- --nocapture --test-threads=1 > target/ci-gate/ustar-floor-746.log 2>&1
+          for path in fused separated; do
+            grep -q "USTAR-FLOOR-746: path=$path .*software_adapter=true" target/ci-gate/ustar-floor-746.log
+          done
       - name: Run corpus deterministic subset (Issue #6, point 2)
         id: original-22
         run: |

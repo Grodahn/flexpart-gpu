@@ -264,6 +264,13 @@ def bounds(registration, rule, column, group, lane, number, row):
     return w, z, Margins.smallest, explicit
 
 
+def same_layer(row, regime):
+    """h is a maximum and keeps its word. The interpolation of a constant field rounds the other three."""
+    near = lambda a, b: abs(a - b) <= 4 * UNIT * abs(b)  # noqa: E731
+    return row["h"] == regime["h_m"] and near(row["ust"], regime["ustar_m_s"]) and near(
+        row["wst"], regime["wstar_m_s"]) and near(row["ol"], 1 / regime["inverse_obukhov_per_m"])
+
+
 def outside(row, w, z, sign, bound_w, bound_z):
     return abs(w - row["w_end"]) > bound_w or abs(z - row["z_end"]) > bound_z or sign != row["sign_end"]
 
@@ -272,7 +279,8 @@ def evaluate(registration, name, original):
     """Report and bound rows of one density case."""
     column, rows, rule = Column(name), lanes(registration, name), sampling_rule()
     result = {"rows": 0, "equal_words": 0, "largest_share_of_the_replay": 0.0, "smallest_margin": math.inf,
-              "largest_bound_w": 0.0, "largest_bound_z_m": 0.0, "updates": {}, "rejected": {}, "quotient_per_m": [math.inf, -math.inf]}
+              "largest_bound_w": 0.0, "largest_bound_z_m": 0.0, "updates": {}, "rejected": {},
+              "largest_difference_of_the_controls": {}, "quotient_per_m": [math.inf, -math.inf]}
     lines, effect = [], []
     for group in registration["groups"]:
         for index, lane in enumerate(rows):
@@ -283,8 +291,7 @@ def evaluate(registration, name, original):
                 before = (lane["z"], lane["w"], lane["sign"]) if number == 0 else (
                     Single(previous["z_end"]), previous["w_end"], previous["sign_end"])
                 require((row["z"], row["w"], row["sign"]) == before, f"{title}: another start state")
-                require((row["h"], row["wst"]) == (Single(lane["regime"]["h_m"]), Single(lane["regime"]["wstar_m_s"])),
-                        f"{title}: another boundary layer")
+                require(same_layer(row, lane["regime"]), f"{title}: another boundary layer")
                 backward = group["direction"] < 0
                 pair = column.sample(lane["point"], row["z"], "rho", "drhodz", backward=backward)
                 pair[1] = pair[1] if group["gradient"] else 0.0
@@ -324,6 +331,9 @@ def evaluate(registration, name, original):
                     count = result["rejected"].setdefault(control, {}).setdefault(place, [0, 0])
                     count[0] += outside(row, w, z, sign, bound_w, bound_z)
                     count[1] += 1
+                    far = result["largest_difference_of_the_controls"].setdefault(control, {"w_over_sigw": 0.0, "height_m": 0.0})
+                    far["w_over_sigw"] = max(far["w_over_sigw"], abs(w - row["w_end"]))
+                    far["height_m"] = max(far["height_m"], abs(z - row["z_end"]))
     result["effect_of_a_zero_gradient"] = zero_effect(effect)
     return result, "\n".join(lines) + "\n"
 

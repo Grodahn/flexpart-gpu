@@ -845,6 +845,19 @@
    "comparison": "Exact raw bytes for regeneration; binary32 replay in registration.json. Rules for the device fields (device-registration.json) and samples (sampling-registration.json); no device result."
   },
   {
+   "id": "PHYS-DENSITY-DRIFT-625",
+   "title": "Density term of the Gaussian Langevin drift with the density pair of each pass on FLEXPART 11.2",
+   "kind": "direct_routine_oracle",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "scripts/turbulence/density_drift_oracle.f90",
+    "scripts/turbulence/density_drift_oracle.sh",
+    "fixtures/turbulence/density-drift-625-v1/"
+   ],
+   "sha256": "d95d4d046bc15f2d40e3c13d7d23973fd2a8b28d693fa63bfaa56e9fdd36fcd1",
+   "comparison": "Exact raw bytes for regeneration; binary32 replay and one bound for each row from registration.json. No device result. era5-effect.json is a replay on real columns, not an original run."
+  },
+  {
    "id": "PHYS-ZERO-STRESS-649",
    "title": "Zero surface-stress pairs in the ECMWF reader of FLEXPART 11.2",
    "kind": "direct_routine_oracle",

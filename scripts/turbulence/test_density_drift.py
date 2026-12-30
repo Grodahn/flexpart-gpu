@@ -8,6 +8,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import density_drift as drift  # noqa: E402
+import density_drift_effect as effect  # noqa: E402
 
 
 class DensityDrift(unittest.TestCase):
@@ -25,6 +26,9 @@ class DensityDrift(unittest.TestCase):
 
     def test_committed_files_reproduce(self):
         drift.check(self.registration)
+
+    def test_the_effect_summary_follows_from_its_columns(self):
+        effect.check()
 
     def test_a_changed_result_fails(self):
         def velocity(original):

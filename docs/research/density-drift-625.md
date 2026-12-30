@@ -127,7 +127,7 @@ it by one unit. Rows, rule and bounds did not change.
 | Order | reset, lanes, PBL sampler, density sampler, gate, transport, turbulence |
 
 **No second gate, but one more condition.** Both samplers write "valid" into the same lane word. If one of them did not run, the word of the other hides it.
-So the encoder clears the density lanes in each step, and the present gate also demands `density > 0`. The producer accepts only positive densities, and a rejected
+So the encoder clears sampled density lanes in each step (prescribed lanes keep their value), and the present gate also demands `density > 0`. The producer accepts only positive densities, and a rejected
 lane is zero. The gate gets one binding (5 storage buffers). Its permit then covers both samples, and the kernels need no other check. A failed column anywhere sets the shared
 fatal word, as today.
 

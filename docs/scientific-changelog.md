@@ -3,6 +3,20 @@
 Track physics-affecting changes to flexpart-gpu. Every PR that modifies
 shaders, physics kernels, or advection logic must add an entry here.
 
+## Negative humidity in prepared analyses becomes zero (#812)
+
+**Impact**: prepared flex_extract analyses with negative specific humidity. They were rejected and are now usable.
+Every analysis that was accepted before keeps its values, so no earlier result changes.
+**Files**: `src/io/prepared_flex_extract.rs`
+
+The decoder follows `readwind_ecmwf` (`windfields_mod.f90:2080-2081`): a negative value becomes zero, whatever its size.
+The provenance counts and lists the cells. The canonical contract still rejects negative humidity, and the decoder still
+rejects humidity above one, missing cells and values that are not a number. The decoder identities are now `v3` and `v4`.
+
+**Validation**: three real ERA5 analyses of both Europe datasets equal an independent ecCodes decode, and the model level heights of
+the 11 affected columns equal those of the unmodified 11.2 routines bit for bit. All 11 stage B analyses are unchanged.
+Decoder and host geometry only: no device result and no parity claim.
+
 ## Model top after the turbulence (#644)
 
 **Impact**: runs in which the mixing height exceeds the uppermost model level. The default limit of

@@ -16,6 +16,7 @@ relation to `readwind_ecmwf` of FLEXPART 11.2 and all differences. Since #624 it
 | Genuine prepared analysis in CI | Equal to an independent ecCodes decode: 65 x 41 cells, 137 levels, 693 records ([digests](../fixtures/meteorology/prepared-flex-extract-v1/1994102321.json)) |
 | Genuine surface fluxes in CI | Sunrise and noon of stage B equal an independent ecCodes decode ([digests](../fixtures/meteorology/prepared-flex-extract-v1/stage-b-fluxes.json)). The rest of these files is synthetic. |
 | All 11 prepared stage B files with fluxes | Checked locally: fluxes equal the independent decode, everything else equals the accepted `member.f32` |
+| Negative humidity of real ERA5 files | Checked locally on three analyses of both Europe datasets: all fields equal the independent decode, and the heights of the 11 affected columns equal those of FLEXPART 11.2 bit for bit ([digests](../fixtures/meteorology/prepared-flex-extract-v1/europe-negative-humidity.json)) |
 | All 11 analyses of stage B equal `member.f32` | Equal bit for bit, with snapshot and motion of `read_bundle` ([receipt](../fixtures/meteorology/prepared-flex-extract-v1/stage-b.json)) |
 
 Genuine `calc_etadot` output of these two grids decodes bit for bit. This is decoder evidence, not transport
@@ -33,7 +34,7 @@ time, grid, hybrid A/B of all interfaces and whether the file has surface fluxes
 | Time, step, grid, scan mode, wind orientation, source, unit, number of coefficients or their values | `Key` with the message and the key |
 | Unknown parameter or level | `UnknownRecord` |
 | Missing or second record, wrong order of the blocks | `MissingRecord`, `DuplicateRecord`, `RecordOrder` |
-| Values outside binary32 or outside the canonical domain | `Value`, `Canonical` |
+| Values outside binary32 or outside the canonical domain, except [negative humidity](#negative-humidity) | `Value`, `Canonical` |
 | Declared flux records that are missing | `MissingRecord` |
 | Flux records that are not declared | `UnknownRecord` |
 | Heat flux, or both stress components, zero everywhere | `AbsentFlux` |
@@ -44,6 +45,17 @@ time, grid, hybrid A/B of all interfaces and whether the file has surface fluxes
 - Parameter 77 in this file is Pa/s, although its GRIB unit says `s**-1`. A header check cannot tell it from raw
   eta-dot. Only the declared file hash and preprocessor do. Parameter 135 is rejected.
 - The provenance holds file hashes only. Snapshot identities stay with their owner (#553).
+
+## Negative humidity
+
+ERA5 has a few slightly negative values of specific humidity. FLEXPART 11.2 sets every negative value to zero directly after it reads the
+record (`windfields_mod.f90:2080-2081`), and so does this decoder (#812, [investigation](https://github.com/Grodahn/flexpart-gpu/blob/a7570880bc36d58db3b3bd29db6f8264839b3d3e/docs/research/era5-input-domain-614.md)).
+
+- The rule has no limit for the size, because the original has none. It is for parameter 133 only.
+- `negative_humidity` in the provenance holds the number of changed cells, the smallest source value, and level, x, y and source value of the
+  first 64 cells. A file without such cells says so with a count of zero.
+- Humidity above one, a missing cell and a value that is not a number stay errors. The original accepts them.
+- The canonical contract does not change: a snapshot with negative humidity is invalid. Other readers have no such rule.
 
 ## Surface fluxes
 
@@ -63,7 +75,8 @@ The plain hourly means that `deacc_fluxes` writes at the edges of a period are n
 **Declaration:** `SurfaceFluxes::PointValues`. The loader sets it only if the dataset manifest has exactly the description
 that this preparation writes. Any other description is an error. `SurfaceFluxes::Absent` is the normal case for transport.
 
-**Identity:** a file with fluxes has `decoder_id` `…decoder.v2`. Files without them keep `v1` and their lineage. The entry
+**Identity:** a file with fluxes has `decoder_id` `…decoder.v4`, a file without them `…decoder.v3`. Before #812 these were `v2` and `v1`, which
+rejected negative humidity. Every file that they accepted has the same values now, so receipts with the old names stay valid. The entry
 `surface_fluxes` of the provenance names the time support (2 h before to 2 h after), the sign change, the number of cells
 where negative radiation became zero, and the number of cells where both stress components are zero.
 
@@ -119,6 +132,17 @@ FLEXPART_GPU_624_PREPARED="$FLEXPART_DATA_ROOT/Prepared/ERA5/m1-scale-b-pbl-flux
 
 ```bash
 /usr/bin/python3 -I scripts/fixtures/prepared_flex_extract.py fluxes "$FLEXPART_DATA_ROOT/Prepared/ERA5/m1-scale-b-pbl-fluxes"
+```
+
+Compare the three Europe analyses with negative humidity. The second command writes the committed digests again. `HEIGHTS` is the
+folder `output` of the experiment with the original routines (#614):
+
+```bash
+FLEXPART_GPU_812_PREPARED="$FLEXPART_DATA_ROOT/Prepared/ERA5" cargo test --locked --features eccodes --test prepared_flex_extract -- --ignored --exact --nocapture test_prepared_europe_negative_humidity_matches_independent_decode_and_original
+```
+
+```bash
+/usr/bin/python3 -I scripts/fixtures/prepared_flex_extract.py humidity "$FLEXPART_DATA_ROOT/Prepared/ERA5" "$HEIGHTS"
 ```
 
 Add the new files to the index and renew the family hash of the reference inventory, otherwise the offline suites fail:

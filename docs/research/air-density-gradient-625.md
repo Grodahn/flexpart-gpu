@@ -106,7 +106,7 @@ change between particles. One value for all particles cannot represent this.
 | Input | ERA5 raw | Prepared `complete.grib` | Prepared decoder and `Snapshot` | #30 / #184 |
 | --- | --- | --- | --- | --- |
 | Temperature, 130 | levels 1-137 | yes | yes | read by #30 |
-| Specific humidity, 133 | levels 1-137 | yes | yes, negative value is an error | read by #30 |
+| Specific humidity, 133 | levels 1-137 | yes | yes, negative value becomes zero as in the original (#812) | read by #30 |
 | Surface pressure | 152 (log, spectral) | 134 | yes | in the #184 lanes |
 | T2m, Td2m, 167/168 | yes | yes | yes | read by #30 |
 | Hybrid coefficients | GRIB header | yes | yes | read by #30 |

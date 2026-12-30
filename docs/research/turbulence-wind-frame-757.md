@@ -118,7 +118,7 @@ The implementation comes after #668, #746 and #625 D. Compare this design with t
 | --- | --- |
 | #668 | Changes the gate conditions, `turbulence_lane_inputs.wgsl` and the Hanna and Langevin kernels |
 | #746 | Changes the Hanna kernels |
-| #625 D | [Its design](air-density-gradient-625.md) adds a binding to the same gate and kernels. It comes first, so count the bindings again |
+| #625 D | [Its design](density-drift-625.md#design) adds a binding to the same gate and kernels. It comes first, so count the bindings again |
 | #630 | Not needed for one pass. Its step with several passes has to carry the sum |
 | #643 | Not needed. A step above h adds its displacement to the sum that gives the direction |
 | #749 | Owns the question of a better rule for calm wind. Reproduce the original first |

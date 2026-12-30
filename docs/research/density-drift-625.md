@@ -151,8 +151,17 @@ the original state before it. This is **no** evidence for several passes in one 
 [Production tests](../../src/gpu/meteorology/turbulence_density_tests.rs) run complete steps of both drivers on synthetic canonical weather. The kernels read
 the pair at the start position and start time, not at the end. Missing fields are refused before anything changes. Damaged fields end the run and move nothing.
 
-**Not covered:** several passes in one step (#630), CBLFLAG 1 (#669), the height of the Hanna profile (#642), ensembles (#64), and a run on native
-weather with the [new workload](../standard-runs.md#result-of-the-registered-run).
+**Not covered:** several passes in one step (#630), CBLFLAG 1 (#669), the height of the Hanna profile (#642)
+and ensembles (#64).
+
+**Hardware runs**, same adapter, one worker with the measurement lock:
+
+| Revision | Check | Result |
+| --- | --- | --- |
+| `2d507dd1` | `cargo test --lib gpu::meteorology` | 146 of 146 |
+| `38c5d3da`, equal production code | the other library tests, the turbulence tests of #62, #500, #630, #635, #668 and #746, density, weather stream, plan, time loops, mass ledger, `standard-run` | all pass |
+| `38c5d3da` against its base `ec451ed0` | nine corpus cases with the prescribed value, fused and separated kernels; two deterministic M2 workloads | equal bytes of all results; receipts differ only in times, memory samples and identities |
+| `2d507dd1` | [stage B with the density drift](../standard-runs.md#run-with-the-density-drift), twice | complete, equal bytes |
 
 ## Design
 

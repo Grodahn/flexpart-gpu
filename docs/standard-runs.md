@@ -89,7 +89,7 @@ all boundaries.
 ## Result of the registered run
 
 **This run is history.** It had no density drift, and its [workload](../fixtures/scale/standard-stage-b-113-v1/workload.json) is refused by the present
-program. Use the revision below to repeat it. The workload with the density drift has not run on stage B.
+program. Use the revision below to repeat it. The successor is the [run with the density drift](#run-with-the-density-drift).
 
 Two processes on 2026-12-30, NVIDIA GeForce MX150, Vulkan, driver 582.42, clean tree at `865c898ce76f649de068ca29308d7dedf7770424`,
 program SHA-256 `1a60831665ce50ae1bd899af03491910c7542f583b7ead773267313db152803e`. **All registered criteria are met.**
@@ -109,3 +109,16 @@ are not in it; the declared reserve of 1,000 MB is for them.
 
 The same revision passed on this adapter: 28 PBL and native-step tests, 12 deterministic tests, 7 plan tests, 2 regime tests (#668) and
 5 program tests. A trial on WARP gave the same ledger and other particle bits, as expected between adapters.
+
+## Run with the density drift
+
+The [workload of #625](../fixtures/scale/standard-stage-b-625-v1/workload.json) differs from the registered one only in `density_drift`. It was a
+composition check without a registration of its own. Two processes on 2026-12-30, NVIDIA GeForce MX150, Vulkan, driver 582.42, revision `2d507dd1`:
+
+| Item | Result in both runs |
+| --- | --- |
+| Composition | COMPLETE, all 10,000 particles active and finite |
+| Mass | ledger audit passed, `ledger.json` equal to the registered run |
+| Repeatability | `particles.bin` `435853ee0e2f3e70a3e1e30e325d7106f88f4015913ef7c0c854bebb170a12be` |
+| Height above ground | 0.003 to 2106 m, median 406 m (414 m without the density drift). This says nothing about agreement with 11.2 |
+| Device memory | 157,783,792 of 178,439,432 planned bytes. The plan has 32,697,728 bytes more: 80,000 for the lanes, the rest for density and gradient of three analyses |

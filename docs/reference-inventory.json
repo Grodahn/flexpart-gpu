@@ -1043,7 +1043,7 @@
     "fixtures/scale/standard-stage-b-625-v1/"
    ],
    "sha256": "7e8021d8eea882375132938076660f02575269b37e3cd700241abf76e249b563",
-   "comparison": "Input declaration, not executed on native weather yet (docs/standard-runs.md); no FLEXPART comparison."
+   "comparison": "Input declaration of a composition check, executed on the MX150 (docs/standard-runs.md); no FLEXPART comparison."
   },
   {
    "id": "EUROPE-CAMPAIGN-613",

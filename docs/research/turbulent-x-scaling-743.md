@@ -27,8 +27,8 @@ Kernels: P = `advection_predictor_query.wgsl`, C = `advection_corrector.wgsl` (b
 | Conversion of the first stage | `update_xy:792-794` at 279: `dxconst / cos` of the latitude **before** the displacement, for `u dt` and the turbulent part together; Y with `dyconst` | here | P: `((vel_u + turb_u) dt) * scale` at the start Y | **yes** |
 | Correction | `petterssen_corr:751-768`: half the difference of the grid-scale wind, at the latitude after the first stage. This latitude contains the turbulent Y displacement | here | C: raw `u1 - u0` at the Y of the placed predictor. In Y the turbulent part cancels | **yes** |
 | Domain edge | `update_xy:863-867`: stop for x < 0, x >= nx-1, y < 0, y > ny-1, after the first stage; `advance:280` returns before the correction | here | P, C: `horizontal_stop`, same edges | **yes** |
-| Frame of the pair | `windalign` at 273: (along, across) is turned into the direction of the accumulated displacement of the mean wind | here | P, C add `turb_u`, `turb_v` as (x, y) | **no**, #7 |
-| No mean wind | `turbulence_mod.f90:644-655`: the direction is (0, 0), so the turbulent displacement is **zero** | here | P moves the particle | **no**, #7 |
+| Frame of the pair | `windalign` at 273: (along, across) is turned into the direction of the accumulated displacement of the mean wind | here | P, C add `turb_u`, `turb_v` as (x, y) | **no**, [#757](turbulence-wind-frame-757.md) |
+| No mean wind | `turbulence_mod.f90:644-655`: the direction is (0, 0), so the turbulent displacement is **zero** | here | P moves the particle | **no**, #757 |
 | Velocity that moves | The pair **after** the Langevin update of the same local step (552, 611-612) | here | P uses the stored pair of the step before; L updates it after the advection | **no**, #630 |
 | Several local steps | The displacements are summed and converted once (609-612) | here | One step | **no**, #630 |
 | When the correction runs | Only if the next proposal equals LSYNCTIME (299). In the layer CTL usually gives less | here | C always runs | **no**, #630 |

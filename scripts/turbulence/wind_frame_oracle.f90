@@ -47,7 +47,8 @@ program wind_frame_oracle
       call run(interval, interval, interval);   call write_row('2', 1)
     else
       do k=1,interval/local_step
-        call run(k*local_step, local_step, local_step); call write_row('V', k)
+        ! The first pass alone would fill LSYNCTIME and start the correction, which overwrites u and v.
+        call run(k*local_step, local_step, merge(local_step+1, local_step, k==1)); call write_row('V', k)
       end do
       call write_row('2', interval/local_step)
     end if

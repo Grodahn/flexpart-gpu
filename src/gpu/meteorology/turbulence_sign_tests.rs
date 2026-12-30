@@ -103,7 +103,7 @@ fn run_problem(
         .each_ref()
         .map(|s| runtime(s, "#640 declared synthetic geometry"));
     let mut slot = CanonicalMeteorologySlot::default();
-    let source = bracket(
+    let source = bracket_with_density(
         driver.meteorology_context(),
         snapshots.each_ref(),
         runtimes.each_ref(),

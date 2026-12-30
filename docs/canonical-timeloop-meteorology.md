@@ -144,7 +144,7 @@ other U/V owners and grids whose status nobody has read. So no particle uses a r
 ## Boundary-layer values at the particles (#113)
 
 A step with turbulence records, before the transport moves a particle: the query lanes at the start positions, the
-[sampler](../src/gpu/pbl_sample.rs) at the start time, and a [gate](../src/shaders/pbl_sample_gate.wgsl). The Hanna and Langevin kernels
+[sampler](../src/gpu/pbl_sample.rs) at the start time, with canonical weather the density sampler at the same lanes and time, and a [gate](../src/shaders/pbl_sample_gate.wgsl). The Hanna and Langevin kernels
 read the sampled u\*, w\*, 1/L and mixing height of their lane ([owner](../src/gpu/turbulence_inputs.rs)). No kernel looks up a grid node.
 
 | Item | Rule |
@@ -152,13 +152,14 @@ read the sampled u\*, w\*, 1/L and mixing height of their lane ([owner](../src/g
 | Input of a forward step (P7) | the canonical bracket alone, if it has PBL grids, or a bracket with host surface fields. Without grids or with a domain-wide density-gradient value, canonical weather alone is refused before the release |
 | Canonical PBL grids | sampled from both analyses: linear in space, then in time; mixing height is the largest of the eight nodes |
 | Host surface fields | the one grid that was derived at the step time stands for both analyses. Known difference from 11.2; ends with #117. `CanonicalMeteorologyIdentity::pbl_surface` is present only in the first case |
+| Density pair (#625) | canonical weather needs [air density](#air-density-and-its-gradient-625); without it the step is refused. The kernel forms `gradient/density` of its lane. Host winds have no density: their lanes hold (1, 0), and `rho_grad_over_rho` of the forcing applies. A value of the forcing beside sampled pairs is refused |
 | Refused lane | an unusable node, or a position outside the grid. The whole run ends; no particle moves in that step. No transport leaves an active particle outside: the diagnostic one with host winds stops it at the edge node, the canonical one ends it |
 | Particles without a part | ended particles and slots before their release refuse nothing, also in a step without any active particle |
-| Permit | cleared in each step; each gate workgroup adds one. A kernel that finds no complete permit moves nothing and ends the run |
+| Permit | cleared in each step, like both sample buffers. So a sampler that did not run cannot hide behind the other one; each gate workgroup adds one. A kernel that finds no complete permit moves nothing and ends the run |
 | Verdict, canonical | the fatal word of the transport status, which corrector, step guard, ledger audit and backward commit check |
 | Verdict, host winds | a copy of the same word, read at the next wait that the path has anyway, at the latest before a result: `RefusedPblSample`. Without synchronization in each step the error appears one step later |
 | Horizontal extent | a full circle of longitude is refused (`Unsupported`), also with host winds. So is a grid that crosses the end of its longitude range. A grid across the date line with 0-360 longitudes needs no wrap |
-| Memory | 52 bytes for each particle slot, allocated by the first step with turbulence. A deterministic run has none of it. The [cohort plan](cohort-planning.md#one-cohort-with-turbulence) counts them for one cohort |
+| Memory | 60 bytes for each particle slot, allocated by the first step with turbulence. A deterministic run has none of it. The [cohort plan](cohort-planning.md#one-cohort-with-turbulence) counts them for one cohort |
 
 The Hanna profile still uses the height after the transport (#642).
 
@@ -167,6 +168,7 @@ The Hanna profile still uses the height after the transport (#642).
 Only physics that reads them asks for them. `WeatherStream::with_air_density` then prepares both fields for each
 analysis in the submission of U, V and W, and `CanonicalMeteorologyBracket::with_air_density` adds them to the bracket.
 `CanonicalMeteorologyResources::density_fields` lends them, or fails if the bracket has none. A consumer must stop then.
+The turbulence is the [consumer](research/density-drift-625.md#implementation).
 
 | Identity | How it is bound |
 | --- | --- |

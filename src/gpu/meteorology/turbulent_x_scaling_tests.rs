@@ -213,7 +213,7 @@ impl Weather {
         driver: &ForwardTimeLoopDriver,
         slot: &mut CanonicalMeteorologySlot<'a>,
     ) -> Arc<CanonicalMeteorologyResources<'a>> {
-        let source = bracket(
+        let source = bracket_with_density(
             driver.meteorology_context(),
             self.snapshots.each_ref(),
             self.runtimes.each_ref(),

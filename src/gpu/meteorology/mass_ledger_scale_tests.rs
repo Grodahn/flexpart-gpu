@@ -284,7 +284,7 @@ fn with_releases_in<R>(
     let mut slot = CanonicalMeteorologySlot::default();
     let prepared = driver
         .prepare_canonical_meteorology(
-            bracket(driver.meteorology_context(), [s0, s1], [&r0, &r1]),
+            bracket_with_density(driver.meteorology_context(), [s0, s1], [&r0, &r1]),
             &mut slot,
         )
         .unwrap();

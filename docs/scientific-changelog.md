@@ -3,6 +3,24 @@
 Track physics-affecting changes to flexpart-gpu. Every PR that modifies
 shaders, physics kernels, or advection logic must add an entry here.
 
+## Each particle has its own density term in the vertical drift (#625 D)
+
+**Impact**: every run with turbulence on canonical weather, forward and backward. Runs with host winds and deterministic runs keep their bits.
+**Files**: `src/gpu/turbulence_inputs.rs`, `src/shaders/{turbulence_lane_inputs,langevin_fused,hanna_params,langevin,pbl_sample_gate}.wgsl`,
+`src/simulation/timeloop/turbulence.rs`, `src/bin/standard-run/run.rs`
+
+`advance` (`advance_mod.f90:529-545`) interpolates density and gradient separately to the start of a pass, and `turbulence_pbl`
+(`turbulence_mod.f90:82`) forms `rhograd/rhoa` once for all substeps. The candidate used zero on canonical weather. Now each step samples the pair at
+the start position, height and time, before the transport, and the kernel forms the quotient. In real columns a step of 300 s without the term
+ended 0.5 to 0.8 m too high in the median of neutral and unstable layers.
+
+- Canonical turbulence without air density is refused, and so is a value of `rho_grad_over_rho` beside it. `standard-run` refuses `density_drift: "none"`.
+- A step in which one of both samplers did not run is refused.
+- A step is one pass. Several passes belong to #630. The scalar for host winds stays until package E.
+
+**Validation**: [2016 comparisons with 1008 original passes](research/density-drift-625.md#implementation), isolated kernels with device fields; both
+drivers on synthetic weather. No ensemble, no comparison of a run with 11.2 and no parity claim.
+
 ## The floor of u\* acts in the neutral Hanna profile only (#746)
 
 **Impact**: runs with turbulence on canonical weather, in stable and unstable columns with u\* below 1e-4 m/s. Nothing else changes.

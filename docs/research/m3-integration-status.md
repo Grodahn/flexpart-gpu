@@ -27,7 +27,7 @@ turbulence was compared with FLEXPART 11.2.
 | #743 | #750, #755 | [Local latitude for the X displacement](turbulent-x-scaling-743.md), selected by the run | production composition |
 | #746 | #752 | Floor of u\* only in neutral columns | original evidence |
 | #113 P7 | #756, #804 | Memory plan and [first run with turbulence on native weather](../standard-runs.md) | production composition |
-| #625 D | #759 | [Density term of the drift](density-drift-625.md) | original evidence, design |
+| #625 D | #759 | [Density term of the drift](density-drift-625.md) | original evidence, design. Implemented after this record, see the document |
 | #757 | #761 | [Horizontal turbulence along and across the wind](turbulence-wind-frame-757.md) | original evidence, design |
 | #760 | #762 | Density pair compared within a rounding bound | validation tool |
 | #668 | #803 | Regime as in 11.2, invalid values end the step | isolated kernel, production composition |

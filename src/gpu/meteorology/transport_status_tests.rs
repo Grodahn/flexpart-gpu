@@ -65,7 +65,7 @@ pub(super) fn with_meteorology<R>(
         .map(|s| runtime(s, "#510 declared synthetic geometry"));
     let mut driver = driver();
     let mut slot = CanonicalMeteorologySlot::default();
-    let source = bracket(
+    let source = bracket_with_density(
         driver.meteorology_context(),
         snapshots.each_ref(),
         runtimes.each_ref(),
@@ -379,7 +379,7 @@ fn test_backward_driver_refuses_a_retry_after_a_failed_step() {
                 .expect("required backward WGSL adapter");
         driver.test_set_active_prefix(CAPACITY);
         let mut slot = CanonicalMeteorologySlot::default();
-        let source = bracket(
+        let source = bracket_with_density(
             driver.meteorology_context(),
             snapshots.each_ref(),
             runtimes.each_ref(),

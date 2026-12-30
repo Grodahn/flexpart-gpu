@@ -85,6 +85,18 @@ class EvidenceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'particle state after a fatal step'):
             device(self.path)
 
+    def test_each_fault_names_who_refused_the_step(self):
+        path = self.path.with_name('negative.json')
+        original = path.read_text()
+        for index, row in enumerate(json.loads(original)['rows']):
+            for bit in (1, 2):
+                with self.subTest(backward=row['backward'], variant=row['variant'], bit=bit):
+                    evidence = json.loads(original)
+                    evidence['rows'][index]['status'][-1] ^= bit
+                    path.write_text(json.dumps(evidence))
+                    with self.assertRaisesRegex(ValueError, 'refusal of the turbulence gate'):
+                        device(self.path)
+
     def control(self):
         inputs = json.loads(self.path.with_name('inputs.json').read_text())
         raw, _ = control_input(FIXTURE, self.report)

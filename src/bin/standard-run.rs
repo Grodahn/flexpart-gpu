@@ -1,8 +1,8 @@
 //! A declared forward run with turbulence on native weather (#113 P7).
 //!
 //! `standard-run plan|simulate WORKLOAD DATASET.json NEW_FOLDER`. One release, one driver, one cohort:
-//! `PreparedDatasetSource` -> `WeatherStream::with_pbl_surface` -> `ForwardTimeLoopDriver`. Every step gets
-//! the canonical bracket alone. This program declares, plans, checks and reports. It has no physics.
+//! `PreparedDatasetSource` -> `WeatherStream` with PBL grids and air density -> `ForwardTimeLoopDriver`.
+//! Every step gets the canonical bracket alone. This program declares, plans, checks and reports. It has no physics.
 //!
 //! **The turbulence is not complete.** [`MISSING`] names the missing parts. Each receipt repeats them, so no
 //! result of this program is a comparison with FLEXPART 11.2.

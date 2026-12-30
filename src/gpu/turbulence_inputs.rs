@@ -1,14 +1,19 @@
-//! Boundary-layer values of the turbulence step at the particles (#113 P6).
+//! Boundary-layer values and density pair of the turbulence step at the particles (#113 P6, #625).
 //!
 //! In each step, before the transport moves a particle, [`TurbulenceSampling::encode`] records
 //!
 //! 1. the query lanes at the start position of each particle,
 //! 2. the sampler of `pbl_sample.rs`, at the start time of the step,
-//! 3. the gate, which refuses the step if an active particle has no valid sample.
+//! 3. with canonical weather, the density sampler of #647 at the same lanes and time,
+//! 4. the gate, which refuses the step if an active particle has no valid sample.
 //!
-//! Position and time are those of the original: `advance_mod.f90:190-198, 520` samples before the
-//! particle moves and keeps the values for the whole step. Only the height that the Hanna profile
-//! uses still is the height after the resident transport (#642).
+//! Both samplers mark a lane as valid in the same word, so one of them would hide that the other did
+//! not run. Therefore the samples are cleared in each step, and the gate also demands the values that
+//! every accepted sample has: a positive mixing height and a positive density.
+//!
+//! Position and time are those of the original: `advance_mod.f90:190-198, 520, 529-545` samples
+//! before the particle moves and keeps the values for the whole pass. A step is one pass (#630).
+//! Only the height that the Hanna profile uses still is the height after the resident transport (#642).
 //!
 //! The kernels read [`TurbulenceInputs`]. Two owners exist: this sampling, and
 //! [`PrescribedPblSamples`] for a test of a kernel alone. Neither exists in a run without
@@ -20,7 +25,8 @@ use super::meteorology::{
         uniform, QueryPass, ResidentQueryBatch, ResidentQueryBatchParts, ResidentQueryKernelParts,
         ResidentQueryKernels,
     },
-    MeteorologyCompositionError,
+    shared_density_sample::{SharedDensitySampler, SharedDensitySamples},
+    CanonicalGpuField, MeteorologyCompositionError, MeteorologyTimeSelection,
 };
 use super::pbl_sample::{PblAnalyses, PblSampler, PblSamples};
 use super::{workgroups_1d, GpuBufferError, GpuContext, ParticleBuffers, PblBuffers};
@@ -39,6 +45,8 @@ const WORD_BYTES: u64 = 4;
 const GATE_WORKGROUP: u32 = 64;
 /// #171 reason of a lane whose values may be used.
 const LANE_VALID: u32 = 2;
+/// Density and gradient of a lane without a density field. Their quotient is exactly zero.
+const NO_DENSITY_TERM: [f32; 2] = [1.0, 0.0];
 
 const fn invalid(reason: &'static str) -> MeteorologyCompositionError {
     MeteorologyCompositionError::Incompatible(reason)
@@ -46,10 +54,12 @@ const fn invalid(reason: &'static str) -> MeteorologyCompositionError {
 
 /// What a turbulence kernel reads about its lanes, borrowed from the owner of the samples.
 ///
-/// The bindings 1 to 4 of `turbulence_lane_inputs.wgsl`.
+/// The bindings 1 to 5 of `turbulence_lane_inputs.wgsl`.
 #[derive(Clone, Copy)]
 pub struct TurbulenceInputs<'a> {
     samples: &'a wgpu::Buffer,
+    density: &'a wgpu::Buffer,
+    has_lane_density: bool,
     lane_status: &'a wgpu::Buffer,
     permit: &'a wgpu::Buffer,
     run_status: &'a wgpu::Buffer,
@@ -59,10 +69,30 @@ pub struct TurbulenceInputs<'a> {
 }
 
 impl<'a> TurbulenceInputs<'a> {
-    /// Buffers in the order of the bindings 1 to 4.
+    /// Buffers in the order of the bindings 1 to 5.
     #[must_use]
-    pub const fn bindings(&self) -> [&'a wgpu::Buffer; 4] {
-        [self.samples, self.lane_status, self.permit, self.run_status]
+    pub const fn bindings(&self) -> [&'a wgpu::Buffer; 5] {
+        [
+            self.samples,
+            self.lane_status,
+            self.permit,
+            self.run_status,
+            self.density,
+        ]
+    }
+
+    /// Whether the lanes have their own density pair.
+    pub(crate) const fn has_lane_density(&self) -> bool {
+        self.has_lane_density
+    }
+
+    /// Whether `rho_grad_over_rho` of a step may be used with these lanes.
+    ///
+    /// The kernels add it to the quotient of the lane. So a value beside lanes with their own density
+    /// pair would count the density term twice.
+    #[must_use]
+    pub fn admits_prescribed_quotient(&self, rho_grad_over_rho: f32) -> bool {
+        !self.has_lane_density || rho_grad_over_rho == 0.0
     }
 
     /// Number of lanes with values. A dispatch may not cover more particle slots.
@@ -90,6 +120,8 @@ impl<'a> TurbulenceInputs<'a> {
 /// of a simulation: the drivers accept [`TurbulenceSampling`] only.
 pub struct PrescribedPblSamples {
     samples: wgpu::Buffer,
+    density: wgpu::Buffer,
+    has_lane_density: bool,
     lane_status: wgpu::Buffer,
     permit: wgpu::Buffer,
     run_status: wgpu::Buffer,
@@ -98,8 +130,29 @@ pub struct PrescribedPblSamples {
 
 impl PrescribedPblSamples {
     /// Upload u\* \[m/s\], w\* \[m/s\], 1/L \[1/m\] and the mixing height \[m\] of each lane.
+    ///
+    /// The lanes have no density pair. The density term is `LangevinStep::rho_grad_over_rho` alone.
     #[must_use]
     pub fn new(ctx: &GpuContext, lanes: &[[f32; 4]]) -> Self {
+        Self::upload(ctx, lanes, &vec![NO_DENSITY_TERM; lanes.len()], false)
+    }
+
+    /// The same with the density \[kg/m3\] and its vertical gradient \[kg/m4\] of each lane.
+    ///
+    /// # Panics
+    /// Both slices must have the same length.
+    #[must_use]
+    pub fn with_density(ctx: &GpuContext, lanes: &[[f32; 4]], density: &[[f32; 2]]) -> Self {
+        assert_eq!(lanes.len(), density.len(), "one density pair for each lane");
+        Self::upload(ctx, lanes, density, true)
+    }
+
+    fn upload(
+        ctx: &GpuContext,
+        lanes: &[[f32; 4]],
+        density: &[[f32; 2]],
+        has_lane_density: bool,
+    ) -> Self {
         let storage = |label, words: &[u32]| {
             ctx.device
                 .create_buffer_init(&wgpu::util::BufferInitDescriptor {
@@ -111,8 +164,15 @@ impl PrescribedPblSamples {
         let mut status = vec![LANE_VALID; lanes.len() + 1];
         status[0] = 0;
         let values = if lanes.is_empty() { &[[0.0; 4]] } else { lanes };
+        let pairs = if density.is_empty() {
+            &[NO_DENSITY_TERM]
+        } else {
+            density
+        };
         Self {
             samples: storage("prescribed PBL values", bytemuck::cast_slice(values)),
+            density: storage("prescribed density pairs", bytemuck::cast_slice(pairs)),
+            has_lane_density,
             lane_status: storage("prescribed lane status", &status),
             permit: storage("prescribed permit", &[1, 0]),
             run_status: storage("prescribed run status", &[0]),
@@ -125,6 +185,8 @@ impl PrescribedPblSamples {
     pub const fn inputs(&self) -> TurbulenceInputs<'_> {
         TurbulenceInputs {
             samples: &self.samples,
+            density: &self.density,
+            has_lane_density: self.has_lane_density,
             lane_status: &self.lane_status,
             permit: &self.permit,
             run_status: &self.run_status,
@@ -133,6 +195,14 @@ impl PrescribedPblSamples {
             fatal_word: 0,
         }
     }
+}
+
+/// Fields of the density sampler in a step: `CanonicalMeteorologyResources::density_fields` and the
+/// start time of the step.
+#[derive(Clone, Copy)]
+pub(crate) struct DensitySource<'a> {
+    pub(crate) fields: &'a [CanonicalGpuField<'a>; 2],
+    pub(crate) time: MeteorologyTimeSelection,
 }
 
 /// Grids that the sampler reads in a step.
@@ -170,13 +240,14 @@ pub(crate) fn host_grid(domain: &GridDomain) -> HorizontalGrid {
 
 /// Query lanes, samples and permit of one driver with turbulence, kept for its life.
 ///
-/// Memory: 52 bytes for each particle slot (query lane 32, status 4, samples 16) and a few words.
-/// The query batch is the only one of the turbulence. A sampler of the density (#625) reads it, too.
+/// Memory: 60 bytes for each particle slot (query lane 32, status 4, PBL samples 16, density pair 8)
+/// and a few words. Both samplers read the one query batch.
 pub(crate) struct TurbulenceSampling {
     batch: ResidentQueryBatchParts,
     kernels: ResidentQueryKernelParts,
     sampler: PblSampler,
     samples: PblSamples,
+    density: DensityLanes,
     gate: QueryPass,
     permit: wgpu::Buffer,
     capacity: u32,
@@ -188,14 +259,77 @@ pub(crate) struct TurbulenceSampling {
     context: Arc<()>,
 }
 
+/// Density pairs of the lanes. Their origin is fixed for the life of the driver.
+struct DensityLanes {
+    values: SharedDensitySamples,
+    /// Absent without canonical weather. The lanes then keep [`NO_DENSITY_TERM`], and only the host
+    /// value of the step gives a density term.
+    sampler: Option<SharedDensitySampler>,
+}
+
+impl DensityLanes {
+    fn new(
+        ctx: &GpuContext,
+        capacity: u32,
+        is_sampled: bool,
+    ) -> Result<Self, MeteorologyCompositionError> {
+        let values = SharedDensitySamples::new(ctx, capacity)?;
+        let sampler = is_sampled
+            .then(|| SharedDensitySampler::new(ctx))
+            .transpose()?;
+        if !is_sampled {
+            let pairs = vec![NO_DENSITY_TERM; capacity as usize];
+            ctx.queue
+                .write_buffer(values.values(), 0, bytemuck::cast_slice(&pairs));
+        }
+        Ok(Self { values, sampler })
+    }
+
+    /// Sample the pairs of a step, or keep the constant lanes if the run has no density field.
+    fn encode(
+        &self,
+        ctx: &GpuContext,
+        source: Option<&DensitySource<'_>>,
+        batch: &ResidentQueryBatch<'_>,
+        encoder: &mut wgpu::CommandEncoder,
+    ) -> Result<(), MeteorologyCompositionError> {
+        match (&self.sampler, source) {
+            (None, None) => Ok(()),
+            (Some(sampler), Some(source)) => {
+                // Without its dispatch the sampler leaves zeros here, which the gate refuses.
+                encoder.clear_buffer(self.values.values(), 0, None);
+                #[cfg(test)]
+                if TEST_SKIPPED_SAMPLER.get() == Some(SkippedSampler::Density) {
+                    return Ok(());
+                }
+                sampler.encode(
+                    ctx,
+                    source.fields,
+                    source.time,
+                    batch,
+                    &self.values,
+                    encoder,
+                )?;
+                Ok(())
+            }
+            _ => Err(invalid(
+                "a run cannot change between sampled and prescribed density",
+            )),
+        }
+    }
+}
+
 impl TurbulenceSampling {
     /// Allocate the lanes of `capacity` particle slots on `grid` and build the pipelines.
+    ///
+    /// `has_density` decides for the life of the run whether each step samples the density pair.
     /// # Errors
     /// Rejects an invalid grid, sizes beyond the device limits and every device error.
     pub(crate) fn new(
         ctx: &GpuContext,
         grid: &HorizontalGrid,
         capacity: usize,
+        has_density: bool,
     ) -> Result<Self, MeteorologyCompositionError> {
         let capacity =
             u32::try_from(capacity).map_err(|_| invalid("turbulence sampling capacity"))?;
@@ -213,11 +347,12 @@ impl TurbulenceSampling {
             kernels: ResidentQueryKernelParts::of(ResidentQueryKernels::new(ctx)?),
             sampler: PblSampler::new(ctx)?,
             samples,
+            density: DensityLanes::new(ctx, capacity, has_density)?,
             gate: QueryPass::new(
                 ctx,
                 "PBL sample gate",
                 PBL_SAMPLE_GATE_SHADER,
-                &[false, true, false, false],
+                &[false, true, false, false, true, true],
             ),
             permit: buffer(
                 "turbulence permit",
@@ -238,17 +373,18 @@ impl TurbulenceSampling {
         })
     }
 
-    /// Record sampler and gate for the current positions of `particles`.
+    /// Record samplers and gate for the current positions of `particles`.
     ///
     /// It must precede the transport of the step in the same encoder. Nothing is submitted.
     /// # Errors
-    /// Resources of another device, capacity or grid, and all errors of the sampler. Nothing may be
-    /// submitted then.
+    /// Resources of another device, capacity or grid, a density source that the run did not have from
+    /// its start, and all errors of the samplers. Nothing may be submitted then.
     pub(crate) fn encode(
         &self,
         ctx: &GpuContext,
         particles: &ParticleBuffers,
         source: &PblSource<'_>,
+        density: Option<&DensitySource<'_>>,
         run: &ResidentTransportStatus,
         encoder: &mut wgpu::CommandEncoder,
     ) -> Result<(), MeteorologyCompositionError> {
@@ -265,16 +401,20 @@ impl TurbulenceSampling {
         let batch = self.batch.batch(ctx, active_count)?;
         let kernels = self.kernels.kernels(ctx)?;
         batch.encode_particles(ctx, particles, &kernels, encoder)?;
-        match source {
-            PblSource::Analyses(analyses, time) => {
-                self.sampler
-                    .encode(ctx, *analyses, time, &batch, &self.samples, encoder)?
-            }
-            PblSource::StepTime(grids) => {
-                self.sampler
-                    .encode_step_time(ctx, grids, &batch, &self.samples, encoder)?
-            }
-        };
+        encoder.clear_buffer(self.samples.values(), 0, None);
+        if !is_pbl_sampler_skipped() {
+            match source {
+                PblSource::Analyses(analyses, time) => {
+                    self.sampler
+                        .encode(ctx, *analyses, time, &batch, &self.samples, encoder)?
+                }
+                PblSource::StepTime(grids) => {
+                    self.sampler
+                        .encode_step_time(ctx, grids, &batch, &self.samples, encoder)?
+                }
+            };
+        }
+        self.density.encode(ctx, density, &batch, encoder)?;
         encoder.clear_buffer(&self.permit, 0, None);
         let params = uniform(
             ctx,
@@ -287,6 +427,8 @@ impl TurbulenceSampling {
                 batch.status_buffer(),
                 &self.permit,
                 run.buffer(),
+                self.samples.values(),
+                self.density.values.values(),
                 &params,
             ],
             self.gate_lanes(),
@@ -325,6 +467,8 @@ impl TurbulenceSampling {
         let [columns, rows] = workgroups_1d(self.capacity, GATE_WORKGROUP);
         Ok(TurbulenceInputs {
             samples: self.samples.values(),
+            density: self.density.values.values(),
+            has_lane_density: self.density.sampler.is_some(),
             lane_status: self.batch.status_buffer(),
             permit: &self.permit,
             run_status: run.buffer(),
@@ -379,6 +523,12 @@ impl TurbulenceSampling {
         Ok(is_refused)
     }
 
+    /// Density pair of each lane.
+    #[cfg(test)]
+    pub(crate) fn test_density_pairs(&self) -> &wgpu::Buffer {
+        self.density.values.values()
+    }
+
     /// Reasons of the lanes, after the shared fatal word.
     #[cfg(test)]
     pub(crate) fn test_lane_status(&self) -> &wgpu::Buffer {
@@ -414,6 +564,28 @@ thread_local! {
     pub(crate) static TEST_GATE_LANES: Cell<Option<u32>> = const { Cell::new(None) };
 }
 
+/// A sampler whose dispatch a test leaves out.
+#[cfg(test)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum SkippedSampler {
+    Pbl,
+    Density,
+}
+
+#[cfg(test)]
+thread_local! {
+    pub(crate) static TEST_SKIPPED_SAMPLER: Cell<Option<SkippedSampler>> = const { Cell::new(None) };
+}
+
+/// Whether a test leaves out the dispatch of the PBL sampler. Never in a production build.
+fn is_pbl_sampler_skipped() -> bool {
+    #[cfg(test)]
+    if TEST_SKIPPED_SAMPLER.get() == Some(SkippedSampler::Pbl) {
+        return true;
+    }
+    false
+}
+
 /// The fatal word after the six stage regions of [`ResidentTransportStatus`].
 ///
 /// Corrector, step guard, ledger audit, release and the backward commit check it.
@@ -428,3 +600,7 @@ fn run_status_bytes(capacity: u32) -> u64 {
 #[cfg(test)]
 #[path = "turbulence_inputs_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "density_drift_tests.rs"]
+mod density_drift_tests;

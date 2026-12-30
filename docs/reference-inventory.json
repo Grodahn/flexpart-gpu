@@ -1035,6 +1035,17 @@
    "comparison": "Input declaration and criteria of a composition run on native weather. Executed on the MX150, result in docs/standard-runs.md; no FLEXPART comparison."
   },
   {
+   "id": "STANDARD-STAGE-B-625",
+   "title": "Workload of the native stage B run with turbulence and the density drift of each particle (#625 D)",
+   "kind": "input_definition",
+   "basis": "project",
+   "paths": [
+    "fixtures/scale/standard-stage-b-625-v1/"
+   ],
+   "sha256": "7e8021d8eea882375132938076660f02575269b37e3cd700241abf76e249b563",
+   "comparison": "Input declaration of a composition check, executed on the MX150 (docs/standard-runs.md); no FLEXPART comparison."
+  },
+  {
    "id": "EUROPE-CAMPAIGN-613",
    "title": "Frozen workload, limits, rules and receipts of the Europe 48 h / 50M campaign (#613)",
    "kind": "benchmark",

@@ -77,7 +77,8 @@ fn snapshots() -> Vec<Snapshot> {
 fn run(input: Input) -> Record {
     let ctx = device();
     let mut driver = driver(&ctx, ForwardTimeLoopMode::Standard);
-    let mut stream = stream(&ctx, snapshots()).with_pbl_surface().unwrap();
+    let stream = stream(&ctx, snapshots()).with_pbl_surface().unwrap();
+    let mut stream = pollster::block_on(stream.with_air_density()).unwrap();
     let (wind, foreign) = (unused_wind(), [foreign_surface(), foreign_surface()]);
     let forcing = ForwardStepForcing::default();
     let mut record = Record {
@@ -170,6 +171,7 @@ fn run(input: Input) -> Record {
             if driver.has_remaining_steps() {
                 assert!(trace.contains(&"pbl-diagnostics"), "{trace:?}");
                 assert!(trace.contains(&"pbl-particle-sample"), "{trace:?}");
+                assert_density_was_sampled(&driver);
                 assert!(trace.iter().any(|name| name.ends_with("langevin")));
             } else {
                 assert!(!trace.contains(&"resident-petterssen"), "{trace:?}");
@@ -200,6 +202,20 @@ fn run(input: Input) -> Record {
                "particles_sha256": crate::content_digest::sha256_hex(&record.host_particles)})
     );
     record
+}
+
+/// Every slot has a positive density and its gradient after a step with turbulence.
+fn assert_density_was_sampled(driver: &ForwardTimeLoopDriver) {
+    let sampling = driver.test_turbulence_sampling().expect("lanes");
+    let pairs: Vec<[f32; 2]> = pollster::block_on(crate::gpu::download_buffer_typed(
+        driver.meteorology_context(),
+        sampling.test_density_pairs(),
+        PARTICLES,
+        "density pairs",
+    ))
+    .unwrap();
+    assert!(pairs.iter().all(|p| p[0] > 0.0 && p[1].is_finite()));
+    assert!(pairs.iter().any(|p| p[1] < 0.0), "no gradient: {pairs:?}");
 }
 
 /// Canonical weather alone gives the bits of the run that also carries host fields, over two brackets,
@@ -269,7 +285,24 @@ fn test_standard_native_step_refuses_incomplete_input_before_the_release() {
     assert_untouched(&driver, "no PBL grids");
     drop((without_grids, slot));
 
-    // A second driver, because the run above has fixed the common heights of its first bracket.
+    // A new driver each, because the run above has fixed the common heights of its first bracket.
+    let mut driver = self::driver(&ctx, ForwardTimeLoopMode::Standard);
+    let (uv, w) = winds(&ctx, &weather);
+    let mut slot = CanonicalMeteorologySlot::default();
+    let bracket = weather.bracket_without_density(&ctx, uv, w);
+    let prepared = driver
+        .prepare_canonical_meteorology(bracket, &mut slot)
+        .unwrap();
+    let without_density = Arc::clone(prepared.resources());
+    drop(prepared);
+    let error = refusal(step(&mut driver, &without_density, &neutral));
+    assert!(
+        matches!(error, Missing(name) if name.contains("density")),
+        "{error}"
+    );
+    assert_untouched(&driver, "no air density");
+    drop((without_density, slot));
+
     let mut driver = self::driver(&ctx, ForwardTimeLoopMode::Standard);
     let mut slot = CanonicalMeteorologySlot::default();
     let prepared = driver
@@ -277,13 +310,18 @@ fn test_standard_native_step_refuses_incomplete_input_before_the_release() {
         .unwrap();
     let owners = Arc::clone(prepared.resources());
     drop(prepared);
-    for value in [0.01, f32::NAN] {
+    for value in [0.01, f32::MIN_POSITIVE, f32::NAN] {
         let forcing = ForwardStepForcing {
             rho_grad_over_rho: value,
             ..ForwardStepForcing::default()
         };
-        let error = refusal(step(&mut driver, &owners, &forcing));
-        assert!(matches!(error, Unsupported(name) if name.contains("#625")));
+        let result = step(&mut driver, &owners, &forcing);
+        if value.is_finite() {
+            let error = refusal(result);
+            assert!(matches!(error, Unsupported(name) if name.contains("beside the density pair")));
+        } else {
+            result.expect_err("not finite");
+        }
         assert_untouched(&driver, "density value for the domain");
     }
 

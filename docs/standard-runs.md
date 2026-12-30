@@ -86,4 +86,25 @@ all boundaries.
 | --- | --- |
 | `cargo test --lib standard_native_tests -- --nocapture --test-threads=1`: equal bits with and without host fields, refusals before the release | production driver, synthetic weather |
 | `cargo test --release --locked --features eccodes --bin standard-run -- --test-threads=1`: complete program, repeat, refusals | program on a small native dataset, no weather evidence |
-| [Registered run](../fixtures/scale/standard-stage-b-113-v1/registration.json) on stage B | production composition on native weather. **Not run yet** |
+| [Registered run](../fixtures/scale/standard-stage-b-113-v1/registration.json) on stage B | production composition on native weather. [Result](#result-of-the-registered-run) |
+
+## Result of the registered run
+
+Two processes on 2026-12-30, NVIDIA GeForce MX150, Vulkan, driver 582.42, clean tree at `865c898ce76f649de068ca29308d7dedf7770424`,
+program SHA-256 `1a60831665ce50ae1bd899af03491910c7542f583b7ead773267313db152803e`. **All registered criteria are met.**
+
+| Criterion | Result in both runs |
+| --- | --- |
+| Composition | COMPLETE, 24 steps, 3 analyses, 3 PBL derivations |
+| No host fields | canonical weather alone in every step |
+| Mass | ledger audit passed; airborne mass = released mass = 1000.0000149 kg, nothing left the domain |
+| Finite state | all 10,000 particles are finite, active and have turbulent velocities; 0.035 to 2068 m above ground, median 414 m |
+| Repeatability | `particles.bin` `22fd12efd9e30f6b3ae353ceac0c240a9da068d5bf1ad1c547e21f849be28547`, `ledger.json` `7a8eb6a0458960c7e68c0e154ea3de742b4065c7d6b7ae3b3d8df602f114c316` |
+| Device memory | 135,984,320 of 145,741,704 planned bytes |
+| Host memory | peak of the process 372 MB and 339 MB, budget 4,000 MB |
+
+**The host peak is above the planned host peak of 234 MB.** The plan counts the weather and the particles. Program, driver and decoder
+are not in it; the declared reserve of 1,000 MB is for them.
+
+The same revision passed on this adapter: 28 PBL and native-step tests, 12 deterministic tests, 7 plan tests, 2 regime tests (#668) and
+5 program tests. A trial on WARP gave the same ledger and other particle bits, as expected between adapters.

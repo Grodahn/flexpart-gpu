@@ -12,6 +12,9 @@ No formula, kernel, random number or resource changes. A step gives the bits of 
 before either. Refused before the release: weather without PBL grids, a density-gradient value for the whole domain, and a
 foreign run target. Deterministic runs are unchanged.
 
+**Validation**: [registered stage B run](standard-runs.md#result-of-the-registered-run) on an MX150, two equal runs of 6 h with 10,000
+particles, all criteria met. Production composition only.
+
 **Limits**: the [list of missing and different parts](standard-runs.md). No comparison with 11.2 and no parity claim.
 
 ## The turbulence step ends on invalid values instead of replacing them (#668)

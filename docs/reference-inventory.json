@@ -1031,8 +1031,8 @@
    "paths": [
     "fixtures/scale/standard-stage-b-113-v1/"
    ],
-   "sha256": "5ded62702004b579ef539364ea91c443dd8bd0b74dd6d6473f3eeb5307d217b2",
-   "comparison": "Input declaration and criteria of a composition run on native weather that has not run; no FLEXPART comparison."
+   "sha256": "b915ffecf2cbd8dfdb88c99e7c44b81453c4c2410c7a53a01d08d95faa9f104b",
+   "comparison": "Input declaration and criteria of a composition run on native weather. Executed on the MX150, result in docs/standard-runs.md; no FLEXPART comparison."
   },
   {
    "id": "EUROPE-CAMPAIGN-613",

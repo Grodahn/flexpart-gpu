@@ -2,7 +2,7 @@
  "schema": "flexpart-gpu.standard-run-registration.v1",
  "issue": 113,
  "package": "P7b, native run with turbulence",
- "status": "Registered before the first device run of this workload.",
+ "status": "Registered before the first device run of this workload. Executed on 2026-12-30 on hardware Vulkan, all criteria met: docs/standard-runs.md.",
  "workload": "fixtures/scale/standard-stage-b-113-v1/workload.json",
  "program": "standard-run, release build with the feature eccodes, clean tree",
  "level": "production composition on native weather",

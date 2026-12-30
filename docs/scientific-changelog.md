@@ -25,8 +25,8 @@ They now read the sample of P6a at the start position and start time (`advance_m
 after the transport (#642). The original clamps a position outside the grid and does not check values.
 [Contract](canonical-timeloop-meteorology.md#boundary-layer-values-at-the-particles-113).
 
-**Measured**: revision `18e6937c` against `660f590f` on the MX150 (Vulkan, driver 582.42), one seed. The synthetic corpus cases have uniform
-surface fields and show rounding only: at most 1.6 mm in height after the run. A synthetic case with strongly varying fields (the nodes
+**Measured**: revision `18e6937c` against `193db8f0` on the MX150 (Vulkan, driver 582.42), one seed. The synthetic corpus cases have uniform
+surface fields and show rounding only: less than 1.7 mm in height after the run. A synthetic case with strongly varying fields (the nodes
 of the P6a case `distinct`, 4096 particles, 32 steps of 64 s) shows a median difference of 136 m in height and 913 m in the horizontal
 after 2048 s; at the same positions the two rules select another regime in 37% of the particle steps. This case is no estimate for
 real weather.

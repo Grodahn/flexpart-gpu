@@ -9,6 +9,8 @@
 
 #[path = "support/gpu_context.rs"]
 mod gpu_context;
+#[path = "support/prescribed_pbl.rs"]
+mod prescribed_pbl;
 #[path = "support/timestep_route.rs"]
 mod timestep_route;
 
@@ -21,12 +23,13 @@ use flexpart_gpu::gpu::evidence::{
 };
 use flexpart_gpu::gpu::{
     compute_hanna_params_gpu, encode_langevin_fused_gpu, GpuContext, LangevinFusedDispatchKernel,
-    ParticleBuffers, PblBuffers,
+    ParticleBuffers,
 };
 use flexpart_gpu::particle_identity::LogicalParticlePopulation;
 use flexpart_gpu::particles::{Particle, ParticleInit, MAX_SPECIES};
 use flexpart_gpu::pbl::PblState;
 use flexpart_gpu::physics::{philox4x32, philox_counter_add, u32_to_uniform01, LangevinStep};
+use prescribed_pbl::prescribed_pbl;
 use serde_json::{json, Value};
 use timestep_route::{
     decode_ledger, read_particles, Draw, Event, IntervalRun, Ledger, Random, RouteError, Schedule,
@@ -246,7 +249,7 @@ impl Registered {
         self.cells[id as usize - 1]
     }
 
-    fn boundary_layer(&self, ctx: &GpuContext) -> PblBuffers {
+    fn boundary_layer(&self) -> PblState {
         let mut fields = PblState::new(self.profiles.len(), 1);
         for (index, [ust, wst, ol, h]) in self.profiles.iter().enumerate() {
             fields.ustar[[index, 0]] = *ust;
@@ -254,7 +257,7 @@ impl Registered {
             fields.oli[[index, 0]] = 1.0 / ol;
             fields.hmix[[index, 0]] = *h;
         }
-        PblBuffers::from_state(ctx, &fields).expect("boundary layer")
+        fields
     }
 
     /// The nine declared start records of #635.
@@ -397,7 +400,7 @@ impl Comparison {
 fn one_step(
     ctx: &GpuContext,
     route: &TimestepRoute,
-    pbl: &PblBuffers,
+    pbl: &PblState,
     registered: &Registered,
     arm: &Arm,
     change: fn(&mut [f32]),
@@ -430,7 +433,15 @@ fn one_step(
     };
     let random = Random::Prescribed(&numbers);
     route
-        .run_interval(ctx, &buffers, count, pbl, schedule, &random, false)
+        .run_interval(
+            ctx,
+            &buffers,
+            count,
+            &prescribed_pbl(ctx, pbl, &particles).inputs(),
+            schedule,
+            &random,
+            false,
+        )
         .expect("one local step");
     let mut comparison = Comparison::default();
     for (result, (_, step)) in read_particles(ctx, &buffers).iter().zip(&rows) {
@@ -443,7 +454,7 @@ fn one_step(
 fn whole_interval(
     ctx: &GpuContext,
     route: &TimestepRoute,
-    pbl: &PblBuffers,
+    pbl: &PblState,
     registered: &Registered,
     arm: &Arm,
 ) -> (Comparison, Comparison) {
@@ -462,9 +473,18 @@ fn whole_interval(
         .flat_map(|step| step.numbers.iter().copied())
         .collect();
     let looped = upload(ctx, &particles, count);
+    let lanes = prescribed_pbl(ctx, pbl, &particles);
     let random = Random::Prescribed(&numbers);
     route
-        .run_interval(ctx, &looped, count, pbl, arm.schedule, &random, false)
+        .run_interval(
+            ctx,
+            &looped,
+            count,
+            &lanes.inputs(),
+            arm.schedule,
+            &random,
+            false,
+        )
         .expect("complete interval");
 
     let separate = upload(ctx, &particles, count);
@@ -479,7 +499,15 @@ fn whole_interval(
             .collect();
         let random = Random::Prescribed(&numbers);
         route
-            .run_interval(ctx, &separate, count, pbl, single, &random, false)
+            .run_interval(
+                ctx,
+                &separate,
+                count,
+                &lanes.inputs(),
+                single,
+                &random,
+                false,
+            )
             .expect("one local step");
     }
     let (looped, separate) = (read_particles(ctx, &looped), read_particles(ctx, &separate));
@@ -497,7 +525,7 @@ fn whole_interval(
 fn production_interval(
     ctx: &GpuContext,
     kernel: &LangevinFusedDispatchKernel,
-    pbl: &PblBuffers,
+    pbl: &PblState,
     registered: &Registered,
     schedule: Schedule,
     outer_index: u32,
@@ -505,6 +533,7 @@ fn production_interval(
 ) -> Vec<Particle> {
     assert_eq!(schedule.outer_interval_s % schedule.local_step_s, 0);
     let buffers = upload(ctx, start, registered.population());
+    let lanes = prescribed_pbl(ctx, pbl, start);
     let step = LangevinStep {
         dt_seconds: schedule.local_step_s as f32,
         rho_grad_over_rho: 0.0,
@@ -517,7 +546,7 @@ fn production_interval(
         encode_langevin_fused_gpu(
             ctx,
             &buffers,
-            pbl,
+            &lanes.inputs(),
             step,
             registered.key,
             [0, local, outer_index, RANDOM_DOMAIN],
@@ -694,7 +723,7 @@ struct Observation {
 fn observe(
     ctx: &GpuContext,
     route: &TimestepRoute,
-    pbl: &PblBuffers,
+    pbl: &PblState,
     registered: &Registered,
     schedule: Schedule,
 ) -> Observation {
@@ -702,6 +731,7 @@ fn observe(
     let population = registered.population();
     let buffers = upload(ctx, &registered.release(), population);
     let mut start = read_particles(ctx, &buffers);
+    let lanes = prescribed_pbl(ctx, pbl, &start);
     let records: Vec<String> = start.iter().map(canonical).collect();
     assert_eq!(records, registered.canonical, "start records");
     let mut used = UsedNumbers::default();
@@ -717,13 +747,22 @@ fn observe(
             outer_index,
         };
         let run = route
-            .run_interval(ctx, &buffers, population, pbl, schedule, &random, true)
+            .run_interval(
+                ctx,
+                &buffers,
+                population,
+                &lanes.inputs(),
+                schedule,
+                &random,
+                true,
+            )
             .expect("outer interval");
         audit_events(registered.key, schedule, &run, &mut used).expect("event trace");
         let end = read_particles(ctx, &buffers);
         if schedule.substeps <= 4 {
-            let profile = pollster::block_on(compute_hanna_params_gpu(ctx, &buffers, pbl))
-                .expect("Hanna profile");
+            let profile =
+                pollster::block_on(compute_hanna_params_gpu(ctx, &buffers, &lanes.inputs()))
+                    .expect("Hanna profile");
             let production =
                 production_interval(ctx, &kernel, pbl, registered, schedule, outer_index, &start);
             for ((candidate, reference), row) in end.iter().zip(&production).zip(&profile) {
@@ -751,7 +790,7 @@ type Results = Vec<(u32, [u32; 5], Ledger, Vec<TracedEvent>)>;
 fn run_cohorts(
     ctx: &GpuContext,
     route: &TimestepRoute,
-    pbl: &PblBuffers,
+    pbl: &PblState,
     registered: &Registered,
     schedule: Schedule,
     cohorts: &[Vec<Particle>],
@@ -765,7 +804,15 @@ fn run_cohorts(
         let population = registered.population();
         let buffers = upload(ctx, cohort, population);
         let run = route
-            .run_interval(ctx, &buffers, population, pbl, schedule, &random, true)
+            .run_interval(
+                ctx,
+                &buffers,
+                population,
+                &prescribed_pbl(ctx, pbl, cohort).inputs(),
+                schedule,
+                &random,
+                true,
+            )
             .expect("cohort");
         let events = run.events.chunks_exact(run.events.len() / cohort.len());
         for ((particle, ledger), events) in read_particles(ctx, &buffers)
@@ -784,7 +831,7 @@ fn run_cohorts(
 fn partition_equal(
     ctx: &GpuContext,
     route: &TimestepRoute,
-    pbl: &PblBuffers,
+    pbl: &PblState,
     registered: &Registered,
 ) -> bool {
     let ordered = registered.release();
@@ -804,7 +851,7 @@ fn partition_equal(
 fn remainder_steps(
     ctx: &GpuContext,
     route: &TimestepRoute,
-    pbl: &PblBuffers,
+    pbl: &PblState,
     registered: &Registered,
 ) -> Vec<u32> {
     let schedule = Schedule {
@@ -819,7 +866,15 @@ fn remainder_steps(
     let population = registered.population();
     let buffers = upload(ctx, &registered.release(), population);
     let run = route
-        .run_interval(ctx, &buffers, population, pbl, schedule, &random, true)
+        .run_interval(
+            ctx,
+            &buffers,
+            population,
+            &prescribed_pbl(ctx, pbl, &registered.release()).inputs(),
+            schedule,
+            &random,
+            true,
+        )
         .expect("remainder");
     let mut steps = audit_events(registered.key, schedule, &run, &mut UsedNumbers::default())
         .expect("event trace");
@@ -869,7 +924,7 @@ fn write_report(ctx: &GpuContext, registered: &Registered, fields: &Value) {
 fn arm_report(
     ctx: &GpuContext,
     route: &TimestepRoute,
-    pbl: &PblBuffers,
+    pbl: &PblState,
     registered: &Registered,
     arm: &Arm,
 ) -> (Value, Vec<u32>, bool) {
@@ -916,7 +971,7 @@ fn arm_report(
 fn test_timestep_route_follows_original_local_steps_and_accounts_for_time() {
     let ctx = gpu_context::open().expect("device execution required");
     let registered = Registered::load();
-    let pbl = registered.boundary_layer(&ctx);
+    let pbl = registered.boundary_layer();
     let route = TimestepRoute::new(&ctx);
     assert_eq!(registered.arms.len(), 9);
 
@@ -955,7 +1010,7 @@ fn test_timestep_route_follows_original_local_steps_and_accounts_for_time() {
 fn test_timestep_route_audit_and_schedule_fail_closed() {
     let ctx = gpu_context::open().expect("device execution required");
     let registered = Registered::load();
-    let pbl = registered.boundary_layer(&ctx);
+    let pbl = registered.boundary_layer();
     let route = TimestepRoute::new(&ctx);
     let population = registered.population();
     let schedule = Schedule {
@@ -968,8 +1023,18 @@ fn test_timestep_route_audit_and_schedule_fail_closed() {
         outer_index: 0,
     };
     let run = |schedule: Schedule, population: u32, random: &Random<'_>| {
-        let buffers = upload(&ctx, &registered.release(), registered.population());
-        route.run_interval(&ctx, &buffers, population, &pbl, schedule, random, true)
+        let particles = registered.release();
+        let buffers = upload(&ctx, &particles, registered.population());
+        let lanes = prescribed_pbl(&ctx, &pbl, &particles);
+        route.run_interval(
+            &ctx,
+            &buffers,
+            population,
+            &lanes.inputs(),
+            schedule,
+            random,
+            true,
+        )
     };
     let audit = |run: &IntervalRun| {
         audit_events(registered.key, schedule, run, &mut UsedNumbers::default())

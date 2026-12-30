@@ -782,7 +782,10 @@ impl ForwardTimeLoopDriver {
     }
 
     /// Read the verdict of the device about all steps up to the latest one.
+    ///
+    /// The legacy path has no ledger. Its only verdict is that of the turbulence (#113).
     pub(super) async fn require_forward_ledger_success(&self) -> Result<(), TimeLoopError> {
+        self.require_accepted_legacy_steps()?;
         if let Some(step) = self.latest_submitted_ledger_step {
             self.mass_ledger
                 .require_success(&self.gpu_context, step)

@@ -28,6 +28,9 @@ pub mod precipitation_members;
 pub mod precipitation_resident;
 pub mod precipitation_temporal;
 pub mod preflight;
+#[cfg(test)]
+#[path = "../../tests/support/prescribed_pbl.rs"]
+mod prescribed_pbl;
 pub(crate) mod release;
 pub(crate) mod retirement_records;
 pub mod rng;
@@ -37,6 +40,7 @@ pub mod shared_height_density;
 pub mod shared_height_w;
 pub mod temporal;
 pub mod tropopause;
+pub mod turbulence_inputs;
 pub(crate) mod turbulence_top;
 pub mod vertical;
 pub mod wet_deposition;
@@ -164,6 +168,7 @@ pub use temporal::{
     TEMPORAL_ORACLE_EXECUTABLE_SHA256, TEMPORAL_ORACLE_IMPLEMENTATION_ID,
     TEMPORAL_ORACLE_OUTPUT_SHA256, TEMPORAL_ORACLE_REVISION,
 };
+pub use turbulence_inputs::{PrescribedPblSamples, TurbulenceInputs};
 pub use vertical::{
     build_vertical_model_gpu_row, build_vertical_w_gpu_row, create_vertical_grid_buffers,
     create_vertical_output_buffer, create_vertical_query_buffers, create_vertical_shared_grid,

@@ -115,6 +115,9 @@ pub enum TimeLoopError {
     },
     #[error("temporal interpolation failed: {0}")]
     Temporal(#[from] TemporalInterpolationError),
+    /// The device refused a turbulence step, and no particle was moved by the turbulence (#113).
+    #[error("turbulence step refused: a particle has no valid boundary-layer values")]
+    RefusedPblSample,
     #[error("PBL parameter computation failed: {0}")]
     Pbl(#[from] PblParameterError),
     #[error("particle release failed: {0}")]

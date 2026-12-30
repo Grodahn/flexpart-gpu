@@ -1,0 +1,105 @@
+//! Boundary-layer values of the turbulence step, for both drivers (#113 P6).
+//!
+//! | Meteorology of the step | Grids that the sampler reads |
+//! | --- | --- |
+//! | canonical bracket with PBL grids | derived grids of both analyses, at the start time of the step |
+//! | canonical winds with host surface fields, legacy bracket | the one grid that was derived at the step time |
+//!
+//! Sampler, gate and kernels are the same. The second route is a known difference from FLEXPART
+//! 11.2, which derives at the analyses and takes the largest mixing height of both. It ends with the
+//! host surface fields (#117).
+
+use super::error::TimeLoopError;
+use super::meteorology::{CanonicalMeteorologyResources, CanonicalMeteorologyStepTimes};
+use crate::coords::GridDomain;
+use crate::gpu::advection_resident::ResidentTransportStatus;
+use crate::gpu::meteorology::{pbl_surface::CanonicalPblSurface, MeteorologyCompositionError};
+use crate::gpu::turbulence_inputs::{host_grid, PblSource, TurbulenceSampling};
+use crate::gpu::{GpuContext, ParticleBuffers, PblBuffers};
+
+/// Meteorology of one step, as far as the turbulence needs it.
+pub(super) struct TurbulenceMeteorology<'a> {
+    pub(super) canonical: Option<&'a CanonicalMeteorologyResources<'a>>,
+    pub(super) times: Option<CanonicalMeteorologyStepTimes>,
+    /// Grids at the step time, read only if the bracket has no PBL grids of its own.
+    pub(super) step_grids: &'a PblBuffers,
+    /// Grid of a driver whose meteorology states none.
+    pub(super) release_grid: &'a GridDomain,
+}
+
+/// Record sampler and gate. This must precede the transport, which moves the particles.
+///
+/// The first step allocates the lanes. A deterministic run never calls this and owns none.
+/// # Errors
+/// Missing or foreign meteorology, a grid that the sampler does not support, and device errors.
+pub(super) fn encode_turbulence_sampling(
+    context: &GpuContext,
+    sampling: &mut Option<TurbulenceSampling>,
+    particles: &ParticleBuffers,
+    met: &TurbulenceMeteorology<'_>,
+    run: &ResidentTransportStatus,
+    encoder: &mut wgpu::CommandEncoder,
+) -> Result<(), TimeLoopError> {
+    let surface = met
+        .canonical
+        .and_then(CanonicalMeteorologyResources::pbl_surface);
+    let source = match surface {
+        Some(surface) => {
+            let times = met.times.ok_or(MeteorologyCompositionError::Missing(
+                "step time of the canonical PBL surface",
+            ))?;
+            PblSource::Analyses(
+                CanonicalPblSurface::analyses(Some(surface))?,
+                surface.step_time(times.current)?,
+            )
+        }
+        None => PblSource::StepTime(met.step_grids),
+    };
+    #[cfg(test)]
+    if TEST_UNUSABLE_STEP_GRIDS.take() {
+        encoder.clear_buffer(&met.step_grids.hmix, 0, None);
+    }
+    let sampling = match sampling {
+        Some(sampling) => sampling,
+        None => {
+            let grid = met.canonical.map_or_else(
+                || host_grid(met.release_grid),
+                |canonical| canonical.bracket().horizontal_grid().clone(),
+            );
+            sampling.insert(TurbulenceSampling::new(
+                context,
+                &grid,
+                particles.capacity(),
+            )?)
+        }
+    };
+    Ok(sampling.encode(context, particles, &source, run, encoder)?)
+}
+
+/// Stop before a result if the device refused a step of a path without its own device audit.
+///
+/// `sampling` is absent without turbulence. The caller has waited for the last submitted step.
+/// # Errors
+/// [`TimeLoopError::RefusedPblSample`] from the first refused step to the end of the run.
+pub(super) fn require_accepted_samples(
+    context: &GpuContext,
+    sampling: Option<&TurbulenceSampling>,
+) -> Result<(), TimeLoopError> {
+    match sampling {
+        Some(sampling) if sampling.has_refused_step(context)? => {
+            Err(TimeLoopError::RefusedPblSample)
+        }
+        _ => Ok(()),
+    }
+}
+
+// Whether the next step finds mixing heights of zero, as if its diagnosis had not run.
+#[cfg(test)]
+thread_local! {
+    pub(super) static TEST_UNUSABLE_STEP_GRIDS: std::cell::Cell<bool> =
+        const { std::cell::Cell::new(false) };
+}
+
+#[cfg(test)]
+#[path = "turbulence_tests.rs"]
+mod tests;

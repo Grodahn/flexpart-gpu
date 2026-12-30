@@ -15,13 +15,14 @@
 
 #[path = "support/gpu_context.rs"]
 mod gpu_context;
+#[path = "support/prescribed_pbl.rs"]
+mod prescribed_pbl;
 
 use std::collections::BTreeMap;
 
 use flexpart_gpu::coords::GridDomain;
 use flexpart_gpu::gpu::{
-    advect_particles_gpu, compute_hanna_params_gpu, GpuError, ParticleBuffers, PblBuffers,
-    WindBuffers,
+    advect_particles_gpu, compute_hanna_params_gpu, GpuError, ParticleBuffers, WindBuffers,
 };
 use flexpart_gpu::io::{
     compute_pbl_parameters_from_met, PblComputationOptions, PblMetInputGrids, TimeBoundsBehavior,
@@ -381,12 +382,11 @@ fn cpu_gpu_hanna_params_consistency() {
 
     // GPU path
     let particle_buffers = ParticleBuffers::from_particles(&ctx, &particles);
-    let pbl_buffers =
-        PblBuffers::from_state(&ctx, pbl_state).expect("PBL buffer creation should succeed");
+    let lanes = prescribed_pbl::prescribed_pbl(&ctx, pbl_state, &particles);
     let gpu_hanna = pollster::block_on(compute_hanna_params_gpu(
         &ctx,
         &particle_buffers,
-        &pbl_buffers,
+        &lanes.inputs(),
     ))
     .expect("GPU Hanna should succeed");
 

@@ -1,7 +1,7 @@
 //! GPU Hanna turbulence parameter dispatch (H-02).
 //!
 //! Dispatches a WGSL kernel that computes per-particle Hanna (1982) turbulence
-//! parameters using local PBL fields:
+//! parameters from the PBL values of its lane:
 //! - `sigma_u`, `sigma_v`, `sigma_w`
 //! - `d(sigma_w)/dz`, `d(sigma_w^2)/dz`
 //! - `TL_u`, `TL_v`, `TL_w`
@@ -19,28 +19,27 @@ use crate::pbl::HannaParams;
 
 use super::{
     download_buffer_typed, render_shader_with_workgroup_size, runtime_workgroup_size,
-    GpuBufferError, GpuContext, ParticleBuffers, PblBuffers, WorkgroupKernel,
+    GpuBufferError, GpuContext, ParticleBuffers, TurbulenceInputs, WorkgroupKernel,
 };
 
 const SHADER_TEMPLATE: &str = concat!(
     include_str!("../shaders/hanna_profiles.wgsl"),
+    include_str!("../shaders/turbulence_lane_inputs.wgsl"),
     include_str!("../shaders/hanna_params.wgsl"),
 );
 
 #[repr(C)]
 #[derive(Debug, Clone, Copy, Pod, Zeroable)]
 struct HannaDispatchParams {
-    pbl_nx: u32,
-    pbl_ny: u32,
     particle_count: u32,
+    gate_workgroups: u32,
+    fatal_word: u32,
     _pad0: u32,
 }
 
 /// Errors returned while running the GPU Hanna kernel.
 #[derive(Debug, Error)]
 pub enum GpuHannaError {
-    #[error("PBL grid dimensions must be non-zero, got {shape:?}")]
-    ZeroPblShape { shape: (usize, usize) },
     #[error("value for {field} does not fit in u32: {value}")]
     ValueTooLarge { field: &'static str, value: usize },
     #[error("byte-size overflow while preparing {field}")]
@@ -116,71 +115,27 @@ impl HannaDispatchKernel {
         let workgroup_size_x = runtime_workgroup_size(ctx, WorkgroupKernel::HannaParams);
         let shader_source = render_shader_with_workgroup_size(SHADER_TEMPLATE, workgroup_size_x);
         let shader = ctx.load_shader("hanna_params_shader", &shader_source);
+        let storage = |binding: u32, read_only: bool| wgpu::BindGroupLayoutEntry {
+            binding,
+            visibility: wgpu::ShaderStages::COMPUTE,
+            ty: wgpu::BindingType::Buffer {
+                ty: wgpu::BufferBindingType::Storage { read_only },
+                has_dynamic_offset: false,
+                min_binding_size: None,
+            },
+            count: None,
+        };
         let bind_group_layout =
             ctx.device
                 .create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
                     label: Some("hanna_params_bgl"),
                     entries: &[
-                        wgpu::BindGroupLayoutEntry {
-                            binding: 0,
-                            visibility: wgpu::ShaderStages::COMPUTE,
-                            ty: wgpu::BindingType::Buffer {
-                                ty: wgpu::BufferBindingType::Storage { read_only: true },
-                                has_dynamic_offset: false,
-                                min_binding_size: None,
-                            },
-                            count: None,
-                        },
-                        wgpu::BindGroupLayoutEntry {
-                            binding: 1,
-                            visibility: wgpu::ShaderStages::COMPUTE,
-                            ty: wgpu::BindingType::Buffer {
-                                ty: wgpu::BufferBindingType::Storage { read_only: true },
-                                has_dynamic_offset: false,
-                                min_binding_size: None,
-                            },
-                            count: None,
-                        },
-                        wgpu::BindGroupLayoutEntry {
-                            binding: 2,
-                            visibility: wgpu::ShaderStages::COMPUTE,
-                            ty: wgpu::BindingType::Buffer {
-                                ty: wgpu::BufferBindingType::Storage { read_only: true },
-                                has_dynamic_offset: false,
-                                min_binding_size: None,
-                            },
-                            count: None,
-                        },
-                        wgpu::BindGroupLayoutEntry {
-                            binding: 3,
-                            visibility: wgpu::ShaderStages::COMPUTE,
-                            ty: wgpu::BindingType::Buffer {
-                                ty: wgpu::BufferBindingType::Storage { read_only: true },
-                                has_dynamic_offset: false,
-                                min_binding_size: None,
-                            },
-                            count: None,
-                        },
-                        wgpu::BindGroupLayoutEntry {
-                            binding: 4,
-                            visibility: wgpu::ShaderStages::COMPUTE,
-                            ty: wgpu::BindingType::Buffer {
-                                ty: wgpu::BufferBindingType::Storage { read_only: true },
-                                has_dynamic_offset: false,
-                                min_binding_size: None,
-                            },
-                            count: None,
-                        },
-                        wgpu::BindGroupLayoutEntry {
-                            binding: 5,
-                            visibility: wgpu::ShaderStages::COMPUTE,
-                            ty: wgpu::BindingType::Buffer {
-                                ty: wgpu::BufferBindingType::Storage { read_only: false },
-                                has_dynamic_offset: false,
-                                min_binding_size: None,
-                            },
-                            count: None,
-                        },
+                        storage(0, true),  // particles
+                        storage(1, true),  // sampled PBL values
+                        storage(2, true),  // lane status
+                        storage(3, true),  // permit of the gate
+                        storage(4, false), // run status
+                        storage(5, false), // profiles
                         wgpu::BindGroupLayoutEntry {
                             binding: 6,
                             visibility: wgpu::ShaderStages::COMPUTE,
@@ -210,15 +165,14 @@ impl HannaDispatchKernel {
 /// Compute per-particle Hanna turbulence parameters on the GPU.
 ///
 /// Input contract:
-/// - particle horizontal position comes from `Particle` (`cell + frac`)
 /// - particle vertical coordinate uses `Particle::pos_z`
-/// - PBL fields come from [`PblBuffers`] flattened as row-major `(nx, ny)`
+/// - PBL values of each slot come from [`TurbulenceInputs`] (#113 P6)
 ///
 /// Inactive particles (`flags & 1 == 0`) return zeroed [`HannaParams`].
 pub async fn compute_hanna_params_gpu(
     ctx: &GpuContext,
     particles: &ParticleBuffers,
-    pbl: &PblBuffers,
+    inputs: &TurbulenceInputs<'_>,
 ) -> Result<Vec<HannaParams>, GpuHannaError> {
     let particle_count = particles.particle_count();
     if particle_count == 0 {
@@ -226,7 +180,7 @@ pub async fn compute_hanna_params_gpu(
     }
 
     let output = HannaParamsOutputBuffer::new(ctx, particle_count)?;
-    dispatch_hanna_params_gpu(ctx, particles, pbl, &output)?;
+    dispatch_hanna_params_gpu(ctx, particles, inputs, &output)?;
     download_buffer_typed::<HannaParams>(
         ctx,
         &output.buffer,
@@ -244,18 +198,18 @@ pub async fn compute_hanna_params_gpu(
 pub fn dispatch_hanna_params_gpu(
     ctx: &GpuContext,
     particles: &ParticleBuffers,
-    pbl: &PblBuffers,
+    inputs: &TurbulenceInputs<'_>,
     output: &HannaParamsOutputBuffer,
 ) -> Result<(), GpuHannaError> {
     let kernel = HannaDispatchKernel::new(ctx);
-    dispatch_hanna_params_gpu_with_kernel(ctx, particles, pbl, output, &kernel)
+    dispatch_hanna_params_gpu_with_kernel(ctx, particles, inputs, output, &kernel)
 }
 
 /// Dispatch Hanna parameters using a reusable prepared kernel.
 pub fn dispatch_hanna_params_gpu_with_kernel(
     ctx: &GpuContext,
     particles: &ParticleBuffers,
-    pbl: &PblBuffers,
+    inputs: &TurbulenceInputs<'_>,
     output: &HannaParamsOutputBuffer,
     kernel: &HannaDispatchKernel,
 ) -> Result<(), GpuHannaError> {
@@ -264,7 +218,7 @@ pub fn dispatch_hanna_params_gpu_with_kernel(
         .create_command_encoder(&wgpu::CommandEncoderDescriptor {
             label: Some("hanna_params_encoder"),
         });
-    encode_hanna_params_gpu_with_kernel(ctx, particles, pbl, output, kernel, &mut encoder)?;
+    encode_hanna_params_gpu_with_kernel(ctx, particles, inputs, output, kernel, &mut encoder)?;
     ctx.submit(encoder.finish())?;
     Ok(())
 }
@@ -272,10 +226,11 @@ pub fn dispatch_hanna_params_gpu_with_kernel(
 /// Encode Hanna parameter dispatch into a caller-provided command encoder.
 /// The logical output range and actual storage must cover the particle dispatch
 /// prefix. Only that prefix is written; capacity and submission ownership stay unchanged.
+/// An active slot without valid PBL values gets zeros, and the status word of `inputs` is raised.
 pub fn encode_hanna_params_gpu_with_kernel(
     ctx: &GpuContext,
     particles: &ParticleBuffers,
-    pbl: &PblBuffers,
+    inputs: &TurbulenceInputs<'_>,
     output: &HannaParamsOutputBuffer,
     kernel: &HannaDispatchKernel,
     encoder: &mut wgpu::CommandEncoder,
@@ -305,15 +260,18 @@ pub fn encode_hanna_params_gpu_with_kernel(
         });
     }
 
-    let (pbl_nx, pbl_ny) = pbl.shape;
-    if pbl_nx == 0 || pbl_ny == 0 {
-        return Err(GpuHannaError::ZeroPblShape { shape: pbl.shape });
+    if inputs.lanes() < particle_count {
+        return Err(GpuHannaError::LengthMismatch {
+            field: "PBL values of the lanes",
+            expected: particle_count,
+            actual: inputs.lanes(),
+        });
     }
 
     let params = HannaDispatchParams {
-        pbl_nx: usize_to_u32(pbl_nx, "pbl_nx")?,
-        pbl_ny: usize_to_u32(pbl_ny, "pbl_ny")?,
         particle_count: usize_to_u32(particle_count, "particle_count")?,
+        gate_workgroups: inputs.gate_workgroups(),
+        fatal_word: inputs.fatal_word(),
         _pad0: 0,
     };
 
@@ -325,6 +283,7 @@ pub fn encode_hanna_params_gpu_with_kernel(
             usage: wgpu::BufferUsages::UNIFORM,
         });
 
+    let [samples, lane_status, permit, run_status] = inputs.bindings();
     let bind_group = ctx.device.create_bind_group(&wgpu::BindGroupDescriptor {
         label: Some("hanna_params_bg"),
         layout: &kernel.bind_group_layout,
@@ -335,19 +294,19 @@ pub fn encode_hanna_params_gpu_with_kernel(
             },
             wgpu::BindGroupEntry {
                 binding: 1,
-                resource: pbl.ustar.as_entire_binding(),
+                resource: samples.as_entire_binding(),
             },
             wgpu::BindGroupEntry {
                 binding: 2,
-                resource: pbl.wstar.as_entire_binding(),
+                resource: lane_status.as_entire_binding(),
             },
             wgpu::BindGroupEntry {
                 binding: 3,
-                resource: pbl.hmix.as_entire_binding(),
+                resource: permit.as_entire_binding(),
             },
             wgpu::BindGroupEntry {
                 binding: 4,
-                resource: pbl.oli.as_entire_binding(),
+                resource: run_status.as_entire_binding(),
             },
             wgpu::BindGroupEntry {
                 binding: 5,
@@ -377,7 +336,7 @@ mod tests {
     use bytemuck::Zeroable;
 
     use super::*;
-    use crate::gpu::GpuError;
+    use crate::gpu::{prescribed_pbl::prescribed_pbl, GpuError, PrescribedPblSamples};
     use crate::particles::{Particle, ParticleInit, ParticleStore, MAX_SPECIES};
     use crate::pbl::PblState;
     use crate::physics::{compute_hanna_params, obukhov_length_from_inverse, HannaInputs};
@@ -489,7 +448,6 @@ mod tests {
             pbl.hmix[[slot, 0]] = 900.0;
             pbl.oli[[slot, 0]] = [-0.02, 0.0, 0.01][slot];
         }
-        let pbl_buffers = PblBuffers::from_state(&ctx, &pbl).expect("PBL upload");
         let key = [0xDECA_FBAD, 0x1234_5678];
         let counter = [7, 9, 11, 13];
         let mut input_identities = std::collections::HashSet::new();
@@ -510,6 +468,7 @@ mod tests {
                         particle
                     })
                     .collect();
+                let lanes = prescribed_pbl(&ctx, &pbl, &particles);
                 let mut prefix = ParticleBuffers::from_particles(&ctx, &particles);
                 prefix.set_dispatch_count(active);
                 let control = ParticleBuffers::from_particles(&ctx, &particles);
@@ -543,7 +502,7 @@ mod tests {
                     encode_hanna_params_gpu_with_kernel(
                         &ctx,
                         buffers,
-                        &pbl_buffers,
+                        &lanes.inputs(),
                         result,
                         &hanna_kernel,
                         &mut encoder,
@@ -631,12 +590,8 @@ mod tests {
                 input_hash.update(b"hanna-langevin-prefix-139-v2");
                 input_hash.update(8_u32.to_le_bytes());
                 input_hash.update(bytemuck::cast_slice::<Particle, u8>(&particles));
-                input_hash.update(bytemuck::bytes_of(&HannaDispatchParams {
-                    pbl_nx: 3,
-                    pbl_ny: 1,
-                    particle_count: active as u32,
-                    _pad0: 0,
-                }));
+                // Shape of the PBL cases and the active prefix.
+                input_hash.update(bytemuck::bytes_of(&[3, 1, active as u32, 0]));
                 for field in [&pbl.ustar, &pbl.wstar, &pbl.hmix, &pbl.oli] {
                     for value in field {
                         input_hash.update(value.to_le_bytes());
@@ -673,7 +628,8 @@ mod tests {
         let mut particles =
             ParticleBuffers::from_particles(&ctx, &[make_particle(0.0, 0.0, 80.0); 8]);
         particles.set_dispatch_count(3);
-        let pbl = PblBuffers::from_state(&ctx, &PblState::new(1, 1)).expect("PBL");
+        let lanes = PrescribedPblSamples::new(&ctx, &[[0.0; 4]; 8]);
+        let pbl = lanes.inputs();
         let mut encoder = ctx
             .device
             .create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
@@ -840,13 +796,13 @@ mod tests {
             .expect("slot 2 available");
         // Slot 3 stays zeroed/inactive by design.
 
-        let pbl_buffers = PblBuffers::from_state(&ctx, &pbl).expect("pbl upload succeeds");
+        let lanes = prescribed_pbl(&ctx, &pbl, store.as_slice());
         let particle_buffers = ParticleBuffers::from_store(&ctx, &store);
 
         let actual = pollster::block_on(compute_hanna_params_gpu(
             &ctx,
             &particle_buffers,
-            &pbl_buffers,
+            &lanes.inputs(),
         ))
         .expect("gpu hanna dispatch succeeds");
 

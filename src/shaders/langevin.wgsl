@@ -176,6 +176,11 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(num_workgroups) 
         return;
     }
 
+    // The first stage wrote no profile for this lane and has already failed the run (#113).
+    if (!(hanna_params[particle_id].h > 0.0)) {
+        return;
+    }
+
     // Determine Philox blocks needed per particle:
     // 2 Gaussians (horizontal) + max(n_substeps, 1) Gaussians (vertical)
     // Each Philox block → 4 u32 → 2 Box-Muller pairs → 4 Gaussians.

@@ -19,12 +19,14 @@ use crate::gpu::{
     },
     pbl::PblDiagnosis,
     shared_height_density::SharedHeightDensitySource,
+    turbulence_inputs::TurbulenceSampling,
     ComparisonPolicy, NumericalVerdict, PblBuffers, PblDiagnosticsDispatchKernel,
 };
 use crate::meteorology::{
     temporal::{RequestedSampleTime, DEFAULT_ABS_TOL, DEFAULT_REL_TOL},
     ContractError, SnapshotSource, VerticalOrdering,
 };
+use crate::particles::Particle;
 use crate::pbl::{PblComputationOptions, PblState};
 use crate::simulation::{
     weather::{
@@ -770,7 +772,7 @@ fn run_forward(weather: &Weather, surfaces: &[SurfaceFields; 2]) -> States {
     states
 }
 
-fn run_backward(weather: &Weather, surfaces: &[SurfaceFields; 2]) -> States {
+fn backward_driver() -> BackwardTimeLoopDriver {
     let start = SPAN_SECONDS;
     let config = BackwardTimeLoopConfig {
         transport_settling: Some(gas_settling(1)),
@@ -789,8 +791,12 @@ fn run_backward(weather: &Weather, surfaces: &[SurfaceFields; 2]) -> States {
         }],
         ..Default::default()
     };
-    let mut driver = pollster::block_on(BackwardTimeLoopDriver::new(config, grid(), PARTICLES))
-        .expect("required backward WGSL adapter");
+    pollster::block_on(BackwardTimeLoopDriver::new(config, grid(), PARTICLES))
+        .expect("required backward WGSL adapter")
+}
+
+fn run_backward(weather: &Weather, surfaces: &[SurfaceFields; 2]) -> States {
+    let mut driver = backward_driver();
     let mut slot = CanonicalMeteorologySlot::default();
     let source = weather.bracket(driver.meteorology_context());
     let prepared = driver
@@ -1134,3 +1140,173 @@ fn test_pbl_surface_with_density_and_cache() {
 mod calcpar_oracle_tests;
 #[path = "zero_stress_fill_tests.rs"]
 mod zero_stress_fill_tests;
+
+/// Remove the mixing heights of both analyses, as a derivation that failed would leave them.
+fn spoil_mixing_heights(ctx: &GpuContext, owners: &CanonicalMeteorologyResources<'_>) {
+    for prepared in owners.pbl_surface().unwrap().prepared() {
+        let absent = [f32::NAN; CELLS];
+        ctx.queue
+            .write_buffer(&prepared.grids().hmix, 0, bytemuck::cast_slice(&absent));
+    }
+}
+
+/// Words of the permit after the last step: finished workgroups and the refusal of the gate.
+fn permit(ctx: &GpuContext, sampling: Option<&TurbulenceSampling>) -> Vec<u32> {
+    let permit = sampling.expect("a step with turbulence").test_permit();
+    pollster::block_on(crate::gpu::download_buffer_typed(ctx, permit, 2, "permit")).unwrap()
+}
+
+/// A refused step of the forward run ends it before the ledger, an output or the host copy reads the
+/// particles (#113 P6).
+///
+/// The source emits all particles at the start of the second step. The first case refuses that step,
+/// so it covers new particles, and the second case the step after it.
+#[test]
+fn test_pbl_sample_refusal_ends_forward_run_without_result() {
+    for accepted_steps in [1, 2] {
+        check_forward_refusal(accepted_steps);
+    }
+}
+
+fn check_forward_refusal(accepted_steps: usize) {
+    let weather = Weather::new();
+    let ctx = pollster::block_on(GpuContext::new()).expect("required WGSL adapter");
+    let mut driver = forward_driver(Arc::new(ctx));
+    let mut slot = CanonicalMeteorologySlot::default();
+    let source = weather.bracket(driver.meteorology_context());
+    let prepared = driver
+        .prepare_canonical_meteorology(source, &mut slot)
+        .unwrap();
+    let owners = Arc::clone(prepared.resources());
+    drop(prepared);
+    let (wind, absent) = (
+        unused_wind(),
+        [0, 1].map(|_| SurfaceFields::zeros(SHAPE.0, SHAPE.1)),
+    );
+    let met = with_host_fields(&owners, &wind, &absent);
+    let forcing = ForwardStepForcing::default();
+    let state = |driver: &ForwardTimeLoopDriver| {
+        let sampling = driver.test_turbulence_sampling();
+        permit(driver.meteorology_context(), sampling)
+    };
+    for _ in 0..accepted_steps {
+        pollster::block_on(driver.run_timestep(&met, &forcing)).unwrap();
+    }
+    let accepted = pollster::block_on(driver.test_raw_particles());
+    assert_eq!(state(&driver), [1, 0]);
+    // A slot without a release holds zeros.
+    let is_empty = |particle: &Particle| bytemuck::bytes_of(particle).iter().all(|b| *b == 0);
+    let present = accepted
+        .iter()
+        .filter(|particle| !is_empty(particle))
+        .count();
+    assert_eq!(present, if accepted_steps == 1 { 0 } else { PARTICLES });
+    assert_eq!(accepted.iter().filter(|p| p.is_active()).count(), present);
+
+    spoil_mixing_heights(driver.meteorology_context(), &owners);
+    // The step itself or the confirmation at the next one returns the verdict of the device.
+    let refused = pollster::block_on(driver.run_timestep(&met, &forcing));
+    assert_eq!(state(&driver), [1, 1]);
+    let after = pollster::block_on(driver.test_raw_particles());
+    assert_eq!(after.len(), accepted.len());
+    let mut new = 0;
+    for (before, after) in accepted.iter().zip(&after) {
+        assert!(!after.is_active(), "no output or transport may use it");
+        if is_empty(before) {
+            // Released in the refused step: stopped where it entered, without turbulence.
+            assert_eq!([after.turb_u, after.turb_v, after.turb_w], [0.0; 3]);
+            assert_eq!([after.vel_u, after.vel_v, after.vel_w], [0.0; 3]);
+            assert!(after.mass[0] > 0.0, "a particle of the release");
+            new += 1;
+        } else {
+            let mut expected = *before;
+            expected.flags &= !crate::particles::FLAG_ACTIVE;
+            assert_eq!(bytemuck::bytes_of(&expected), bytemuck::bytes_of(after));
+        }
+    }
+    assert_eq!(new, PARTICLES - present);
+    let shape = crate::gpu::ConcentrationGridShape {
+        nx: SHAPE.0,
+        ny: SHAPE.1,
+        nz: 1,
+    };
+    let output =
+        pollster::block_on(driver.accumulate_concentration_grid(shape, Default::default()));
+    assert!(output.is_err(), "concentration");
+    let balance = pollster::block_on(driver.download_mass_ledger_balance());
+    let ledger_step = pollster::block_on(driver.download_mass_ledger_step());
+    assert!(balance.is_err() && ledger_step.is_err(), "mass balance");
+    // Without a readback in each step the host learns of the failure at the end (#511). Until then it
+    // submits steps, which must not move or revive a particle.
+    let next = pollster::block_on(driver.run_timestep(&met, &forcing));
+    let later = pollster::block_on(driver.test_raw_particles());
+    assert_eq!(
+        bytemuck::cast_slice::<_, u8>(&after),
+        bytemuck::cast_slice::<_, u8>(&later),
+        "a step after the refused one"
+    );
+    let end = pollster::block_on(driver.sync_particle_store()).unwrap_err();
+    println!(
+        "PBL-REFUSAL-113 forward after {accepted_steps} steps, {new} new particles: step ok {}, \
+         next step ok {}, end {end:?}",
+        refused.is_ok(),
+        next.is_ok()
+    );
+    assert!(
+        matches!(end, TimeLoopError::MassLedgerRejected { step, .. } if step as usize == accepted_steps),
+        "the refused step is reported: {end}"
+    );
+    assert!(pollster::block_on(driver.finalize()).is_err());
+    assert!(pollster::block_on(driver.run_timestep(&met, &forcing)).is_err());
+    assert_eq!(driver.particle_store().active_count(), 0, "host copy");
+}
+
+/// The backward run publishes a step only after its checks, so a refused step changes nothing.
+#[test]
+fn test_pbl_sample_refusal_ends_backward_run_without_result() {
+    let weather = Weather::new();
+    let mut driver = backward_driver();
+    let mut slot = CanonicalMeteorologySlot::default();
+    let source = weather.bracket(driver.meteorology_context());
+    let prepared = driver
+        .prepare_canonical_meteorology(source, &mut slot)
+        .unwrap();
+    let owners = Arc::clone(prepared.resources());
+    drop(prepared);
+    let (wind, absent) = (
+        unused_wind(),
+        [0, 1].map(|_| SurfaceFields::zeros(SHAPE.0, SHAPE.1)),
+    );
+    let met = with_host_fields(&owners, &wind, &absent);
+    let forcing = ForwardStepForcing::default();
+    pollster::block_on(driver.run_timestep(&met, &forcing)).unwrap();
+    let accepted = pollster::block_on(driver.test_raw_particles());
+    assert!(
+        accepted.iter().any(Particle::is_active),
+        "a moving particle"
+    );
+    let host = driver.particle_store().as_slice().to_vec();
+    spoil_mixing_heights(driver.meteorology_context(), &owners);
+    for attempt in ["refused step", "later step"] {
+        let error = pollster::block_on(driver.run_timestep(&met, &forcing)).expect_err(attempt);
+        println!("PBL-REFUSAL-113 backward, {attempt}: {error}");
+        assert_eq!(
+            permit(
+                driver.meteorology_context(),
+                driver.test_turbulence_sampling()
+            )[1],
+            1,
+            "{attempt}"
+        );
+        assert_eq!(
+            bytemuck::cast_slice::<_, u8>(&accepted),
+            bytemuck::cast_slice::<_, u8>(&pollster::block_on(driver.test_raw_particles())),
+            "{attempt}"
+        );
+        assert_eq!(
+            bytemuck::cast_slice::<_, u8>(&host),
+            bytemuck::cast_slice::<_, u8>(driver.particle_store().as_slice()),
+            "{attempt}"
+        );
+    }
+}

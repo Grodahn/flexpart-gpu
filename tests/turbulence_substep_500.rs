@@ -11,6 +11,8 @@
 
 #[path = "support/gpu_context.rs"]
 mod gpu_context;
+#[path = "support/prescribed_pbl.rs"]
+mod prescribed_pbl;
 
 use std::collections::HashMap;
 use std::path::Path;
@@ -19,16 +21,18 @@ use flexpart_gpu::content_digest::sha256_hex;
 use flexpart_gpu::gpu::{
     compute_hanna_params_gpu, encode_langevin_fused_gpu, render_shader_with_workgroup_size,
     runtime_workgroup_size, update_particles_turbulence_langevin_gpu, GpuAdapterEvidence,
-    GpuContext, LangevinFusedDispatchKernel, ParticleBuffers, PblBuffers, WorkgroupKernel,
+    GpuContext, LangevinFusedDispatchKernel, ParticleBuffers, WorkgroupKernel,
 };
 use flexpart_gpu::particles::{Particle, FLAG_ACTIVE};
 use flexpart_gpu::pbl::PblState;
 use flexpart_gpu::physics::LangevinStep;
+use prescribed_pbl::prescribed_pbl;
 use serde_json::{json, Value};
 
 const PRODUCTION: &str = concat!(
     include_str!("../src/shaders/hanna_profiles.wgsl"),
     include_str!("../src/shaders/langevin_update.wgsl"),
+    include_str!("../src/shaders/turbulence_lane_inputs.wgsl"),
     include_str!("../src/shaders/langevin_fused.wgsl"),
 );
 const FIXTURE: &str = "fixtures/turbulence/substep-500-v1";
@@ -139,7 +143,7 @@ fn read_original() -> HashMap<String, Vec<f64>> {
         .collect()
 }
 
-fn boundary_layer(ctx: &GpuContext, cases: &Cases) -> PblBuffers {
+fn boundary_layer(cases: &Cases) -> PblState {
     let mut state = PblState::new(cases.regimes.len(), 1);
     for (index, [ust, wst, ol, h]) in cases.regimes.iter().enumerate() {
         state.ustar[[index, 0]] = *ust;
@@ -147,7 +151,7 @@ fn boundary_layer(ctx: &GpuContext, cases: &Cases) -> PblBuffers {
         state.oli[[index, 0]] = 1.0 / ol;
         state.hmix[[index, 0]] = *h;
     }
-    PblBuffers::from_state(ctx, &state).expect("boundary layer")
+    state
 }
 
 fn within(candidate: f64, original: f64, absolute: f64) -> bool {
@@ -229,7 +233,7 @@ fn particle(cell: usize, z: f32, w: f32) -> Particle {
 
 fn run_fused(
     ctx: &GpuContext,
-    pbl: &PblBuffers,
+    pbl: &PblState,
     kernel: &LangevinFusedDispatchKernel,
     particles: &[Particle],
     step: LangevinStep,
@@ -242,7 +246,7 @@ fn run_fused(
     encode_langevin_fused_gpu(
         ctx,
         &buffers,
-        pbl,
+        &prescribed_pbl(ctx, pbl, particles).inputs(),
         step,
         PHILOX_KEY,
         counter,
@@ -347,7 +351,7 @@ fn at_heights(rows: &[ProfileRow]) -> Vec<Particle> {
 /// sigw, dsigwdz and tlw of the fused kernel at the heights of the rows.
 fn fused_profile(
     ctx: &GpuContext,
-    pbl: &PblBuffers,
+    pbl: &PblState,
     source: &str,
     profile: &str,
     rows: &[ProfileRow],
@@ -429,12 +433,15 @@ fn slope_rows(
 /// All seven quantities of the unchanged separated kernel on the height grid.
 fn compare_full_profile(
     ctx: &GpuContext,
-    pbl: &PblBuffers,
+    pbl: &PblState,
     original: &HashMap<String, Vec<f64>>,
     rows: &[ProfileRow],
 ) -> Vec<[f64; 3]> {
-    let buffers = ParticleBuffers::from_particles(ctx, &at_heights(rows));
-    let values = pollster::block_on(compute_hanna_params_gpu(ctx, &buffers, pbl)).expect("hanna");
+    let particles = at_heights(rows);
+    let buffers = ParticleBuffers::from_particles(ctx, &particles);
+    let lanes = prescribed_pbl(ctx, pbl, &particles);
+    let values = pollster::block_on(compute_hanna_params_gpu(ctx, &buffers, &lanes.inputs()))
+        .expect("hanna");
     for (row, value) in rows.iter().zip(&values) {
         let Some(height) = row.grid else { continue };
         let expected = &original[&format!("H {} {}", row.regime + 1, height + 1)][2..];
@@ -466,7 +473,7 @@ fn test_turbulence_hanna_profiles_match_original() {
     let ctx = gpu_context::open().expect("device execution required");
     let cases = read_cases();
     let original = read_original();
-    let pbl = boundary_layer(&ctx, &cases);
+    let pbl = boundary_layer(&cases);
     let ProfileRows { hanna, hanna_short } = profile_rows(&cases, &original);
     let former = former_exponents();
 
@@ -553,13 +560,15 @@ fn prescribed_source(source: &str) -> String {
 
 fn run_separated(
     ctx: &GpuContext,
-    pbl: &PblBuffers,
+    pbl: &PblState,
     particles: &[Particle],
     step: LangevinStep,
     counter: [u32; 4],
 ) -> Vec<Particle> {
     let buffers = ParticleBuffers::from_particles(ctx, particles);
-    let hanna = pollster::block_on(compute_hanna_params_gpu(ctx, &buffers, pbl)).expect("hanna");
+    let lanes = prescribed_pbl(ctx, pbl, particles);
+    let hanna = pollster::block_on(compute_hanna_params_gpu(ctx, &buffers, &lanes.inputs()))
+        .expect("hanna");
     update_particles_turbulence_langevin_gpu(ctx, &buffers, &hanna, step, PHILOX_KEY, counter)
         .expect("dispatch");
     pollster::block_on(buffers.download_particles(ctx)).expect("readback")
@@ -577,7 +586,7 @@ type Trajectory = Vec<Vec<Particle>>;
 
 fn run_group(
     ctx: &GpuContext,
-    pbl: &PblBuffers,
+    pbl: &PblState,
     cases: &Cases,
     index: usize,
     path: &RunPath,
@@ -703,7 +712,7 @@ fn test_turbulence_substep_production_matches_original() {
     let ctx = gpu_context::open().expect("device execution required");
     let cases = read_cases();
     let original = read_original();
-    let pbl = boundary_layer(&ctx, &cases);
+    let pbl = boundary_layer(&cases);
     let production = LangevinFusedDispatchKernel::new(&ctx);
     let prescribed = diagnostic_kernel(&ctx, &prescribed_source(PRODUCTION));
     let former = diagnostic_kernel(&ctx, &prescribed_source(&former_exponents()));

@@ -22,6 +22,7 @@ use crate::simulation::timeloop::forcing::ForwardStepForcing;
 use crate::simulation::timeloop::meteorology::{
     encode_pbl_diagnosis, CanonicalMeteorologyResources, CanonicalMeteorologyStepTimes,
 };
+use crate::simulation::timeloop::turbulence::{encode_turbulence_sampling, TurbulenceMeteorology};
 use std::time::{Duration, Instant};
 
 /// What the host keeps of a submitted step.
@@ -159,6 +160,24 @@ impl ForwardTimeLoopDriver {
                 )?;
             }
 
+            // ── PBL values at the start position (both paths) ─────────
+            if standard {
+                record!("pbl-particle-sample");
+                encode_turbulence_sampling(
+                    &self.gpu_context,
+                    &mut self.turbulence_sampling,
+                    &self.particle_buffers,
+                    &TurbulenceMeteorology {
+                        canonical,
+                        times,
+                        step_grids: &self.pbl_buffers[self.pbl_write_index],
+                        release_grid: &self.release_grid,
+                    },
+                    &self.transport_status,
+                    &mut encoder,
+                )?;
+            }
+
             // ── Advection (both paths) ───────────────────────────────
             let advection = if let Some(canonical) = canonical {
                 record!("resident-petterssen");
@@ -207,7 +226,11 @@ impl ForwardTimeLoopDriver {
                 None
             };
             // ── Hanna + Langevin turbulence ──────────────────────────
-            let pbl_buffers = &self.pbl_buffers[self.pbl_write_index];
+            let turbulence = self
+                .turbulence_sampling
+                .as_ref()
+                .map(|sampling| sampling.inputs(&self.transport_status))
+                .transpose()?;
             let langevin_step = LangevinStep {
                 dt_seconds: step_dt_seconds,
                 rho_grad_over_rho: forcing.rho_grad_over_rho,
@@ -222,7 +245,7 @@ impl ForwardTimeLoopDriver {
                 encode_langevin_fused_gpu(
                     &self.gpu_context,
                     &self.particle_buffers,
-                    pbl_buffers,
+                    turbulence.as_ref().expect("sampled before the transport"),
                     langevin_step,
                     self.config.philox_key,
                     self.philox_counter,
@@ -241,7 +264,7 @@ impl ForwardTimeLoopDriver {
                 encode_hanna_params_gpu_with_kernel(
                     &self.gpu_context,
                     &self.particle_buffers,
-                    pbl_buffers,
+                    turbulence.as_ref().expect("sampled before the transport"),
                     hanna_output,
                     self.hanna_dispatch_kernel
                         .as_ref()
@@ -328,6 +351,11 @@ impl ForwardTimeLoopDriver {
                     self.step_index,
                     &mut encoder,
                 )?;
+            }
+
+            // The ledger audit refuses a canonical step. The legacy path has only this verdict.
+            if let (None, Some(sampling)) = (&advection, &self.turbulence_sampling) {
+                sampling.encode_verdict(&self.transport_status, &mut encoder);
             }
 
             // O-07: Encode compaction + gather/reorder after all physics

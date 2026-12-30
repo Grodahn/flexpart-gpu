@@ -28,7 +28,7 @@ use crate::gpu::{
     },
     PblBuffers,
 };
-use crate::meteorology::{ContractError, HorizontalGrid, SnapshotRef};
+use crate::meteorology::{temporal::TemporalBracket, ContractError, HorizontalGrid, SnapshotRef};
 use preparation::PreparedPblSurface;
 use std::sync::Arc;
 
@@ -218,6 +218,22 @@ impl CanonicalPblSurface {
         })
     }
 
+    /// The analyses around `time` and its weights between them, for the sampler (#113 P6).
+    ///
+    /// # Errors
+    /// Rejects a time outside the bracket and an accumulation interval.
+    pub(crate) fn step_time(
+        &self,
+        time: MeteorologyTimeSelection,
+    ) -> Result<TemporalBracket, MeteorologyCompositionError> {
+        let MeteorologyTimeSelection::Instantaneous(request) = time else {
+            return Err(MeteorologyCompositionError::Unsupported(
+                "the PBL grids need an instantaneous time",
+            ));
+        };
+        Ok(self.series.resolve(request)?)
+    }
+
     /// Record the interpolation of the PBL grids to one time.
     ///
     /// It uses the encoder of the caller and never submits, waits or reads back. Kernel and options
@@ -243,12 +259,7 @@ impl CanonicalPblSurface {
                 "the PBL grids of the driver have another shape than the canonical surface",
             ));
         }
-        let MeteorologyTimeSelection::Instantaneous(request) = time else {
-            return Err(MeteorologyCompositionError::Unsupported(
-                "the PBL grids need an instantaneous time",
-            ));
-        };
-        let bracket = self.series.resolve(request)?;
+        let bracket = self.step_time(time)?;
         let weights = create_temporal_uniform_buffer(ctx, &bracket)?;
         for (pair, grid) in self.brackets.iter().zip(linear_grids(output)) {
             let target =

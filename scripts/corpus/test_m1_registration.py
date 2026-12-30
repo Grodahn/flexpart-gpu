@@ -165,7 +165,7 @@ CHANGED_AFTER_EXECUTION = {
         "#530: The same counter. "
         "#511: It ends every trajectory of the one population after a failure."),
     "src/simulation/timeloop/forward/operators.rs": (
-        "ce081d4c64b94b71c9010d0faa5528690ee887225bad70b84e266bf9d1ab40e8",
+        "f9587dd83d16cff247d47732d766603a7c323aad275fe8ce3e5c869fffaf9596",
         "#471: The scalar sampling kernels are no longer built in every step. "
         "#476: The step passes the verdict of its bracket and reports its submission. "
         "#510: It also passes the status of the run. "
@@ -175,7 +175,8 @@ CHANGED_AFTER_EXECUTION = {
         "#599: A step returns the index of its submission and fails if the device refuses it. No pass changed. "
         "#641: The turbulence step has no minimum height any more. Deterministic runs do not execute it. "
         "#644: The model top also applies after the turbulence. Deterministic runs do not execute this pass. "
-        "#113: One function records the PBL diagnosis, also from canonical surface fields. The registered route runs no PBL diagnosis."),
+        "#113: One function records the PBL diagnosis, also from canonical surface fields. The registered route runs no PBL diagnosis. It also "
+        "samples the boundary-layer values of the turbulence before the transport. Deterministic runs record none of this."),
     "src/gpu/shared_height.rs": (
         "a0adabaeee903c08c3fed671b4aaf33505575cc769d954efd9bb40fe2a3e05ea",
         "#476: The prepared buffers record whether a raw handle was lent. Kernel, inputs and values are the same. "

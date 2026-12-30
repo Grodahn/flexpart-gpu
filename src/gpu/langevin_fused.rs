@@ -1,6 +1,6 @@
 //! Fused Hanna + Langevin GPU dispatch.
 //!
-//! Computes Hanna PBL turbulence parameters inline from PBL grid fields and
+//! Computes Hanna PBL turbulence parameters inline from the PBL values of each lane and
 //! applies the Langevin turbulent velocity update in a single dispatch,
 //! eliminating the intermediate HannaParams buffer and one dispatch barrier.
 //!
@@ -16,13 +16,14 @@ use crate::physics::{LangevinStep, PhiloxCounter, PhiloxKey};
 
 use super::{
     render_shader_with_workgroup_size, runtime_workgroup_size, GpuContext, ParticleBuffers,
-    PblBuffers, WorkgroupKernel,
+    TurbulenceInputs, WorkgroupKernel,
 };
 
 /// Shared profile and update sources, prepended to the kernel. See there for the FLEXPART origin.
 pub(super) const SHADER_TEMPLATE: &str = concat!(
     include_str!("../shaders/hanna_profiles.wgsl"),
     include_str!("../shaders/langevin_update.wgsl"),
+    include_str!("../shaders/turbulence_lane_inputs.wgsl"),
     include_str!("../shaders/langevin_fused.wgsl"),
 );
 
@@ -40,11 +41,11 @@ impl LangevinFusedDispatchKernel {
         let shader_source = render_shader_with_workgroup_size(SHADER_TEMPLATE, workgroup_size_x);
         let shader = ctx.load_shader("langevin_fused_shader", &shader_source);
 
-        let storage_ro = |binding: u32| wgpu::BindGroupLayoutEntry {
+        let storage = |binding: u32, read_only: bool| wgpu::BindGroupLayoutEntry {
             binding,
             visibility: wgpu::ShaderStages::COMPUTE,
             ty: wgpu::BindingType::Buffer {
-                ty: wgpu::BufferBindingType::Storage { read_only: true },
+                ty: wgpu::BufferBindingType::Storage { read_only },
                 has_dynamic_offset: false,
                 min_binding_size: None,
             },
@@ -56,20 +57,11 @@ impl LangevinFusedDispatchKernel {
                 .create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
                     label: Some("langevin_fused_bgl"),
                     entries: &[
-                        wgpu::BindGroupLayoutEntry {
-                            binding: 0,
-                            visibility: wgpu::ShaderStages::COMPUTE,
-                            ty: wgpu::BindingType::Buffer {
-                                ty: wgpu::BufferBindingType::Storage { read_only: false },
-                                has_dynamic_offset: false,
-                                min_binding_size: None,
-                            },
-                            count: None,
-                        },
-                        storage_ro(1), // pbl_ustar
-                        storage_ro(2), // pbl_wstar
-                        storage_ro(3), // pbl_hmix
-                        storage_ro(4), // pbl_oli
+                        storage(0, false), // particles
+                        storage(1, true),  // sampled PBL values
+                        storage(2, true),  // lane status
+                        storage(3, true),  // permit of the gate
+                        storage(4, false), // run status
                         wgpu::BindGroupLayoutEntry {
                             binding: 5,
                             visibility: wgpu::ShaderStages::COMPUTE,
@@ -111,9 +103,9 @@ struct FusedLangevinParams {
     n_substeps: u32,
     dt_seconds: f32,
     rho_grad_over_rho: f32,
+    gate_workgroups: u32,
+    fatal_word: u32,
     _pad0: u32,
-    pbl_nx: u32,
-    pbl_ny: u32,
     logical_population: u32,
     _pad1: u32,
     _pad2: u32,
@@ -125,8 +117,8 @@ pub enum GpuLangevinFusedError {
     LogicalPhilox(#[from] crate::physics::LogicalPhiloxError),
     #[error("invalid dt_seconds: {dt_seconds}")]
     InvalidTimeStep { dt_seconds: f32 },
-    #[error("PBL grid dimensions must be non-zero, got {shape:?}")]
-    ZeroPblShape { shape: (usize, usize) },
+    #[error("PBL values exist for {lanes} lanes, but the dispatch covers {particle_slots} slots")]
+    MissingPblLanes { particle_slots: usize, lanes: usize },
     #[error("value for {field} does not fit in u32: {value}")]
     ValueTooLarge { field: &'static str, value: usize },
 }
@@ -136,11 +128,17 @@ fn usize_to_u32(value: usize, field: &'static str) -> Result<u32, GpuLangevinFus
 }
 
 /// Encode the fused Hanna+Langevin dispatch into an existing command encoder.
+///
+/// `inputs` holds the PBL values of each particle slot (#113 P6). An active slot without valid
+/// values stays unchanged on the device, and the status word of `inputs` is raised.
+///
+/// # Errors
+/// Invalid time step, too few lanes, and values beyond the ranges of the kernel.
 #[allow(clippy::too_many_arguments)]
 pub fn encode_langevin_fused_gpu(
     ctx: &GpuContext,
     particles: &ParticleBuffers,
-    pbl: &PblBuffers,
+    inputs: &TurbulenceInputs<'_>,
     step: LangevinStep,
     key: PhiloxKey,
     base_counter: PhiloxCounter,
@@ -156,9 +154,11 @@ pub fn encode_langevin_fused_gpu(
             dt_seconds: step.dt_seconds,
         });
     }
-    let (pbl_nx, pbl_ny) = pbl.shape;
-    if pbl_nx == 0 || pbl_ny == 0 {
-        return Err(GpuLangevinFusedError::ZeroPblShape { shape: pbl.shape });
+    if inputs.lanes() < particle_count {
+        return Err(GpuLangevinFusedError::MissingPblLanes {
+            particle_slots: particle_count,
+            lanes: inputs.lanes(),
+        });
     }
 
     let pc_u32 = usize_to_u32(particle_count, "particle_count")?;
@@ -174,9 +174,9 @@ pub fn encode_langevin_fused_gpu(
         n_substeps: step.n_substeps,
         dt_seconds: step.dt_seconds,
         rho_grad_over_rho: step.rho_grad_over_rho,
+        gate_workgroups: inputs.gate_workgroups(),
+        fatal_word: inputs.fatal_word(),
         _pad0: 0,
-        pbl_nx: usize_to_u32(pbl_nx, "pbl_nx")?,
-        pbl_ny: usize_to_u32(pbl_ny, "pbl_ny")?,
         logical_population: particles.logical_population_word(),
         _pad1: 0,
         _pad2: 0,
@@ -190,6 +190,7 @@ pub fn encode_langevin_fused_gpu(
             usage: wgpu::BufferUsages::UNIFORM,
         });
 
+    let [samples, lane_status, permit, run_status] = inputs.bindings();
     let bind_group = ctx.device.create_bind_group(&wgpu::BindGroupDescriptor {
         label: Some("langevin_fused_bg"),
         layout: &kernel.bind_group_layout,
@@ -200,19 +201,19 @@ pub fn encode_langevin_fused_gpu(
             },
             wgpu::BindGroupEntry {
                 binding: 1,
-                resource: pbl.ustar.as_entire_binding(),
+                resource: samples.as_entire_binding(),
             },
             wgpu::BindGroupEntry {
                 binding: 2,
-                resource: pbl.wstar.as_entire_binding(),
+                resource: lane_status.as_entire_binding(),
             },
             wgpu::BindGroupEntry {
                 binding: 3,
-                resource: pbl.hmix.as_entire_binding(),
+                resource: permit.as_entire_binding(),
             },
             wgpu::BindGroupEntry {
                 binding: 4,
-                resource: pbl.oli.as_entire_binding(),
+                resource: run_status.as_entire_binding(),
             },
             wgpu::BindGroupEntry {
                 binding: 5,

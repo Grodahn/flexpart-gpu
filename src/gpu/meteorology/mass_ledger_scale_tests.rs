@@ -10,6 +10,7 @@ use crate::gpu::{
     GpuExecutionStatus, NumericalVerdict,
 };
 use crate::particles::Particle;
+use crate::simulation::ForwardTimeLoopMode;
 use crate::validation::mass_ledger::{
     LedgerObservation, LedgerPhase, LedgerStep, MassLedger, MassLedgerSchema, SpeciesRequest,
     MASS_LEDGER_RELATIVE_TOLERANCE,
@@ -198,13 +199,34 @@ pub(super) fn with_driver<R>(
     case: &Case,
     check: impl FnOnce(&mut ForwardTimeLoopDriver, &MetTimeBracket<'_>, &Setup) -> R,
 ) -> R {
+    with_driver_in(ForwardTimeLoopMode::Standard, profile, case, check)
+}
+
+/// [`with_driver`] for a driver with or without turbulence.
+pub(super) fn with_driver_in<R>(
+    mode: ForwardTimeLoopMode,
+    profile: &Profile,
+    case: &Case,
+    check: impl FnOnce(&mut ForwardTimeLoopDriver, &MetTimeBracket<'_>, &Setup) -> R,
+) -> R {
     let releases = release_lines(profile, case);
-    with_releases(profile.species, releases, TERMINAL_STEP, check)
+    with_releases_in(mode, profile.species, releases, TERMINAL_STEP, check)
 }
 
 /// Build the production driver for release lines and their particle capacity. The run ends with
 /// the boundary of `terminal_step`.
 pub(super) fn with_releases<R>(
+    species: usize,
+    releases: (String, usize),
+    terminal_step: usize,
+    check: impl FnOnce(&mut ForwardTimeLoopDriver, &MetTimeBracket<'_>, &Setup) -> R,
+) -> R {
+    let mode = ForwardTimeLoopMode::Standard;
+    with_releases_in(mode, species, releases, terminal_step, check)
+}
+
+fn with_releases_in<R>(
+    mode: ForwardTimeLoopMode,
     species: usize,
     (lines, capacity): (String, usize),
     terminal_step: usize,
@@ -250,12 +272,13 @@ pub(super) fn with_releases<R>(
         nx: 8,
         ny: 4,
     };
-    let mut driver = pollster::block_on(ForwardTimeLoopDriver::new(
+    let mut driver = pollster::block_on(ForwardTimeLoopDriver::new_with_mode(
         config,
         &releases,
         &species_table,
         grid,
         capacity,
+        mode,
     ))
     .expect("required production WGSL adapter");
     let mut slot = CanonicalMeteorologySlot::default();

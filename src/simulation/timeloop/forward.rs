@@ -11,6 +11,7 @@ use crate::gpu::advection_resident::{
 };
 use crate::gpu::buffers::wait_for_submission;
 use crate::gpu::retirement_records::RetirementRecords;
+use crate::gpu::turbulence_inputs::TurbulenceSampling;
 use crate::gpu::turbulence_top::TurbulenceTopKernel;
 use crate::gpu::{
     AdvectionDualWindDispatchKernel, CompactionBuffers, CompactionPipelines, DecayDispatchKernel,
@@ -36,6 +37,7 @@ use crate::simulation::timeloop::meteorology::MetTimeBracket;
 use crate::simulation::timeloop::options::{is_compaction_enabled, is_validation_mode};
 use crate::simulation::timeloop::reports::ForwardStepReport;
 use crate::simulation::timeloop::sampling_order::TransportSamplingOrder;
+use crate::simulation::timeloop::turbulence::require_accepted_samples;
 
 mod deposition;
 mod forcing;
@@ -128,6 +130,8 @@ pub struct ForwardTimeLoopDriver {
     /// Fused Hanna+Langevin dispatch kernel (production path).
     /// `None` in validation mode.
     langevin_fused_dispatch_kernel: Option<LangevinFusedDispatchKernel>,
+    /// Boundary-layer values at the particles, from the first step with turbulence.
+    turbulence_sampling: Option<TurbulenceSampling>,
     /// Absent without turbulence.
     turbulence_top_kernel: Option<TurbulenceTopKernel>,
     /// Intermediate Hanna output buffer (validation path only).
@@ -730,6 +734,7 @@ impl ForwardTimeLoopDriver {
             device_failure: DeviceFailureLatch::default(),
             validation_mode,
             langevin_fused_dispatch_kernel,
+            turbulence_sampling: None,
             turbulence_top_kernel,
             hanna_params_output,
             hanna_dispatch_kernel,
@@ -761,6 +766,12 @@ impl ForwardTimeLoopDriver {
     #[cfg(test)]
     pub(crate) fn test_drop_transport_scratch(&mut self) {
         self.transport_scratch = None;
+    }
+
+    /// Absent before the first step with turbulence.
+    #[cfg(test)]
+    pub(crate) const fn test_turbulence_sampling(&self) -> Option<&TurbulenceSampling> {
+        self.turbulence_sampling.as_ref()
     }
 
     #[cfg(test)]
@@ -1044,7 +1055,10 @@ impl ForwardTimeLoopDriver {
         self.device_failure.check()?;
         let result = self.finalize_impl().await;
         let result = self.device_failure.record(result);
-        if result.is_err() && self.latest_submitted_ledger_step.is_some() {
+        if result.is_err()
+            && (self.latest_submitted_ledger_step.is_some()
+                || matches!(result, Err(TimeLoopError::RefusedPblSample)))
+        {
             self.fail_run();
         }
         result
@@ -1061,12 +1075,27 @@ impl ForwardTimeLoopDriver {
     }
 
     /// Wait for the in-flight submission, if there is one.
+    ///
+    /// The legacy path also learns here whether the device refused that step.
     fn wait_for_pending_submission(&mut self) -> Result<(), TimeLoopError> {
         if let Some(submission) = self.pending_submission.clone() {
             wait_for_submission(&self.gpu_context, submission)?;
             self.pending_submission = None;
         }
-        Ok(())
+        require_accepted_samples(&self.gpu_context, self.turbulence_sampling.as_ref())
+    }
+
+    /// Refuse a result of the legacy path after a refused step, also one that is still in flight.
+    ///
+    /// Only that path records a verdict. Without one this neither waits nor reads.
+    fn require_accepted_legacy_steps(&self) -> Result<(), TimeLoopError> {
+        let sampling = self.turbulence_sampling.as_ref();
+        if sampling.is_some_and(TurbulenceSampling::has_open_verdict) {
+            if let Some(submission) = self.pending_submission.clone() {
+                wait_for_submission(&self.gpu_context, submission)?;
+            }
+        }
+        require_accepted_samples(&self.gpu_context, sampling)
     }
 
     async fn finalize_impl(&mut self) -> Result<(), TimeLoopError> {

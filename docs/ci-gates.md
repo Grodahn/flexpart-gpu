@@ -24,9 +24,11 @@ See [the CI contract](#7-ci-contract-and-software-wgsl-evidence).
 ### Research control, not a gate
 
 `Normal forcing baseline 739` ([workflow](../.github/workflows/normal-distribution-739.yml)) measures the unmodified normal numbers against the
-registered rule of [#739](research/normal-distribution-739.md). **It fails by design until #739 is decided**, because the candidate does not
-limit the numbers to 3 standard deviations. It starts only for changes of its own files. No production source depends on it, and it is not a
-required check. A pull request that starts it must name the failure and compare it with the recorded one. A new kind of failure is a finding.
+registered rule of [#739](research/normal-distribution-739.md). The candidate does not limit the numbers to 3 standard deviations. The job
+expects that and requires it as the baseline. **It is red for another reason:** one additional control fails, the pair at index 7, because the
+WGSL logarithm of Lavapipe is inaccurate near one. This limit is not relaxed, so the job stays red until #739 decides what follows.
+It starts only for changes of its own files. No production source depends on it, and it is not a required check. A pull request that starts it
+must name the failure and compare it with this one. Any other failure is a finding.
 
 ### Local only (reproducible, not per-PR)
 

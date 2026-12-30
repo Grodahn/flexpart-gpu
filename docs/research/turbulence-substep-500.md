@@ -139,7 +139,7 @@ The profile then never sees a smaller value there. The deterministic mode has no
 | --- | --- | --- |
 | 1 | `10cc1414` (head of the correction), again at `86e00dc9` | 2 of 2 tests |
 | 2 | `10cc1414` and its base `716c7ed3` | 9 of 9 tests each |
-| 3 | `86e00dc9`, equal formulas; one unused word of the structure got a name (#625) | the complete library (855 tests), forward and backward driver |
+| 3 | `86e00dc9`, not the head of the correction: the later kernels with the density drift (#625 D) | the complete library (855 tests), forward and backward driver |
 | 4 | reports of step 2 | 7 of 7 are equal except `shader_sha256` |
 
 So the correction changes no result of the present fixtures. Prescribed states and isolated kernels; no run was compared with 11.2.

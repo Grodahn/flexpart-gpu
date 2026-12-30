@@ -53,7 +53,7 @@ NVIDIA GeForce MX150, Vulkan, driver 582.42, clean trees, one worker with `gpu-m
 | #746 | `716c7ed3`, `10cc1414` | registered procedure: 7 of 7 reports equal except the shader hash |
 | #625 D | `2d507dd1`, `38c5d3da` | see its [report](density-drift-625.md) |
 | #520 | `f53f2772` | 4 of 4 tests, equal particles with and without the observer |
-| Branch as a whole, first time | `c8574bf3` | 6 test steps and the program tests pass; 4 M2 workloads equal the start revision |
+| Branch as a whole, first time | `c8574bf3` | 6 test steps and the tests of `standard-run` pass; 4 M2 workloads equal the start revision |
 
 The runs of #648 are in its [issue](https://github.com/Grodahn/flexpart-gpu/issues/648). Two early runs do not count: one started no test, and
 one had five wrong test expectations, which were corrected before the repeat.
@@ -71,7 +71,7 @@ which has #746, #625 D, #520 and the present `main`.
 | Forward and backward driver, canonical weather, mass ledger | 29 of 29 | 29 of 29 |
 | Forward driver with separated kernels (`FLEXPART_GPU_VALIDATION=1`) | - | 12 of 12 |
 | Weather stream, cohort plan, bracket memory | 32 of 32 | 32 of 32 |
-| Shared heights, U, V, W, time, settling, surface fluxes | all of 11 programs | 73 of 73 in 12 programs |
+| Shared heights, U, V, W, time, settling, surface fluxes | all of 11 programs | 73 of 73 in 11 programs |
 | Program `standard-run` on a small native dataset | 5 of 5 | 5 of 5 |
 | `standard-run` on [stage B](../standard-runs.md), 10,000 particles over 6 h, twice | - | equal bytes, the documented digests |
 | Transport matrix in its [exhaustive scope](../ci-gates.md), three configurations | - | 48 of 48 cases in each |
@@ -79,10 +79,11 @@ which has #746, #625 D, #520 and the present `main`.
 | Time limits of device waits | - | 2 of 2 |
 | All programs and tests that CI does not run | - | 322 of 323; see below |
 | The same with ecCodes: programs and decoders | - | 137 of 138; see below |
-| Two tests that need a software adapter, on WARP | - | 2 of 2 |
+| Two tests that always request a software adapter, on WARP (D3D12) | - | 2 of 2. With the Vulkan setting of the other rows they stop: no such adapter |
 
 The one failure is the same test in both rows, with an outdated expectation. It is [finding C-1](m3-integration-review.md#finding-of-the-coordinator)
-and corrected after `86e00dc9`. 13 further tests are ignored without their archived inputs; they are no pass.
+and corrected after `86e00dc9`. 17 further tests of these programs are marked as ignored and did not run: they need archived inputs or
+measure times. They are no pass.
 
 CI passed on both revisions in the technical gate, software WGSL, native decoder, navigation and extended validation with the profile
 `synthetic-validate`. On `86e00dc9`:
@@ -118,7 +119,7 @@ Twice, `main` and the branch ran the same frozen M2 workloads of stage B, each w
 - `turbulence_substep_500`, `turbulence_boundaries_62`, `turbulence_regime_668`, `turbulence_timestep_630` and
   `turbulence_release_state_635` run in no CI job. They passed in the regression above. `python scripts/check_ci_test_coverage.py --local-commands`
   lists all such tests.
-- `scripts/windows/test_decoder_checks.py` fails on a machine with the global Git setting `core.autocrlf=true`, also on `main`. With
-  `core.autocrlf=false` it passes, and its CI job passes.
+- `scripts/windows/test_decoder_checks.py` fails with the Git setting `core.autocrlf=true`, also on `main`. It passes with `false`, but in a
+  working tree with CRLF files that setting makes `scripts/test_check_original_fixtures.py` fail. CI runs both without this conflict.
 - A particle above the mixing height is moved into the boundary layer (#642, #643). The normal numbers have no limit (#739).
 - The backward driver still needs the legacy weather bracket, and a run in several cohorts refuses turbulence.

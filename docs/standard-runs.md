@@ -9,7 +9,7 @@ comparison with FLEXPART 11.2. These known parts of the turbulence are missing o
 | Missing part or difference | Owner |
 | --- | --- |
 | Turbulence above the boundary layer and the way there, mesoscale part | #642, #643 |
-| **A particle above the mixing height is moved into the boundary layer** in its first substep, also right after a release. In 11.2 it stays above | #642, #643 |
+| **A particle above the mixing height is moved into the boundary layer** in its first substep, also right after a release. In 11.2 the turbulence does not do that | #642, #643 |
 | Tropopause height as input of the transport | #651 |
 | Turbulent velocity at the release. It starts at zero | #650 |
 | Adaptive turbulence time step. The number of substeps is fixed | #630 |

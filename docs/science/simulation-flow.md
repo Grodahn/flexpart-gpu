@@ -37,12 +37,13 @@ existing separated turbulence operators and signed negative advection timestep.
 │  │    Resolve separate current/predicted #89 time selections   │   │
 │  └──────────────────────────────┬───────────────────────────────┘   │
 │  ┌──────────────────────────────▼───────────────────────────────┐   │
-│  │ 3. SURFACE FIELDS     CPU→GPU                                │   │
-│  │    Upload interpolated surface fields for GPU PBL compute    │   │
+│  │ 3. BOUNDARY LAYER     GPU   u*, w*, 1/L, h of each grid cell │   │
+│  │    Canonical: pbl_derivation.wgsl, once for each analysis    │   │
+│  │    Host fields: pbl_diagnostics.wgsl, in each step (#117)    │   │
 │  └──────────────────────────────┬───────────────────────────────┘   │
 │  ┌──────────────────────────────▼───────────────────────────────┐   │
-│  │ 4. GPU PBL DIAGNOSTICS  GPU  shaders/pbl_diagnostics.wgsl   │   │
-│  │    Compute u*, w*, L, h per grid cell on GPU                 │   │
+│  │ 4. VALUES AT THE PARTICLES  GPU  pbl_particle_sample.wgsl    │   │
+│  │    Start position and time; gate: pbl_sample_gate.wgsl       │   │
 │  └──────────────────────────────┬───────────────────────────────┘   │
 │  ┌──────────────────────────────▼───────────────────────────────┐   │
 │  │ 5. GPU PHYSICS (ordered passes, single command encoder)     │   │

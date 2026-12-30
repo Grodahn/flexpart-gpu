@@ -4,7 +4,8 @@ Decision preparation for [#739](https://github.com/Grodahn/flexpart-gpu/issues/7
 the production release work of [#650](https://github.com/Grodahn/flexpart-gpu/issues/650).
 Reference revision `d511c8cf8877a7fd1e57c48308706d0930687a62`, environment
 `resolute-eccodes-2.34.1`. Scope is the M3 Gaussian PBL branch with CTL ≥ 0.1 and
-CBL off. The maintainer decision and device measurements are pending.
+CBL off. The maintainer decision is pending. The unmodified
+candidate was measured on Lavapipe and on the MX150.
 
 ## What the original samples
 

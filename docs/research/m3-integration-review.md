@@ -34,13 +34,13 @@ The brief names a local file `candidate.json`; the table above has its content.
 **C-1, HIGH, corrected.** `test_bench_canonical_driver_rejects_legacy_paths_and_unprovenanced_w` in
 [`bench-canonical.rs`](../../src/bin/bench-canonical.rs) passed on `main` and failed on the candidate, on the MX150.
 
-- **Cause:** since #743 (PR 750) a canonical driver with the stage-local X scale refuses a legacy diagnostic step before every other check. The
+- **Cause:** since #743 (PR 755) a canonical driver with the stage-local X scale refuses a legacy diagnostic step before every other check. The
   step was and is refused, nothing moves and no other path takes over. Only the type of the error changed: `ReleaseInjection` instead of
   `DeterministicAdvection`. The test still expected the old type.
-- **Why nobody saw it:** no CI job runs the tests of the programs (`cargo test --bins`), and the earlier regressions of this branch left them out.
+- **Why nobody saw it:** no CI job runs the tests of this program, and the earlier regressions of this branch ran only those of `standard-run`.
   The reviewers ran no tests.
 - **Severity:** no production defect. HIGH because a required local check failed.
-- **Correction:** the test expects exactly the new refusal. #724 owns the question which local tests move into a regular gate.
+- **Correction:** the test expects the new refusal with its reason, the fixed X scale. #724 owns the question which local tests move into a regular gate.
 
 ## Decisions
 
@@ -71,6 +71,12 @@ rate one subject differently, the higher severity counts.
 
 The corrections change documents, the list of missing physics in the receipt of `standard-run`, one test of it, and the test of C-1. No kernel, no
 calculation, no tolerance and no fixture changed.
+
+## Review of the corrections
+
+A fifth reviewer, who wrote none of them, read the corrections at `2d540387` ([report](m3-integration-review/RR.md)): no BLOCKER, no HIGH,
+one MEDIUM and nine LOW, all in texts and in the precision of one test. All ten are corrected. The MEDIUM was a wrong cause for the red
+#739 job in `ci-gates.md`.
 
 ## Not covered by the reviews
 

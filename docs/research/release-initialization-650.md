@@ -110,14 +110,14 @@ One pass on the released batch, after its placement and before the first turbule
 release position and time, evaluate the Hanna profile, draw one block, limit, write `turb_u`, `turb_v`, `turb_w` and the sign. Only the
 slots of the batch are written. A run without turbulence has no such pass.
 
-| Prerequisite | Needed for | Owner | State on 2026-12-29 |
+| Prerequisite | Needed for | Owner | State on 2026-12-30 |
 | --- | --- | --- | --- |
 | Carried sign | sign 1 at release | [#640](https://github.com/Grodahn/flexpart-gpu/issues/640) | closed, adopted |
 | w/sigw as state | normalized w | #500 | adopted |
 | Hanna profile | sigma values | #500, [#648](turbulence-substep-500.md#original-exponents-648) | adopted, isolated kernels |
-| Values at the particle: h from four points and two analyses, u\*, w\*, 1/L | profile at release | [#113](https://github.com/Grodahn/flexpart-gpu/issues/113), P6 | sampler (P6a) on an unmerged branch; use by the turbulence kernels (P6b) open |
-| PBL fields in a weather stream run | production input | #113, P7 | open |
-| u\*, 1/L, mixing height and w\* as in `calcpar` | correct profile values | [#667](https://github.com/Grodahn/flexpart-gpu/issues/667) | in work, not merged |
+| Values at the particle: h from four points and two analyses, u\*, w\*, 1/L | profile at release | [#113](https://github.com/Grodahn/flexpart-gpu/issues/113), P6 | integrated with M3 |
+| PBL fields in a weather stream run | production input | #113, P7 | integrated with M3 for one cohort, forward |
+| u\*, 1/L, mixing height and w\* as in `calcpar` | correct profile values | [#667](https://github.com/Grodahn/flexpart-gpu/issues/667) | integrated with M3 |
 | Release above the mixing height | second branch | [#643](https://github.com/Grodahn/flexpart-gpu/issues/643) | originals recorded, no candidate. The step of #650 must refuse such a release until then. Today it is accepted, and the turbulence moves the particle into the layer. The initial state itself does not read the tropopause ([#651](https://github.com/Grodahn/flexpart-gpu/issues/651)); the steps after it do |
 | First step proposal | adaptive steps only | [#630](https://github.com/Grodahn/flexpart-gpu/issues/630) | blocked. The fixed step of the candidate does not read it |
 | Turbulent velocities along the wind | meaning of `turb_u`, `turb_v` | [#7](https://github.com/Grodahn/flexpart-gpu/issues/7) | open; see the [limits of #635](common-release-state-635.md#limits-and-handoff) |

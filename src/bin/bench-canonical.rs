@@ -1405,8 +1405,8 @@ mod tests {
                     .run_legacy_diagnostic_timestep(&legacy, &forcing)
                     .await,
                 Err(TimeLoopError::ReleaseInjection(
-                    ReleaseInjectionError::InjectionEvidence(_)
-                ))
+                    ReleaseInjectionError::InjectionEvidence(reason)
+                )) if reason.contains("fixed X scale")
             ));
             assert_eq!(driver.current_time_seconds(), start);
 

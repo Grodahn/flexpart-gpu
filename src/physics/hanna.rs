@@ -9,12 +9,17 @@
 
 use crate::pbl::{HannaParams, PblState, StabilityClass};
 
-const USTAR_MIN: f32 = 1.0e-4;
+/// Lower limit of u* in the neutral branch, the only one with a limit (#746) [m/s].
+const NEUTRAL_USTAR_MIN: f32 = 1.0e-4;
 const TLU_MIN: f32 = 10.0;
 const TLV_MIN: f32 = 10.0;
 const TLW_MIN: f32 = 30.0;
 const SIGMA_FLOOR: f32 = 1.0e-2;
-const H_MIN: f32 = 1.0;
+/// L of a neutral 1/L, as in `hanna_profiles.wgsl` [m].
+const NEUTRAL_OBUKHOV_LENGTH_M: f32 = 99_999.0;
+/// Exponents exactly as FLEXPART 11.2 writes them (`turbulence_mod.f90`, #648).
+const ONE_THIRD: f32 = 0.33333;
+const TWO_THIRDS: f32 = 0.66666;
 
 /// Inputs required for Hanna turbulence parameterization at one particle position.
 #[derive(Clone, Copy, Debug)]
@@ -33,22 +38,20 @@ pub struct HannaInputs {
 
 /// Compute Hanna turbulence parameters for one particle location.
 ///
-/// Assumptions for robust/deterministic behavior:
-/// - `z` is clamped to `[0, h]` (the Fortran routine is designed for in-PBL usage).
-/// - `h` is lower-bounded by 1 m to avoid divisions by zero.
-/// - very small `|1/L|` from gridded met fields can be represented by `L = +∞`.
+/// `z` is clamped to `[0, h]`, because the Fortran routine is designed for in-PBL usage. The inputs
+/// must be finite with `h > 0`. An invalid value is not replaced (#668).
 #[allow(clippy::similar_names)]
 #[must_use]
 pub fn compute_hanna_params(inputs: HannaInputs) -> HannaParams {
-    let ust = inputs.ust.max(USTAR_MIN);
-    let wst = inputs.wst.max(0.0);
-    let h = inputs.h.max(H_MIN);
+    let mut ust = inputs.ust;
+    let wst = inputs.wst;
+    let h = inputs.h;
     let z = inputs.z.clamp(0.0, h);
     let ol = inputs.ol;
     let zeta = (z / h).clamp(0.0, 1.0);
 
-    let mut sigu;
-    let mut sigv;
+    let sigu;
+    let sigv;
     let mut sigw;
     let mut dsigwdz;
     let mut tlu;
@@ -59,7 +62,8 @@ pub fn compute_hanna_params(inputs: HannaInputs) -> HannaParams {
     // 1) neutral if h/abs(ol) < 1
     // 2) unstable if ol < 0
     // 3) stable otherwise
-    if !ol.is_finite() || ol == 0.0 || h / ol.abs() < 1.0 {
+    if h / ol.abs() < 1.0 {
+        ust = ust.max(NEUTRAL_USTAR_MIN);
         let corr = z / ust;
         sigu = SIGMA_FLOOR + 2.0 * ust * (-3.0e-4 * corr).exp();
         sigw = 1.3 * ust * (-2.0e-4 * corr).exp();
@@ -71,10 +75,10 @@ pub fn compute_hanna_params(inputs: HannaInputs) -> HannaParams {
         tlv = tlu;
         tlw = tlu;
     } else if ol < 0.0 {
-        sigu = SIGMA_FLOOR + ust * (12.0 - 0.5 * h / ol).powf(1.0 / 3.0);
+        sigu = SIGMA_FLOOR + ust * (12.0 - 0.5 * h / ol).powf(ONE_THIRD);
         sigv = sigu;
 
-        let sigw_sq = 1.2 * wst * wst * (1.0 - 0.9 * zeta) * zeta.powf(2.0 / 3.0)
+        let sigw_sq = 1.2 * wst * wst * (1.0 - 0.9 * zeta) * zeta.powf(TWO_THIRDS)
             + (1.8 - 1.4 * zeta) * ust * ust;
         sigw = sigw_sq.sqrt() + SIGMA_FLOOR;
 
@@ -82,7 +86,7 @@ pub fn compute_hanna_params(inputs: HannaInputs) -> HannaParams {
             * (-1.4 * ust * ust
                 + wst
                     * wst
-                    * (0.8 * zeta.max(1.0e-3).powf(-1.0 / 3.0) - 1.8 * zeta.powf(2.0 / 3.0)));
+                    * (0.8 * zeta.max(1.0e-3).powf(-ONE_THIRD) - 1.8 * zeta.powf(TWO_THIRDS)));
 
         tlu = 0.15 * h / sigu;
         tlv = tlu;
@@ -112,29 +116,6 @@ pub fn compute_hanna_params(inputs: HannaInputs) -> HannaParams {
         dsigwdz = 1.0e-10;
     }
 
-    // Keep output numerically safe for downstream Langevin integration.
-    if !sigu.is_finite() || sigu <= 0.0 {
-        sigu = SIGMA_FLOOR;
-    }
-    if !sigv.is_finite() || sigv <= 0.0 {
-        sigv = SIGMA_FLOOR;
-    }
-    if !sigw.is_finite() || sigw <= 0.0 {
-        sigw = SIGMA_FLOOR;
-    }
-    if !tlu.is_finite() {
-        tlu = TLU_MIN;
-    }
-    if !tlv.is_finite() {
-        tlv = TLV_MIN;
-    }
-    if !tlw.is_finite() {
-        tlw = TLW_MIN;
-    }
-    if !dsigwdz.is_finite() {
-        dsigwdz = 1.0e-10;
-    }
-
     let dsigw_sq_dz = 2.0 * sigw * dsigwdz;
 
     HannaParams {
@@ -151,11 +132,23 @@ pub fn compute_hanna_params(inputs: HannaInputs) -> HannaParams {
         tlu,
         tlv,
         tlw,
-        _pad: [0.0; 3],
+        density_quotient: 0.0,
+        _pad: [0.0; 2],
     }
 }
 
-/// Convert inverse Obukhov length `1/L` to Obukhov length `L`.
+/// Convert inverse Obukhov length `1/L` to the Obukhov length `L` of the turbulence profile.
+///
+/// Counterpart of `obukhov_length_from_inverse` in `src/shaders/hanna_profiles.wgsl`.
+#[must_use]
+pub fn turbulence_obukhov_length(oli: f32) -> f32 {
+    match StabilityClass::from_inverse_obukhov(oli) {
+        StabilityClass::Neutral => NEUTRAL_OBUKHOV_LENGTH_M,
+        _ => 1.0 / oli,
+    }
+}
+
+/// Convert inverse Obukhov length `1/L` to Obukhov length `L` for the deposition resistances.
 ///
 /// Neutral conditions (`|1/L|` very small) are mapped to `+∞`.
 #[must_use]
@@ -175,7 +168,7 @@ pub fn compute_hanna_params_from_pbl(
     particle_height_m: f32,
 ) -> HannaParams {
     let oli = pbl.oli[[i, j]];
-    let ol = obukhov_length_from_inverse(oli);
+    let ol = turbulence_obukhov_length(oli);
 
     compute_hanna_params(HannaInputs {
         ust: pbl.ustar[[i, j]],
@@ -215,6 +208,56 @@ mod tests {
             (lower..=upper).contains(&actual),
             "{case_name}: {quantity}={actual:.4} not within table-style range [{lower:.4}, {upper:.4}] around expected {expected:.4}",
         );
+    }
+
+    /// Every original profile for u* below, at and above 1e-4 m/s, with the registered rule (#746).
+    #[test]
+    fn test_hanna_small_friction_velocity_matches_original_in_each_regime() {
+        let states: Vec<Vec<f32>> =
+            include_str!("../../fixtures/turbulence/ustar-floor-746-v1/input.txt")
+                .lines()
+                .skip(2)
+                .map(|line| line.split(' ').map(|v| v.parse().unwrap()).collect())
+                .collect();
+        let mut profiles = [0; 3];
+        for line in include_str!("../../fixtures/turbulence/ustar-floor-746-v1/output.txt").lines()
+        {
+            let fields: Vec<&str> = line.split_whitespace().collect();
+            if fields[0] != "H" {
+                continue;
+            }
+            let state = &states[fields[1].parse::<usize>().unwrap() - 1];
+            let original: Vec<f32> = fields[3..]
+                .iter()
+                .map(|word| f32::from_bits(u32::from_str_radix(word, 16).unwrap()))
+                .collect();
+            let p = compute_hanna_params(HannaInputs {
+                ust: state[0],
+                wst: state[1],
+                ol: state[2],
+                h: state[3],
+                z: original[0],
+            });
+            assert_eq!(p.ust.to_bits(), original[2].to_bits(), "u* of {state:?}");
+            let candidate = [p.sigu, p.sigv, p.sigw, p.dsigwdz, p.tlu, p.tlv, p.tlw];
+            for (value, expected) in candidate.iter().zip(&original[3..]) {
+                let error = (value - expected).abs();
+                assert!(
+                    error <= 1.0e-9 || error <= 1.0e-4 * value.abs().max(expected.abs()),
+                    "{value} instead of {expected} for {state:?} at {} m",
+                    original[0]
+                );
+            }
+            let regime = if state[3] / state[2].abs() < 1.0 {
+                0
+            } else if state[2] < 0.0 {
+                1
+            } else {
+                2
+            };
+            profiles[regime] += 1;
+        }
+        assert_eq!(profiles, [168, 252, 252], "neutral, unstable, stable");
     }
 
     #[test]

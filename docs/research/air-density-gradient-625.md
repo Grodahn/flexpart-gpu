@@ -124,7 +124,7 @@ change between particles. One value for all particles cannot represent this.
 - **#622-#624 are not needed.** They supply surface fluxes for the PBL diagnosis. The original
   reported that these analyses have no flux data and still produced both fields. A complete
   drift needs PBL values too, but that is a dependency of the consumer, not of this producer.
-- Negative q: the original sets it to zero, the decoder rejects the analysis. The difference is
+- Negative q: the original sets it to zero, and since #812 the decoder does the same. The rule is
   documented in [`prepared_flex_extract.rs`](../../src/io/prepared_flex_extract.rs) and stays there.
 
 ## Producer contract
@@ -221,7 +221,8 @@ weak near the ground: it allowed 1 to 3 % of a typical gradient. Package A repla
 ## Package A: producer
 
 [`shared_height_density.rs`](../../src/gpu/shared_height_density.rs) and
-[its kernel](../../src/shaders/shared_height_density.wgsl). It follows the contract above in one dispatch.
+[its kernel](../../src/shaders/shared_height_density.wgsl), with the column formulas of
+[`native_column.wgsl`](../../src/shaders/native_column.wgsl), which the PBL derivation (#667) shares. It follows the contract above in one dispatch.
 
 - **Input.** Temperature, humidity and level coefficients are uploaded. Heights, surface pressure and
   target come from the prepared U/V member of the same analysis. Therefore call it before
@@ -311,10 +312,10 @@ heights and their neighbours in binary32, the interior, both analyses and times 
 | Adapter | Evidence |
 | --- | --- |
 | WARP, software WGSL | all of the above; `density-sampler.json` of the test names the adapter |
-| Hardware adapter | **pending**, owned by [#647](https://github.com/Grodahn/flexpart-gpu/issues/647) |
+| GeForce MX150, Vulkan, driver 582.42 (2026-12-29, revision `3c4e8e45`) | all of the above. 344 of 344 rows inside the registered rule; largest share: density 5.2 %, gradient 4.3 %, quotient at the particle 4.3 %. 35,544 values with equal bits. SHA-256 of `density-sampler.json`: `4e0fffa74ed768055d67a08e903707742d289124dc7cbfde1dfea8ea74eae365` |
 
-Evidence level: isolated device stage with a test consumer. No run uses the sampler, so the deterministic path has no
-new pipeline, buffer or dispatch.
+Evidence level: isolated device stage with a test consumer. Runs with turbulence use the sampler since [D](density-drift-625.md#implementation). The deterministic
+path has no new pipeline, buffer or dispatch.
 
 ## Handoff to D and E
 
@@ -328,6 +329,9 @@ particle and 556 dispatches for one time, calculated from its buffers, and D sam
 
 **D also needs** P6 and P7 of #113, the substep rule of #630, and the decision D3 for CBL. It must not form the quotient on
 the grid. An absent field or a failed lane ends the step.
+
+D is implemented for one pass in each step: [evidence, design and result](density-drift-625.md#implementation). The original samples the pair once
+for each pass of the PBL loop, not for each substep. Several passes stay with #630.
 
 **E** stays as planned: it removes `rho_grad_over_rho` after D covers the forward and the backward path.
 

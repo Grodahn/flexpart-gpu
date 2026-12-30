@@ -104,23 +104,6 @@ fn usize_to_u32(value: usize, field: &'static str) -> Result<u32, GpuPblDiagnost
     u32::try_from(value).map_err(|_| GpuPblDiagnosticsError::ValueTooLarge { field, value })
 }
 
-/// Words of one `SurfaceCellInput`.
-pub(crate) const SURFACE_CELL_WORDS: usize =
-    std::mem::size_of::<SurfaceCellInputGpu>() / std::mem::size_of::<f32>();
-
-// `pbl_surface_input.wgsl` writes the same cells by word offset.
-const _: () = {
-    use std::mem::offset_of;
-    assert!(offset_of!(SurfaceCellInputGpu, surface_pressure_pa) == 0);
-    assert!(offset_of!(SurfaceCellInputGpu, temperature_2m_k) == 4);
-    assert!(offset_of!(SurfaceCellInputGpu, u10_ms) == 2 * 4);
-    assert!(offset_of!(SurfaceCellInputGpu, v10_ms) == 3 * 4);
-    assert!(offset_of!(SurfaceCellInputGpu, surface_stress_n_m2) == 4 * 4);
-    assert!(offset_of!(SurfaceCellInputGpu, sensible_heat_flux_w_m2) == 5 * 4);
-    assert!(offset_of!(SurfaceCellInputGpu, solar_radiation_w_m2) == 6 * 4);
-    assert!(offset_of!(SurfaceCellInputGpu, mixing_height_m) == 7 * 4);
-};
-
 // ---------------------------------------------------------------------------
 // Surface field packing
 // ---------------------------------------------------------------------------
@@ -217,22 +200,6 @@ impl SurfaceFieldBuffer {
             shape,
             cell_count,
         }
-    }
-
-    /// Take cells that a device pass writes, in the layout and order of [`Self::upload`].
-    ///
-    /// Canonical meteorology uses this instead of host values (#113).
-    pub(crate) fn from_device_cells(buffer: wgpu::Buffer, shape: (usize, usize)) -> Self {
-        Self {
-            buffer,
-            shape,
-            cell_count: shape.0 * shape.1,
-        }
-    }
-
-    /// Buffer of the cells, for the device pass that writes them.
-    pub(crate) fn buffer(&self) -> &wgpu::Buffer {
-        &self.buffer
     }
 
     /// Upload updated surface fields to the existing buffer.

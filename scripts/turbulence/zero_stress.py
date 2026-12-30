@@ -3,7 +3,8 @@
 
 ``inputs`` writes the case inputs from the registration. ``members`` prepares a run directory for the
 local check of the genuine stage B analyses. ``record`` keeps two equal original runs. ``report``
-applies the registered criteria. ``check`` repeats all of it for the committed files, without Docker.
+applies the registered criteria. ``device`` writes the cells and bounds of the device rule (#113).
+``check`` repeats all of it for the committed files, without Docker.
 
 ``repair`` is a binary32 evaluation of the rule that docs/research/zero-surface-stress-649.md
 documents. It shows that the source trace is right. It is not a production implementation.
@@ -269,6 +270,68 @@ def report(registration):
             "verdict": "The documented rule gives every word of the original. No device result.", "cases": cases}
 
 
+# ---------------------------------------------------------------- device rule (#113, Z-2)
+
+def device_bounds(rule, eastward, northward):
+    """Largest difference that rounding can cause between a device magnitude and the original, for each cell."""
+    unit, nx, ny = 2.0 ** -23, *extent(eastward)
+    components = []
+    raw = eastward, northward
+    for field, filled in zip(raw, repair(*raw), strict=True):
+        # The scan has not reached the later neighbours, so they still have their decoded words.
+        value, bound = dict(field), dict.fromkeys(field, 0.0)
+        for cell in scan(nx, ny):
+            if is_pair(*raw, cell):
+                cells = neighbours(cell, nx, ny)
+                size = math.fsum(abs(value[c]) + bound[c] for c in cells)
+                additions = rule["addition"] * unit * (len(cells) - 1) * size
+                value[cell] = filled[cell]
+                bound[cell] = ((math.fsum(bound[c] for c in cells) + additions) / len(cells)
+                               + rule["division"] * unit * abs(filled[cell]))
+        components.append((value, bound))
+    (east, east_bound), (north, north_bound) = components
+    return {cell: east_bound[cell] + north_bound[cell] + rule["underflow_n_m2"]
+            + rule["magnitude"] * unit * math.sqrt(east[cell] ** 2 + north[cell] ** 2) for cell in scan(nx, ny)}
+
+
+def rounded_up(value):
+    """Four digits, not below the value, so that the committed numbers do not depend on the platform."""
+    return float(f"{value * 1.0005:.3e}")
+
+
+def meets_device_rule(original, candidate, bounds):
+    """The complete rule for one case: equal zeros, and every magnitude inside its bound."""
+    return all((candidate[cell] == 0) == (original[cell] == 0)
+               and abs(candidate[cell] - original[cell]) <= bounds[cell] for cell in original)
+
+
+def device_cases(registration, rule):
+    result = {}
+    for name, case in registration["cases"].items():
+        if case.get("expect") == "profile":
+            continue
+        (eastward, northward, _, stress, _), _ = read_output(FIXTURE / f"output/{name}.txt", registration)
+        bounds = {cell: rounded_up(bound) for cell, bound in device_bounds(rule, eastward, northward).items()}
+        require(meets_device_rule(stress, magnitude(*repair(eastward, northward)), bounds), f"{name}: replay outside")
+        for control in (c for c, case_name in registration["negative_controls"].items() if case_name == name):
+            require(not meets_device_rule(stress, CONTROLS[control](eastward, northward), bounds),
+                    f"the device rule accepts {control} in {name}")
+        order = sorted(bounds, key=lambda cell: (cell[1], cell[0]))
+        result[name] = {"filled": [list(cell) for cell in order if is_pair(eastward, northward, cell)],
+                        "zero_after": [list(cell) for cell in order if stress[cell] == 0],
+                        "magnitude_bound_n_m2": [bounds[cell] for cell in order]}
+    return result
+
+
+def device_registration(registration):
+    """The hand-written rule with its evaluated cases, one line for each case."""
+    document = load(FIXTURE / "device-registration.json")
+    cases = device_cases(registration, document["epsilons"])
+    lines = ",\n".join(f"    {json.dumps(name)}: {json.dumps(case)}" for name, case in cases.items())
+    head = json.dumps({key: value for key, value in document.items() if key != "cases"}, indent=2)
+    return head.removesuffix("\n}") + ',\n  "cases": {\n' + lines + "\n  }\n}\n"
+
+
 # ---------------------------------------------------------------- genuine analyses, local only
 
 def genuine_members(registration):
@@ -355,6 +418,8 @@ def check(registration):
     probe.require_committed_build(receipt["view"], reference["environment"])
     fresh = report(registration)
     require(load(FIXTURE / "report.json") == fresh, "report.json is stale")
+    require((FIXTURE / "device-registration.json").read_text(encoding="utf-8") == device_registration(registration),
+            "device-registration.json is stale")
     print(f"zero surface stress originals: {len(fresh['cases'])} cases replay")
 
 
@@ -369,6 +434,7 @@ def main():
     action.add_argument("--view", type=Path, required=True)
     action.add_argument("runs", type=Path, nargs="+")
     commands.add_parser("report")
+    commands.add_parser("device")
     commands.add_parser("check")
     args = parser.parse_args()
     registration = load(FIXTURE / "registration.json")
@@ -381,6 +447,8 @@ def main():
             record(registration, args.view, args.runs)
         elif args.action == "report":
             probe.write_json(FIXTURE / "report.json", report(registration))
+        elif args.action == "device":
+            (FIXTURE / "device-registration.json").write_bytes(device_registration(registration).encode())
         else:
             check(registration)
     except (ValueError, KeyError, OSError) as error:

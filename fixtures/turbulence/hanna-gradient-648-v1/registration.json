@@ -1,0 +1,38 @@
+{
+ "schema": "flexpart-gpu.hanna-gradient-registration.v1",
+ "issue": 648,
+ "statement": "Declared before the first device value with the original exponents. The rules are those of the #500 registration, unchanged. Isolated profile and substep arithmetic on a device; no parity verdict.",
+ "reference": {
+  "version": "11.2",
+  "commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+  "environment": "resolute-eccodes-2.34.1",
+  "original": "fixtures/turbulence/substep-500-v1/output.txt",
+  "original_sha256": "f29c1219ac7980365b89458552c631d0e8e87572d78d8111093b32353b18ec54",
+  "rules": "fixtures/turbulence/substep-500-v1/registration.json, comparison"
+ },
+ "literals": {
+  "hanna": {"sigu": "(12.-0.5*h/ol)**0.33333", "sigw": "zeta**0.66666", "dsigwdz": "max(zeta,1.e-3)**(-.33333) and zeta**0.66666"},
+  "hanna_short": {"sigw": "zeta**0.66666", "dsigwdz": "max(zeta,1.e-3)**(-.33333) and zeta**0.66666"}
+ },
+ "arms": {
+  "production": "the production source",
+  "former": "the production source with 1/3 and 2/3 in place of the original constants; negative control"
+ },
+ "rows": {
+  "grid": "rows H (hanna, seven quantities) and S (hanna_short, three quantities) of the original output: 6 regimes at 12 heights",
+  "substeps": "sigw, dsigwdz and tlw of every row T. Substep 1 uses hanna at the start height of the step, substep 2 hanna_short at the same height, each later one hanna_short at the height after substep k-2. 1800 rows of hanna and 4104 of hanna_short"
+ },
+ "comparison": {
+  "profile": {"relative": 0.0001, "absolute": 1e-09},
+  "velocity": {"relative": 0.0001, "absolute_m_s": 0.0001}
+ },
+ "near_zero": {
+  "definition": "abs(original dsigwdz) < 1e-5 1/s: the range in which the absolute part of the profile rule decides",
+  "reported": "number of rows, smallest original value, largest absolute difference"
+ },
+ "expectations": {
+  "former": "exactly two grid rows of hanna_short are outside: dsigwdz of unstable at 800 m and of unstable-weak at 240 m. At least one substep row is outside",
+  "production": "no grid row, no substep row and no velocity is outside"
+ },
+ "failure": "If a production row stays outside, its residual is recorded and the finding stays open for the maintainer. No tolerance is changed and no row is excluded."
+}

@@ -70,6 +70,15 @@ class ZeroStress(unittest.TestCase):
         with mock.patch.object(zero, "read_output", changed), self.assertRaisesRegex(ValueError, "replay differs"):
             zero.evaluate(self.registration, "no-zero")
 
+    def test_device_rule_rejects_a_changed_zero_and_a_changed_magnitude(self):
+        rule = zero.load(zero.FIXTURE / "device-registration.json")["epsilons"]
+        eastward, northward, _, stress, _ = zero.read_output(zero.FIXTURE / "output/corner-cluster.txt", self.registration)[0]
+        bounds = zero.device_bounds(rule, eastward, northward)
+        self.assertTrue(zero.meets_device_rule(stress, stress, bounds))
+        self.assertEqual(stress[0, 0], 0)
+        for cell, value in [((0, 0), 1e-30), ((1, 1), 0.0), ((1, 1), stress[1, 1] + 1.01 * bounds[1, 1])]:
+            self.assertFalse(zero.meets_device_rule(stress, stress | {cell: value}, bounds))
+
     def test_missing_cell_is_not_a_zero(self):
         fields, _ = zero.read_output(zero.FIXTURE / "output/missing-cell.txt", self.registration)
         self.assertEqual(fields[0][2, 1], zero.MISSING)

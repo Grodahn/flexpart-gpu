@@ -91,43 +91,84 @@ remains without an approved comparison policy (#204).
 
 ## Surface input of the PBL diagnosis (#113)
 
-`CanonicalMeteorologyBracket::with_pbl_surface` adds the surface fields of its own two snapshots to a bracket. Only a run
-with turbulence asks for them. The forward and the backward driver then diagnose the PBL from these fields and read no
-host surface field, also if the `MetTimeBracket` has some.
+A run with turbulence asks its stream for the PBL grids: `WeatherStream::with_pbl_surface` (#667). The stream derives them once for
+each source analysis, next to the winds, from the same native columns. `CanonicalMeteorologyBracket::with_pbl_surface` takes the
+finished grids of its two analyses. The forward and the backward driver then read no host surface field, also if the
+`MetTimeBracket` has some.
 
 | Item | Rule |
 | --- | --- |
-| Fields | surface pressure, 2 m temperature, 10 m wind, both stress components, sensible heat flux, solar radiation |
-| Identity | snapshots, times and grid of the bracket. `CanonicalMeteorologyIdentity::pbl_surface` names the fields |
-| Path | #76 upload per bracket; [`pbl_surface_input.wgsl`](../src/shaders/pbl_surface_input.wgsl) forms the input cells of each analysis and the stress magnitude; [`pbl_diagnostics.wgsl`](../src/shaders/pbl_diagnostics.wgsl), unchanged, derives the PBL grids of each analysis; the #89 kernel interpolates them |
+| Fields | surface pressure, 2 m temperature and dew point, both stress components, sensible heat flux, solar radiation; temperature, humidity and wind on model levels; the 10 m wind as the lowest wind |
+| Path | [preparation](../src/gpu/meteorology/pbl_surface/preparation.rs) of one analysis: [`surface_stress_fill.wgsl`](../src/shaders/surface_stress_fill.wgsl) only for zero stress pairs, then [`pbl_derivation.wgsl`](../src/shaders/pbl_derivation.wgsl). [Step](../src/gpu/meteorology/pbl_surface.rs): the #89 kernel interpolates in time |
+| Formulas | u\*, 1/L, w\* and the Richardson mixing height of `calcpar` (`getfields_mod.f90:879-1701`), without orography excess. The header of the kernel has the crosswalk. `pbl_diagnostics.wgsl` serves host fields only, until #117 |
 | Order | derive at the time of each analysis, then interpolate the results, as FLEXPART 11.2 does (`getfields_mod.f90:188-282`, `interpol_mod.f90:719-750`). The other order is not reachable with canonical fields. The host path still blends first |
+| Zero stress pair | filled on the complete grid before the derivation, with the in-place scan of 11.2 ([contract](research/zero-surface-stress-649.md#contract-v1)). Only the upload changes; the canonical snapshot keeps the zeros |
+| Stress still zero | a value: u\* = 1e-8 m/s, as in 11.2, and no estimate from the 10 m wind. In host fields a stress of zero still means that it is missing |
 | Interpolated | u\*, w\*, 1/L, both fluxes and the stress magnitude: linear in time. At the time of an analysis they are the values of this analysis |
-| Mixing height | the larger of both analyses at every time, also at the time of an analysis: 11.2 does not interpolate it (`interpolhmix` is `.false.`). [`pbl_mixing_height_bracket.wgsl`](../src/shaders/pbl_mixing_height_bracket.wgsl) owns the rule. Today both have the fallback height |
-| Not provided | u\*, 1/L and mixing height: the kernel derives the first two and uses its fallback for the third, as before |
+| Mixing height | the larger of both analyses at every time, also at the time of an analysis: 11.2 does not interpolate it (`interpolhmix` is `.false.`). The value of a particle comes from [`pbl_particle_sample.wgsl`](../src/shaders/pbl_particle_sample.wgsl). [`pbl_mixing_height_bracket.wgsl`](../src/shaders/pbl_mixing_height_bracket.wgsl) applies the same rule to the grids at the step time, which only tests read (#683) |
+| Identity | hashes of the uploaded words, identity of the U/V member, algorithm and fill contract (`PblSurfaceIdentity`). `CanonicalMeteorologyIdentity::pbl_surface` names the fields |
 
-The request fails before any upload if an analysis
+The preparation fails before it uploads the surface if an analysis
 
-- lacks one of the fields, or a flux is not a point value;
-- has a heat flux of zero in every cell;
-- has a cell without a stress magnitude: both components zero, or so small that the sum of their squares is not a normal
-  binary32 number. The fill of such cells is open ([Z-2](research/zero-surface-stress-649.md#handoff-to-113)).
+- lacks one of the fields, has a value that is not finite, or a flux is not a point value;
+- has a heat flux of zero in every cell, or both stress components of zero in every cell;
+- has a stress whose square exceeds binary32;
+- has a zero stress pair and fewer than two cells in a direction, or more than 3,276 rows;
+- has more than 487 model levels.
 
-`FLEXPART_GPU_PBL_CPU=1` cannot replace this diagnosis: the step ends with an error.
+The host reads the status of every column once per analysis. The stream ends with an error if a column has an invalid input, a result
+that is not finite, or no stable layer below its last level, where 11.2 stops. There is no default height. A bracket refuses grids of
+other U/V owners and grids whose status nobody has read. So no particle uses a result without this proof.
+`FLEXPART_GPU_PBL_CPU=1` cannot replace the derivation: the step ends with an error.
 
-- **Without the request** a run has no further pipeline, upload, buffer or dispatch, and its identity has no new key.
-- Every step derives both analyses again, so no step depends on the submission of an earlier one. `CanonicalPblSurface::derived` lends
-  the grids of both analyses to a later sampler (P6).
-- Memory: 232 bytes per column for each bracket. The [plan](cohort-planning.md) does not count them yet, because no
-  weather stream asks for them. [P7](pbl-turbulence-meteorology-migration.md#p7-standard-mode-entry-on-the-native-weather-stream) must add them.
-- Evidence: [tests](../src/gpu/meteorology/pbl_surface_tests.rs) on software WGSL. The grids of each analysis have the bits of the
-  host path at this time. A constructed case shows the order: for heat fluxes of +128 and -128 W/m² the old order gives w\* = 0 and
-  1/L = 0 at the middle time, the new order gives half of w\* and an unstable 1/L. This is no comparison with 11.2.
+- **Without the request** a run has no further pipeline, upload, buffer or dispatch, requires no further field, and its identity has no new key.
+- **Unsupported**: the subgrid orography excess (`LSUBGRID=1`). There is no canonical input for it.
+- The native uploads end with the preparation. The grids and the selection of each column stay: 32 bytes per column and analysis, in the
+  [plan](cohort-planning.md) and in the [cache](weather-cache.md). Density and PBL grids share one upload of temperature and humidity.
+- `CanonicalPblSurface::analyses` lends the grids of both analyses, their times and their horizontal grid to the
+  [sampler at the particles](../src/gpu/pbl_sample.rs) (P6). Both drivers call it before the transport of each step
+  ([next section](#boundary-layer-values-at-the-particles-113)).
+- An analysis without a zero pair needs nothing for the fill. One with a pair needs a dispatch with its parameters for each band of
+  columns, about 3,200 cells, and the run one pipeline. `PreparedPblSurface::read_zero_stress_evidence` reads the pairs before and the
+  zeros after it.
+- Both limits of rows and levels bound the loop iterations of one invocation. Mesa's software drivers
+  [end all loops after 65,535 without an error](research/zero-surface-stress-649.md#device-result-113).
+- Evidence of the derivation: [device result](research/convective-pbl-63.md#device-result-667) against the original (isolated kernel).
+- Evidence of the composition: [tests](../src/gpu/meteorology/pbl_surface_tests.rs). Both drivers and a forward run on the native weather
+  stream have the bits of the standalone stages in each step, also with [zero pairs](../src/gpu/meteorology/zero_stress_fill_tests.rs).
+  A constructed case shows the order: for heat fluxes of +128 and -128 W/m² the old order gives w\* = 0 at the middle time, the new
+  one half of w\* and an unstable 1/L. Synthetic fields; no comparison of a run with 11.2.
+- Stale text in a file that the [M1 registration](agent/reference-semantics-inventory.md#source-bindings) binds, for its next successor: the error
+  `ZeroSurfaceStress` in `src/gpu/meteorology.rs` says that the fill is not implemented, and nothing returns it any more.
+
+## Boundary-layer values at the particles (#113)
+
+A step with turbulence records, before the transport moves a particle: the query lanes at the start positions, the
+[sampler](../src/gpu/pbl_sample.rs) at the start time, with canonical weather the density sampler at the same lanes and time, and a [gate](../src/shaders/pbl_sample_gate.wgsl). The Hanna and Langevin kernels
+read the sampled u\*, w\*, 1/L and mixing height of their lane ([owner](../src/gpu/turbulence_inputs.rs)). No kernel looks up a grid node.
+
+| Item | Rule |
+| --- | --- |
+| Input of a forward step (P7) | the canonical bracket alone, if it has PBL grids, or a bracket with host surface fields. Without grids or with a domain-wide density-gradient value, canonical weather alone is refused before the release |
+| Canonical PBL grids | sampled from both analyses: linear in space, then in time; mixing height is the largest of the eight nodes |
+| Host surface fields | the one grid that was derived at the step time stands for both analyses. Known difference from 11.2; ends with #117. `CanonicalMeteorologyIdentity::pbl_surface` is present only in the first case |
+| Density pair (#625) | canonical weather needs [air density](#air-density-and-its-gradient-625); without it the step is refused. The kernel forms `gradient/density` of its lane. Host winds have no density: their lanes hold (1, 0), and `rho_grad_over_rho` of the forcing applies. A value of the forcing beside sampled pairs is refused |
+| Refused lane | an unusable node, or a position outside the grid. The whole run ends; no particle moves in that step. No transport leaves an active particle outside: the diagnostic one with host winds stops it at the edge node, the canonical one ends it |
+| Particles without a part | ended particles and slots before their release refuse nothing, also in a step without any active particle |
+| Permit | cleared in each step, like both sample buffers. So a sampler that did not run cannot hide behind the other one; each gate workgroup adds one. A kernel that finds no complete permit moves nothing and ends the run |
+| Verdict, canonical | the fatal word of the transport status, which corrector, step guard, ledger audit and backward commit check |
+| Verdict, host winds | a copy of the same word, read at the next wait that the path has anyway, at the latest before a result: `RefusedPblSample`. Without synchronization in each step the error appears one step later |
+| Horizontal extent | a full circle of longitude is refused (`Unsupported`), also with host winds. So is a grid that crosses the end of its longitude range. A grid across the date line with 0-360 longitudes needs no wrap |
+| Memory | 60 bytes for each particle slot, allocated by the first step with turbulence. A deterministic run has none of it. The [cohort plan](cohort-planning.md#one-cohort-with-turbulence) counts them for one cohort |
+
+The Hanna profile still uses the height after the transport (#642).
 
 ## Air density and its gradient (#625)
 
 Only physics that reads them asks for them. `WeatherStream::with_air_density` then prepares both fields for each
 analysis in the submission of U, V and W, and `CanonicalMeteorologyBracket::with_air_density` adds them to the bracket.
 `CanonicalMeteorologyResources::density_fields` lends them, or fails if the bracket has none. A consumer must stop then.
+The turbulence is the [consumer](research/density-drift-625.md#implementation).
 
 | Identity | How it is bound |
 | --- | --- |
@@ -140,3 +181,6 @@ analysis in the submission of U, V and W, and `CanonicalMeteorologyBracket::with
 - The density pair is not part of the wind verdict of #476. Transport does not read it, not even a damaged one.
 - Memory: 8 bytes per column and height and 4 bytes per column for each analysis. `MeteorologyResidency::with_air_density`
   adds it to the [plan](cohort-planning.md).
+
+The tropopause height (#651) follows the same pattern with `WeatherStream::with_tropopause`. No bracket has it yet, because its consumer
+(#643) does not exist. [Contract and handoff](research/tropopause-height-651.md#handoff-and-open-work)

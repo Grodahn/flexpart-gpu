@@ -3,7 +3,8 @@
 //! Two routes: the scalar `ResidentQueryBatch` samples of each field (#625), and the sampler that
 //! reads only the bracketing heights (#647). Both obey the rule in `sampling-registration.json`,
 //! committed before the first device sample, and the second repeats the bits of the first.
-use super::{gpu_context, original, prepare, quotient_ends, Rule};
+use super::rule::{with_fields, SamplingRule, Stencil, DENSITY, GRADIENT};
+use super::{gpu_context, original};
 use flexpart_gpu::gpu::{
     download_buffer_typed,
     meteorology::{
@@ -13,119 +14,14 @@ use flexpart_gpu::gpu::{
         },
         CanonicalGpuField, MeteorologyCompositionKernels, MeteorologyTimeSelection,
     },
-    shared_height::SharedHeightPreparer,
-    shared_height_density::SharedHeightDensityPreparer,
     vertical::sha256_hex,
     GpuAdapterEvidence, GpuCalculationPath, GpuContext, ParticleBuffers,
 };
-use flexpart_gpu::meteorology::{
-    temporal::RequestedSampleTime, vertical::reconstruct_vertical_geometry, Calendar,
-    HorizontalGrid,
-};
+use flexpart_gpu::meteorology::{temporal::RequestedSampleTime, Calendar, HorizontalGrid};
 use flexpart_gpu::particles::{Particle, ParticleInit};
-use original::{load, Case, Sample, CASES};
+use original::{load, CASES};
 use serde_json::{json, Value};
-use std::sync::Arc;
 use wgpu::util::DeviceExt;
-
-/// Columns of `Node` that hold the two fields.
-const DENSITY: usize = 3;
-const GRADIENT: usize = 4;
-
-struct SamplingRule {
-    nodes: Rule,
-    rounding: f64,
-    quotient_rounding: f64,
-}
-
-/// Stored nodes of one sample with their exact weights.
-struct Stencil<'a> {
-    case: &'a Case,
-    nodes: Vec<([usize; 3], f64)>,
-}
-
-impl<'a> Stencil<'a> {
-    fn new(case: &'a Case, sample: &Sample) -> Self {
-        let height = |level| f64::from(case.nodes[&(0, 0, level)][0]);
-        let z = f64::from(sample.height);
-        let upper = (1..case.levels).find(|k| height(*k) > z);
-        let upper = upper.unwrap_or(case.levels - 1);
-        let (low, high) = (height(upper - 1), height(upper));
-        let axis = |low: usize, upper_weight: f64| {
-            [(low, 1.0 - upper_weight), (low + 1, upper_weight)]
-                .into_iter()
-                .filter(|(_, weight)| *weight != 0.0)
-        };
-        let cell = |x: f64| axis(x as usize, x.fract());
-        let mut nodes = Vec::new();
-        for (memory, time) in axis(0, sample.time as f64 / case.interval as f64) {
-            for (level, vertical) in axis(upper - 1, (z - low) / (high - low)) {
-                for (row, south_north) in cell(sample.y) {
-                    for (column, west_east) in cell(sample.x) {
-                        let weight = time * vertical * south_north * west_east;
-                        nodes.push(([memory, column + case.nx * row, level], weight));
-                    }
-                }
-            }
-        }
-        Self { case, nodes }
-    }
-
-    fn value(&self, field: usize) -> f64 {
-        let node = |key: &[usize; 3]| f64::from(self.case.nodes[&(key[0], key[1], key[2])][field]);
-        let total: f64 = self.nodes.iter().map(|(_, weight)| weight).sum();
-        let sum: f64 = self.nodes.iter().map(|(key, w)| w * node(key)).sum();
-        sum / total
-    }
-
-    /// The same sample without the interpolation along one axis of the node key.
-    fn only(mut self, selected: impl Fn(&[usize; 3]) -> bool) -> Self {
-        self.nodes.retain(|(key, _)| selected(key));
-        self
-    }
-}
-
-impl SamplingRule {
-    fn registered() -> Self {
-        let text = std::fs::read(original::path("sampling-registration.json")).unwrap();
-        let criteria = serde_json::from_slice::<Value>(&text).unwrap()["criteria"].take();
-        let rounding = |name: &str| criteria[name]["rounding_relative"].as_f64().unwrap();
-        Self {
-            nodes: Rule::registered(),
-            rounding: rounding("sample"),
-            quotient_rounding: rounding("quotient"),
-        }
-    }
-
-    /// Allowed differences of density, gradient and the quotient at the particle.
-    fn allowed(&self, case: &Case, sample: &Sample) -> [f64; 3] {
-        let mut allowed = [0.0; 3];
-        for (key, weight) in Stencil::new(case, sample).nodes {
-            let node = &case.nodes[&(key[0], key[1], key[2])];
-            let ends = quotient_ends(case, key).expect("stored rows of the gradient");
-            let tolerances = [
-                self.nodes.density * f64::from(node[DENSITY]),
-                self.nodes.gradient_allowed(node[GRADIENT], ends),
-            ];
-            for (field, tolerance) in tolerances.into_iter().enumerate() {
-                let value = f64::from(node[DENSITY + field]).abs();
-                allowed[field] += weight * (tolerance + self.rounding * value);
-            }
-        }
-        let density = f64::from(sample.density);
-        let quotient = f64::from(sample.quotient).abs();
-        allowed[2] = (allowed[1] + quotient * allowed[0]) / (density - allowed[0])
-            + self.quotient_rounding * quotient;
-        allowed
-    }
-
-    /// Used shares of the allowed differences.
-    fn shares(&self, case: &Case, sample: &Sample, actual: [f64; 3]) -> [f64; 3] {
-        let expected = [sample.density, sample.gradient, sample.quotient].map(f64::from);
-        let allowed = self.allowed(case, sample);
-        [0, 1, 2].map(|i| (actual[i] - expected[i]).abs() / allowed[i])
-    }
-}
 
 /// The rule accepts the exact interpolation and rejects each wrong one. Original values only.
 #[test]
@@ -347,28 +243,6 @@ fn inactive() -> Particle {
     let mut particle = particle(0.0, 0.0, 10.0);
     particle.flags = 0;
     particle
-}
-
-/// Prepare a case and lend its two adopted fields.
-fn with_fields<T>(
-    ctx: &GpuContext,
-    case: &Case,
-    action: impl FnOnce(&[CanonicalGpuField<'_>; 2]) -> T,
-) -> T {
-    let winds = pollster::block_on(SharedHeightPreparer::new(ctx)).unwrap();
-    let densities = pollster::block_on(SharedHeightDensityPreparer::new(ctx)).unwrap();
-    let prepared = prepare(ctx, &winds, &densities, &case.snapshots);
-    let geometry = case
-        .snapshots
-        .each_ref()
-        .map(|s| reconstruct_vertical_geometry(s).unwrap());
-    let views: Vec<_> = geometry.iter().map(|g| g.runtime_view().unwrap()).collect();
-    let snapshots: Vec<_> = case.snapshots.iter().collect();
-    let density: Vec<_> = prepared.members.into_iter().map(Arc::new).collect();
-    let uv: Vec<_> = density.iter().map(|d| Arc::clone(d.uv())).collect();
-    let fields =
-        CanonicalGpuField::from_shared_height_density(ctx, &snapshots, &views, &uv, &density);
-    action(&fields.unwrap())
 }
 
 #[test]

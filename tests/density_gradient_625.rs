@@ -5,6 +5,8 @@
 mod gpu_context;
 #[path = "support/density_gradient.rs"]
 mod original;
+#[path = "support/density_rule.rs"]
+mod rule;
 #[path = "support/density_sampling.rs"]
 mod sampling;
 
@@ -20,86 +22,10 @@ use flexpart_gpu::meteorology::{
     FieldId, Snapshot,
 };
 use flexpart_gpu::reference::routine_report;
-use original::{load, Case, Node, CASES};
-use serde_json::{json, Value};
+use original::{load, CASES};
+use rule::{prepare, quotient_ends, Rule};
+use serde_json::json;
 use std::sync::Arc;
-
-struct Rule {
-    density: f64,
-    own: f64,
-}
-
-impl Rule {
-    fn registered() -> Self {
-        let text = std::fs::read(original::path("device-registration.json")).unwrap();
-        let criteria = serde_json::from_slice::<Value>(&text).unwrap()["criteria"].take();
-        Self {
-            density: criteria["density"]["relative"].as_f64().unwrap(),
-            own: criteria["gradient"]["own_relative"].as_f64().unwrap(),
-        }
-    }
-
-    /// Used share of the allowed density difference.
-    fn density_share(&self, actual: f32, expected: f32) -> f64 {
-        let [actual, expected] = [actual, expected].map(f64::from);
-        (actual - expected).abs() / (self.density * expected)
-    }
-
-    /// Used share of the allowed gradient difference. `ends` are the rows of the difference quotient.
-    fn gradient_share(&self, actual: f32, expected: f32, ends: [&Node; 2]) -> f64 {
-        let allowed = self.gradient_allowed(expected, ends);
-        (f64::from(actual) - f64::from(expected)).abs() / allowed
-    }
-
-    fn gradient_allowed(&self, expected: f32, ends: [&Node; 2]) -> f64 {
-        let [low, high] = ends.map(|row| (f64::from(row[0]), f64::from(row[3])));
-        self.density * (low.1 + high.1) / (high.0 - low.0) + self.own * f64::from(expected).abs()
-    }
-}
-
-/// Rows below and above that the original uses for the gradient of `level`; `None` if not stored.
-fn quotient_ends(case: &Case, [memory, column, level]: [usize; 3]) -> Option<[&Node; 2]> {
-    let centre = level.min(case.levels - 2);
-    let row = |k| case.nodes.get(&(memory, column, k));
-    Some([row(centre.max(1) - 1)?, row(centre + 1)?])
-}
-
-struct Prepared {
-    members: Vec<PreparedSharedHeightDensity>,
-}
-
-/// Both analyses of a case against one run target, in one submission.
-fn prepare(
-    ctx: &GpuContext,
-    winds: &SharedHeightPreparer,
-    densities: &SharedHeightDensityPreparer,
-    snapshots: &[Snapshot; 2],
-) -> Prepared {
-    let geometry = snapshots
-        .each_ref()
-        .map(|s| reconstruct_vertical_geometry(s).unwrap());
-    let sources = [0, 1].map(|m| {
-        SharedHeightSource::upload(ctx, &snapshots[m], geometry[m].runtime_view().unwrap()).unwrap()
-    });
-    let mut encoder = ctx.device.create_command_encoder(&Default::default());
-    let mode = SharedHeightInitialization::RegionalMother;
-    let target = winds
-        .initialize(ctx, &sources[0], mode, &mut encoder)
-        .unwrap();
-    let members = (0..2)
-        .map(|m| {
-            let uv = winds
-                .prepare(ctx, &sources[m], &target, &mut encoder)
-                .unwrap();
-            let view = geometry[m].runtime_view().unwrap();
-            let source =
-                SharedHeightDensitySource::upload(ctx, &snapshots[m], view, Arc::new(uv)).unwrap();
-            densities.prepare(ctx, &source, &mut encoder).unwrap()
-        })
-        .collect();
-    ctx.submit(encoder.finish()).unwrap();
-    Prepared { members }
-}
 
 /// The rules contain no height error, because both sides use the same heights.
 #[test]

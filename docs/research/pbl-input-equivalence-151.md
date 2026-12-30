@@ -49,6 +49,57 @@ archives the first revision with its exact inputs and source identities.
 - A pristine repeat and two observer runs give the concentration bytes of the archived pristine run.
 - Air density now falls with height. The quotient gradient/density is -8.2e-5 to -1.0e-4 per metre.
 
+**Correction to one table of this observation.** `density_by_height` sorts the density by the height *after* the local
+step, but the original samples density at the height *before* it. Some values are therefore in a neighbouring band. No
+check uses the bands. The stored evidence stays as it is. The correct bands are in the
+[newer observation](../../fixtures/corpus/original-resolved-151-v1/observation.json).
+
+## Resolved inputs of the original
+
+A second logging-only observer writes what the original resolves, in the
+[form of the evidence gate](../../schemas/resolved-inputs-v1.schema.json).
+[Registration](../../fixtures/corpus/original-resolved-151-v1/registration.json), committed before the first run, with one
+amendment to the control runs;
+[one export per case and the receipt](../../fixtures/corpus/original-resolved-151-v1/).
+This is one side only. It is no evidence about the candidate and changes no verdict.
+
+**The observer changes no particle bit.** The original can write its complete particle state: position in binary64,
+turbulent velocity, next time step and mass. With that option on, the pristine program and the observer give
+byte-identical files after each of the 12 outer steps. All six runs of a case give the concentration bytes of the archived
+pristine run, and all observer runs give the same particle records.
+
+| | Stable | Neutral | Unstable |
+| --- | --- | --- | --- |
+| Longitude of all particles [deg] | 10.0000 to 10.1713 | 10.0000 to 10.1822 | 10.0000 to 10.2030 |
+| Latitude of all particles [deg] | 9.8978 to 10.0000 | 9.8903 to 10.0000 | 9.8623 to 10.0030 |
+| Highest particle [m] | 468.12 | 1470.78 | 2054.84 |
+| Heights with a sample | 23 | 45 | 51 |
+| sigma_w at release [m/s] | 0.3053 | 0.5245 | 0.8098 |
+
+- The grid is 33 x 32 cells of 11.25 x 5.806 degrees, with 38 stored heights and analyses at 0 and 10,800 s.
+- Surface values, wind, density and density gradient have one value in all 2,112 cells of each height.
+- No step ran above the mixing height.
+- The original stores the vertical turbulent velocity divided by sigma_w. The export holds the product in m/s, because the
+  form asks for m/s. u is along the wind and v across it. A candidate export has to use the same convention.
+- The samples cover the heights that the gate requires if no candidate particle rises above the highest particle of the
+  original. Otherwise the original has to be observed again with the additional height.
+
+## The vertical rule
+
+**Decided on 2026-12-30 (#760).** The density pair may differ by the rounding of the operations of the original. The
+[rule](../input-field-evidence.md#density-pair-in-the-vertical-check-760) follows from the operation counts of #625, not from
+the numbers below. They are the state before the decision.
+
+The gate compared density and density gradient of both programs bit for bit. This may not hold, even if both programs
+use the same formulas.
+
+- **Registered observation of the original alone.** The stored fields are uniform, but the interpolation weights are
+  rounded. Density at one height therefore depends on position and time: other bits at 14 of 23, 20 of 45 and 32 of 51
+  heights, and up to 3.2e-7 relative. The gradient differs by up to 3.2e-7. Compared were 5 positions at 3 times.
+- **Unregistered diagnosis, not evidence.** The #625 formulas were replayed for every 20th local step of the #151 traces
+  (22,019, 6,572 and 9,998 samples). About 15 % of the pairs had equal bits. The largest relative differences were
+  3.8e-7, 3.0e-7 and 4.1e-7 for density, and 5.3e-5, 5.5e-5 and 3.1e-5 for the gradient.
+
 ## What the candidate resolves
 
 `tests/corpus_pbl_inputs_151.rs` runs the production PBL diagnostics on a device with the surface fields of the cases
@@ -66,14 +117,16 @@ u*, 1/L and mixing height have the bits of the original and select the intended 
 
 ## Open fields of the #52 gate
 
-All other 16 fields are equivalent, before and after.
+All other 16 fields are equivalent, before and after. Since #673 the gate accepts bound evidence for a field, and
+`meteorology.oracle_transformation` is demonstrated with it. [What each field needs and what is
+missing](../input-field-evidence.md).
 
 | Field | Candidate | Original | Evidence for the revised cases | Still open |
 | --- | --- | --- | --- | --- |
-| `meteorology.oracle_transformation` | declared case values | GRIB on 37 sigma levels, then `calcpar` | decoded weather, `calcpar` values and values at the particles equal the case | the gate has no intake for this evidence |
+| `meteorology.oracle_transformation` | declared case values | GRIB on 37 sigma levels, then `calcpar` | decoded weather, `calcpar` values and values at the particles equal the case | nothing: demonstrated with an evidence record (#673) |
 | `meteorology.candidate_transformation` | uniform fields; provided u*, 1/L and mixing height | the same values, derived | device readback equals them bit for bit | w* of the unstable case (#667); density quotient 0 in the corpus runner |
-| `domain_grid` | 32 x 32 cells of 0.1 degrees | global 32 x 32 grid | every field is horizontally uniform; one set of values in all cells | gate intake (#673); uniform fields alone do not prove equal grids |
-| `vertical_coordinate` | 8 fixed heights | 37 sigma levels | wind is constant with height and equal at the particles | the density quotient depends on the column |
+| `domain_grid` | 32 x 32 cells of 0.1 degrees | global 32 x 32 grid | original side exported: grid, uniform fields, all particle positions | grid, fields and particle positions of the candidate |
+| `vertical_coordinate` | 8 fixed heights | 37 sigma levels | original side exported: wind and density pair at the required heights | the same samples of the candidate |
 | `representation_differences` | see the case file | see the case file | limitations are named with their owners | each named limitation |
 
 The original adds the density quotient to its vertical drift. The candidate has a producer for it (#625), but the
@@ -85,12 +138,14 @@ candidate starts at rest (#650). Local and outer time steps are compared in #630
 
 ## What has to happen before the gate can pass
 
-1. **Evidence intake (#673).** For a case with turbulence the gate sets five fields to "not demonstrated" in every case,
-   whatever the inputs are. #151 asks for the unchanged gate, so no evidence can lead to `INPUT_EQUIVALENT` today.
-   How the gate accepts evidence is a decision about the #52 contract and was not taken here.
+1. **Evidence for the four open fields.** The intake exists (#673), and the original exports its
+   [resolved inputs](../input-field-evidence.md#what-a-sufficient-record-contains). The candidate has to export its own
+   after #113, #667 and #625, because an earlier export would be stale.
 2. **Density quotient** in the corpus runner: #520 and #113, with the fields of #625.
 3. **w\*** as in the original for the unstable case: #667.
 4. **Initial turbulent state**: #650.
+5. **Vertical rule**: decided, see above. The density pair at the release height still needs equal bits in
+   `meteorology.candidate_transformation`.
 
 An ensemble of originals (#57) also needs a seed admission for the revised cases. The current
 [admission list](../corpus-stochastic-admissions-11.2-v1.json) covers the earlier ones only.
@@ -105,4 +160,9 @@ python scripts/corpus/pbl_case_inputs.py report <new directory>
 python scripts/corpus/pbl_case_inputs.py check           # offline
 python scripts/corpus/test_pbl_case_inputs.py            # offline, also runs the #52 gate
 cargo test --test corpus_pbl_inputs_151 -- --nocapture   # device required
+
+python scripts/corpus/original_resolved_inputs.py observe --data-root <data root> --output <new directory>
+python scripts/corpus/original_resolved_inputs.py report <new directory>
+python scripts/corpus/original_resolved_inputs.py check   # offline
+python scripts/corpus/test_original_resolved_inputs.py    # offline
 ```

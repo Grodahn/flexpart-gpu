@@ -193,6 +193,10 @@ height and does not account for this cancellation. The bound is not changed here
 states the cancellation explicitly, and a successor issue should register the displacement rather
 than the absolute height.
 
+**Correction (#648).** The two rows were not only amplified last digits. They came from the exponents 1/3 and 2/3 of the unstable profile,
+where the original writes 0.33333 and 0.66666. With the constants of the original both rows are inside the registered tolerance, so
+no other height rule is needed. The stored report describes the former kernels and is unchanged.
+
 There is no sixth difference in the substep boundary of this configuration.
 
 ### The chain around the substep
@@ -251,6 +255,18 @@ clamped. Both kernels compile the same function, `displace_in_layer` in `langevi
 
 The two rows outside are the cancellations that the attribution names: `coarse1` step 2, lanes 23 and 60,
 with 2.0e-3 m and 5.1e-3 m. The tolerance is not changed. The six rows that #640 left open are inside.
+
+Since #648 all 792 heights are inside. The unchanged base showed exactly these two rows on the GeForce MX150, and only the
+exponents of the profile changed. The test accepts no exception any more. Height differences with the registered random numbers:
+
+| Row | Original height | MX150, Vulkan: before, now | WARP, D3D12: now | Rule that applies on the MX150 |
+| --- | --- | --- | --- | --- |
+| `coarse1` step 2, lane 23 | 6.426 m | 2.0e-3, 2.3e-5 m | 7.6e-6 m | absolute, 1e-3 m |
+| `coarse1` step 2, lane 60 | 42.346 m | 5.0e-3, 1.5e-3 m | 1.2e-4 m | relative, 4.2e-3 m |
+| largest on the MX150: `fine4` step 2, lane 59, substep 2 | 82.882 m | -, 2.1e-3 m | at most 2.4e-4 m | relative, 8.3e-3 m |
+
+The largest difference on WARP is 2.4e-4 m (`coarse1` step 2, lane 51). Lane 60 stays sensitive, because its height is a
+small difference of large numbers.
 
 **Particles above `h`.** The original never enters this routine above `h`. The candidate has no transport
 there, so a substep can start above `h` after the wind or after a drop of `h`. One reflection at `h` would

@@ -15,6 +15,9 @@
 //              iterated up to three times with an excess temperature -8.5 hf/(cp w*).
 //   h        = h + subgrid orography excess, then limited to 100 m .. 4500 m
 //
+// This kernel serves host-packed fields only, until #117 removes them. Canonical analyses use
+// `pbl_derivation.wgsl`, which follows the original (#667).
+//
 // Candidate differences:
 //   - H is positive UPWARD (docs/meteorology-contract.md), so L has the opposite sign in H and
 //     w* exists for H > 0.

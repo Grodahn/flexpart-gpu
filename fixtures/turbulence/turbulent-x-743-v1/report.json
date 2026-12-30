@@ -1,0 +1,89 @@
+{
+ "schema": "flexpart-gpu.turbulent-x-report.v1",
+ "claim": "Original values and their registered rule. No candidate and no device result.",
+ "unit": "grid intervals of 0.5 degrees; wrong rules in multiples of the bound",
+ "sections": {
+  "main": {
+   "rows": 189,
+   "corrected": 189,
+   "stopped": 0,
+   "largest_bound": 2.6605e-06,
+   "largest_device_bound": 2.73088e-06,
+   "largest_error_over_bound": 0.0650647,
+   "wrong_rules": {
+    "fixed scale at 50 degrees": 175045.0,
+    "first stage at the latitude of its end": 1009.69,
+    "turbulent part at the latitude of the end": 550.253,
+    "correction at the start latitude": 188.967,
+    "turbulent part in the correction": 271563.0
+   }
+  },
+  "frame": {
+   "rows": 27,
+   "corrected": 27,
+   "stopped": 0,
+   "largest_bound": 4.02655e-07,
+   "largest_device_bound": 4.57479e-07,
+   "largest_error_over_bound": 0.0617863,
+   "wrong_rules": {
+    "turbulent pair taken as (x, y)": 488631.0
+   },
+   "largest_difference_of_grid_frame": 0.110153,
+   "rows_without_wind_and_displacement": 3
+  },
+  "local_steps": {
+   "rows": 6,
+   "corrected": 0,
+   "stopped": 0,
+   "largest_bound": 7.62776e-07,
+   "largest_device_bound": 8.32718e-07,
+   "largest_error_over_bound": 0.080088,
+   "wrong_rules": {
+    "one conversion for each local step": 260.004,
+    "correction in spite of shorter local steps": 142252.0
+   }
+  },
+  "height": {
+   "rows": 4,
+   "corrected": 4,
+   "stopped": 0,
+   "largest_bound": 2.56703e-07,
+   "largest_device_bound": 2.7634e-07,
+   "largest_error_over_bound": 0.0176928,
+   "wrong_rules": {
+    "correction wind at the height before the turbulence": 66216.0
+   },
+   "heights": [
+    {
+     "z_before_m": 256.0,
+     "z_after_m": 477.573,
+     "half_difference_m_s": 0.865518
+    },
+    {
+     "z_before_m": 256.0,
+     "z_after_m": 477.573,
+     "half_difference_m_s": 0.865518
+    },
+    {
+     "z_before_m": 256.0,
+     "z_after_m": 89.2017,
+     "half_difference_m_s": -0.651556
+    },
+    {
+     "z_before_m": 256.0,
+     "z_after_m": 89.2017,
+     "half_difference_m_s": -0.651556
+    }
+   ]
+  },
+  "edge": {
+   "rows": 8,
+   "corrected": 4,
+   "stopped": 4,
+   "largest_bound": 4.06598e-07,
+   "largest_device_bound": 4.10025e-07,
+   "largest_error_over_bound": 0.020143,
+   "wrong_rules": {}
+  }
+ }
+}

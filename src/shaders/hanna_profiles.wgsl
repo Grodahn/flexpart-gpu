@@ -11,25 +11,38 @@
 //   `hanna_short` repeats only sigw, dsigwdz and tlw for a new height within one step.
 //   Neutral dsigwdz differs between the two: `hanna` contains the factor ust, `hanna_short`
 //   takes it before sigw is multiplied by ust (561-563). Both functions below follow this (#500).
+//   Unstable sigw and dsigwdz are the same text in both. The exponents are the decimal constants
+//   0.33333 and 0.66666, not 1/3 and 2/3. Near the height at which the unstable dsigwdz changes
+//   sign the difference is relevant (#648).
+//   Both raise ust to 1e-4 m/s in the neutral branch only (303-304, 559-560). The other branches use
+//   it down to the 1e-8 m/s of `calcpar` (getfields_mod.f90:981). An unstable L can shrink with ust
+//   cubed, and a floor there would then give a sigu that is too large by the factor 1e-4/ust (#746).
 //
 // Candidate differences:
-//   - Exponents are 1/3 and 2/3 instead of 0.33333 and 0.66666.
-//   - The candidate limits ust in every branch (original: neutral only), limits h to 1 m and
-//     z to [0, h], and replaces non-finite results. L = +inf stands for a neutral 1/L.
+//   - The candidate limits z to [0, h]. The original never arrives here with z > h (#642, #643).
+//   - The original uses every input as it is. A NaN in 1/L fails both comparisons and so selects the
+//     stable profile there. Here an input that is not finite, w* < 0 or h <= 0 never arrives: the
+//     sampler marks the lane and the gate refuses the step (`turbulence_lane_inputs.wgsl`, #668).
+//     Nothing in this file replaces an invalid value.
 //   - Not ported: `hanna1` (386), used by the original when CTL < 0.1, and diffusion above h
 //     (`turbulence_above_pbl` 187) and at the mesoscale (229). Owners: #62, #63.
 //
 // This file has no entry point. The hosts prepend it to a kernel at compile time, so the
 // production and validation kernels compile the same functions.
 
-const USTAR_MIN: f32 = 1.0e-4;
+// Lower limit of ust [m/s] in the neutral branch.
+const NEUTRAL_USTAR_MIN: f32 = 1.0e-4;
 const TLU_MIN: f32 = 10.0;
 const TLV_MIN: f32 = 10.0;
 const TLW_MIN: f32 = 30.0;
 const SIGMA_FLOOR: f32 = 1.0e-2;
-const H_MIN: f32 = 1.0;
+// Exponents exactly as the original writes them (#648).
+const ONE_THIRD: f32 = 0.33333;
+const TWO_THIRDS: f32 = 0.66666;
+// Below this 1/L [1/m] the profile is neutral for every mixing height that occurs, so L is not formed.
 const NEUTRAL_OLI_THRESHOLD: f32 = 1.0e-5;
-const F32_MAX_FINITE: f32 = 3.4028235e38;
+// L [m] of a neutral 1/L (interpol_mod.f90:744-748; the original uses it for an exact zero only).
+const NEUTRAL_OBUKHOV_LENGTH_M: f32 = 99999.0;
 
 struct HannaParams {
     ust: f32,
@@ -45,30 +58,27 @@ struct HannaParams {
     tlu: f32,
     tlv: f32,
     tlw: f32,
-    pad0: f32,
+    // Zero here. `hanna_params.wgsl` stores the density quotient [1/m] of the lane for the second stage.
+    density_quotient: f32,
     pad1: f32,
     pad2: f32,
 };
 
-fn is_finite_scalar(value: f32) -> bool {
-    return (value == value) && (abs(value) <= F32_MAX_FINITE);
+// By the exponent bits, because a compiler may assume that no float is NaN or infinite.
+fn are_finite(values: vec4<f32>) -> bool {
+    return all((bitcast<vec4<u32>>(values) & vec4<u32>(0x7f800000u)) != vec4<u32>(0x7f800000u));
 }
 
 fn obukhov_length_from_inverse(oli: f32) -> f32 {
     if (abs(oli) < NEUTRAL_OLI_THRESHOLD) {
-        // WGSL/Naga rejects `inf` as a compile-time constant on some toolchains.
-        // Materialize +inf from IEEE-754 bits at runtime.
-        return bitcast<f32>(0x7f800000u);
+        return NEUTRAL_OBUKHOV_LENGTH_M;
     }
     return 1.0 / oli;
 }
 
-fn compute_hanna(ust_in: f32, wst_in: f32, ol_in: f32, h_in: f32, z_in: f32) -> HannaParams {
-    var ust = max(ust_in, USTAR_MIN);
-    var wst = max(wst_in, 0.0);
-    var h = max(h_in, H_MIN);
-    var z = clamp(z_in, 0.0, h);
-    let ol = ol_in;
+fn compute_hanna(ust_in: f32, wst: f32, ol: f32, h: f32, z_in: f32) -> HannaParams {
+    var ust = ust_in;
+    let z = clamp(z_in, 0.0, h);
     let zeta = clamp(z / h, 0.0, 1.0);
 
     var sigu: f32;
@@ -79,7 +89,8 @@ fn compute_hanna(ust_in: f32, wst_in: f32, ol_in: f32, h_in: f32, z_in: f32) -> 
     var tlv: f32;
     var tlw: f32;
 
-    if (!is_finite_scalar(ol) || ol == 0.0 || h / abs(ol) < 1.0) {
+    if (h / abs(ol) < 1.0) {
+        ust = max(ust, NEUTRAL_USTAR_MIN);
         let corr = z / ust;
         sigu = SIGMA_FLOOR + 2.0 * ust * exp(-3.0e-4 * corr);
         sigw = 1.3 * ust * exp(-2.0e-4 * corr);
@@ -91,16 +102,16 @@ fn compute_hanna(ust_in: f32, wst_in: f32, ol_in: f32, h_in: f32, z_in: f32) -> 
         tlv = tlu;
         tlw = tlu;
     } else if (ol < 0.0) {
-        sigu = SIGMA_FLOOR + ust * pow(12.0 - 0.5 * h / ol, 1.0 / 3.0);
+        sigu = SIGMA_FLOOR + ust * pow(12.0 - 0.5 * h / ol, ONE_THIRD);
         sigv = sigu;
 
-        let sigw_sq = 1.2 * wst * wst * (1.0 - 0.9 * zeta) * pow(zeta, 2.0 / 3.0)
+        let sigw_sq = 1.2 * wst * wst * (1.0 - 0.9 * zeta) * pow(zeta, TWO_THIRDS)
             + (1.8 - 1.4 * zeta) * ust * ust;
         sigw = sqrt(sigw_sq) + SIGMA_FLOOR;
 
         dsigwdz = 0.5 / sigw / h
             * (-1.4 * ust * ust
-                + wst * wst * (0.8 * pow(max(zeta, 1.0e-3), -1.0 / 3.0) - 1.8 * pow(zeta, 2.0 / 3.0)));
+                + wst * wst * (0.8 * pow(max(zeta, 1.0e-3), -ONE_THIRD) - 1.8 * pow(zeta, TWO_THIRDS)));
 
         tlu = 0.15 * h / sigu;
         tlv = tlu;
@@ -130,28 +141,6 @@ fn compute_hanna(ust_in: f32, wst_in: f32, ol_in: f32, h_in: f32, z_in: f32) -> 
         dsigwdz = 1.0e-10;
     }
 
-    if (!is_finite_scalar(sigu) || sigu <= 0.0) {
-        sigu = SIGMA_FLOOR;
-    }
-    if (!is_finite_scalar(sigv) || sigv <= 0.0) {
-        sigv = SIGMA_FLOOR;
-    }
-    if (!is_finite_scalar(sigw) || sigw <= 0.0) {
-        sigw = SIGMA_FLOOR;
-    }
-    if (!is_finite_scalar(tlu)) {
-        tlu = TLU_MIN;
-    }
-    if (!is_finite_scalar(tlv)) {
-        tlv = TLV_MIN;
-    }
-    if (!is_finite_scalar(tlw)) {
-        tlw = TLW_MIN;
-    }
-    if (!is_finite_scalar(dsigwdz)) {
-        dsigwdz = 1.0e-10;
-    }
-
     let dsigw2dz = 2.0 * sigw * dsigwdz;
     return HannaParams(
         ust, wst, ol, h,
@@ -162,13 +151,11 @@ fn compute_hanna(ust_in: f32, wst_in: f32, ol_in: f32, h_in: f32, z_in: f32) -> 
 }
 
 // Vertical profile only, at a new height inside the current step.
-fn hanna_short_w(ust_in: f32, wst_in: f32, ol: f32, h_in: f32, z_in: f32,
+fn hanna_short_w(ust_in: f32, wst: f32, ol: f32, h: f32, z_in: f32,
                  out_sigw: ptr<function, f32>,
                  out_dsigwdz: ptr<function, f32>,
                  out_tlw: ptr<function, f32>) {
-    let ust = max(ust_in, USTAR_MIN);
-    let wst = max(wst_in, 0.0);
-    let h = max(h_in, H_MIN);
+    var ust = ust_in;
     let z = clamp(z_in, 0.0, h);
     let zeta = clamp(z / h, 0.0, 1.0);
 
@@ -176,20 +163,21 @@ fn hanna_short_w(ust_in: f32, wst_in: f32, ol: f32, h_in: f32, z_in: f32,
     var dsigwdz: f32;
     var tlw: f32;
 
-    if (!is_finite_scalar(ol) || ol == 0.0 || h / abs(ol) < 1.0) {
+    if (h / abs(ol) < 1.0) {
+        ust = max(ust, NEUTRAL_USTAR_MIN);
         let corr = z / ust;
         let sigw_over_ust = 1.3 * exp(-2.0e-4 * corr);
         dsigwdz = -2.0e-4 * sigw_over_ust;
         sigw = sigw_over_ust * ust + SIGMA_FLOOR;
         tlw = 0.5 * z / sigw / (1.0 + 1.5e-3 * corr);
     } else if (ol < 0.0) {
-        let sigw_sq = 1.2 * wst * wst * (1.0 - 0.9 * zeta) * pow(zeta, 2.0 / 3.0)
+        let sigw_sq = 1.2 * wst * wst * (1.0 - 0.9 * zeta) * pow(zeta, TWO_THIRDS)
             + (1.8 - 1.4 * zeta) * ust * ust;
         sigw = sqrt(sigw_sq) + SIGMA_FLOOR;
         dsigwdz = 0.5 / sigw / h
             * (-1.4 * ust * ust
-                + wst * wst * (0.8 * pow(max(zeta, 1.0e-3), -1.0 / 3.0)
-                    - 1.8 * pow(zeta, 2.0 / 3.0)));
+                + wst * wst * (0.8 * pow(max(zeta, 1.0e-3), -ONE_THIRD)
+                    - 1.8 * pow(zeta, TWO_THIRDS)));
         if (z < abs(ol)) {
             tlw = 0.1 * z / (sigw * (0.55 - 0.38 * abs(z / ol)));
         } else if (zeta < 0.1) {
@@ -205,9 +193,6 @@ fn hanna_short_w(ust_in: f32, wst_in: f32, ol: f32, h_in: f32, z_in: f32,
 
     tlw = max(tlw, TLW_MIN);
     if (dsigwdz == 0.0) { dsigwdz = 1.0e-10; }
-    if (!is_finite_scalar(sigw) || sigw <= 0.0) { sigw = SIGMA_FLOOR; }
-    if (!is_finite_scalar(tlw)) { tlw = TLW_MIN; }
-    if (!is_finite_scalar(dsigwdz)) { dsigwdz = 1.0e-10; }
 
     *out_sigw = sigw;
     *out_dsigwdz = dsigwdz;

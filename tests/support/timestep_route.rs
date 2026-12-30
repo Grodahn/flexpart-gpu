@@ -11,7 +11,7 @@
 use bytemuck::{Pod, Zeroable};
 use flexpart_gpu::gpu::{
     dispatch_1d, download_buffer_typed, render_shader_with_workgroup_size, runtime_workgroup_size,
-    GpuContext, ParticleBuffers, PblBuffers, WorkgroupKernel,
+    GpuContext, ParticleBuffers, TurbulenceInputs, WorkgroupKernel,
 };
 use flexpart_gpu::particles::Particle;
 use flexpart_gpu::physics::PhiloxKey;
@@ -20,6 +20,7 @@ use wgpu::util::DeviceExt;
 pub const PRODUCTION_SHADERS: &str = concat!(
     include_str!("../../src/shaders/hanna_profiles.wgsl"),
     include_str!("../../src/shaders/langevin_update.wgsl"),
+    include_str!("../../src/shaders/turbulence_lane_inputs.wgsl"),
     include_str!("../../src/shaders/langevin_fused.wgsl"),
 );
 pub const ROUTE_SHADER: &str = include_str!("timestep_route.wgsl");
@@ -147,8 +148,9 @@ struct KernelParams {
     /// The production step length. The route never reads it.
     unused_dt_seconds: f32,
     rho_grad_over_rho: f32,
+    gate_workgroups: u32,
+    fatal_word: u32,
     pad0: u32,
-    pbl_shape: [u32; 2],
     logical_population: u32,
     pad: [u32; 2],
 }
@@ -258,9 +260,9 @@ impl TimestepRoute {
         let read = wgpu::BufferBindingType::Storage { read_only: true };
         let write = wgpu::BufferBindingType::Storage { read_only: false };
         let uniform = wgpu::BufferBindingType::Uniform;
-        // Eight storage buffers, the portable default limit of one stage.
+        // Nine storage buffers. The production samplers need more, so the context already asks for them.
         let types = [
-            write, read, read, read, read, uniform, uniform, read, write, write,
+            write, read, read, read, write, read, uniform, uniform, read, write, write,
         ];
         let entries: Vec<_> = (0..).zip(types).map(entry).collect();
         let layout = ctx
@@ -287,7 +289,7 @@ impl TimestepRoute {
         ctx: &GpuContext,
         particles: &ParticleBuffers,
         population: u32,
-        pbl: &PblBuffers,
+        pbl: &TurbulenceInputs<'_>,
         schedule: Schedule,
         random: &Random<'_>,
         trace: bool,
@@ -327,11 +329,9 @@ impl TimestepRoute {
             n_substeps: schedule.substeps,
             unused_dt_seconds: 0.0,
             rho_grad_over_rho: 0.0,
+            gate_workgroups: pbl.gate_workgroups(),
+            fatal_word: pbl.fatal_word(),
             pad0: 0,
-            pbl_shape: [
-                u32::try_from(pbl.shape.0).expect("grid"),
-                u32::try_from(pbl.shape.1).expect("grid"),
-            ],
             logical_population: 1,
             pad: [0; 2],
         };
@@ -372,18 +372,15 @@ impl TimestepRoute {
         &self,
         ctx: &GpuContext,
         particles: &ParticleBuffers,
-        pbl: &PblBuffers,
+        pbl: &TurbulenceInputs<'_>,
         own: [&wgpu::Buffer; 5],
     ) {
-        let production = [
-            &particles.particle_buffer,
-            &pbl.ustar,
-            &pbl.wstar,
-            &pbl.hmix,
-            &pbl.oli,
-        ];
+        assert!(pbl.lanes() >= particles.particle_count(), "PBL lanes");
+        let production = [&particles.particle_buffer]
+            .into_iter()
+            .chain(pbl.bindings());
         let entries: Vec<_> = (0..)
-            .zip(production.into_iter().chain(own))
+            .zip(production.chain(own))
             .map(|(binding, buffer)| wgpu::BindGroupEntry {
                 binding,
                 resource: buffer.as_entire_binding(),

@@ -77,12 +77,19 @@ ROUTINE_OUTPUTS = {
         "direct-180/output.txt", "flagged-213/output.txt", "flagged-213/output-unwrapped.txt")],
     "turbulence-substep": [("fixtures/turbulence/substep-500-v1/output.txt", "output.txt")],
     "density-gradient": [("fixtures/turbulence/density-gradient-625-v1/output", "output")],
+    "density-drift": [("fixtures/turbulence/density-drift-625-v1/output", "output")],
     "release-state": [("fixtures/turbulence/release-state-635-v1/output.txt", "output.txt")],
+    "release-ensemble": [("fixtures/turbulence/release-ensemble-650-v1/output.txt", "output.txt")],
     "timestep-route": [("fixtures/turbulence/timestep-route-630-v1/output.txt", "output.txt")],
     "turbulence-boundary": [("fixtures/turbulence/vertical-boundaries-62-v1/output.txt", "output.txt")],
     "zero-surface-stress": [("fixtures/turbulence/zero-surface-stress-649-v1/output", "output")],
+    "particle-pbl": [("fixtures/turbulence/particle-pbl-113-v1/output", "output")],
     "convective-pbl": [(f"fixtures/turbulence/convective-pbl-63-v1/{name}", name) for name in ("output.txt", "failure.txt")],
     "above-pbl": [("fixtures/turbulence/above-pbl-643-v1/output.txt", "output.txt")],
+    "turbulent-x": [("fixtures/turbulence/turbulent-x-743-v1/output.txt", "output.txt")],
+    "wind-frame": [("fixtures/turbulence/wind-frame-757-v1/output.txt", "output.txt")],
+    "ustar-floor": [("fixtures/turbulence/ustar-floor-746-v1/output.txt", "output.txt")],
+    "tropopause": [("fixtures/meteorology/tropopause-651-v1/output.txt", "output.txt")],
 }
 
 RAIN_RECIPE = f"""set -euo pipefail
@@ -211,8 +218,16 @@ def run_density_gradient(work, _checkout):
     routine_probe(work, "density-gradient", ["bash", f"{SCRIPTS}/turbulence/density_gradient_oracle.sh"])
 
 
+def run_density_drift(work, _checkout):
+    routine_probe(work, "density-drift", ["bash", f"{SCRIPTS}/turbulence/density_drift_oracle.sh"])
+
+
 def run_release_state(work, _checkout):
     routine_probe(work, "release-state", ["bash", f"{SCRIPTS}/turbulence/release_state_oracle.sh"])
+
+
+def run_release_ensemble(work, _checkout):
+    routine_probe(work, "release-ensemble", ["bash", f"{SCRIPTS}/turbulence/release_ensemble_oracle.sh"])
 
 
 def run_timestep_route(work, _checkout):
@@ -227,6 +242,10 @@ def run_zero_surface_stress(work, _checkout):
     routine_probe(work, "zero-surface-stress", ["bash", f"{SCRIPTS}/turbulence/zero_stress_oracle.sh"])
 
 
+def run_particle_pbl(work, _checkout):
+    routine_probe(work, "particle-pbl", ["bash", f"{SCRIPTS}/turbulence/particle_pbl_oracle.sh"])
+
+
 def run_convective_pbl(work, _checkout):
     routine_probe(work, "convective-pbl", ["bash", f"{SCRIPTS}/turbulence/convective_oracle.sh"])
 
@@ -235,12 +254,31 @@ def run_above_pbl(work, _checkout):
     routine_probe(work, "above-pbl", ["bash", f"{SCRIPTS}/turbulence/above_pbl_oracle.sh"])
 
 
+def run_turbulent_x(work, _checkout):
+    routine_probe(work, "turbulent-x", ["bash", f"{SCRIPTS}/turbulence/turbulent_x_oracle.sh"])
+
+
+def run_wind_frame(work, _checkout):
+    routine_probe(work, "wind-frame", ["bash", f"{SCRIPTS}/turbulence/wind_frame_oracle.sh"])
+
+
+def run_ustar_floor(work, _checkout):
+    routine_probe(work, "ustar-floor", ["bash", f"{SCRIPTS}/turbulence/ustar_floor_oracle.sh"])
+
+
+def run_tropopause(work, _checkout):
+    routine_probe(work, "tropopause", ["bash", f"{SCRIPTS}/meteorology/tropopause_oracle.sh"])
+
+
 GROUPS = {"met-a": run_met_a, "met-b": run_met_b, "met-c": run_met_c, "darain": run_darain,
           "settling": run_settling, "top-boundary": run_top_boundary,
           "turbulence-substep": run_turbulence_substep, "density-gradient": run_density_gradient,
-          "release-state": run_release_state, "timestep-route": run_timestep_route,
+          "density-drift": run_density_drift,
+          "release-state": run_release_state, "release-ensemble": run_release_ensemble,
+          "timestep-route": run_timestep_route,
           "turbulence-boundary": run_turbulence_boundary, "zero-surface-stress": run_zero_surface_stress,
-          "convective-pbl": run_convective_pbl, "above-pbl": run_above_pbl}
+          "convective-pbl": run_convective_pbl, "above-pbl": run_above_pbl, "turbulent-x": run_turbulent_x, "wind-frame": run_wind_frame,
+          "ustar-floor": run_ustar_floor, "tropopause": run_tropopause, "particle-pbl": run_particle_pbl}
 
 
 def run_groups(work, status_path, checkout):

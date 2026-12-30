@@ -1,6 +1,10 @@
 use std::collections::BTreeMap;
 use std::time::Duration;
 
+#[path = "../tests/support/prescribed_pbl.rs"]
+mod prescribed_pbl;
+use prescribed_pbl::prescribed_pbl;
+
 use criterion::measurement::WallTime;
 use criterion::{criterion_group, criterion_main, BenchmarkId, Criterion, Throughput};
 use flexpart_gpu::coords::GridDomain;
@@ -10,8 +14,8 @@ use flexpart_gpu::gpu::{
     encode_langevin_fused_gpu, save_autotune_report_default,
     update_particles_turbulence_langevin_gpu, ConcentrationGridShape, ConcentrationGriddingParams,
     DryDepositionStepParams, GpuContext, GpuError, LangevinFusedDispatchKernel, ParticleBuffers,
-    PblBuffers, ScopedWorkgroupOverride, WetDepositionStepParams, WindBuffers,
-    WorkgroupAutoTuneOptions, WorkgroupKernel, MAX_OUTPUT_LEVELS,
+    ScopedWorkgroupOverride, WetDepositionStepParams, WindBuffers, WorkgroupAutoTuneOptions,
+    WorkgroupKernel, MAX_OUTPUT_LEVELS,
 };
 use flexpart_gpu::io::{
     compute_pbl_parameters_from_met, interpolate_surface_fields_linear,
@@ -414,13 +418,7 @@ fn maybe_run_workgroup_autotune(runtime: BenchRuntimeConfig, ctx: &GpuContext) {
             return;
         }
     };
-    let pbl_buffers = match PblBuffers::from_state(ctx, &computed_pbl.pbl_state) {
-        Ok(buffers) => buffers,
-        Err(err) => {
-            eprintln!("workgroup autotune skipped: PBL upload failed: {err}");
-            return;
-        }
-    };
+    let lanes = prescribed_pbl(ctx, &computed_pbl.pbl_state, &particles);
     let dry_velocity = deterministic_scalar_field(tuning_particles, 0.001, 0.00001, 41)
         .iter()
         .map(|&v| [v; MAX_SPECIES])
@@ -467,7 +465,7 @@ fn maybe_run_workgroup_autotune(runtime: BenchRuntimeConfig, ctx: &GpuContext) {
                 let params = pollster::block_on(compute_hanna_params_gpu(
                     ctx,
                     &particle_buffers,
-                    &pbl_buffers,
+                    &lanes.inputs(),
                 ))
                 .map_err(|err| err.to_string())?;
                 std::hint::black_box(params);
@@ -491,7 +489,7 @@ fn maybe_run_workgroup_autotune(runtime: BenchRuntimeConfig, ctx: &GpuContext) {
                 let next_counter = encode_langevin_fused_gpu(
                     ctx,
                     &particle_buffers,
-                    &pbl_buffers,
+                    &lanes.inputs(),
                     LangevinStep::legacy(1.0, 2.5e-4),
                     BENCH_LANGEVIN_KEY,
                     BENCH_LANGEVIN_COUNTER,
@@ -632,8 +630,6 @@ fn bench_gpu_hanna(c: &mut Criterion, runtime: BenchRuntimeConfig, ctx: &GpuCont
         PblComputationOptions::default(),
     )
     .expect("deterministic PBL computation should succeed");
-    let pbl_buffers =
-        PblBuffers::from_state(ctx, &computed_pbl.pbl_state).expect("pbl upload should succeed");
 
     let mut group = c.benchmark_group("pipeline_stage_hanna");
     configure_group(&mut group, runtime);
@@ -642,6 +638,7 @@ fn bench_gpu_hanna(c: &mut Criterion, runtime: BenchRuntimeConfig, ctx: &GpuCont
         let effective_particles = runtime.effective_particles(scenario);
         let particles = deterministic_particles(effective_particles);
         let particle_buffers = ParticleBuffers::from_particles(ctx, &particles);
+        let lanes = prescribed_pbl(ctx, &computed_pbl.pbl_state, &particles);
         let scenario_label = runtime.scenario_label(scenario);
 
         group.throughput(Throughput::Elements(
@@ -652,7 +649,7 @@ fn bench_gpu_hanna(c: &mut Criterion, runtime: BenchRuntimeConfig, ctx: &GpuCont
                 let params = pollster::block_on(compute_hanna_params_gpu(
                     ctx,
                     &particle_buffers,
-                    &pbl_buffers,
+                    &lanes.inputs(),
                 ))
                 .expect("hanna dispatch should succeed");
                 std::hint::black_box(params);
@@ -672,8 +669,6 @@ fn bench_gpu_langevin(c: &mut Criterion, runtime: BenchRuntimeConfig, ctx: &GpuC
         PblComputationOptions::default(),
     )
     .expect("deterministic PBL computation should succeed");
-    let pbl_buffers =
-        PblBuffers::from_state(ctx, &computed_pbl.pbl_state).expect("pbl upload should succeed");
 
     let mut group = c.benchmark_group("pipeline_stage_langevin");
     configure_group(&mut group, runtime);
@@ -682,10 +677,11 @@ fn bench_gpu_langevin(c: &mut Criterion, runtime: BenchRuntimeConfig, ctx: &GpuC
         let effective_particles = runtime.effective_particles(scenario);
         let particles = deterministic_particles(effective_particles);
         let particle_buffers = ParticleBuffers::from_particles(ctx, &particles);
+        let lanes = prescribed_pbl(ctx, &computed_pbl.pbl_state, &particles);
         let hanna_params = pollster::block_on(compute_hanna_params_gpu(
             ctx,
             &particle_buffers,
-            &pbl_buffers,
+            &lanes.inputs(),
         ))
         .expect("hanna params should be available for langevin");
         let scenario_label = runtime.scenario_label(scenario);

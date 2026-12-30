@@ -1,3 +1,5 @@
+#[path = "support/bracket_density.rs"]
+mod bracket_density;
 #[path = "support/gpu_context.rs"]
 mod gpu_context;
 
@@ -303,6 +305,8 @@ fn test_forward_timeloop_operator_call_order_is_preserved() {
     let mut offset = 0;
     for operation in [
         "encode_pbl_diagnosis(",
+        // The original samples before the particle moves (advance_mod.f90:190-198, 520; #113).
+        "encode_turbulence_sampling(",
         "encode_advection_dual_wind_gpu_with_kernel(",
         "encode_langevin_fused_gpu(",
         "encode_hanna_params_gpu_with_kernel(",
@@ -323,8 +327,11 @@ fn test_forward_timeloop_operator_call_order_is_preserved() {
             .unwrap_or_else(|| panic!("missing/out-of-order {operation}"))
             + operation.len();
     }
-    // The PBL call of both drivers is one shared function. Each of its two routes records the kernel
-    // once: from host fields here, from canonical fields for each analysis in `pbl_surface.rs`.
+    // The PBL call of both drivers is one shared function with two routes. The host route records the
+    // host kernel once. The canonical route takes grids that the preparation of each analysis derived,
+    // with one call of its own kernel. It never records the host kernel.
+    let pbl_surface = include_str!("../src/gpu/meteorology/pbl_surface.rs");
+    let pbl_preparation = include_str!("../src/gpu/meteorology/pbl_surface/preparation.rs");
     for (owner, kernel_call) in [
         (
             include_str!("../src/simulation/timeloop/meteorology.rs"),
@@ -334,10 +341,8 @@ fn test_forward_timeloop_operator_call_order_is_preserved() {
             include_str!("../src/simulation/timeloop/meteorology.rs"),
             "surface.encode(context, times.current, diagnosis, encoder)",
         ),
-        (
-            include_str!("../src/gpu/meteorology/pbl_surface.rs"),
-            "encode_pbl_diagnostics_gpu_with_kernel(",
-        ),
+        (pbl_preparation, "self.encode_derivation("),
+        (pbl_preparation, "fn encode_derivation("),
         (
             include_str!("../src/simulation/timeloop/backward.rs"),
             "encode_pbl_diagnosis(",
@@ -345,11 +350,28 @@ fn test_forward_timeloop_operator_call_order_is_preserved() {
     ] {
         assert_eq!(owner.matches(kernel_call).count(), 1, "{kernel_call}");
     }
+    for canonical in [pbl_surface, pbl_preparation] {
+        assert_eq!(canonical.matches("encode_pbl_diagnostics").count(), 0);
+        assert_eq!(canonical.matches("pbl_diagnostics.wgsl").count(), 0);
+    }
+    assert_eq!(pbl_surface.matches("encode_derivation(").count(), 0);
     assert!(!source.contains("encode_pbl_diagnostics_gpu_with_kernel("));
     for caller in [
         source,
         include_str!("../src/simulation/timeloop/backward.rs"),
     ] {
+        let place = |operation: &str| {
+            let places: Vec<_> = caller.match_indices(operation).collect();
+            assert_eq!(places.len(), 1, "{operation}");
+            places[0].0
+        };
+        let sampling = place("encode_turbulence_sampling(");
+        for transport in [
+            "ResidentAdvectionStep::encode(",
+            "encode_advection_dual_wind_gpu_with_kernel(",
+        ] {
+            assert!(sampling < place(transport), "{transport}");
+        }
         assert_eq!(
             caller
                 .matches(
@@ -1035,12 +1057,14 @@ fn test_forward_timeloop_verified_release_injection_production() {
             Arc::new(wp.prepare(ctx, &s, &mut encoder).unwrap())
         });
         ctx.queue.submit(Some(encoder.finish()));
+        let density = bracket_density::prepared_density(ctx, snapshots.each_ref(), views, &uv);
         let bracket = CanonicalMeteorologyBracket::from_shared_height_vector(
             snapshots.each_ref(),
             views,
             uv,
             w,
         )
+        .and_then(|bracket| bracket.with_air_density(density))
         .unwrap();
         let prepared = driver
             .prepare_canonical_meteorology(bracket, &mut slot)

@@ -1,13 +1,13 @@
 # Unstable and convective boundary layer of FLEXPART 11.2: crosswalk, originals and packages (#63)
 
 Research for [#63](https://github.com/Grodahn/flexpart-gpu/issues/63). It maps the original, records its results for prescribed
-inputs and splits the remaining work. No shader and no driver changes. There is no device result and no parity verdict.
+inputs and splits the remaining work. #63 itself changed no shader and no driver. There is no parity verdict.
 
 **Result**
 
 - With `CBLFLAG=0`, which every reference configuration of this repository uses, an unstable column uses the Gaussian Hanna update.
-  The production kernel has this branch. What is missing for #63 on this path is the derivation of `calcpar`
-  ([#667](https://github.com/Grodahn/flexpart-gpu/issues/667)) and an error for invalid inputs ([#668](https://github.com/Grodahn/flexpart-gpu/issues/668)).
+  The production kernel has this branch. The derivation of `calcpar` is on the GPU ([#667](https://github.com/Grodahn/flexpart-gpu/issues/667),
+  [result](#device-result-667)), and invalid inputs at the particle end the step ([#668](https://github.com/Grodahn/flexpart-gpu/issues/668), [result](#device-result-668)).
 - `CBLFLAG=1` is another scheme, not a detail: skewed closure for `-h/L > 5`, velocity in m/s in every regime, forced adaptive steps,
   more substeps, another release velocity. The candidate has no such option. Its [CBL kernel](../../src/shaders/cbl.wgsl) samples a velocity
   but has no drift and no diffusion. Support is a [maintainer decision](#open-decisions) before [#669](https://github.com/Grodahn/flexpart-gpu/issues/669).
@@ -44,7 +44,7 @@ With the corpus values `CTL=5`, `IFINE=4` the option changes `IFINE` to 11. The 
 | Limits | `calcpar` | orography excess, limited by the kinetic energy, if `LSUBGRID=1`; then 100 m to 4500 m. **w* keeps the height before both** | P |
 | No stable layer | same | the original stops | [failure](../../fixtures/turbulence/convective-pbl-63-v1/failure.txt) |
 
-Differences of the candidate are listed in the header of [`pbl_diagnostics.wgsl`](../../src/shaders/pbl_diagnostics.wgsl).
+The candidate derives the same in [`pbl_derivation.wgsl`](../../src/shaders/pbl_derivation.wgsl) (#667); its header lists the differences.
 
 ### Fallbacks
 
@@ -52,10 +52,10 @@ Differences of the candidate are listed in the header of [`pbl_diagnostics.wgsl`
 | --- | --- | --- |
 | Heat flux or stress zero everywhere, or absent | `pbl_profile` (`pbl_profile_mod.f90:96-215`) for all cells, called in `windfields_mod.f90:2412-2437` (row F) | `AbsentFlux` error. Stays an error; not part of a package |
 | Both stress components zero in one cell | filled from neighbours | [#649](zero-surface-stress-649.md) |
-| Stress still zero | u* = 1e-8 m/s, a value (row P, `calm-unstable`) | #667 |
-| Zero heat flux in a cell | L = 9999 m, w* = 0, a value (row P, `neutral`) | #667 |
-| 1/L zero after interpolation | L = 99999 m (`interpol_mod.f90:719-750`, source) | #113 P6 |
-| Non-finite input | used; NaN fails every comparison and so selects a branch by accident | error. Today a non-finite 1/L selects the neutral regime in [`hanna_profiles.wgsl`](../../src/shaders/hanna_profiles.wgsl): #668 |
+| Stress still zero | u* = 1e-8 m/s, a value (row P, `calm-unstable`) | the same (#667) |
+| Zero heat flux in a cell | L = 9999 m, w* = 0, a value (row P, `neutral`) | the same (#667) |
+| 1/L zero after interpolation | L = 99999 m (`interpol_mod.f90:719-750`, source) | the same (#668) |
+| Non-finite input | used; NaN fails every comparison and so selects a branch by accident | error (#113 P6, #668) |
 
 `pbl_profile` has five ends: no shear, neutral, critical Richardson number, converged iteration, ten iterations. All are in row F.
 
@@ -63,15 +63,33 @@ Differences of the candidate are listed in the header of [`pbl_diagnostics.wgsl`
 
 `interpol_mod.f90:719-750`: u*, w* and 1/L are bilinear in space and linear in time, then L is the inverse of the interpolated 1/L.
 The mixing height is **not** interpolated: `interpolhmix` is a constant `.false.` (`com_mod.f90:549`), so the height is the largest of
-the four corners at both analyses (`interpol_mod.f90:1124-1163`). This is read from the source, not observed: the driver uses uniform
-fields. It answers E-3 of the [#113 inventory](../pbl-turbulence-meteorology-migration.md#part-e--open-scientific-decisions) for the pinned
-original; P6 must still show it against an observation.
+the four corners at both analyses (`interpol_mod.f90:1124-1163`). The driver of this report uses uniform fields and cannot show it.
+[P6](../pbl-turbulence-meteorology-migration.md#p6-sample-pbl-diagnostics-on-resident-particle-lanes) observed it with other values in every node. It answers E-3 of the [#113 inventory](../pbl-turbulence-meteorology-migration.md#part-e--open-scientific-decisions) for the pinned
+original.
 
 ### Regime selection
 
 `turbulence_mod::hanna` and `hanna_short`, in this order: `h/abs(L) < 1` neutral, else `L < 0` unstable, else stable. A ratio of exactly 1
 is not neutral. The first substep uses `hanna`, each later one `hanna_short` at the new height. The rows
 `stable-at-1`, `neutral-below-1`, `neutral-above-minus-1` and `unstable-at-1` lie on the bound and on the next binary32 value of L.
+
+### Device result (#668)
+
+[`hanna_profiles.wgsl`](../../src/shaders/hanna_profiles.wgsl) has the rule of the original. The [rule for the comparison](../../fixtures/turbulence/convective-pbl-63-v1/device-registration-668.json)
+was registered before the first device value. All checks passed on the MX150 (Vulkan, driver 582.42) at `aa52870b` and before on WARP (DX12).
+On the MX150 the largest relative difference from the original is 7.7e-6, against the rule of 1e-4.
+
+| Claim | Check | Result |
+| --- | --- | --- |
+| The regime of the original at the bound and away from it, in each of three substeps | [test](../../tests/turbulence_regime_668.rs): the production kernel with L of the case, 90 rows; two states also with 1/L, 30 rows. Diagnostic text records branch and profile | branch equal in all rows, no value outside the rule |
+| Refresh in each substep at the height of the original | the same rows. Wrong rules: ratio 1 as neutral, `hanna` in each substep, height after the displacement | each wrong rule fails (114, 20 and 143 values) |
+| No limit hid a wrong value of a valid state | 324 lanes with u\* down to 1e-8 m/s, 1/L from 0 to 1e22 1/m, z = 0 and z = h | all profiles finite |
+| Invalid 1/L, u\*, w\*, mixing height | [canonical weather](../../src/gpu/meteorology/pbl_surface_tests.rs) and [host winds](../../src/simulation/timeloop/turbulence_tests.rs), both drivers | the run ends with an error before a particle moves |
+| Invalid velocity, density gradient or overflow | the same tests and [both kernel paths](../../src/gpu/turbulence_inputs_tests.rs) | the same step ends with an error; nothing is replaced by 0 |
+| `PBL-STABLE-004-R2`, `PBL-NEUTRAL-005-R2`, `PBL-UNSTABLE-006-R2` | surface fields of the cases through `ForwardTimeLoopDriver`, then the profile kernel on the lanes that the driver sampled | stable, neutral, unstable |
+
+No binary32 value of 1/L gives L = 960 m, so 1/L in a lane cannot hold a state at the bound. This is why the rows at the bound use L.
+Level: isolated kernel against originals, and composition in both drivers. No comparison of a run with 11.2 and no parity claim.
 
 ### Vertical update inside the boundary layer
 
@@ -147,23 +165,77 @@ So a second density lane is **not needed by the formula**, contrary to the note 
 [`shared_height_density_sample.wgsl`](../../src/shaders/shared_height_density_sample.wgsl). The registered proof in binary32 is not complete.
 #669 settles D3 with its device rule. Until then active CBL stays unsupported, and the present single lane is enough for `CBLFLAG=0`.
 
+## Device result (#667)
+
+Implementation: [`pbl_derivation.wgsl`](../../src/shaders/pbl_derivation.wgsl) with the column formulas in
+[`native_column.wgsl`](../../src/shaders/native_column.wgsl). [Rule](../../fixtures/turbulence/convective-pbl-63-v1/device-registration-667.json),
+committed before the first device value and derived from the documented accuracy of each operation
+([`calcpar_device.py`](../../scripts/turbulence/calcpar_device.py)).
+
+All 10 cases in scope meet the rule on the MX150 (Vulkan, driver 582.42, revision 90976cde) and on WARP (DX12). Level, sublevel and number of
+iterations are the same as in the original in each case. Largest part of the bound on the MX150:
+
+| Value | Part of the bound | Case |
+| --- | ---: | --- |
+| u\* | 0.068 | `shallow-stable` |
+| 1/L | 0.036 | `strongly-unstable` |
+| w\* | 0.034 | `shallow-unstable` |
+| Mixing height | 0.088 | `elevated-unstable-layer` |
+
+The failure column of the original gives no height and ends the preparation with an error. A stress of zero gives the floor of u\* with equal bits.
+
+[Tests](../../src/gpu/meteorology/calcpar_oracle_tests.rs): `cargo test --lib calcpar_oracle_tests -- --nocapture --test-threads=1`.
+Level: isolated kernel against the original `calcpar`. The two columns with orography excess are not in scope: unsupported.
+
+## Real analyses (#667)
+
+Input: the 11 analyses of `m1-scale-b-pbl-fluxes` (ERA5, 121 x 81 cells, 137 levels, 1994-10-23 15 UTC to 10-24 21 UTC).
+
+- **Sample:** 275 columns on a regular grid (x 0 to 120 by 30, y 0 to 80 by 20, each analysis).
+  [Rule](../../fixtures/turbulence/calcpar-real-667-v1/registration.json), committed before the first original and the first device value.
+- **Undecided comparisons:** the layers of real columns are thin, so rounding can change a level or sublevel. The rule therefore holds each
+  result that rounding admits ([`calcpar_real.py`](../../scripts/turbulence/calcpar_real.py)). 192 columns have one result, 83 have several. In 4
+  of them the admissible heights lie more than 50 m apart, in the first cell of 1994-10-23 18 UTC between 343 m and 651 m. This is
+  a property of the search in the original, not of the device.
+- **Original:** the unmodified `calcpar` meets the rule in all 275 columns. Each wrong rule of #63 fails in 8 or more columns.
+- **Device:** on the MX150 (Vulkan, driver 582.42, revision c838e790) all 107,811 columns of the 11 analyses are complete. No column lacks a
+  stable layer, no analysis has a zero stress pair, and no height is at 4500 m. The mixing height is at 100 m in 11,059 columns. WARP (DX12)
+  gives the same counts.
+- **Comparison:** all 275 columns meet the rule on the MX150. Largest part of the bound in the 192 columns with one result: u\* 0.068,
+  1/L 0.065, w\* 0.048, height 0.049. In the other 83 columns the height differs from the original by at most 0.006 m.
+
+Limits:
+
+- The columns are not committed, only their hash. The oracle gate does not run this original again.
+- CI does not run the device test, because it has no such data. The test is ignored by default.
+- The test calls the preparation of an analysis directly and not through `WeatherStream`.
+- A comparison of single columns, also in a later run, must expect jumps of the height: the original selects a level.
+
+Test, with ecCodes and the prepared dataset:
+
+```bash
+FLEXPART_GPU_624_PREPARED="$FLEXPART_DATA_ROOT/Prepared/ERA5/m1-scale-b-pbl-fluxes" cargo test --locked --features eccodes --lib calcpar_real_tests -- --ignored --nocapture --test-threads=1
+```
+
+Level: isolated derivation on real input against the original routine. No run of a model and no parity claim.
+
 ## Split of the obligations of #63
 
 | Obligation | State | Owner |
 | --- | --- | --- |
 | Source crosswalk | done here | - |
-| Regime selection at the bounds, stable and neutral controls, refresh at each substep | originals here (T); device test open | #668 |
-| No silent sanitization, unsupported data fail | open | #667 (derivation), #668 (particle) |
-| Mixing height, excess temperature, w*, u*, 1/L | originals here (P); device open | #667 |
+| Regime selection at the bounds, stable and neutral controls, refresh at each substep | originals here (T); [device](#device-result-668) | #668 |
+| No silent sanitization, unsupported data fail | done, except the floor of u\* (#746) | #667, #668 |
+| Mixing height, excess temperature, w*, u*, 1/L | originals here (P); [device](#device-result-667) | #667 |
 | Profile method for absent fluxes | originals here (F); remains an explicit error | - |
 | Orography excess | originals here (P); no canonical input, unsupported | decision E-5 |
 | `CBLFLAG`, skewed closure, new and release velocity | originals here (C, R, I, T, O) | #669, after the decision |
 | Boundary coordination | rule above | #62 packages |
 | Local time integration | rule above | #630 |
-| `PBL-UNSTABLE-006` through the production driver | open. The case has `CBLFLAG=0`, so the intended path is the Gaussian unstable one, although `-h/L` is 40 | #668 |
+| `PBL-UNSTABLE-006` through the production driver | done: the driver selects the Gaussian unstable profile (`CBLFLAG=0`), although `-h/L` is large | #668 |
 | Distributions | open | #64 |
 
-Order: #113 P4 and P5 (the order of derivation and interpolation is done), then #667; #113 P6, then #668. #669 waits for the decision; its composition also needs #625, #630 and #62.
+Order: #113 P4 to P6, #667 and #668 are done. #669 waits for the decision; its composition also needs #625, #630 and #62.
 
 ## Open decisions
 

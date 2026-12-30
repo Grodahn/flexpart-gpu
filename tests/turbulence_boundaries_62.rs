@@ -16,6 +16,8 @@
 
 #[path = "support/gpu_context.rs"]
 mod gpu_context;
+#[path = "support/prescribed_pbl.rs"]
+mod prescribed_pbl;
 
 use std::collections::HashMap;
 use std::path::Path;
@@ -26,17 +28,18 @@ use flexpart_gpu::gpu::{
     update_particles_turbulence_langevin_gpu, vertical::sha256_hex, ComparisonPolicy,
     GpuAdapterEvidence, GpuCalculationEvidence, GpuCalculationPath, GpuCandidateEvidence,
     GpuContext, GpuEvidenceSchema, GpuExecutionEvidence, GpuExecutionStatus,
-    LangevinFusedDispatchKernel, ParticleBuffers, PblBuffers, PinnedOracleEvidence,
-    WorkgroupKernel,
+    LangevinFusedDispatchKernel, ParticleBuffers, PinnedOracleEvidence, WorkgroupKernel,
 };
 use flexpart_gpu::particles::{Particle, FLAG_ACTIVE};
 use flexpart_gpu::pbl::PblState;
 use flexpart_gpu::physics::LangevinStep;
 use flexpart_gpu::reference::routine_report;
+use prescribed_pbl::prescribed_pbl;
 
 const PRODUCTION: &str = concat!(
     include_str!("../src/shaders/hanna_profiles.wgsl"),
     include_str!("../src/shaders/langevin_update.wgsl"),
+    include_str!("../src/shaders/turbulence_lane_inputs.wgsl"),
     include_str!("../src/shaders/langevin_fused.wgsl"),
 );
 const FIXTURE: &str = "fixtures/turbulence/vertical-boundaries-62-v1";
@@ -137,7 +140,7 @@ fn read_original() -> HashMap<String, Vec<f64>> {
         .collect()
 }
 
-fn boundary_layer(ctx: &GpuContext, cases: &Cases) -> PblBuffers {
+fn boundary_layer(cases: &Cases) -> PblState {
     let mut state = PblState::new(cases.regimes.len(), 1);
     for (index, [ust, wst, ol, h]) in cases.regimes.iter().enumerate() {
         state.ustar[[index, 0]] = *ust;
@@ -145,7 +148,7 @@ fn boundary_layer(ctx: &GpuContext, cases: &Cases) -> PblBuffers {
         state.oli[[index, 0]] = 1.0 / ol;
         state.hmix[[index, 0]] = *h;
     }
-    PblBuffers::from_state(ctx, &state).expect("boundary layer")
+    state
 }
 
 fn replace(source: &str, count: usize, from: &str, to: &str) -> String {
@@ -215,7 +218,7 @@ fn settings(group: &Group, substeps: usize) -> LangevinStep {
 
 fn run_fused(
     ctx: &GpuContext,
-    pbl: &PblBuffers,
+    pbl: &PblState,
     kernel: &LangevinFusedDispatchKernel,
     particles: &[Particle],
     step: LangevinStep,
@@ -228,7 +231,7 @@ fn run_fused(
     encode_langevin_fused_gpu(
         ctx,
         &buffers,
-        pbl,
+        &prescribed_pbl(ctx, pbl, particles).inputs(),
         step,
         PHILOX_KEY,
         counter,
@@ -242,13 +245,15 @@ fn run_fused(
 
 fn run_separated(
     ctx: &GpuContext,
-    pbl: &PblBuffers,
+    pbl: &PblState,
     particles: &[Particle],
     step: LangevinStep,
     counter: [u32; 4],
 ) -> Vec<Particle> {
     let buffers = ParticleBuffers::from_particles(ctx, particles);
-    let hanna = pollster::block_on(compute_hanna_params_gpu(ctx, &buffers, pbl)).expect("hanna");
+    let lanes = prescribed_pbl(ctx, pbl, particles);
+    let hanna = pollster::block_on(compute_hanna_params_gpu(ctx, &buffers, &lanes.inputs()))
+        .expect("hanna");
     update_particles_turbulence_langevin_gpu(ctx, &buffers, &hanna, step, PHILOX_KEY, counter)
         .expect("dispatch");
     pollster::block_on(buffers.download_particles(ctx)).expect("readback")
@@ -283,7 +288,7 @@ fn row(particle: &Particle) -> Row {
 }
 
 /// Final state of each step: `[step][lane]`.
-fn run_unchanged(ctx: &GpuContext, pbl: &PblBuffers, cases: &Cases, fused: bool) -> FinalState {
+fn run_unchanged(ctx: &GpuContext, pbl: &PblState, cases: &Cases, fused: bool) -> FinalState {
     let production = LangevinFusedDispatchKernel::new(ctx);
     cases
         .groups
@@ -313,7 +318,7 @@ fn run_unchanged(ctx: &GpuContext, pbl: &PblBuffers, cases: &Cases, fused: bool)
 /// observes it with `ifine = k`. The step itself advances with the full substep count.
 fn run_traced(
     ctx: &GpuContext,
-    pbl: &PblBuffers,
+    pbl: &PblState,
     cases: &Cases,
     kernel: &LangevinFusedDispatchKernel,
 ) -> Trace {
@@ -366,8 +371,7 @@ struct TracedRow {
     /// displacement by `mod(delz, h)`.
     reflections: f64,
     reduced: bool,
-    /// Whether the `sigw` of this substep stays inside the tolerance, so that a difference is
-    /// an amplified last digit and not a divergent profile.
+    /// Whether the `sigw` of this substep stays inside the relative tolerance.
     sigw_within_tolerance: bool,
 }
 
@@ -492,13 +496,10 @@ fn evidence(
     evidence
 }
 
-/// The two rows of the unstable regime whose height is a small difference of much larger numbers:
-/// 56.561 - 50.135 m, and 1346.540 - 1388.886 m with a ground reflection. The amplified last digits
-/// leave the registered height tolerance; `scripts/turbulence/vertical_boundaries.py` bounds them.
-const CANCELLATION: [(&str, usize, usize, usize); 2] =
-    [("coarse1", 2, 23, 1), ("coarse1", 2, 60, 1)];
-
-/// Sign, height and velocity of every substep, except the height of the two rows above.
+/// Sign, height, velocity and `sigw` of every substep.
+///
+/// Before #648 two heights of the unstable regime (`coarse1`, step 2, lanes 23 and 60) were outside.
+/// The profile then had the exponents 1/3 and 2/3 instead of those of the original.
 fn check_against_original(name: &str, rows: &[TracedRow]) {
     for row in rows {
         assert_eq!(row.candidate[2], row.original[2], "sign of {:?}", row.id());
@@ -508,11 +509,38 @@ fn check_against_original(name: &str, rows: &[TracedRow]) {
             row.id(),
             row.candidate[0]
         );
+        assert!(row.sigw_within_tolerance, "{name} sigw of {:?}", row.id());
     }
-    let exceptions = outside(name, rows.iter());
-    assert!(exceptions.iter().all(|row| row.sigw_within_tolerance));
-    let ids: Vec<_> = exceptions.iter().map(|row| row.id()).collect();
-    assert_eq!(ids, CANCELLATION, "a boundary operation differs");
+    let ids: Vec<_> = outside(name, rows.iter())
+        .iter()
+        .map(|row| row.id())
+        .collect();
+    assert_eq!(ids, [], "a boundary operation differs");
+    let error = |row: &TracedRow, component: usize| {
+        (row.candidate[component] - row.original[component]).abs()
+    };
+    for (component, quantity) in ["height m", "velocity m/s"].into_iter().enumerate() {
+        let row = rows
+            .iter()
+            .max_by(|a, b| error(a, component).total_cmp(&error(b, component)))
+            .expect("compared rows");
+        println!(
+            "VERTICAL-BOUNDARY-RESIDUAL: {name} {quantity}: {:.2e} at {:?}, original {}",
+            error(row, component),
+            row.id(),
+            row.original[component]
+        );
+    }
+    for row in rows
+        .iter()
+        .filter(|row| matches!(row.id(), ("coarse1", 2, 23 | 60, 1)))
+    {
+        println!(
+            "VERTICAL-BOUNDARY-RESIDUAL: {name} {:?} height {:.2e} m",
+            row.id(),
+            error(row, 0)
+        );
+    }
 }
 
 /// One reflection in exactly the substeps in which the original reflects.
@@ -529,14 +557,10 @@ fn check_reflections(rows: &[TracedRow]) {
 
 fn write_evidence(ctx: &GpuContext, rows: &[TracedRow]) {
     let all: Vec<_> = rows.iter().collect();
-    let heights: Vec<_> = rows
-        .iter()
-        .filter(|row| !CANCELLATION.contains(&row.id()))
-        .collect();
     let policy = |absolute, relative| ComparisonPolicy::new(absolute, relative).expect("policy");
     let records = [
         evidence(ctx, "sign", &all, 2, policy(0.0, 0.0)),
-        evidence(ctx, "height", &heights, 0, policy(HEIGHT_M, RELATIVE)),
+        evidence(ctx, "height", &all, 0, policy(HEIGHT_M, RELATIVE)),
         evidence(ctx, "velocity", &all, 1, policy(VELOCITY_M_S, RELATIVE)),
     ];
     let directory =
@@ -544,7 +568,6 @@ fn write_evidence(ctx: &GpuContext, rows: &[TracedRow]) {
     std::fs::create_dir_all(&directory).expect("evidence directory");
     let report = serde_json::json!({
         "scope": "isolated production kernel, all four lane classes",
-        "height_rows_with_cancellation": CANCELLATION,
         "gpu_evidence": records,
     });
     std::fs::write(
@@ -559,7 +582,7 @@ fn test_turbulence_boundaries_production_against_original() {
     let ctx = gpu_context::open().expect("device execution required");
     let cases = read_cases();
     let original = read_original();
-    let pbl = boundary_layer(&ctx, &cases);
+    let pbl = boundary_layer(&cases);
 
     let fused = run_unchanged(&ctx, &pbl, &cases, true);
     let separated = run_unchanged(&ctx, &pbl, &cases, false);
@@ -597,7 +620,7 @@ fn test_turbulence_boundaries_production_against_original() {
 fn test_turbulence_boundaries_start_above_the_layer_returns_into_it() {
     let ctx = gpu_context::open().expect("device execution required");
     let cases = read_cases();
-    let pbl = boundary_layer(&ctx, &cases);
+    let pbl = boundary_layer(&cases);
     let production = LangevinFusedDispatchKernel::new(&ctx);
     let factors = [1.001_f32, 1.5, 2.5, 7.3, 40.0];
     let starts: Vec<Particle> = (0..cases.regimes.len())

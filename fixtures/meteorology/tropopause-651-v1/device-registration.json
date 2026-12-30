@@ -1,0 +1,28 @@
+{
+ "schema": "flexpart-gpu.tropopause-device-registration.v1",
+ "issue": 651,
+ "status": "Registered before the first device value. It details candidate_rules of registration.json, which stays unchanged because oracle.json binds it.",
+ "selection": {
+  "rule": "The level of the original in every row. No excluded row, no tolerance.",
+  "why_this_is_possible": "The kernel uses only operations that are exact here, so WGSL rounding cannot change a decision.",
+  "temperature_difference": "Two temperatures differ by less than a factor of two, so their binary32 difference is exact.",
+  "span": "The lower level is at 2500 m or higher. A span up to 4096 m is a multiple of the spacing of both heights and therefore exact. A larger span occurs only with levels that are more than 2 km apart.",
+  "minimum_height": "2500 + (40 - |latitude|) * 125 is exact for latitudes in steps of 1/64 degree or coarser.",
+  "lapse": "The original rounds the quotient and compares it with binary32 0.002 (0x3B03126F). WGSL division may be wrong by 2.5 ULP. The kernel therefore decides with integers whether the exact quotient rounds to a smaller number: dT/dz <= 0.002 minus half a ULP. The tie rounds to the even neighbour below, so it counts as smaller."
+ },
+ "height": {
+  "rule": "Equal bits with the original. The kernel copies the word of the canonical level height."
+ },
+ "missing": {
+  "rule": "Status 4 and no usable number in exactly the rows in which the original assigns nothing. The original keeps an old value there; the difference is deliberate (#737).",
+  "rows": "The groups missing, missing-low and rows 1 and 3 of stale-after"
+ },
+ "tests": {
+  "kernel": "All synthetic groups, with the level heights that the original printed. Isolated kernel.",
+  "arithmetic": "At least 60000 pairs of levels whose lapse is within a few binary32 steps of the limit, against the same expression in IEEE binary32 on the host. Both outcomes and exact equality must occur. This is an arithmetic control, not an original result.",
+  "columns": "All real columns through snapshot, canonical geometry, upload and preparer. The hybrid interfaces must give the stored level coefficients with equal bits. Isolated preparation, no weather stream and no consumer.",
+  "failures": "Status 0 before execution, status 3 for a nonfinite temperature or a height that does not rise, an error for a foreign device and for released uploads."
+ },
+ "adapters": ["software WGSL (WARP, DX12)", "GeForce MX150, Vulkan"],
+ "failure": "A different row is a finding. The rule is not changed after a device run."
+}

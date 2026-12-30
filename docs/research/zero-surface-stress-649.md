@@ -2,7 +2,7 @@
 
 Research and contract for [#649](https://github.com/Grodahn/flexpart-gpu/issues/649). It decides E-2 of the
 [PBL migration inventory](../pbl-turbulence-meteorology-migration.md#part-e--open-scientific-decisions).
-Nothing in the runtime changes. There is no device result and no parity verdict.
+The implementation is in #113 P5; its device result is [below](#device-result-113). There is no parity verdict.
 
 **Result**
 
@@ -11,8 +11,7 @@ Nothing in the runtime changes. There is no device result and no parity verdict.
 - A cell stays zero if all neighbours are zero when the scan reaches it. That zero is a value: `u*` is 1e-8 m/s.
 - Owner: the first step of the PBL derivation **for each source analysis**, on the GPU ([#113 P5](../pbl-turbulence-meteorology-migration.md#p5-derive-the-diagnostics-at-source-times-and-interpolate-the-derived-quantities)).
   It is no provider decoding and no part of the time interpolation. The decoder keeps the raw zeros.
-- Until P5 has the step, [P4](../pbl-turbulence-meteorology-migration.md#p4-feed-pbl-diagnosis-from-canonical-fields-through-76) must reject an analysis with such a pair.
-- No analysis of the two real datasets has a pair: 11 of stage B and 171 of Europe. Refusing such analyses blocks neither.
+- No analysis of the two real datasets has a pair: 11 of stage B and 171 of Europe.
 
 Evidence level: the unmodified original reader on prescribed GRIB records, and on the 11 complete stage B files.
 
@@ -139,9 +138,9 @@ The profile method for absent fluxes is not part of this contract. #63 owns it.
 
 | Obligation | Package | Requirement |
 | --- | --- | --- |
-| Z-1 | P4 | An analysis with at least one zero pair ends the preparation with an error that names #649. No substitution. `unfilled_zero_stress_cells` in the decoder provenance counts the pairs. **Done**: [`with_pbl_surface`](../canonical-timeloop-meteorology.md#surface-input-of-the-pbl-diagnosis-113) also refuses a pair whose magnitude underflows, because the kernel cannot tell it from a missing stress before Z-3. The derivation at each source time exists; `CanonicalPblSurface::encode` in `src/gpu/meteorology/pbl_surface.rs` is the place for the fill |
-| Z-2 | P5 | Implement contract v1 as the first step at each source time, then remove the refusal of Z-1. Run the 15 cases on a device and stage B as control |
-| Z-3 | P5 | `pbl_diagnostics.wgsl` takes a stress of zero for a missing one and estimates `u*` from the 10 m wind. On the canonical path a zero that remains after the fill is a value and gives the floor of `u*`. A missing field is an error before the dispatch |
+| Z-1 | P4 | An analysis with at least one zero pair ends the preparation with an error that names #649. No substitution. `unfilled_zero_stress_cells` in the decoder provenance counts the pairs. **Replaced** by Z-2 and Z-3 |
+| Z-2 | P5 | Implement contract v1 as the first step at each source time, then remove the refusal of Z-1. Run the 15 cases on a device and stage B as control. **Done** for the cases; stage B has no pair, so the fill does not run there, and it was not run on a device |
+| Z-3 | P5 | `pbl_diagnostics.wgsl` takes a stress of zero for a missing one and estimates `u*` from the 10 m wind. On the canonical path a zero that remains after the fill is a value and gives the floor of `u*`. A missing field is an error before the dispatch. **Done**; since #667 with the floor 1e-8 m/s of 11.2, in `pbl_derivation.wgsl` |
 
 Production admission of `Standard` mode on canonical weather (P7) needs Z-1 at least.
 
@@ -153,9 +152,25 @@ Notes for Z-2:
 - **Predicate:** test the bits (`bits & 0x7fffffff == 0`). WGSL may flush subnormal values, so a comparison could
   fill a cell that the original keeps.
 - **Accuracy:** WGSL division and square root are not correctly rounded. P5 registers its rule before the first device value, and
-  cells that are filled or stay zero must match exactly. This document sets no device tolerance.
+  cells that are filled or stay zero must match exactly. The [device rule](../../fixtures/turbulence/zero-surface-stress-649-v1/device-registration.json) does this.
 - **Input:** `fixtures/turbulence/zero-surface-stress-649-v1/output/*.txt`: per cell i, j, then as binary32 words the decoded eastward and
   northward stress and heat flux, the original magnitude and the original heat flux (positive downward).
+
+## Device result (#113)
+
+Implementation: [`surface_stress_fill.wgsl`](../../src/shaders/surface_stress_fill.wgsl), bands of columns in the order of the scan, one invocation for each band.
+All 15 cases meet the registered rule. On the MX150 (Vulkan, driver 582.42) the largest difference is 0.113 of its bound; WARP gives
+the words of the original.
+Filled cells, zeros and the unchanged words of all other cells are exact.
+
+A band must stay below 65,535 loop iterations. Mesa's software drivers count all loops of an invocation together and then end them
+without an error (`LP_MAX_TGSI_LOOP_ITERATIONS`, Mesa 23.2.1). On Lavapipe a scan of 361 x 131 cells in one band stopped at column 50
+and left 14,844 later cells unfilled that the original fills; bands of 100 columns failed in the same way, small bands not. A count in which every cell
+pays for its eight neighbours, also if it needs no fill, gives this position to 45 iterations. The host therefore plans 10 iterations for
+a cell and at most 32,768 for a band. It refuses an analysis whose single column needs more (3,277 rows).
+
+[Test](../../src/gpu/meteorology/zero_stress_fill_tests.rs): `cargo test --lib zero_stress_fill_tests -- --nocapture --test-threads=1`.
+Level: isolated kernels against the original reader.
 
 ## Repeat
 

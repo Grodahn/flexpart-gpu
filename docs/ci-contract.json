@@ -63,8 +63,8 @@
    "target/ci-gate/release-injection/run-*/producer/inputs/COMMAND",
    "target/ci-gate/release-injection/run-*/producer/outputs/header",
    "target/ci-gate/resident-advection-compaction.log",
-   "target/ci-gate/resident-advection-validation.log",
    "target/ci-gate/resident-advection-production/*.json",
+   "target/ci-gate/resident-advection-validation.log",
    "target/ci-gate/settling-gpu.log",
    "target/ci-gate/shared-advection/**/*.json",
    "target/ci-gate/sw-wgpu-advection.log",
@@ -72,6 +72,8 @@
    "target/ci-gate/timeloop-validation.log",
    "target/ci-gate/transport-route.log",
    "target/ci-gate/transport-top/**/*.json",
+   "target/ci-gate/ustar-floor-746.log",
+   "target/ci-gate/ustar-floor-746/*.json",
    "target/ci-gate/wet-prefix.log",
    "target/settling-gpu-evidence.json"
   ]
@@ -194,6 +196,7 @@
    "cargo test --lib gpu::meteorology::deposition_production_tests -- --nocapture --test-threads=1",
    "cargo test --lib gpu::meteorology::resident::tests -- --nocapture --test-threads=1",
    "cargo test --lib gpu::pbl::tests -- --test-threads=1 --nocapture",
+   "cargo test --lib gpu::tropopause::tests -- --nocapture --test-threads=1",
    "cargo test --lib gpu::wet_deposition::tests -- --test-threads=1 --nocapture",
    "cargo test --lib precipitation_members",
    "cargo test --lib precipitation_resident -- --test-threads=1",
@@ -221,7 +224,9 @@
    "cargo test --test shared_height_w_gpu -- --test-threads=1 --nocapture",
    "cargo test --test surface_flux_temporal_gpu -- --test-threads=1 --nocapture",
    "cargo test --test temporal_gpu test_gpu_vs_oracle_parity -- --exact --nocapture",
-   "cargo test --test vertical_gpu -- --nocapture --test-threads=1"
+   "cargo test --test tropopause_651 -- --nocapture --test-threads=1",
+   "cargo test --test vertical_gpu -- --nocapture --test-threads=1",
+   "cargo test --test turbulence_ustar_floor_746 -- --nocapture --test-threads=1"
   ],
   ".github/workflows/validation-gate.yml": [
    "cargo test --lib -- --skip gpu::meteorology::advection_production_tests",
@@ -324,7 +329,7 @@
       ],
       [
        "Compare both weather readers on the production path (#579)",
-       "4f5ebf7b982cc0f488e6fbc6cfdb4215b5f0600433b9f47db59d989e03900a41"
+       "d5b296da500ea3cc34c7a8d88053749f6481fb5a1d3cb58c9430381b2e7c989c"
       ],
       [
        "Build calc_etadot from the pinned flex_extract source (#578)",
@@ -397,6 +402,44 @@
     }
    }
   },
+  ".github/workflows/normal-distribution-739.yml": {
+   "preamble": "492aef5c5eeafa4980a249be58747f62913ef503dd4711b766d2bb47852dbac2",
+   "jobs": {
+    "unbounded-baseline": {
+     "header": "2e190c52175a1f08c87763ec85281f7df8c729cd02ea64f71c6671688708dfb2",
+     "steps": [
+      [
+       "uses: actions/checkout@v4",
+       "e84f482bf3a1f3e1cd4e0e29d7269dbfc15831c2d6491021d72d9abf3b9ea20d"
+      ],
+      [
+       "uses: dtolnay/rust-toolchain@stable",
+       "8a4695a98cd5a06057659ea5ba5a7b1979d7a2635965521cc32478f0798359aa"
+      ],
+      [
+       "Require GitHub-hosted Linux and install Lavapipe",
+       "523e8e482f376517d27fb30f19ab3d66721c905b73953c37c38e0f57ee25f0fd"
+      ],
+      [
+       "Capture baseline and stable-log normal readbacks",
+       "dea1643d60b7585c3a1c2b8a1925370b9ff384eabdc4efe78704f203bb7d5952"
+      ],
+      [
+       "Check the stable-log upper grid and distribution",
+       "6e7dc07f10f9d0ea358800c9ef9687ac7ec911f3f69949bc108d0e2b9b8ba805"
+      ],
+      [
+       "Record the unbounded baseline comparison",
+       "5a705e77637ed51ac98c1d880c92cba91d5bfc8353ee942f391f16a1b1e78031"
+      ],
+      [
+       "Retain probe readbacks and comparison",
+       "122b3c1acf4b81c9062c6301c9c8cb7a28ccbceb6149d338a8d3a5c507435c71"
+      ]
+     ]
+    }
+   }
+  },
   ".github/workflows/software-wgpu.yml": {
    "preamble": "dd05e0eb048b4868e6021077dd38ebfa90897945d229ed94a01c64b51ff87de8",
    "jobs": {
@@ -454,6 +497,10 @@
       [
        "Prove air density and its vertical gradient against the pinned originals (#625)",
        "dd519346eec7de5e9889804fd1580576a38b5de7aecd21b0afc645b6d5aa70ce"
+      ],
+      [
+       "Prove the tropopause height against the pinned originals (#651)",
+       "da1883e28e80af52425e8b04982c075a46abfcf7dfaa5f39ddc257ef8b18632e"
       ],
       [
        "Prove that bracket adoption copies no analysis (#541)",
@@ -591,6 +638,10 @@
       [
        "Prove separated Hanna-Langevin capacity/prefix handoff (#139)",
        "157b42c37420434ada35def8e2b94e6844b849984ec5b0de0cfa58f72f04c4e1"
+      ],
+      [
+       "Compare the Hanna profiles for small friction velocities with the original (#746)",
+       "965c8e21f136b06f50c543e87b15238d319b5734dbee1cacbcf05b882f42304d"
       ],
       [
        "Run corpus deterministic subset (Issue #6, point 2)",

@@ -23,7 +23,7 @@ FIXTURE = ROOT / "fixtures/turbulence/timestep-route-630-v1"
 SOURCES = [ROOT / "scripts/turbulence" / name for name in ("timestep_route_oracle.f90", "timestep_route_oracle.sh")]
 DEVICE_SCHEMA = "flexpart-gpu.timestep-route-device.v1"
 SHADERS = ("src/shaders/hanna_profiles.wgsl", "src/shaders/langevin_update.wgsl",
-           "src/shaders/langevin_fused.wgsl", "tests/support/timestep_route.wgsl")
+           "src/shaders/turbulence_lane_inputs.wgsl", "src/shaders/langevin_fused.wgsl", "tests/support/timestep_route.wgsl")
 STATE = ("z", "u", "v", "w_over_sigw")
 
 

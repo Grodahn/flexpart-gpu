@@ -1,0 +1,39 @@
+{
+ "schema": "flexpart-gpu.standard-workload.v1",
+ "id": "M3-STAGE-B-STANDARD-113-v1",
+ "simulation": {
+  "dataset": {
+   "id": "m1-scale-b-pbl-fluxes",
+   "dataset_sha256": "e3fd201b16a20b62452e1b8561ceb28df5dbb7fe1f6882f266a33c1921aa57b2"
+  },
+  "start_utc": "1994-10-24T09:00:00Z",
+  "end_utc": "1994-10-24T15:00:00Z",
+  "dt_seconds": 900,
+  "physics": {
+   "model": "gaussian_pbl_turbulence",
+   "x_displacement_scaling": "stage_local_latitude",
+   "density_drift": "none",
+   "vertical_substeps": 4,
+   "philox_key": [3737844653, 305419896]
+  },
+  "particles": 10000,
+  "mass_kg": 1000.0,
+  "species": {
+   "file": "fixtures/corpus/fortran/ADV-ANA-001/SPECIES/SPECIES_024",
+   "sha256": "bca206e6b79baefbad0478d0e95ae21ef50a5958ee0463df159d3d0a63386020"
+  },
+  "release": {
+   "id": "DOMAIN-BOX-PBL",
+   "lon_deg": [-6.0, 14.0],
+   "lat_deg": [43.0, 57.0],
+   "z_m_agl": [10.0, 500.0],
+   "sampling_seed": 113
+  }
+ },
+ "resources": {
+  "host_budget_bytes": 4000000000,
+  "host_reserve_bytes": 1000000000,
+  "gpu_budget_bytes": 1500000000,
+  "gpu_reserve_bytes": 600000000
+ }
+}

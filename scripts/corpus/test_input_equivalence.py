@@ -51,12 +51,13 @@ def field_status(report, field_id):
 
 
 def verified_fixture(root, case_path, oracle_dir, candidate_outputs, oracle_outputs, *,
-                     revision="abc123", adapter="test-adapter", oracle_revision=None):
+                     revision="abc123", adapter="test-adapter", oracle_revision=None,
+                     oracle_executable="b" * 64, field_evidence=None):
     """Synthetic #53 execution pair with actual #52 input bytes, no model runs."""
     provenance = IE.provenance
     case_doc = IE.load_case(case_path)
     case = provenance.case_manifest_identity(case_path)
-    files = IE.equivalence_input_paths(case_path, case_doc, oracle_dir)
+    files = IE.equivalence_input_paths(case_path, case_doc, oracle_dir, field_evidence=field_evidence)
     def key(path):
         path = Path(path).resolve()
         for base in (Path(root).resolve(), REPO.resolve()):
@@ -66,7 +67,7 @@ def verified_fixture(root, case_path, oracle_dir, candidate_outputs, oracle_outp
     build = provenance.candidate_build_identity(revision, "a" * 64)
     common = dict(candidate_revision=revision, candidate_build=build,
                   candidate_executable_sha256="a" * 64, oracle_kind="pristine-oracle",
-                  oracle_revision=oracle_revision or "b" * 40, oracle_executable_sha256="b" * 64,
+                  oracle_revision=oracle_revision or "b" * 40, oracle_executable_sha256=oracle_executable,
                   oracle_profile={"id": provenance.ORACLE_PROFILE_ID, "version": 1})
     executions = []
     selection = {}
@@ -83,8 +84,10 @@ def verified_fixture(root, case_path, oracle_dir, candidate_outputs, oracle_outp
         cases=[case], executions=executions, runtime={"adapter": adapter},
         candidate={"revision": revision, "worktree_dirty": False, "build": build, "executable_sha256": "a" * 64},
         oracle={"kind": "pristine-oracle", "pinned_commit": common["oracle_revision"], "worktree_dirty": False,
-                "executable_sha256": "b" * 64, "execution_profile": common["oracle_profile"]})
+                "executable_sha256": oracle_executable, "execution_profile": common["oracle_profile"]})
     selection["run_id"] = manifest["run_id"]
+    if field_evidence is not None:
+        selection["field_evidence"] = str(field_evidence)
     path = root / "run_manifest.json"
     path.write_text(json.dumps(manifest), encoding="utf-8")
     return path, selection

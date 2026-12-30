@@ -1,4 +1,4 @@
-//! Memory resources of one deterministic forward run, with their size, owner and lifetime.
+//! Memory resources of one forward run, with their size, owner and lifetime.
 //!
 //! This is the only place that lists them for planning. Sizes come from the owners of the
 //! buffers where these expose them. `tests/cohort_plan_gpu.rs` compares the list with the memory
@@ -7,7 +7,9 @@
 use super::{CohortPlanError, MeteorologyOwnership, MeteorologyResidency};
 use crate::gpu::advection_resident::{ResidentTransportStatus, PREDICTOR_STATE_REGIONS};
 use crate::gpu::meteorology::resident::ResidentQueryLane;
+use crate::gpu::meteorology::shared_density_sample::DENSITY_SAMPLE_BYTES;
 use crate::gpu::meteorology::shared_wind::cell_index_order::CellIndexOrderBytes;
+use crate::gpu::pbl_sample::PBL_SAMPLE_BYTES;
 use crate::gpu::release::ReleaseSampling;
 use crate::particles::Particle;
 use crate::simulation::timeloop::forward::LedgerBufferBytes;
@@ -34,12 +36,21 @@ const NATIVE_UV_WORDS: u64 = 4;
 const NATIVE_W_WORDS: u64 = 2;
 /// Upload lanes per column and level: `[temperature, humidity]`, and per level `[A, B]`.
 const NATIVE_DENSITY_WORDS: u64 = 2;
+/// Grids of one analysis and the selection of the PBL derivation.
+const DERIVED_PBL_PLANES: u64 = PBL_FIELDS + 1;
+/// Height and status of the tropopause of one analysis.
+const TROPOPAUSE_PLANES: u64 = 2;
+/// Upload lanes per column: stress east and north, heat flux, solar radiation.
+const NATIVE_SURFACE_WORDS: u64 = 4;
 /// Allowance for the uniform buffers of one step, one release and the reduction tree [bytes].
 /// A warm step creates 2,016 bytes (`docs/benchmarks/transport-scratch-548-v1.md`).
 const STEP_CONTROL_ALLOWANCE: u64 = 8_192;
 /// Allowance for target status, qualification word, placeholders and uniforms of the wind
 /// preparation [bytes].
 const PREPARATION_CONTROL_ALLOWANCE: u64 = 4_096;
+/// Allowance for permit, verdict and the eight uniform buffers of a turbulence step [bytes].
+/// They need 428 bytes, with the uploads of the uniforms.
+const TURBULENCE_CONTROL_ALLOWANCE: u64 = 1_024;
 
 /// Who holds a resource, which decides how often a resident batch needs it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -162,7 +173,7 @@ fn product(name: &'static str, factors: &[u64]) -> Result<u64, CohortPlanError> 
         .ok_or(CohortPlanError::SizeOverflow(name))
 }
 
-/// Every resource of a run whose meteorology has the residency `met`.
+/// Every resource of a deterministic run whose meteorology has the residency `met`.
 pub(super) fn resources(
     met: &MeteorologyResidency,
     order: TransportSamplingOrder,
@@ -232,6 +243,39 @@ fn population_resources() -> Vec<Resource> {
         )
     })
     .into()
+}
+
+/// What a run with turbulence has in addition: boundary-layer values and density pair at the
+/// particles, `TurbulenceSampling` (#113 P6, #625).
+///
+/// The first step with turbulence allocates them and the driver keeps them, so the run needs them
+/// from its start. The fused kernel owns no other buffer, and the model top of #644 has none.
+pub(super) fn turbulence_resources() -> [Resource; 5] {
+    use ResourcePlace::{DeviceControl, DeviceStorage};
+
+    let query = size_of::<ResidentQueryLane>() as u64;
+    // One shared fatal word, then the reason of each lane.
+    let status = Size::PerParticle {
+        bytes: WORD,
+        header: WORD,
+    };
+    let control = Size::Fixed(TURBULENCE_CONTROL_ALLOWANCE);
+    [
+        ("turbulence_queries", DeviceStorage, per_particle(query)),
+        ("turbulence_lane_status", DeviceStorage, status),
+        (
+            "turbulence_pbl_samples",
+            DeviceStorage,
+            per_particle(PBL_SAMPLE_BYTES),
+        ),
+        (
+            "turbulence_density_samples",
+            DeviceStorage,
+            per_particle(DENSITY_SAMPLE_BYTES),
+        ),
+        ("turbulence_control", DeviceControl, control),
+    ]
+    .map(|(name, place, size)| cohort_resource(name, ResourceLifetime::Run, place, size))
 }
 
 /// Slot numbers of the cell index order. Only a plan with this order contains them.
@@ -351,7 +395,9 @@ fn prepared_buffers(met: &MeteorologyResidency) -> [u64; 2] {
 /// Device bytes of one prepared analysis: all fields on all heights and their column statuses.
 pub(super) fn prepared_analysis_bytes(met: &MeteorologyResidency) -> Result<u64, CohortPlanError> {
     let [fields, statuses] = prepared_buffers(met);
-    let words = fields * u64::from(met.levels) + statuses;
+    let pbl = DERIVED_PBL_PLANES * u64::from(met.pbl_surface);
+    let tropopause = TROPOPAUSE_PLANES * u64::from(met.tropopause);
+    let words = fields * u64::from(met.levels) + statuses + pbl + tropopause;
     product("prepared_analysis", &[met.columns()?, words, WORD])
 }
 
@@ -459,14 +505,171 @@ fn meteorology_resources(met: &MeteorologyResidency) -> Result<Vec<Resource>, Co
         entry("host_native_uv_lanes", Preparation, Host, loading, uv),
         entry("host_native_w_lanes", Preparation, Host, loading, w),
     ];
-    if met.air_density {
-        all.extend(density_uploads(met, [retained, loading])?);
-    }
+    all.extend(requested_resources(met, [retained, loading])?);
     all.retain(|resource| resource.buffers > 0);
     Ok(all)
 }
 
-/// Temperature, humidity and coefficients of the analyses with density.
+/// Resources of the fields that a run asks for in addition to the winds.
+fn requested_resources(
+    met: &MeteorologyResidency,
+    [retained, loading]: [u64; 2],
+) -> Result<Vec<Resource>, CohortPlanError> {
+    let mut all = Vec::new();
+    if met.air_density || met.pbl_surface || met.tropopause {
+        all.extend(density_uploads(met, [retained, loading])?);
+    }
+    if met.pbl_surface {
+        all.extend(pbl_resources(met, retained)?);
+    }
+    if met.tropopause {
+        all.extend(tropopause_resources(met)?);
+    }
+    Ok(all)
+}
+
+/// Grids of the PBL derivation, and what exists only while an analysis is derived.
+fn pbl_resources(
+    met: &MeteorologyResidency,
+    retained: u64,
+) -> Result<[Resource; 10], CohortPlanError> {
+    use ResourceLifetime::{Preparation, Run};
+    use ResourcePlace::{DeviceStorage, Host, Staging};
+
+    let columns = met.columns()?;
+    let grid = product("derived_pbl_grids", &[columns, WORD])?;
+    let surface = product(
+        "native_surface_upload",
+        &[columns, NATIVE_SURFACE_WORDS, WORD],
+    )?;
+    let planes = DERIVED_PBL_PLANES;
+    let loading = u64::from(met.loading_analyses);
+    let resident = u64::from(met.resident_analyses);
+    let cached = u64::from(met.cached_analyses);
+    Ok([
+        (
+            "derived_pbl_grids",
+            Run,
+            DeviceStorage,
+            planes * resident,
+            grid,
+        ),
+        (
+            "cached_pbl_grids",
+            Run,
+            DeviceStorage,
+            planes * cached,
+            grid,
+        ),
+        (
+            "loading_pbl_grids",
+            Run,
+            DeviceStorage,
+            planes * loading,
+            grid,
+        ),
+        // The kernel writes all planes into one buffer, from which they are copied.
+        (
+            "pbl_derivation_output",
+            Preparation,
+            DeviceStorage,
+            planes * loading,
+            grid,
+        ),
+        // The grids are created with zeros.
+        (
+            "pbl_grids_staging",
+            Preparation,
+            Staging,
+            planes * loading,
+            grid,
+        ),
+        (
+            "pbl_selection_readback",
+            Preparation,
+            Staging,
+            loading,
+            grid,
+        ),
+        (
+            "native_surface_retained",
+            Run,
+            DeviceStorage,
+            retained,
+            surface,
+        ),
+        (
+            "native_surface_upload",
+            Preparation,
+            DeviceStorage,
+            loading,
+            surface,
+        ),
+        (
+            "native_surface_staging",
+            Preparation,
+            Staging,
+            loading,
+            surface,
+        ),
+        (
+            "host_native_surface_lanes",
+            Preparation,
+            Host,
+            loading,
+            surface,
+        ),
+    ]
+    .map(|(name, lifetime, place, buffers, bytes)| Resource {
+        name,
+        owner: meteorology_owner(met),
+        lifetime,
+        place,
+        buffers,
+        size: Size::Fixed(bytes),
+    }))
+}
+
+/// Height and status of the tropopause, and the readback of the status.
+fn tropopause_resources(met: &MeteorologyResidency) -> Result<[Resource; 4], CohortPlanError> {
+    use ResourceLifetime::{Preparation, Run};
+    use ResourcePlace::{DeviceStorage, Staging};
+
+    let field = product("tropopause_fields", &[met.columns()?, WORD])?;
+    let [resident, cached, loading] = [
+        met.resident_analyses,
+        met.cached_analyses,
+        met.loading_analyses,
+    ]
+    .map(u64::from);
+    let planes = TROPOPAUSE_PLANES;
+    Ok([
+        ("tropopause_fields", Run, DeviceStorage, planes * resident),
+        (
+            "cached_tropopause_fields",
+            Run,
+            DeviceStorage,
+            planes * cached,
+        ),
+        (
+            "loading_tropopause_fields",
+            Run,
+            DeviceStorage,
+            planes * loading,
+        ),
+        ("tropopause_status_readback", Preparation, Staging, loading),
+    ]
+    .map(|(name, lifetime, place, buffers)| Resource {
+        name,
+        owner: meteorology_owner(met),
+        lifetime,
+        place,
+        buffers,
+        size: Size::Fixed(field),
+    }))
+}
+
+/// Temperature, humidity and coefficients of the analyses with density, PBL grids or tropopause.
 fn density_uploads(
     met: &MeteorologyResidency,
     [retained, loading]: [u64; 2],

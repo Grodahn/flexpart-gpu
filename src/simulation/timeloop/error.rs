@@ -115,6 +115,17 @@ pub enum TimeLoopError {
     },
     #[error("temporal interpolation failed: {0}")]
     Temporal(#[from] TemporalInterpolationError),
+    /// The device refused a turbulence step (#113, #668).
+    ///
+    /// Either the gate stopped the step before a particle moved, or a turbulence kernel found a
+    /// result that is not finite.
+    #[error(
+        "turbulence step refused: a particle has no valid boundary-layer values or turbulent state"
+    )]
+    RefusedPblSample,
+    /// The density-gradient term of the vertical drift cannot enter a turbulence step (#668).
+    #[error("density gradient over density is not finite: {value} 1/m")]
+    InvalidDensityGradient { value: f32 },
     #[error("PBL parameter computation failed: {0}")]
     Pbl(#[from] PblParameterError),
     #[error("particle release failed: {0}")]

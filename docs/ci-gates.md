@@ -21,6 +21,15 @@ See [the CI contract](#7-ci-contract-and-software-wgsl-evidence).
 | `offline-decoder` | `.github/workflows/era5-etex-decoder.yml` | Native GRIB decoders with ecCodes on Linux against independent decodes. |
 | `windows-eccodes-decoder` | `.github/workflows/era5-etex-decoder.yml` | Native Windows x64 build of `m1-scale-run` with the vendored binding and the pinned ecCodes 2.34.1 package, binding tests, the genuine and synthetic #540 fixtures and the #579 dataset tests. Fails on another DLL, a missing fixture or a test that did not run; uploads `target/windows-eccodes/`. No GPU ([contract](windows-eccodes.md)). |
 
+### Research control, not a gate
+
+`Normal forcing baseline 739` ([workflow](../.github/workflows/normal-distribution-739.yml)) measures the unmodified normal numbers against the
+registered rule of [#739](research/normal-distribution-739.md). The candidate does not limit the numbers to 3 standard deviations. The job
+expects that and requires it as the baseline. **It is red for another reason:** one additional control fails, the pair at index 7, because the
+WGSL logarithm of Lavapipe is inaccurate near one. This limit is not relaxed, so the job stays red until #739 decides what follows.
+It starts only for changes of its own files. No production source depends on it, and it is not a required check. A pull request that starts it
+must name the failure and compare it with this one. Any other failure is a finding.
+
 ### Local only (reproducible, not per-PR)
 
 | Command | Prerequisites | What it does |
@@ -100,7 +109,8 @@ Fail-closed step 2b (fresh originals, [`gate_oracle.py`](../scripts/gate_oracle.
 - `originals` runs the direct-routine recipes of the 11.2 fixtures against that
   build: MET-A (#30, #71, #80), MET-B (#118, #120, #186), MET-C (#119, #202,
   #211), settling (#35), transport top (#180, #213), the vertical turbulence
-  substep (#500) and the air density gradient (#625, reduced columns). Every committed output
+  substep (#500), the air density gradient (#625, reduced columns) and its term in the
+  Gaussian drift (#625). Every committed output
   must be reproduced byte for byte. The #80 report may differ only in toolchain
   provenance.
 - `vertical` compares the candidate columns (synthetic and real ERA5/ETEX) with

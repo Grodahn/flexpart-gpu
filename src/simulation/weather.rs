@@ -51,7 +51,10 @@ pub use prepared_dataset::{DeclaredAnalysis, PreparedDatasetError, PreparedDatas
 use super::CanonicalMeteorologyBracket;
 use crate::gpu::{
     error_scopes::{await_with_device_errors, with_device_errors},
-    meteorology::MeteorologyCompositionError,
+    meteorology::{
+        pbl_surface::preparation::{PblSurfacePreparer, PblSurfaceSource, PreparedPblSurface},
+        MeteorologyCompositionError,
+    },
     shared_height::{
         PreparedSharedHeightUv, SharedHeightInitialization, SharedHeightPreparer,
         SharedHeightSource, SharedHeightTarget,
@@ -60,6 +63,7 @@ use crate::gpu::{
         PreparedSharedHeightDensity, SharedHeightDensityPreparer, SharedHeightDensitySource,
     },
     shared_height_w::{PreparedSharedHeightW, SharedHeightWPreparer, SharedHeightWSource},
+    tropopause::{PreparedTropopause, TropopausePreparer},
     GpuBufferError, GpuContext,
 };
 use crate::meteorology::{
@@ -130,6 +134,12 @@ pub enum WeatherError {
     /// Every analysis of a run has the same fields, so the request comes before the first one.
     #[error("air density must be requested before the first analysis is prepared")]
     LateDensityRequest,
+    /// Every analysis of a run has the same fields, so the request comes before the first one.
+    #[error("the PBL derivation must be requested before the first analysis is prepared")]
+    LatePblRequest,
+    /// Every analysis of a run has the same fields, so the request comes before the first one.
+    #[error("the tropopause must be requested before the first analysis is prepared")]
+    LateTropopauseRequest,
     /// The lookahead could not start, ended with a panic or exceeded its budget (#573).
     #[error("lookahead for the analysis at {epoch} s: {reason}")]
     Lookahead { epoch: i64, reason: String },
@@ -220,6 +230,8 @@ pub struct PreparedWeather {
     uv: Arc<PreparedSharedHeightUv>,
     w: Arc<PreparedSharedHeightW>,
     density: Option<Arc<PreparedSharedHeightDensity>>,
+    pbl: Option<Arc<PreparedPblSurface>>,
+    tropopause: Option<Arc<PreparedTropopause>>,
 }
 
 /// Device resources of one analysis. All of them belong to the same `uv`.
@@ -227,6 +239,8 @@ struct Preparations {
     uv: Arc<PreparedSharedHeightUv>,
     w: Arc<PreparedSharedHeightW>,
     density: Option<Arc<PreparedSharedHeightDensity>>,
+    pbl: Option<Arc<PreparedPblSurface>>,
+    tropopause: Option<Arc<PreparedTropopause>>,
 }
 
 impl PreparedWeather {
@@ -259,6 +273,20 @@ impl PreparedWeather {
     #[must_use]
     pub fn density(&self) -> Option<&Arc<PreparedSharedHeightDensity>> {
         self.density.as_ref()
+    }
+
+    /// PBL grids at the time of the analysis, if the stream was asked for them
+    /// ([`WeatherStream::with_pbl_surface`]).
+    #[must_use]
+    pub fn pbl_surface(&self) -> Option<&Arc<PreparedPblSurface>> {
+        self.pbl.as_ref()
+    }
+
+    /// Tropopause height of each column at the time of the analysis, if the stream was asked for it
+    /// ([`WeatherStream::with_tropopause`]). A column can have none, see its status.
+    #[must_use]
+    pub fn tropopause(&self) -> Option<&Arc<PreparedTropopause>> {
+        self.tropopause.as_ref()
     }
 }
 
@@ -295,13 +323,24 @@ impl WeatherBracket {
             [Arc::clone(&lower.uv), Arc::clone(&upper.uv)],
             [Arc::clone(&lower.w), Arc::clone(&upper.w)],
         )?;
-        match (&lower.density, &upper.density) {
+        let bracket = match (&lower.density, &upper.density) {
+            (None, None) => bracket,
+            (Some(lower), Some(upper)) => {
+                bracket.with_air_density([Arc::clone(lower), Arc::clone(upper)])?
+            }
+            _ => {
+                return Err(MeteorologyCompositionError::Missing(
+                    "air density of one analysis",
+                ))
+            }
+        };
+        match (&lower.pbl, &upper.pbl) {
             (None, None) => Ok(bracket),
             (Some(lower), Some(upper)) => {
-                bracket.with_air_density([Arc::clone(lower), Arc::clone(upper)])
+                bracket.with_pbl_surface([Arc::clone(lower), Arc::clone(upper)])
             }
             _ => Err(MeteorologyCompositionError::Missing(
-                "air density of one analysis",
+                "PBL grids of one analysis",
             )),
         }
     }
@@ -340,6 +379,10 @@ pub struct WeatherStream<S> {
     w: SharedHeightWPreparer,
     /// Present only if the physics of the run reads the density.
     density: Option<SharedHeightDensityPreparer>,
+    /// Present only if the run has turbulence.
+    pbl: Option<PblSurfacePreparer>,
+    /// Present only if the run needs the turbulence above the mixing height.
+    tropopause: Option<TropopausePreparer>,
     geometry_workers: GeometryWorkers,
     target: Option<SharedHeightTarget>,
     /// `None` before the first analysis.
@@ -387,6 +430,8 @@ impl<S: WeatherSource> WeatherStream<S> {
             uv,
             w,
             density: None,
+            pbl: None,
+            tropopause: None,
             geometry_workers: GeometryWorkers::recommended(),
             target: None,
             space: None,
@@ -475,6 +520,50 @@ impl<S: WeatherSource> WeatherStream<S> {
         }
         let density = SharedHeightDensityPreparer::new(&self.context).await;
         self.density = Some(density.map_err(WeatherError::Device)?);
+        Ok(self)
+    }
+
+    /// Also derive u\*, 1/L, w\* and the mixing height of each analysis as FLEXPART 11.2 does (#667).
+    ///
+    /// Only turbulence reads them. The derivation runs once for each prepared analysis, on its native
+    /// columns. Without this call the stream creates no pipeline, upload, buffer or dispatch for it and
+    /// requires nothing more of the analyses. The plan of the cohorts must contain it, see
+    /// [`MeteorologyResidency::with_pbl_surface`](super::cohort_plan::MeteorologyResidency::with_pbl_surface).
+    ///
+    /// # Errors
+    /// Rejects a stream that has already prepared an analysis, and an unusable device.
+    pub fn with_pbl_surface(mut self) -> Result<Self, WeatherError> {
+        if !self.records.is_empty() || self.failed {
+            return Err(WeatherError::LatePblRequest);
+        }
+        let context = &self.context;
+        let preparer = with_device_errors(&context.device, || PblSurfacePreparer::new(context));
+        self.pbl = Some(
+            preparer
+                .map_err(MeteorologyCompositionError::ResidentDevice)
+                .map_err(WeatherError::Device)?,
+        );
+        Ok(self)
+    }
+
+    /// Also derive the tropopause height of each analysis as FLEXPART 11.2 does (#651).
+    ///
+    /// Only the turbulence above the mixing height reads it (#643). The derivation runs once for each
+    /// prepared analysis, on its native columns. Without this call the stream creates no pipeline, upload,
+    /// buffer or dispatch for it. The plan of the cohorts must contain it, see
+    /// [`MeteorologyResidency::with_tropopause`](super::cohort_plan::MeteorologyResidency::with_tropopause).
+    ///
+    /// A column without a tropopause does not end the stream. It has a status and no height, and whoever
+    /// reads a height must check the status of its column.
+    ///
+    /// # Errors
+    /// Rejects a stream that has already prepared an analysis, and an unusable device.
+    pub fn with_tropopause(mut self) -> Result<Self, WeatherError> {
+        if !self.records.is_empty() || self.failed {
+            return Err(WeatherError::LateTropopauseRequest);
+        }
+        let preparer = TropopausePreparer::new(&self.context);
+        self.tropopause = Some(preparer.map_err(WeatherError::Device)?);
         Ok(self)
     }
 
@@ -675,8 +764,12 @@ impl<S: WeatherSource> WeatherStream<S> {
         let record = last_record(&self.records, self.timeline.epochs()[index]);
         let (context, target) = (&self.context, self.target.as_ref());
         let has_density = self.density.is_some();
+        let has_pbl = self.pbl.is_some();
+        let has_tropopause = self.tropopause.is_some();
         let cached = self.cache.get(index, |analysis| {
             analysis.density.is_some() == has_density
+                && analysis.pbl.is_some() == has_pbl
+                && analysis.tropopause.is_some() == has_tropopause
                 && target
                     .zip(record)
                     .is_some_and(|(target, record)| analysis.is_reusable(context, target, record))
@@ -747,7 +840,13 @@ impl<S: WeatherSource> WeatherStream<S> {
         let submitted = with_device_errors(&context.device, || {
             self.submit_preparation(&host.snapshot, &host.geometry)
         });
-        let Preparations { uv, w, density } = submitted
+        let Preparations {
+            uv,
+            w,
+            density,
+            pbl,
+            tropopause,
+        } = submitted
             .map_err(MeteorologyCompositionError::ResidentDevice)
             .and_then(|result| result)
             .map_err(preparation_error)?;
@@ -755,9 +854,19 @@ impl<S: WeatherSource> WeatherStream<S> {
         let timer = Instant::now();
         // This small readback of the statuses also waits for the preparation on the device.
         let confirmed = await_with_device_errors(&context.device, async {
+            // It releases nothing yet, because the others read the same uploads.
+            if let Some(tropopause) = &tropopause {
+                tropopause.confirm(&context).await?;
+            }
             w.release_native_uploads(&context).await?;
             if let Some(density) = &density {
                 density.release_native_uploads(&context).await?;
+            }
+            if let Some(pbl) = &pbl {
+                pbl.release_native_uploads(&context).await?;
+            }
+            if let Some(tropopause) = &tropopause {
+                tropopause.release_native_uploads()?;
             }
             Ok(())
         });
@@ -790,6 +899,8 @@ impl<S: WeatherSource> WeatherStream<S> {
             uv,
             w,
             density,
+            pbl,
+            tropopause,
         }))
     }
 
@@ -818,20 +929,43 @@ impl<S: WeatherSource> WeatherStream<S> {
         let uv = Arc::new(self.uv.prepare(context, &source, target, &mut encoder)?);
         let motion = SharedHeightWSource::upload(context, snapshot, view, Arc::clone(&uv))?;
         let w = Arc::new(self.w.prepare(context, &motion, &mut encoder)?);
-        let density = match &self.density {
-            Some(preparer) => {
-                let owner = Arc::clone(&uv);
-                let source = SharedHeightDensitySource::upload(context, snapshot, view, owner)?;
-                Some(Arc::new(preparer.prepare(
-                    context,
-                    &source,
-                    &mut encoder,
-                )?))
-            }
-            None => None,
+        // All of them read the same native temperature and humidity, so one upload serves them.
+        let requested = self.density.is_some() || self.pbl.is_some() || self.tropopause.is_some();
+        let thermodynamics = if requested {
+            let owner = Arc::clone(&uv);
+            let upload = SharedHeightDensitySource::upload(context, snapshot, view, owner)?;
+            Some(upload)
+        } else {
+            None
         };
+        let mut density = None;
+        let mut pbl = None;
+        let mut tropopause = None;
+        if let Some(columns) = &thermodynamics {
+            if let Some(preparer) = &self.density {
+                density = Some(Arc::new(preparer.prepare(
+                    context,
+                    columns,
+                    &mut encoder,
+                )?));
+            }
+            if let Some(preparer) = &self.pbl {
+                let source = PblSurfaceSource::upload(context, snapshot, columns)?;
+                pbl = Some(Arc::new(preparer.prepare(context, source, &mut encoder)?));
+            }
+            if let Some(preparer) = &self.tropopause {
+                let prepared = preparer.prepare(context, columns, &mut encoder)?;
+                tropopause = Some(Arc::new(prepared));
+            }
+        }
         context.submit(encoder.finish())?;
-        Ok(Preparations { uv, w, density })
+        Ok(Preparations {
+            uv,
+            w,
+            density,
+            pbl,
+            tropopause,
+        })
     }
 }
 

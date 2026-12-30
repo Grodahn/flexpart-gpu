@@ -22,6 +22,10 @@ Hanna output ownership/public fields/methods, and standalone APIs remain intact.
 No WGSL or scientific calculation changes; there is no deviation from the
 existing Fortran-derived equations or numerical policy.
 
+Since #668 the typed output also carries the run status and the fatal word of the inputs that its profiles
+come from, and the second stage raises this word for a result that is not finite. Both entries share one
+private body. The raw entry has no run: it binds a four-byte buffer that nobody reads.
+
 ## Preservation checks
 
 - [Hanna prefix regression](../../src/gpu/hanna.rs): capacity=8, active=1/3/8,

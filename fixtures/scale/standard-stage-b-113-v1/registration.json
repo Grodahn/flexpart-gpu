@@ -1,0 +1,62 @@
+{
+ "schema": "flexpart-gpu.standard-run-registration.v1",
+ "issue": 113,
+ "package": "P7b, native run with turbulence",
+ "status": "Registered before the first device run of this workload. Executed on 2026-12-30 on hardware Vulkan, all criteria met: docs/standard-runs.md.",
+ "workload": "fixtures/scale/standard-stage-b-113-v1/workload.json",
+ "program": "standard-run, release build with the feature eccodes, clean tree",
+ "level": "production composition on native weather",
+ "runs": "Two processes with the same program, workload, dataset and adapter, each into a new folder.",
+ "criteria": [
+  {
+   "claim": "production composition on native weather",
+   "rule": "Both processes end with exit code 0 and receipt.json, state COMPLETE. 24 transport steps, 3 analyses, 3 PBL derivations, adapter class hardware_gpu, backend vulkan."
+  },
+  {
+   "claim": "no host fields",
+   "rule": "Each step gets ForwardStepMeteorology::CanonicalOnly, which has no host field. The equality with a run that carries host fields is a separate test on synthetic weather: standard_native_tests."
+  },
+  {
+   "claim": "mass",
+   "rule": "The complete ledger passes the audit of #38, and the active particles carry the airborne mass of its last boundary within MASS_LEDGER_RELATIVE_TOLERANCE of the released mass."
+  },
+  {
+   "claim": "finite state",
+   "rule": "Position, height, mass, wind and turbulent velocity of all 10,000 particles are finite. Each active particle lies in the grid and between the ground and the highest common height. At least one has a turbulent vertical velocity that is not zero."
+  },
+  {
+   "claim": "repeatability",
+   "rule": "particles.bin (complete 96-byte records) and ledger.json have the same SHA-256 in both runs."
+  },
+  {
+   "claim": "memory",
+   "rule": "The allocator peak before every submission and at the end is at most the planned device peak, and the peak memory of the process is at most the host budget. The receipt says 'allocated within the plan'. A missing allocator report does not meet the rule."
+  }
+ ],
+ "failure": "A criterion that is not met is a finding. No bound, budget, seed or release is changed to meet it.",
+ "not_a_claim": [
+  "comparison with FLEXPART 11.2",
+  "well-mixed state or any other scientific property of the turbulence",
+  "performance",
+  "Europe or a long period"
+ ],
+ "missing_physics": {
+  "density_drift": "#625 D",
+  "turbulence_above_the_boundary_layer_and_mesoscale_part": "#642, #643",
+  "tropopause_height_as_input_of_the_transport": "#651",
+  "turbulent_velocity_at_the_release": "#650",
+  "adaptive_turbulence_time_step": "#630",
+  "horizontal_turbulent_displacement_along_the_mean_wind": "#757",
+  "friction_velocity_floor_in_the_neutral_branch_only": "#746"
+ },
+ "choice_of_the_case": "Daytime of 1994-10-24 (9 to 15 UTC), because the boundary layer is then deep and turbulent over land. The release covers 14 degrees of latitude, so the stage-local X scale takes part.",
+ "amendments": [
+  {
+   "date": "2026-12-30",
+   "change": "missing_physics also names #642, #757 and #746.",
+   "reason": "The two last ones are differences from 11.2 that were found after this registration. The base now contains the regime selection of #668 without its former limits.",
+   "state_of_knowledge": "No run of this workload has started on any adapter.",
+   "effect": "No criterion changes."
+  }
+ ]
+}

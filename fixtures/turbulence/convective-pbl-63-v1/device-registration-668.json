@@ -1,0 +1,65 @@
+{
+  "schema": "flexpart-gpu.regime-selection-registration.v1",
+  "issue": 668,
+  "status": "Registered before the first device value of this issue.",
+  "statement": "Device rule for the selection of the neutral, unstable or stable turbulence profile, and for invalid values. No new original values, no parity verdict.",
+  "reference": {
+    "version": "11.2",
+    "commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "environment": "resolute-eccodes-2.34.1",
+    "routines": ["turbulence_mod::hanna", "turbulence_mod::hanna_short", "turbulence_mod::turbulence_pbl"]
+  },
+  "original": {
+    "input": "fixtures/turbulence/convective-pbl-63-v1/input.txt",
+    "input_sha256": "aec8cc1591efb570bf1969e3f4848fbfe077c68a105572cfed6ad3bfcafa2e4f",
+    "output": "fixtures/turbulence/convective-pbl-63-v1/output.txt",
+    "output_sha256": "c2c8abe3b24f281f7eafdbc0ca1d83e3bc40714a227cb91ab9524494aa0869e3",
+    "group": "option-off",
+    "columns": "rows T: group, step, lane, substep, z [m], w/sigw, icbt, two counters, sigw [m/s], dsigwdz [1/s], tlw [s]; binary32 words"
+  },
+  "states": {
+    "stable": "stable",
+    "stable-at-1": "stable",
+    "neutral-below-1": "neutral",
+    "neutral-above-minus-1": "neutral",
+    "unstable-at-1": "unstable",
+    "unstable-3": "unstable"
+  },
+  "selection": {
+    "path": "The production kernel langevin_fused.wgsl with three substeps. Diagnostic text replaces only the height after each substep by the height of the original, and returns sigw, dsigwdz, tlw and the branch that the substep used.",
+    "prescribed_length": "All six states with L of the case instead of 1/L in the lane. No binary32 1/L gives L = 960 m, and WGSL admits 2.5 ULP for a division, so 1/L cannot hold a state at the bound.",
+    "inverse_length": "The states stable and unstable-3 also with 1/L in the lane, as in production.",
+    "stage": "The first substep uses the full profile at the start height, the second hanna_short at the start height, the third hanna_short at the height after the first substep.",
+    "regime": "The branch is the one named in states, in each of the three substeps.",
+    "profile": {
+      "rule": "equal if |c-o| <= absolute or |c-o| <= relative * max(|c|,|o|)",
+      "relative": 1e-4,
+      "absolute": 1e-9,
+      "basis": "The registered profile rule of fixtures/turbulence/substep-500-v1. The operations are the same; WGSL admits a few ULP for exp and division and about 1e-6 relative for pow at these arguments."
+    },
+    "count": "6 states * 5 lanes * 3 substeps = 90 rows, and 2 * 5 * 3 = 30 rows with 1/L."
+  },
+  "valid_edges": {
+    "purpose": "The former limits of invalid results are removed. A valid input must not have needed them.",
+    "ustar_m_s": [1e-8, 0.3],
+    "wstar_m_s": [0.0, 1.5],
+    "inverse_length_per_m": [0.0, 1e-6, -1e-6, 0.02, -0.02, 1.0, -1.0, 1e22, -1e22],
+    "height_m": [100.0, 960.0, 4500.0],
+    "zeta": [0.0, 0.5, 1.0],
+    "rule": "Every value of the profile is finite by its exponent bits, each sigma is at least 0.01 m/s, and the time scales are at least 10, 10 and 30 s. If one fails, the package stops and reports the values.",
+    "reason_for_zero": "At z = 0 the profile contains pow(0, y) with y > 0. Fortran gives 0. WGSL defines pow by exp2(y * log2(x)) and does not promise a value there.",
+    "comparison": "For ustar 0.3 the values agree with the CPU counterpart by the profile rule. This is an analytical control, not an original."
+  },
+  "invalid": {
+    "inputs": "NaN and infinity in u*, w*, 1/L and mixing height, and zero and negative mixing height. In both routes of the lanes (grids of both analyses, grids at the step time) and in both drivers the run ends with an error, and the particles keep position, velocity and mass.",
+    "state": "NaN or infinity in one turbulent velocity raises the fatal word of the run in the same step. No value is replaced by 0.",
+    "density_gradient": "A gradient that is not finite is refused before the submission in both drivers."
+  },
+  "unchanged": "A valid state keeps its bits on the same adapter: isolated reports of #500, #62, #630 and #635, corpus cases, a canonical run with three regimes, and the deterministic mode with its resources. A changed bit is reported with its cause before the package continues.",
+  "negative_controls": {
+    "bound_included": "h/|L| <= 1 as neutral fails at stable-at-1 and unstable-at-1.",
+    "full_profile_in_each_substep": "hanna instead of hanna_short fails in the neutral states.",
+    "refresh_after_displacement": "hanna_short at the height after the displacement fails.",
+    "zero_velocity": "Replacing a non-finite velocity by 0 hides the error of an invalid state."
+  }
+}

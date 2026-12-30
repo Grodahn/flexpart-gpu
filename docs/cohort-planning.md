@@ -58,6 +58,8 @@ capacity, N the number of columns, L the number of common heights including the 
 | `mass_partial_sums` | 628 per node of a tree with fan-in 256, about 2.46 C | run |
 | `transport_queries`, `transport_winds`, `transport_predictor_state` | 32 C, 24 C, 48 C | run, from the first transport step |
 | `cell_index_slot_order`, `cell_index_cursors`, `cell_index_control` | 4 C + 8, 4 (N + 258), 16 | run, only with the [cell index order](resident-advection.md#cell-index-order-618) |
+| `turbulence_queries`, `turbulence_lane_status`, `turbulence_pbl_samples`, `turbulence_density_samples` | 32 C, 4 C + 4, 16 C, 8 C | run, from the first transport step, only [with turbulence](#one-cohort-with-turbulence) |
+| `turbulence_control` | constant allowance | run, only with turbulence |
 | `release_templates` | 96 C | run: the driver keeps the payload of the latest step |
 | `pbl_surface_input`, 14 `pbl_fields` | 48 N, 4 N each | run, also without a PBL operator |
 | `ledger_and_step_control` | constant allowance | run |
@@ -73,6 +75,9 @@ capacity, N the number of columns, L the number of common heights including the 
 | `target_heights`, `preparation_control` | 4 L, constant allowance | run |
 | `native_uv_retained`, `native_w_retained` | 16 N L, 8 N L per analysis | run, only without `release_native_uploads` |
 | `native_density_*` | 8 (N + 1) L upload and equal staging per loading analysis | only with [air density](canonical-timeloop-meteorology.md#air-density-and-its-gradient-625), which also adds two volumes to the `*_winds` rows and one status |
+| `derived_pbl_grids`, `cached_pbl_grids` | 8 x 4 N per analysis | run, only with the [PBL derivation](canonical-timeloop-meteorology.md#surface-input-of-the-pbl-diagnosis-113) |
+| `pbl_derivation_output`, `pbl_grids_staging`, `pbl_selection_readback`, `native_surface_*` | 32 N and equal staging, 4 N, 16 N upload and equal staging per loading analysis | preparation, only with the PBL derivation. It also needs the `native_density_*` rows, once for both requests |
+| `tropopause_fields`, `cached_tropopause_fields`, `tropopause_status_readback` | 2 x 4 N per analysis, 4 N per loading analysis | run and preparation, only with the [tropopause](research/tropopause-height-651.md#in-the-weather-stream). It also needs the `native_density_*` rows, once for all requests |
 | `loading_*` | one more analysis | run |
 | `native_*_upload`, `native_*_staging`, `column_status_readback` | 24 N L uploads and equal staging, 8 N per loading analysis | preparation |
 | **Host** | | |
@@ -113,12 +118,33 @@ The planner has no default reserve. The value belongs to a measurement on the ta
 
 ## Supported runs
 
-Only deterministic forward advection is covered (`CohortRunFeatures::DETERMINISTIC`). Standard
-physics, compaction, separated turbulence kernels, spatial sort, deposition probabilities and
-concentration output are refused by name. `CohortRunFeatures::of_run` derives the features from the
+Deterministic forward advection is covered (`CohortRunFeatures::DETERMINISTIC`), and one cohort with
+turbulence (`CohortRunFeatures::STANDARD`). Compaction, separated turbulence kernels, spatial sort,
+dry and wet deposition, deposition probabilities and concentration output are refused by name.
+`CohortRunFeatures::of_run` derives the features from the
 configuration and the environment switches that the driver reads. `sampling_order` selects the cell index
 order of the transport sampler. It is planned only for the stage B grid, and a plan with the other order does not
 admit the run.
+
+### One cohort with turbulence
+
+The plan of a run with turbulence (#113 P7) has all rows of the deterministic plan for the same weather and the five
+`turbulence_*` rows: 60 C + 4 bytes for the lanes and an allowance of 1,024 bytes. The first step allocates them. The plan
+counts them from the start, so a run that fits cannot fail there.
+
+| Request | Answer |
+| --- | --- |
+| no `with_pbl_surface()` | refused: the grids at the analyses are the input of the turbulence |
+| no `with_air_density()` | refused: each particle needs its density pair (#625) |
+| a population that needs a second cohort | refused with the limit, `CohortPlanError::SeveralCohorts` |
+| `with_preparation_between_steps()` | refused: a single driver returns with its step in flight |
+| cell index order | refused, as by the driver |
+
+`CohortRun` still runs deterministic advection only. A plan with turbulence is no permission to run it in cohorts.
+A step with [native weather alone](standard-runs.md) has no host fields. A caller that also passes a legacy bracket declares
+its size in `HostMemory::declared_fixed_bytes`.
+
+**The plan counts memory. It does not say that turbulence is scientifically complete.** The assumptions in the report say the same.
 
 ## Example: stage B of #466
 
@@ -162,6 +188,26 @@ group in the inventory. It checks the adopted bracket's one-word qualification b
 from both cohorts. The test still checks the 3 % lower bound against the raw plan estimate. This
 accounting applies to the test's HAL counters. The planner uses the request sizes, caps and budgets
 defined above.
+
+For turbulence it runs one driver of each mode on the same weather, with 43,680 and 20,000 particles, through release,
+warm and closing step. The difference between both drivers must be exactly the lanes, the permit and the verdict. The
+next analysis is then prepared beside the driver.
+
+Results in bytes. Allocated is what the device counts for one driver, its bracket not included. The rows at 86e00dc9 have the
+density pair (#625). The older rows are from before it.
+
+| Adapter, revision | Particles | Release step, plan / allocated | Resident, plan / allocated | More than without turbulence |
+| --- | ---: | ---: | ---: | ---: |
+| MX150, Vulkan, 582.42, 86e00dc9 | 43,680 | 32,094,928 / 32,089,008 | 18,597,584 / 18,587,104 | 2,620,848 |
+| MX150, Vulkan, 582.42, 86e00dc9 | 20,000 | 16,124,192 / 16,118,272 | 9,446,688 / 9,436,208 | 1,200,048 |
+| MX150, Vulkan, 582.42, 08a14723 | 43,680 | 31,745,488 / 31,739,280 | 18,248,144 / 18,237,664 | 2,271,408 |
+| MX150, Vulkan, 582.42, 08a14723 | 20,000 | 15,964,192 / 15,957,984 | 9,286,688 / 9,276,208 | 1,040,048 |
+| WARP, DX12, 499943d4 | 43,680 | 31,745,488 / 34,144,256 | 18,248,144 / 18,743,296 | 2,490,368 |
+| WARP, DX12, 499943d4 | 20,000 | 15,964,192 / 18,677,760 | 9,286,688 / 9,961,472 | 1,245,184 |
+
+The last column is allocated memory of the resident state. The driver requests 60 C + 16 bytes: 2,620,816 and 1,200,016. Before the
+density pair it was 52 C + 16 bytes. The MX150 rounds each buffer to 16 bytes, WARP to blocks of 64 KiB. This is why WARP
+allocates more than the plan, within the rounding that the test accounts for. 499943d4 differs from 08a14723 only in a host test.
 
 It does not cover the particle readback, the host estimate or the driver memory of a hardware device.
 

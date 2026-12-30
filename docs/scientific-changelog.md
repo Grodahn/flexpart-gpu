@@ -3,6 +3,216 @@
 Track physics-affecting changes to flexpart-gpu. Every PR that modifies
 shaders, physics kernels, or advection logic must add an entry here.
 
+## Each particle has its own density term in the vertical drift (#625 D)
+
+**Impact**: every run with turbulence on canonical weather, forward and backward. Runs with host winds and deterministic runs keep their bits.
+**Files**: `src/gpu/turbulence_inputs.rs`, `src/shaders/{turbulence_lane_inputs,langevin_fused,hanna_params,langevin,pbl_sample_gate}.wgsl`,
+`src/simulation/timeloop/turbulence.rs`, `src/bin/standard-run/run.rs`
+
+`advance` (`advance_mod.f90:529-545`) interpolates density and gradient separately to the start of a pass, and `turbulence_pbl`
+(`turbulence_mod.f90:82`) forms `rhograd/rhoa` once for all substeps. The candidate used zero on canonical weather. Now each step samples the pair at
+the start position, height and time, before the transport, and the kernel forms the quotient. In real columns a step of 300 s without the term
+ended 0.5 to 0.8 m too high in the median of neutral and unstable layers.
+
+- Canonical turbulence without air density is refused, and so is a value of `rho_grad_over_rho` beside it. `standard-run` refuses `density_drift: "none"`.
+- A step in which one of both samplers did not run is refused.
+- A step is one pass. Several passes belong to #630. The scalar for host winds stays until package E.
+
+**Validation**: [2016 comparisons with 1008 original passes](research/density-drift-625.md#implementation), isolated kernels with device fields; both
+drivers on synthetic weather. No ensemble, no comparison of a run with 11.2 and no parity claim.
+
+## The floor of u\* acts in the neutral Hanna profile only (#746)
+
+**Impact**: runs with turbulence on canonical weather, in stable and unstable columns with u\* below 1e-4 m/s. Nothing else changes.
+**Files**: `src/shaders/hanna_profiles.wgsl`, `src/physics/hanna.rs`
+
+`hanna` (`turbulence_mod.f90:303-304`) and `hanna_short` (559-560) raise u\* to 1e-4 m/s in the neutral branch. The candidate did it in
+every branch. In an unstable column with 10 W/m2 upwards and u\* = 1e-8 m/s, the original gives a σ\_u of 0.39 m/s; the former floor gave
+3830 m/s in a replay. The smallest u\* of the 11 real analyses of #667 is 0.005 m/s, so none of them changes.
+
+**Validation**: 1344 original profiles with a rule that was registered before the first device value.
+**Hardware**: passed on the MX150 ([commands and result](research/turbulence-substep-500.md#hardware-qualification-746)). Isolated kernels only; no parity claim.
+
+## A forward run with turbulence on native weather alone (#113 P7)
+
+**Impact**: new configuration. The forward driver takes canonical weather with PBL grids as its only input in the standard mode.
+**Files**: `src/simulation/timeloop/forward/{timestep,meteorology}.rs`, `src/bin/standard-run/`
+
+No formula, kernel, random number or resource changes. A step gives the bits of the same step with host fields, which it did not read
+before either. Refused before the release: weather without PBL grids, a density-gradient value for the whole domain, and a
+foreign run target. Deterministic runs are unchanged.
+
+**Validation**: [registered stage B run](standard-runs.md#result-of-the-registered-run) on an MX150, two equal runs of 6 h with 10,000
+particles, all criteria met. Production composition only.
+
+**Limits**: the [list of missing and different parts](standard-runs.md). No comparison with 11.2 and no parity claim.
+
+## The turbulence step ends on invalid values instead of replacing them (#668)
+
+**Impact**: runs with invalid values in the turbulence step end with an error. Valid states change at most by rounding, see below.
+**Files**: `src/shaders/hanna_profiles.wgsl`, `src/shaders/langevin_update.wgsl`, `src/shaders/langevin_fused.wgsl`,
+`src/shaders/hanna_params.wgsl`, `src/shaders/langevin.wgsl`, `src/shaders/turbulence_lane_inputs.wgsl`, `src/gpu/hanna.rs`,
+`src/gpu/langevin.rs`, `src/simulation/timeloop/forcing.rs`, both drivers
+
+The regime follows `turbulence_mod::hanna` and `hanna_short`: `h/|L| < 1` neutral, else `L < 0` unstable, else stable. The shaders
+already had this order, but limits around it turned invalid values into results:
+
+- Removed: the lower limits of w\* and the mixing height, the limits of every profile value, and the replacement of a non-finite
+  velocity by 0. The floor of u\* stays; it belongs to #746.
+- A non-finite velocity, profile or result raises the fatal word of the run. In the separated kernels the second stage raises it, too,
+  because the path with host winds has no later check. Finiteness is tested by the exponent bits.
+- A density gradient that is not finite is an error of the step in both drivers (`InvalidDensityGradient`).
+- 1/L = 0 gives L = 99999 m as in `interpol_mod.f90:719-750`. Before it was infinity, with the same regime and the same profile.
+
+There is no new dispatch, and the drivers allocate no new buffer. The second separated kernel binds the existing run status.
+`src/physics/hanna.rs` and `src/physics/langevin.rs` follow the same rule. Their formulas are diagnostic code only: tests use them, no run does.
+
+**Validation**: [result and limits](research/convective-pbl-63.md#device-result-668).
+No comparison of a run with 11.2 and no parity claim.
+
+**Valid states, before and after**: `1176ee50` against `f786d987`, one seed. Compared are the isolated reports of #62, #500, #630 and
+#635, deterministic runs with their resources, a canonical run with three regimes and nine corpus cases.
+
+- MX150 (Vulkan, driver 582.42): every bit is equal, except the stored L of neutral lanes (99999 m instead of infinity).
+- WARP (DX12): in WIND-SHEAR-003 215 and in WIND-UNI-002 174 of 1000 particles end at another height, by at most 0.0006 m. All else is equal.
+- The cause on WARP is the removed limit `max(w*, 0)`: with it alone put back, all bits return. It returns every valid w\* unchanged, so
+  only the compiled arithmetic can differ. This is inferred; the compiled code was not inspected.
+- The limit stays removed ([decision](https://github.com/Grodahn/flexpart-gpu/issues/668#issuecomment-8211155275)). 11.2 has none, and it would hide a negative or non-finite w\*, which the gate refuses before the profile.
+
+## Stage-local X scaling with turbulence (#743)
+
+**Impact**: none on existing runs; the default is still the fixed X scale. A standard forward run with canonical sources can now select
+`ForwardXDisplacementScaling::StageLocalLatitude`.
+**Files**: `src/simulation/timeloop/forward.rs`, `src/simulation/timeloop/config.rs`
+
+The predictor converts mean and turbulent displacement together at the latitude of the start of the step, the corrector the half wind
+difference at the latitude of the predictor, as `update_xy` (`advance_mod.f90:792-794`). The kernels already did this; only the driver
+refused the mode. The legacy diagnostic route still refuses it.
+
+**Deviation**: not in the conversion. Frame of the velocity pair and calm wind (#7, #749), order of the velocity update, local steps and height
+of the second wind (#630) still differ from the original.
+
+**Validation**: 197 rows of the unmodified 11.2 `advance` in the standard driver, two wrong rules that fail, and equal X and Y bits against the
+deterministic run without forcing. [Evidence and limits](research/turbulent-x-scaling-743.md). No parity claim.
+
+## Turbulence reads boundary-layer values at the particle (#113, P6b)
+
+**Impact**: every run with turbulence, forward and backward, also with host surface fields. Runs without turbulence do not change.
+**Files**: `src/shaders/langevin_fused.wgsl`, `src/shaders/hanna_params.wgsl`, `src/shaders/langevin.wgsl`,
+`src/shaders/turbulence_lane_inputs.wgsl`, `src/shaders/pbl_sample_gate.wgsl`, `src/gpu/turbulence_inputs.rs`,
+`src/simulation/timeloop/turbulence.rs`, both drivers
+
+The kernels took u\*, w\*, 1/L and the mixing height from the south-west grid node of the particle, after the transport of the step.
+They now read the sample of P6a at the start position and start time (`advance_mod.f90:190-198`, 520). Effects:
+
+- u\*, w\* and 1/L change between the nodes, and with them the selected regime. L is formed at the particle.
+- The mixing height is the largest of the nodes around the particle, so it is never smaller than before.
+- In uniform fields only the rounding of the blend changes u\*, w\* and 1/L. The mixing height keeps its bits.
+- A lane without valid values ends the run: an unusable node, or a position outside the grid. No transport leaves an active particle
+  outside, as before: with host winds the particle stops at the edge node and stays active, with canonical weather it ends there.
+- A grid with a full circle of longitude, or across the end of its longitude range, is refused with turbulence.
+- Random numbers, their addresses, the Hanna and Langevin formulas and the substeps are the same.
+
+**Deviation**: host surface fields still give one grid at the step time instead of both analyses (until #117). The profile uses the height
+after the transport (#642). The original clamps a position outside the grid and does not check values.
+[Contract](canonical-timeloop-meteorology.md#boundary-layer-values-at-the-particles-113).
+
+**Measured**: revision `18e6937c` against `193db8f0` on the MX150 (Vulkan, driver 582.42), one seed. The synthetic corpus cases have uniform
+surface fields and show rounding only: less than 1.7 mm in height after the run. A synthetic case with strongly varying fields (the nodes
+of the P6a case `distinct`, 4096 particles, 32 steps of 64 s) shows a median difference of 136 m in height and 913 m in the horizontal
+after 2048 s; at the same positions the two rules select another regime in 37% of the particle steps. This case is no estimate for
+real weather.
+
+**Validation**: the fused and separated kernels give the same reports as before with prescribed values (#62, #500, #630, #635), and a
+deterministic run has the same resources and particles. Refused steps end both drivers on both paths before a result. No comparison of
+a run with 11.2 and no parity claim.
+
+## PBL derivation of `calcpar` for canonical analyses (#667)
+
+**Impact**: none on existing runs. Only a run that asks its weather stream for PBL grids changes; no runner does yet. The host path does not change.
+**Files**: `src/shaders/pbl_derivation.wgsl`, `src/shaders/native_column.wgsl`, `src/gpu/meteorology/pbl_surface.rs`,
+`src/gpu/meteorology/pbl_surface/preparation.rs`, `src/simulation/weather.rs`, `src/simulation/timeloop/meteorology.rs`
+
+u\*, 1/L, w\* and the mixing height now follow `calcpar`, `scalev`, `obukhov` and `richardson` (`getfields_mod.f90:879-1736`) on the
+native columns of each analysis: virtual temperature, Richardson mixing height with 20 sublevels, excess temperature, and
+the floor 1e-8 m/s of u\*. Before, canonical fields used the reduced formulas for host fields with a fallback height. A column without a
+stable layer is an error. The density producer of #625 shares its column formulas with the derivation; its values keep their bits.
+[Contract](canonical-timeloop-meteorology.md#surface-input-of-the-pbl-diagnosis-113).
+
+**Deviation**: no subgrid orography excess (`LSUBGRID=1`); unsupported.
+
+**Validation**: 10 columns of the unmodified routine and its failure case meet a rule that was registered before the first device value
+([result](research/convective-pbl-63.md#device-result-667)). Both production drivers and a run on the native weather stream use the grids. No
+comparison of a run with 11.2 and no parity claim.
+
+## Boundary-layer values at the particles, sampler only (#113, P6a)
+
+**Impact**: none on existing runs. No driver uses the sampler yet; the turbulence kernels still read the nearest cell.
+**Files**: `src/shaders/pbl_particle_sample.wgsl`, `src/gpu/pbl_sample.rs`
+
+One dispatch gives u\*, w\*, 1/L and the mixing height at the particle lanes. As in `interpol_mod.f90` (719-750, 1124-1163), the first
+three are bilinear at each analysis and then linear in time, and the height is the largest of the four corners of both analyses.
+[Rule and packages](pbl-turbulence-meteorology-migration.md#p6-sample-pbl-diagnostics-on-resident-particle-lanes).
+
+**Deviation**: a position outside the grid is refused; the original clamps it. Unusable grid values are refused, too.
+
+**Validation**: 162 queries of the unmodified routines on grids with other values in every node; the documented rule gives every word. The rule for
+the device was registered before any device value. On the MX150 (Vulkan, driver 582.42) all 162 queries meet it: the largest difference
+is 0.085 of its bound, and the mixing height has the same words. Isolated device stage without a driver; no parity claim.
+
+## Fill of zero stress pairs, and a zero stress as a value (#113, Z-2 and Z-3)
+
+**Impact**: none on existing runs. Only a bracket built with `with_pbl_surface` changes; no runner uses it yet.
+**Files**: `src/shaders/surface_stress_fill.wgsl`, `src/shaders/surface_stress_cell.wgsl`, `src/shaders/pbl_surface_input.wgsl`,
+`src/shaders/pbl_diagnostics.wgsl`, `src/gpu/meteorology/pbl_surface.rs`, `src/gpu/pbl.rs`
+
+A cell with zero in both stress components gets the mean of its neighbours, in place and in the scan order of
+`windfields_mod.f90:2371-2410`, for each analysis before the PBL derivation. Before, such an analysis was refused. A stress that stays
+zero is a value and gives the floor of u\*. Host fields keep the estimate from the 10 m wind.
+[Contract](canonical-timeloop-meteorology.md#surface-input-of-the-pbl-diagnosis-113).
+
+**Deviation**: the floor of u\* was 1e-4 m/s; 11.2 has 1e-8 m/s. #667 adopted it.
+
+**Validation**: 15 cases of the unmodified reader meet a rule that was registered before the first device value. Both production drivers
+run with zero pairs. MX150, Vulkan. No comparison of u\* or of a run with 11.2 and no parity claim.
+
+## Exponents of the unstable Hanna profile (#648)
+
+**Impact**: every run with turbulence in an unstable boundary layer. Neutral and stable layers and runs without turbulence do not change.
+**Files**: `src/shaders/hanna_profiles.wgsl`, `src/physics/hanna.rs`
+
+`hanna` (`turbulence_mod.f90:338,342-346`) and `hanna_short` (577-580) write the exponents 0.33333 and 0.66666. The candidate used
+1/3 and 2/3. The unstable σ and dσ\_w/dz now use the constants of the original. The slope changes by up to 2.6e-7 1/s and
+σ\_w by up to 7e-6 of its value.
+
+**Validation**: the 6048 profiles that the #500 cases use and all 4752 velocity steps are inside the unchanged rules on a GeForce MX150 (Vulkan) and
+on software WGSL (WARP). The two slopes that #500 left open are resolved, and so are the two heights that
+[#62](research/pbl-vertical-boundaries-62.md#reflection-adopted-641) left open. Isolated kernels only; no parity claim.
+[Residuals](research/turbulence-substep-500.md#original-exponents-648).
+
+## GPU producer of the tropopause height (#651)
+
+**Impact**: none on existing runs. Only a run that asks its weather stream for the field prepares it; no run does yet, and nothing reads it.
+**Files**: `src/shaders/tropopause_height.wgsl`, `src/gpu/tropopause.rs`, `src/simulation/weather.rs`
+
+One pass for each analysis applies the thermal criterion of `calcpar` (`getfields_mod.f90:958-970,1111-1141`) to the native level
+heights and temperatures that are already on the device. The result is the unchanged height of one model level.
+**Difference**: a column without a tropopause has a status and no number; the original keeps an old value (#737). It does not end the run.
+
+**Validation**: 222 original heights with equal bits and 6 columns without a tropopause, on a GeForce MX150 (Vulkan) and on
+software WGSL (WARP), 117 of them also through the weather stream (winds zero). No consumer and no parity claim. [Report](research/tropopause-height-651.md#producer).
+
+## Originals and contract of the tropopause height (#651)
+
+**Impact**: none. Original results, preregistered candidate rules and the contract only; no shader or driver changes.
+**Files**: `docs/research/tropopause-height-651.md`, `scripts/meteorology/tropopause.py`
+
+FLEXPART 11.2 derives the thermal tropopause in `calcpar` (`getfields_mod.f90:958-970,1075-1141`) for each analysis, as the
+height above ground of one model level. One level more than 2000 m above it decides. Without such a level the original
+keeps an old value; a candidate must report the column as missing.
+
+**Validation**: a binary32 replay selects the level of the unmodified routine in all 222 rows with a tropopause, among them 117
+real ERA5 columns, with equal bits of the height. No device result and no parity claim.
 ## Negative humidity in prepared analyses becomes zero (#812)
 
 **Impact**: prepared flex_extract analyses with negative specific humidity. They were rejected and are now usable.

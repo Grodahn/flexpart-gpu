@@ -51,7 +51,8 @@ flowchart TD
         PB[(Persistent particle buffers)]
         WB[(Prepared shared U/V/W + retained run target)]
         PBLB[(PBL buffers)]
-        PBL[PBL diagnostics]
+        PBL[PBL derivation]
+        SAMPLE[Values at the particles\nand their gate]
         ADV[Resident Petterssen\nprivate timestep state]
         TURB[Fused Hanna + Langevin\nproduction path]
         DRY[Dry deposition]
@@ -68,7 +69,9 @@ flowchart TD
     WB --> ADV
     PB --> ADV
     ADV --> TURB
-    PBLB --> TURB
+    PBLB --> SAMPLE
+    PB --> SAMPLE
+    SAMPLE --> TURB
     TURB --> DRY --> WET --> DECAY
     DECAY --> COMMIT --> PB
     PB --> GRID
@@ -101,7 +104,7 @@ This current path is evidence for the architecture; it is **not** the final cano
 | Particle state | `gpu::ParticleBuffers` | Persistent device state; incremental release H2D; named diagnostic/output D2H |
 | Production wind brackets | `simulation::CanonicalMeteorologyResources` / `CanonicalMeteorologySlot` | Validated canonical fields/geometry uploaded on source change and reused by resident advection |
 | Legacy wind brackets | `gpu::DualWindBuffers` / `WindBuffers` | Explicit standalone/legacy diagnostics only; unavailable as a production fallback |
-| PBL state | `gpu::PblBuffers` and `SurfaceFieldBuffer` | Persistent/double-buffered resources used by composed turbulence stages |
+| PBL state | canonical weather: grids of each analysis (`gpu/meteorology/pbl_surface.rs`); host surface fields: `gpu::PblBuffers` and `SurfaceFieldBuffer`. `gpu/turbulence_inputs.rs` samples them | Resident. The turbulence kernels read the samples of their particle, not the grids |
 | Composed calculation | `simulation::timeloop` plus stage `encode_*` APIs | Multiple dependent stages share a caller-owned encoder and submission |
 | Standalone completion | stage `dispatch_*` helpers | May submit/wait; not used as a forced handoff between composed stages |
 | Readback | typed `download_*` helpers via MAP_READ staging | Explicit host boundary only |

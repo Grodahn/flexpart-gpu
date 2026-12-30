@@ -80,6 +80,16 @@ impl LangevinDispatchKernel {
                             },
                             count: None,
                         },
+                        wgpu::BindGroupLayoutEntry {
+                            binding: 3,
+                            visibility: wgpu::ShaderStages::COMPUTE,
+                            ty: wgpu::BindingType::Buffer {
+                                ty: wgpu::BufferBindingType::Storage { read_only: false },
+                                has_dynamic_offset: false,
+                                min_binding_size: None,
+                            },
+                            count: None,
+                        },
                     ],
                 });
         let pipeline = ctx.create_compute_pipeline(
@@ -109,7 +119,7 @@ struct LangevinDispatchParams {
     n_substeps: u32,
     dt_seconds: f32,
     rho_grad_over_rho: f32,
-    _pad0: u32,
+    fatal_word: u32,
     logical_population: u32,
 }
 
@@ -118,6 +128,8 @@ struct LangevinDispatchParams {
 pub enum GpuLangevinError {
     #[error(transparent)]
     LogicalPhilox(#[from] crate::physics::LogicalPhiloxError),
+    #[error("a prescribed density term cannot be added to lanes with their own density pair")]
+    ConflictingDensityTerm,
     #[error("invalid dt_seconds for Langevin update: {dt_seconds}")]
     InvalidTimeStep { dt_seconds: f32 },
     #[error(
@@ -131,6 +143,9 @@ pub enum GpuLangevinError {
     ValueTooLarge { field: &'static str, value: usize },
     #[error("Hanna buffer storage too small: expected {expected} bytes, got {actual}")]
     InsufficientHannaStorage { expected: u64, actual: u64 },
+    /// The first stage recorded nothing into the output that the second stage should read.
+    #[error("no Hanna profiles were recorded for the Langevin update")]
+    MissingHannaProfiles,
     #[error("byte-size overflow while preparing Hanna input")]
     HannaSizeOverflow,
     #[error("GPU buffer operation failed: {0}")]
@@ -259,8 +274,8 @@ pub fn update_particles_turbulence_langevin_gpu_with_hanna_buffer_and_kernel(
 
 /// Encode split Langevin turbulence directly from the resident Hanna producer output.
 ///
-/// The stage extracts the logical range and raw storage together, then delegates
-/// validation, prefix dispatch and Philox advancement to the existing raw encoder.
+/// The stage extracts the logical range, the raw storage and the run status together. A result that
+/// is not finite raises the fatal word of the run that the first stage used (#668).
 /// Resources remain borrowed and submission stays with the caller.
 pub(crate) fn encode_update_particles_turbulence_langevin_gpu_with_hanna_output_and_kernel(
     ctx: &GpuContext,
@@ -272,11 +287,12 @@ pub(crate) fn encode_update_particles_turbulence_langevin_gpu_with_hanna_output_
     kernel: &LangevinDispatchKernel,
     encoder: &mut wgpu::CommandEncoder,
 ) -> Result<PhiloxCounter, GpuLangevinError> {
-    encode_update_particles_turbulence_langevin_gpu_with_hanna_buffer_and_kernel(
+    encode_langevin(
         ctx,
         particles,
         &hanna_output.buffer,
         hanna_output.particle_count(),
+        &RunStatus::Producer(hanna_output),
         step,
         key,
         base_counter,
@@ -289,11 +305,49 @@ pub(crate) fn encode_update_particles_turbulence_langevin_gpu_with_hanna_output_
 /// Consumes the same slot-indexed dispatch prefix produced by Hanna. Both the
 /// logical Hanna range and actual storage must cover it; trailing slots are not
 /// accessed. Counter advancement remains based on the dispatched particle count.
+///
+/// No run owns these buffers. A result that is not finite is stored as it is, for the caller to find.
+/// The density term is the sum of `HannaParams::density_quotient` and the value of `step`.
 pub fn encode_update_particles_turbulence_langevin_gpu_with_hanna_buffer_and_kernel(
     ctx: &GpuContext,
     particles: &ParticleBuffers,
     hanna_params_buffer: &wgpu::Buffer,
     hanna_params_len: usize,
+    step: LangevinStep,
+    key: PhiloxKey,
+    base_counter: PhiloxCounter,
+    kernel: &LangevinDispatchKernel,
+    encoder: &mut wgpu::CommandEncoder,
+) -> Result<PhiloxCounter, GpuLangevinError> {
+    encode_langevin(
+        ctx,
+        particles,
+        hanna_params_buffer,
+        hanna_params_len,
+        &RunStatus::None,
+        step,
+        key,
+        base_counter,
+        kernel,
+        encoder,
+    )
+}
+
+/// Where a result that is not finite is reported.
+enum RunStatus<'a> {
+    /// Status of the run whose inputs gave these profiles.
+    Producer(&'a HannaParamsOutputBuffer),
+    /// The caller has no run.
+    None,
+}
+
+#[allow(clippy::too_many_arguments)]
+fn encode_langevin(
+    ctx: &GpuContext,
+    particles: &ParticleBuffers,
+    hanna_params_buffer: &wgpu::Buffer,
+    hanna_params_len: usize,
+    run_status: &RunStatus<'_>,
     step: LangevinStep,
     key: PhiloxKey,
     base_counter: PhiloxCounter,
@@ -326,6 +380,27 @@ pub fn encode_update_particles_turbulence_langevin_gpu_with_hanna_buffer_and_ker
         });
     }
 
+    let (run_status, fatal_word) = match run_status {
+        RunStatus::Producer(output) => {
+            let producer = output
+                .producer()
+                .ok_or(GpuLangevinError::MissingHannaProfiles)?;
+            if producer.has_lane_density && step.rho_grad_over_rho != 0.0 {
+                return Err(GpuLangevinError::ConflictingDensityTerm);
+            }
+            (producer.run_status, producer.fatal_word)
+        }
+        RunStatus::None => {
+            let unread = ctx.device.create_buffer(&wgpu::BufferDescriptor {
+                label: Some("langevin_status_without_run"),
+                size: std::mem::size_of::<u32>() as u64,
+                usage: wgpu::BufferUsages::STORAGE,
+                mapped_at_creation: false,
+            });
+            (unread, 0)
+        }
+    };
+
     let params = LangevinDispatchParams {
         key0: key[0],
         key1: key[1],
@@ -337,7 +412,7 @@ pub fn encode_update_particles_turbulence_langevin_gpu_with_hanna_buffer_and_ker
         n_substeps: step.n_substeps,
         dt_seconds: step.dt_seconds,
         rho_grad_over_rho: step.rho_grad_over_rho,
-        _pad0: 0,
+        fatal_word,
         logical_population: particles.logical_population_word(),
     };
     let params_buffer = ctx
@@ -364,6 +439,10 @@ pub fn encode_update_particles_turbulence_langevin_gpu_with_hanna_buffer_and_ker
                 binding: 2,
                 resource: params_buffer.as_entire_binding(),
             },
+            wgpu::BindGroupEntry {
+                binding: 3,
+                resource: run_status.as_entire_binding(),
+            },
         ],
     });
     {
@@ -385,15 +464,15 @@ mod tests {
 
     use super::*;
     use crate::gpu::{
-        compute_hanna_params_gpu, sample_cbl_vertical_velocity_gpu, CblSamplingInput,
-        CblSamplingOutput, GpuError, PblBuffers,
+        compute_hanna_params_gpu, prescribed_pbl::prescribed_pbl, sample_cbl_vertical_velocity_gpu,
+        CblSamplingInput, CblSamplingOutput, GpuError, PrescribedPblSamples,
     };
     use crate::particles::{Particle, ParticleInit, MAX_SPECIES};
     use crate::pbl::{HannaParams, PblState};
     use crate::physics::{
-        compute_cbl_bigaussian_pdf, compute_hanna_params, obukhov_length_from_inverse,
-        sample_cbl_vertical_velocity, update_particles_turbulence_langevin_with_rng_cpu,
-        CblPdfInputs, HannaInputs, PhiloxRng,
+        compute_cbl_bigaussian_pdf, compute_hanna_params, sample_cbl_vertical_velocity,
+        turbulence_obukhov_length, update_particles_turbulence_langevin_with_rng_cpu, CblPdfInputs,
+        HannaInputs, PhiloxRng,
     };
 
     #[test]
@@ -428,11 +507,7 @@ mod tests {
             h: 700.0,
             z: 100.0,
         });
-        let mut pbl = PblState::new(2, 2);
-        pbl.ustar.fill(0.3);
-        pbl.hmix.fill(700.0);
-        pbl.oli.fill(0.01);
-        let pbl_buffers = PblBuffers::from_state(&ctx, &pbl).unwrap();
+        let lanes = PrescribedPblSamples::new(&ctx, &[[0.3, 0.0, 0.01, 700.0]; 8]);
         let fused_kernel = crate::gpu::LangevinFusedDispatchKernel::new(&ctx);
         for (fused, substeps) in [(false, 1), (false, 4), (true, 1), (true, 4)] {
             let step = LangevinStep {
@@ -456,7 +531,7 @@ mod tests {
                     let next = crate::gpu::encode_langevin_fused_gpu(
                         &ctx,
                         buffers,
-                        &pbl_buffers,
+                        &lanes.inputs(),
                         step,
                         key,
                         step_base,
@@ -629,7 +704,7 @@ mod tests {
         compute_hanna_params(HannaInputs {
             ust: pbl.ustar[[i, j]],
             wst: pbl.wstar[[i, j]],
-            ol: obukhov_length_from_inverse(pbl.oli[[i, j]]),
+            ol: turbulence_obukhov_length(pbl.oli[[i, j]]),
             h: pbl.hmix[[i, j]],
             z: particle.pos_z,
         })
@@ -940,13 +1015,13 @@ mod tests {
         pbl.hmix[[3, 0]] = 1_000.0;
         pbl.oli[[3, 0]] = -0.0125;
 
-        let pbl_buffers = PblBuffers::from_state(&ctx, &pbl).expect("pbl upload succeeds");
+        let lanes = prescribed_pbl(&ctx, &pbl, &initial_particles);
         let particle_buffers = ParticleBuffers::from_particles(&ctx, &initial_particles);
 
         let hanna_gpu = pollster::block_on(compute_hanna_params_gpu(
             &ctx,
             &particle_buffers,
-            &pbl_buffers,
+            &lanes.inputs(),
         ))
         .expect("gpu hanna dispatch succeeds");
         let hanna_cpu: Vec<HannaParams> = initial_particles
@@ -1017,7 +1092,7 @@ mod tests {
         let hanna_gpu_second = pollster::block_on(compute_hanna_params_gpu(
             &ctx,
             &particle_buffers_second,
-            &pbl_buffers,
+            &lanes.inputs(),
         ))
         .expect("second gpu hanna dispatch succeeds");
         let next_counter_second = update_particles_turbulence_langevin_gpu(

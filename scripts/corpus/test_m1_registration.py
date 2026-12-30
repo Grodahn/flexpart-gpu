@@ -56,10 +56,11 @@ CHANGED_AFTER_EXECUTION = {
         "read this word, and the registered route runs none. Layout, position and mass are the same. "
         "Two comments now describe `turb_w` and the sign correctly."),
     "scripts/corpus/input_equivalence.py": (
-        "82b9ec3c1eef209a35e97a3d0e125441966eb82402d46d64e81edb313b058778",
+        "8b9e0c408b633c23783173a483d96300518d7658c8f30efab0fea9a82a57e5d4",
         "#457: The compact retained comparison verifies its producer inputs and validator context. "
         "The existing M1 field audit and registered execution binding are preserved. "
-        "#151: It names the weather profile of the revised PBL cases. Rules and all other reports are the same."),
+        "#151: It names the weather profile of the revised PBL cases. Rules and all other reports are the same. "
+        "#673: It takes in an evidence record if the caller supplies one. Without a record every report has the same bytes."),
     "scripts/corpus/generate_fortran_fixtures.py": (
         "c1dc105189cf31c54c690801887e73b96493acbd4695fe541b9ce3f79677f9ba",
         "#151 added generation of the corrected PBL cases. #684 selects those cases by default and "
@@ -78,14 +79,16 @@ CHANGED_AFTER_EXECUTION = {
         "#473: The three components of a vector share one identity for each snapshot. "
         "#541: The metadata carry no values."),
     "src/simulation/timeloop/meteorology.rs": (
-        "84c57387d675f30bc4878cc920f304c94d7bd97c13cb882f3ad5c2766ff53a79",
+        "4557361b9345b11f98e040195d092810416c0d56cfb5e2a0105c33cc970826c8",
         "#473: The bracket keeps each snapshot reference together with its identity. "
         "#475: Steps resolve from the times that the bracket validated once. "
         "#476: An adopted bracket owns the device verdict on its prepared vector. "
         "#586: The bracket reuses the validation proof of each immutable snapshot and still checks U and V. "
         "#625: A bracket can also hold air density and its gradient. Without them its identity and resources are the same. "
         "#113: It can also hold the surface input of the PBL diagnosis, with the same rule, "
-        "and records the diagnosis for the drivers."),
+        "and records the diagnosis for the drivers. "
+        "#667: It takes finished PBL grids of its two analyses instead of deriving them from surface fields. "
+        "#113 P7: Comment only. Runs with turbulence can also take canonical weather alone."),
     "src/gpu/meteorology/era5_forward_tests.rs": (
         "e2bb38e26397ee965ca6937d08fccd58afe550144a768f9e5ee6c9c27fffd679",
         "#471: The recorded shader list names the new sampler. No input admission changed. "
@@ -116,12 +119,14 @@ CHANGED_AFTER_EXECUTION = {
         "#113: The surface input of the PBL diagnosis is a further user of the upload, which takes the snapshot identity "
         "from its caller. Two error variants. No wind path changed."),
     "src/gpu/meteorology/resident.rs": (
-        "c3ed1a8152a132ea466025e86eeb1b278b93c21df85dad9a705e7f21021a9614",
+        "06c4dde5c3d8b9af0837fc1263d2f5484ec9f1fc4f6b29e50ec3c450b7eaba56",
         "#471: The sample metadata has a function of its own, which the sampler shares. No dispatch changed. "
         "#476: The same read-only access. No dispatch changed. "
         "#541: The copy targets belong to one sample. Copies and dispatches are the same. "
         "#553: The sample metadata name the identity scheme. "
-        "#599: Error scopes are guards since the wgpu upgrade. No dispatch changed."),
+        "#599: Error scopes are guards since the wgpu upgrade. No dispatch changed. "
+        "#113: Two owned forms of the query batch and its kernels were added for the turbulence. No existing line "
+        "changed, and deterministic runs do not use them."),
     "src/meteorology/temporal.rs": (
         "394d8f45dadbeeb858bb9ce0ba29a13756e5951af6eea6f964e5edff846a7148",
         "#475: The checks and the time arithmetic are separate functions, so steps do not read the values again. "
@@ -161,7 +166,7 @@ CHANGED_AFTER_EXECUTION = {
         "#530: The same counter. "
         "#511: It ends every trajectory of the one population after a failure."),
     "src/simulation/timeloop/forward/operators.rs": (
-        "ce081d4c64b94b71c9010d0faa5528690ee887225bad70b84e266bf9d1ab40e8",
+        "f9587dd83d16cff247d47732d766603a7c323aad275fe8ce3e5c869fffaf9596",
         "#471: The scalar sampling kernels are no longer built in every step. "
         "#476: The step passes the verdict of its bracket and reports its submission. "
         "#510: It also passes the status of the run. "
@@ -171,7 +176,8 @@ CHANGED_AFTER_EXECUTION = {
         "#599: A step returns the index of its submission and fails if the device refuses it. No pass changed. "
         "#641: The turbulence step has no minimum height any more. Deterministic runs do not execute it. "
         "#644: The model top also applies after the turbulence. Deterministic runs do not execute this pass. "
-        "#113: One function records the PBL diagnosis, also from canonical surface fields. The registered route runs no PBL diagnosis."),
+        "#113: One function records the PBL diagnosis, also from canonical surface fields. The registered route runs no PBL diagnosis. It also "
+        "samples the boundary-layer values of the turbulence before the transport. Deterministic runs record none of this."),
     "src/gpu/shared_height.rs": (
         "a0adabaeee903c08c3fed671b4aaf33505575cc769d954efd9bb40fe2a3e05ea",
         "#476: The prepared buffers record whether a raw handle was lent. Kernel, inputs and values are the same. "

@@ -1,21 +1,19 @@
 // Fused Hanna + Langevin turbulence kernel.
 //
-// Computes Hanna PBL turbulence parameters inline from PBL grid fields, then
+// Computes Hanna PBL turbulence parameters inline from the PBL values of each lane, then
 // applies the Langevin turbulent velocity update — all in a single dispatch.
 // This eliminates the intermediate HannaParams buffer (~64 MB for 1M particles)
 // and one dispatch barrier compared to the separated Hanna → Langevin path.
 //
 // Production turbulence kernel. The profile and the update, with their FLEXPART origin and
-// differences, are in `hanna_profiles.wgsl` and `langevin_update.wgsl`. The separated path
-// compiles the same two files; only the substep loop below is written twice.
+// differences, are in `hanna_profiles.wgsl` and `langevin_update.wgsl`. The input of a lane and the
+// condition for its use are in `turbulence_lane_inputs.wgsl`. The separated path compiles the same
+// files; only the substep loop below is written twice.
 //
 // Bindings:
 //   @binding(0): particles (read_write)
-//   @binding(1): pbl_ustar (read)
-//   @binding(2): pbl_wstar (read)
-//   @binding(3): pbl_hmix  (read)
-//   @binding(4): pbl_oli   (read)
-//   @binding(5): uniform FusedLangevinParams
+//   @binding(1-5): `turbulence_lane_inputs.wgsl`
+//   @binding(6): uniform FusedLangevinParams
 
 const FLAG_ACTIVE: u32 = 1u;
 
@@ -66,9 +64,9 @@ struct FusedLangevinParams {
     n_substeps: u32,
     dt_seconds: f32,
     rho_grad_over_rho: f32,
+    gate_workgroups: u32,
+    fatal_word: u32,
     _pad0: u32,
-    pbl_nx: u32,
-    pbl_ny: u32,
     logical_population: u32,
     _pad1: u32,
     _pad2: u32,
@@ -77,19 +75,9 @@ struct FusedLangevinParams {
 @group(0) @binding(0)
 var<storage, read_write> particles: array<Particle>;
 
-@group(0) @binding(1)
-var<storage, read> pbl_ustar: array<f32>;
+// Bindings 1 to 5 are in `turbulence_lane_inputs.wgsl`.
 
-@group(0) @binding(2)
-var<storage, read> pbl_wstar: array<f32>;
-
-@group(0) @binding(3)
-var<storage, read> pbl_hmix: array<f32>;
-
-@group(0) @binding(4)
-var<storage, read> pbl_oli: array<f32>;
-
-@group(0) @binding(5)
+@group(0) @binding(6)
 var<uniform> params: FusedLangevinParams;
 
 // ---------------------------------------------------------------------------
@@ -168,10 +156,6 @@ fn box_muller_normals(u0: f32, u1: f32) -> vec2<f32> {
 // Helpers
 // ---------------------------------------------------------------------------
 
-fn pbl_flat_index(i: u32, j: u32) -> u32 {
-    return i * params.pbl_ny + j;
-}
-
 fn select_eta_w(sub: u32, g0: f32, g1: f32, g2: f32, g3: f32) -> f32 {
     if (sub == 0u) { return g0; }
     if (sub == 1u) { return g1; }
@@ -195,17 +179,15 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(num_workgroups) 
         return;
     }
 
-    // --- PBL lookup: nearest-cell from particle horizontal position ---
-    let x = f32(particle.cell_x) + particle.pos_x;
-    let y = f32(particle.cell_y) + particle.pos_y;
-    let i = u32(floor(clamp(x, 0.0, f32(params.pbl_nx - 1u))));
-    let j = u32(floor(clamp(y, 0.0, f32(params.pbl_ny - 1u))));
-    let pbl_idx = pbl_flat_index(i, j);
-
-    let ust = pbl_ustar[pbl_idx];
-    let wst = pbl_wstar[pbl_idx];
-    let h_pbl = pbl_hmix[pbl_idx];
-    let ol = obukhov_length_from_inverse(pbl_oli[pbl_idx]);
+    // --- Boundary layer at the start of the step; L is formed at the particle ---
+    if (!admit_lane(particle_id, params.gate_workgroups, params.fatal_word)) { return; }
+    let sampled = pbl_samples[particle_id];
+    let ust = sampled.x;
+    let wst = sampled.y;
+    let h_pbl = sampled.w;
+    let ol = obukhov_length_from_inverse(sampled.z);
+    // One of the two is zero: the host refuses a prescribed value beside sampled lanes (#625).
+    let rho_grad_over_rho = params.rho_grad_over_rho + density_quotient(particle_id);
 
     // --- Compute full Hanna params inline (replaces separate Hanna dispatch) ---
     var hanna = compute_hanna(ust, wst, ol, h_pbl, particle.pos_z);
@@ -247,7 +229,7 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(num_workgroups) 
     if (params.n_substeps == 0u) {
         particle.turb_w = update_vertical_component(
             particle.turb_w, hanna, params.dt_seconds,
-            params.dt_seconds / hanna.tlw, params.rho_grad_over_rho, eta_w01.x);
+            params.dt_seconds / hanna.tlw, rho_grad_over_rho, eta_w01.x);
     } else {
         let dt_sub = params.dt_seconds / f32(params.n_substeps);
         let dt_over_tlw = dt_sub / hanna.tlw;
@@ -260,7 +242,7 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(num_workgroups) 
             // The sign that the previous substep left, also if it belongs to an earlier step.
             particle.turb_w = f32(particle.cbt) * update_vertical_component(
                 particle.turb_w, hanna, dt_sub,
-                dt_over_tlw, params.rho_grad_over_rho, eta);
+                dt_over_tlw, rho_grad_over_rho, eta);
 
             let z_before = particle.pos_z;
             let position = displace_in_layer(z_before, particle.turb_w * hanna.sigw * dt_sub, h);
@@ -281,6 +263,12 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(num_workgroups) 
                 hanna.zeta = clamp(z_before / hanna.h, 0.0, 1.0);
             }
         }
+    }
+
+    // An invalid velocity, height or density gradient ends the run. It is never replaced (#668).
+    if (!are_finite(vec4<f32>(particle.pos_z, particle.turb_u, particle.turb_v, particle.turb_w))) {
+        refuse_step(params.fatal_word);
+        return;
     }
 
     // Only the changed fields. A mass word is never assigned here (docs/mass-ledger.md).

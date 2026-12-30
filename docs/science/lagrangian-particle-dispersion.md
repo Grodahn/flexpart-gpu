@@ -34,8 +34,9 @@ The forward time loop processes each timestep `dt` in the following order:
 2. **Wind bracket upload** — when the simulation crosses a meteorological time
    boundary, upload wind fields (t0, t1) to GPU. The GPU performs temporal
    interpolation inline.
-3. **PBL diagnostics** — compute boundary-layer parameters (u\*, w\*, L, h)
-   per grid cell on GPU from uploaded surface fields.
+3. **Boundary layer** — boundary-layer parameters (u\*, w\*, L, h) of each
+   grid cell on the GPU, sampled at the particles before the transport
+   ([sources and order](simulation-flow.md)).
 4. **Per-particle physics** (GPU) — in production mode, four dispatches per
    step handle the physics:
    - **Advection** — Petterssen predictor–corrector using mean wind

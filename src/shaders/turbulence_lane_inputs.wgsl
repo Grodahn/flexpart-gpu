@@ -1,0 +1,48 @@
+// Boundary-layer values and density pair of a particle lane, and the condition for their use
+// (#113 P6, #625).
+//
+// Prepended to `langevin_fused.wgsl` and `hanna_params.wgsl`, which share these five bindings.
+// `pbl_particle_sample.wgsl` and `shared_height_density_sample.wgsl` own the values,
+// `pbl_sample_gate.wgsl` decides about the step.
+//
+// A lane may be used only if the gate finished in this step without a refusal and the samplers
+// marked the lane as valid. A pass that did not run therefore refuses the step as well. The
+// original has no such check: `interpol_pbl` (interpol_mod.f90:719-750) always gives a value.
+//
+// Density term of the drift: the original samples `rho` and `drhodz` separately once for each pass of
+// its PBL loop, at the start of that pass (interpol_mod.f90:782-820, 909-924), and forms
+// `rhograd/rhoa` once before the substeps (turbulence_mod.f90:82). A step here is one pass, so one
+// sample at the start of the step is the same rule. Several passes in a step belong to #630.
+
+// u*, w*, 1/L and mixing height of each lane, at the start of the step.
+@group(0) @binding(1) var<storage, read> pbl_samples: array<vec4<f32>>;
+// #171 status of the lanes: shared fatal word, then one reason per lane.
+@group(0) @binding(2) var<storage, read> lane_status: array<u32>;
+// Finished workgroups of the gate, then its refusal.
+@group(0) @binding(3) var<storage, read> gate_permit: array<u32, 2>;
+// Status words of the run. This file only raises the word that it is given.
+@group(0) @binding(4) var<storage, read_write> run_status: array<atomic<u32>>;
+// Air density [kg/m3] and its vertical gradient [kg/m4] of each lane, at the start of the step.
+// (1, 0) without canonical weather; the drift is then the prescribed value of the host alone.
+@group(0) @binding(5) var<storage, read> density_samples: array<vec2<f32>>;
+
+const LANE_VALID: u32 = 2u;
+
+// Fail the run. The caller must return without a result for its lane.
+fn refuse_step(fatal_word: u32) {
+    atomicStore(&run_status[fatal_word], 1u);
+}
+
+// Whether this active lane may be used. If not, the run has failed and the caller must return.
+fn admit_lane(lane: u32, gate_workgroups: u32, fatal_word: u32) -> bool {
+    if (gate_permit[0] == gate_workgroups && gate_permit[1] == 0u
+        && lane_status[0] == 0u && lane_status[lane + 1u] == LANE_VALID) { return true; }
+    refuse_step(fatal_word);
+    return false;
+}
+
+// Density gradient over density [1/m] at the particle. Never formed on the weather grid.
+fn density_quotient(lane: u32) -> f32 {
+    let pair = density_samples[lane];
+    return pair.y / pair.x;
+}

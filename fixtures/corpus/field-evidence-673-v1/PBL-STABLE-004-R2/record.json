@@ -1,0 +1,34 @@
+{
+  "schema": "flexpart-gpu.field-evidence.v1",
+  "case_id": "PBL-STABLE-004-R2",
+  "case_sha256": "f320acf9ff0e64e0256b3ff8275180fef4a0ee662b12eee46e687818194f993b",
+  "reference": {
+    "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "environment": "resolute-eccodes-2.34.1"
+  },
+  "checker": {
+    "path": "scripts/corpus/field_evidence.py",
+    "version": 1
+  },
+  "fields": [
+    "meteorology.oracle_transformation"
+  ],
+  "artifacts": {
+    "observation": {
+      "path": "fixtures/corpus/pbl-inputs-151-v1/observation.json",
+      "sha256": "16695b477f30ca79ba97642845115619b34a22aab5c8e980b5e546bcb7899d07"
+    },
+    "registration": {
+      "path": "fixtures/corpus/pbl-inputs-151-v1/registration.json",
+      "sha256": "423c8e5a0ec93bd1f69305d05804d55eef97aec63d5ac49774cfa993e313ddb0"
+    },
+    "comparison_rule": {
+      "path": "fixtures/turbulence/convective-pbl-63-v1/registration.json",
+      "sha256": "771b03dae4e9552f4d5b3ce32f464017a01fab23237319b971e12c57a79a204d"
+    },
+    "original_run": {
+      "path": "fixtures/corpus/field-evidence-673-v1/PBL-STABLE-004-R2/original-run-manifest.json",
+      "sha256": "7539b3b4d35c25fb1269265646a17c45b8eb3f889bff4d44f9eac1c68a1c94d8"
+    }
+  }
+}

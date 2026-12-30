@@ -125,6 +125,12 @@ jobs:
         run: |
           set -euo pipefail
           cargo test --test density_gradient_625 -- --nocapture --test-threads=1 > target/ci-gate/density-gradient-gpu.log 2>&1
+      - name: Prove the tropopause height against the pinned originals (#651)
+        id: tropopause-651
+        run: |
+          set -euo pipefail
+          cargo test --lib gpu::tropopause::tests -- --nocapture --test-threads=1 > target/ci-gate/tropopause-kernel.log 2>&1
+          cargo test --test tropopause_651 -- --nocapture --test-threads=1 > target/ci-gate/tropopause-gpu.log 2>&1
       - name: Prove that bracket adoption copies no analysis (#541)
         id: bracket-adoption-memory-541
         run: cargo test --test bracket_adoption_memory -- --nocapture
@@ -865,6 +871,14 @@ jobs:
             log="target/ci-gate/hanna-forward-1-${validation}.log"
             FLEXPART_GPU_COMPACTION=1 FLEXPART_GPU_VALIDATION="$validation" RUST_LOG=flexpart_gpu=info cargo test --test forward_timeloop -- --nocapture --skip test_forward_timeloop_operator_call_order_is_preserved > "$log" 2>&1
             python3 scripts/check_ci_test_coverage.py --log "$log" --compaction 1 --validation "$validation"
+          done
+      - name: Compare the Hanna profiles for small friction velocities with the original (#746)
+        id: ustar-floor-746
+        run: |
+          set -euo pipefail
+          cargo test --test turbulence_ustar_floor_746 -- --nocapture --test-threads=1 > target/ci-gate/ustar-floor-746.log 2>&1
+          for path in fused separated; do
+            grep -q "USTAR-FLOOR-746: path=$path .*software_adapter=true" target/ci-gate/ustar-floor-746.log
           done
       - name: Run corpus deterministic subset (Issue #6, point 2)
         id: original-22

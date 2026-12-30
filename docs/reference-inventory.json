@@ -746,6 +746,30 @@
    "comparison": "Exact raw bytes for regeneration. Tolerances and classes in registration.json; no acceptance rule and no parity verdict."
   },
   {
+   "id": "PHYS-HANNA-GRADIENT-648",
+   "title": "Device residuals of the unstable Hanna profile and of the vertical substep against the original values of #500 (#648)",
+   "kind": "paired_candidate_evidence",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "fixtures/turbulence/hanna-gradient-648-v1/"
+   ],
+   "sha256": "d54e1ae7e6d95eaa35bfae865f55d4d7c7fc327f4ac223e9d186b0002201ed8c",
+   "comparison": "Unchanged rules of the #500 registration, isolated kernels, one hardware and one software adapter; no parity verdict."
+  },
+  {
+   "id": "PHYS-USTAR-FLOOR-746",
+   "title": "Original profiles hanna and hanna_short for friction velocities from 1e-8 to 1e-3 m/s (#746)",
+   "kind": "direct_routine_oracle",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "scripts/turbulence/ustar_floor_oracle.f90",
+    "scripts/turbulence/ustar_floor_oracle.sh",
+    "fixtures/turbulence/ustar-floor-746-v1/"
+   ],
+   "sha256": "58c3ae7c1d4ee155c0157b027de63d5b00429ec1ef73ef017e7edbd1522c0cea",
+   "comparison": "Exact raw bytes for regeneration. Rule for the device profiles (device-registration.json), the profile rule of #500; the test is turbulence_ustar_floor_746."
+  },
+  {
    "id": "PHYS-TURBULENCE-TIMESTEP-630",
    "title": "Original Gaussian PBL timestep observations with native concentration replay controls (#630)",
    "kind": "full_executable",
@@ -783,6 +807,19 @@
    "comparison": "Exact raw bytes for regeneration and exact start records. Rules in registration.json; no production initialization and no parity verdict."
   },
   {
+   "id": "PHYS-RELEASE-ENSEMBLE-650",
+   "title": "Initial turbulent state of the original over 983040 releases, census of its Gaussian table, and releases in non-uniform fields (#650)",
+   "kind": "direct_routine_oracle",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "scripts/turbulence/release_ensemble_oracle.f90",
+    "scripts/turbulence/release_ensemble_oracle.sh",
+    "fixtures/turbulence/release-ensemble-650-v1/"
+   ],
+   "sha256": "23aeef28835f6e1c098c12860ce9e614d6c92ddf2265dab6f76ce12e893f369d",
+   "comparison": "Exact raw bytes for regeneration. Metrics and candidate rules in registration.json. No device result."
+  },
+  {
    "id": "PHYS-TIMESTEP-ROUTE-630",
    "title": "Local steps of the nine fixed arms and of the adaptive original inside one synchronization interval, from the unmodified advance, and device report of the diagnostic route (#630)",
    "kind": "direct_routine_oracle",
@@ -808,6 +845,19 @@
    "comparison": "Exact raw bytes for regeneration; binary32 replay in registration.json. Rules for the device fields (device-registration.json) and samples (sampling-registration.json); no device result."
   },
   {
+   "id": "PHYS-DENSITY-DRIFT-625",
+   "title": "Density term of the Gaussian Langevin drift with the density pair of each pass on FLEXPART 11.2",
+   "kind": "direct_routine_oracle",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "scripts/turbulence/density_drift_oracle.f90",
+    "scripts/turbulence/density_drift_oracle.sh",
+    "fixtures/turbulence/density-drift-625-v1/"
+   ],
+   "sha256": "d95d4d046bc15f2d40e3c13d7d23973fd2a8b28d693fa63bfaa56e9fdd36fcd1",
+   "comparison": "Exact raw bytes for regeneration; binary32 replay and one bound for each row from registration.json. No device result. era5-effect.json is a replay on real columns, not an original run."
+  },
+  {
    "id": "PHYS-ZERO-STRESS-649",
    "title": "Zero surface-stress pairs in the ECMWF reader of FLEXPART 11.2",
    "kind": "direct_routine_oracle",
@@ -817,8 +867,21 @@
     "scripts/turbulence/zero_stress_oracle.sh",
     "fixtures/turbulence/zero-surface-stress-649-v1/"
    ],
-   "sha256": "bfbf0e2edaf3c5e4a35b20fcf393cb4c0a6e8dd500ebf20c6bc43c026f0a4d10",
-   "comparison": "Exact raw bytes for regeneration; binary32 replay in registration.json. No device result."
+   "sha256": "117a39f296167dff38568c72a65d3fa0dd92fe82b54d338509b67e14a1bc027c",
+   "comparison": "Exact raw bytes for regeneration; binary32 replay in registration.json. Rule for the device fill (device-registration.json); the test is pbl_surface_tests."
+  },
+  {
+   "id": "PHYS-PARTICLE-PBL-113",
+   "title": "PBL values that FLEXPART 11.2 gives a particle: u*, w*, Obukhov length and mixing height on grids with other values in every node",
+   "kind": "direct_routine_oracle",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "scripts/turbulence/particle_pbl_oracle.f90",
+    "scripts/turbulence/particle_pbl_oracle.sh",
+    "fixtures/turbulence/particle-pbl-113-v1/"
+   ],
+   "sha256": "c0abcb71f8023ce6dc3d882db2773c9df8e0f86d690a29a876d7c07e9d0755e8",
+   "comparison": "Exact raw bytes for regeneration; binary32 replay in registration.json. Rule for the device sampler (device-registration.json); the test is gpu::pbl_sample::tests."
   },
   {
    "id": "PHYS-CONVECTIVE-PBL-63",
@@ -830,8 +893,20 @@
     "scripts/turbulence/convective_oracle.sh",
     "fixtures/turbulence/convective-pbl-63-v1/"
    ],
-   "sha256": "2a1468fb4ffdcb30f3862e8c6887da6cf1a0381d733fd6d8fc3442f433fea214",
-   "comparison": "Exact raw bytes for regeneration; binary32 replay in registration.json. No device result."
+   "sha256": "ea0f25fa793dcc54f6bbf298bd1cbbd540a03aa365bae34af30c6027a4789a13",
+   "comparison": "Exact raw bytes for regeneration; binary32 replay in registration.json. Rules for the device derivation of section P (device-registration-667.json) and for the profile selection in group option-off of section T (device-registration-668.json); no device result for the other sections."
+  },
+  {
+   "id": "PHYS-CALCPAR-REAL-667",
+   "title": "PBL derivation of FLEXPART 11.2 for a sample of real ERA5 columns",
+   "kind": "direct_routine_oracle",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "scripts/turbulence/calcpar_real_oracle.sh",
+    "fixtures/turbulence/calcpar-real-667-v1/"
+   ],
+   "sha256": "d8703570944df641f601073585228fb0884d3f787e768ba9a58cda8c6d4b8792",
+   "comparison": "Rule in registration.json and cases.json: every result that rounding admits, with bounds. The input columns are not committed, only their hash, so the oracle gate does not run it again."
   },
   {
    "id": "PHYS-ABOVE-PBL-643",
@@ -844,6 +919,45 @@
     "fixtures/turbulence/above-pbl-643-v1/"
    ],
    "sha256": "3d4c0123cbf4f713e77cd615066c55bc558ebd574f9e13170a14c0291d0a2625",
+   "comparison": "Exact raw bytes for regeneration; binary32 replay and candidate rules in registration.json. No device result."
+  },
+  {
+   "id": "PHYS-TURBULENT-X-743",
+   "title": "Conversion of the turbulent horizontal displacement to grid units on FLEXPART 11.2",
+   "kind": "direct_routine_oracle",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "scripts/turbulence/turbulent_x_oracle.f90",
+    "scripts/turbulence/turbulent_x_oracle.sh",
+    "fixtures/turbulence/turbulent-x-743-v1/"
+   ],
+   "sha256": "65692933dcff6ddf84907fa1481bcdb06c938e0fcd8c3130128f082024509067",
+   "comparison": "Registered rule and bound in registration.json, with one amendment before any device value. No device result. Exact raw bytes for regeneration."
+  },
+  {
+   "id": "PHYS-WIND-FRAME-757",
+   "title": "Direction of the turbulent horizontal displacement on FLEXPART 11.2",
+   "kind": "direct_routine_oracle",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "scripts/turbulence/wind_frame_oracle.f90",
+    "scripts/turbulence/wind_frame_oracle.sh",
+    "fixtures/turbulence/wind-frame-757-v1/"
+   ],
+   "sha256": "8b9209b2a5c6beb811de7498958b62727b60b8abe34c20bdc0743d39c83e9e3c",
+   "comparison": "Registered rule and bound in registration.json. No device result. Exact raw bytes for regeneration."
+  },
+  {
+   "id": "MET-TROPOPAUSE-651",
+   "title": "Thermal tropopause height of calcpar on FLEXPART 11.2",
+   "kind": "direct_routine_oracle",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "scripts/meteorology/tropopause_oracle.f90",
+    "scripts/meteorology/tropopause_oracle.sh",
+    "fixtures/meteorology/tropopause-651-v1/"
+   ],
+   "sha256": "b05726fb021fa8fbf063901c22b7a4945ce1131b5d62a3ba7150ba5b010cb23e",
    "comparison": "Exact raw bytes for regeneration; binary32 replay and candidate rules in registration.json. No device result."
   },
   {
@@ -919,6 +1033,28 @@
    ],
    "sha256": "e140cc6eae82b2ce8626d27174a9f6de0c9d13a91061b67f62f0d2ff4e46b064",
    "comparison": "Research probe outside the production path (src/bin/vertical-coordinate-probe.rs at 02200486b686d1e9fb4626da06a57b7687b0c32b). It adds retained FLEXPART 11.2 operands in several formats; no trajectory acceptance (#292)."
+  },
+  {
+   "id": "STANDARD-STAGE-B-113",
+   "title": "Workload and registered criteria of the native stage B run with turbulence (#113 P7)",
+   "kind": "input_definition",
+   "basis": "project",
+   "paths": [
+    "fixtures/scale/standard-stage-b-113-v1/"
+   ],
+   "sha256": "b915ffecf2cbd8dfdb88c99e7c44b81453c4c2410c7a53a01d08d95faa9f104b",
+   "comparison": "Input declaration and criteria of a composition run on native weather. Executed on the MX150, result in docs/standard-runs.md; no FLEXPART comparison."
+  },
+  {
+   "id": "STANDARD-STAGE-B-625",
+   "title": "Workload of the native stage B run with turbulence and the density drift of each particle (#625 D)",
+   "kind": "input_definition",
+   "basis": "project",
+   "paths": [
+    "fixtures/scale/standard-stage-b-625-v1/"
+   ],
+   "sha256": "7e8021d8eea882375132938076660f02575269b37e3cd700241abf76e249b563",
+   "comparison": "Input declaration of a composition check, executed on the MX150 (docs/standard-runs.md); no FLEXPART comparison."
   },
   {
    "id": "EUROPE-CAMPAIGN-613",
@@ -1284,6 +1420,39 @@
    ],
    "sha256": "732d318cfa6f93058b19f5aa00f7735de4b2bb59c24e29cbb2259f7500089662",
    "comparison": "Stored observation against cases, weather and the independent replay (scripts/corpus/pbl_case_inputs.py check). Input evidence only; #52 verdict INPUT_EQUIVALENCE_NOT_DEMONSTRATED."
+  },
+  {
+   "id": "CORPUS-FIELD-EVIDENCE-673",
+   "title": "Evidence records of the PBL cases for the #52 gate and the archived manifests of their original runs",
+   "kind": "full_executable",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "fixtures/corpus/field-evidence-673-v1/"
+   ],
+   "sha256": "18bf1b9b5b3bc386473544334347e7dfbc19dfb8424abaf35c77f9fbee2cb762",
+   "comparison": "scripts/corpus/field_evidence.py derives meteorology.oracle_transformation from the bound artifacts. Input evidence only; #52 verdict INPUT_EQUIVALENCE_NOT_DEMONSTRATED."
+  },
+  {
+   "id": "CORPUS-DENSITY-PAIR-RULE-760",
+   "title": "Registered rounding rule for the density pair in the vertical check of the #673 evidence",
+   "kind": "input_definition",
+   "basis": "project",
+   "paths": [
+    "fixtures/corpus/density-pair-760-v1/"
+   ],
+   "sha256": "d2b232db1ec94b64be331f82b8fed58d529712371744b638b60d358f692db46a",
+   "comparison": "Bound from the operation counts of #625 for scripts/corpus/field_evidence.py. A rule only; no candidate value and no verdict."
+  },
+  {
+   "id": "CORPUS-ORIGINAL-RESOLVED-151",
+   "title": "Inputs that FLEXPART 11.2 resolves in the PBL cases, in the form of the #673 evidence",
+   "kind": "full_executable",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "fixtures/corpus/original-resolved-151-v1/"
+   ],
+   "sha256": "598a4bd8b07ef54e1f0898858a901a7d63fe989c3622d10de7c263f14e5f6dff",
+   "comparison": "Bindings, case values and sample heights (scripts/corpus/original_resolved_inputs.py check). Original side only; #52 verdict INPUT_EQUIVALENCE_NOT_DEMONSTRATED."
   },
   {
    "id": "CORPUS-DEPO-007-008",

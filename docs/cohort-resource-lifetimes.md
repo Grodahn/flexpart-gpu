@@ -42,6 +42,7 @@ C, N and L as in the [plan](cohort-planning.md#resources). "Ledger wait" and "st
 | --- | --- | --- | --- | --- | --- |
 | `particles`, `transport_status`, `retirement_records`, `mass_partial_sums`, `pbl_surface_input`, `pbl_fields`, ledger | driver constructor | last step or readback | `CohortRun::complete` drops the driver and waits | yes | yes |
 | `transport_queries`, `transport_winds`, `transport_predictor_state` | first transport step | every step | with the driver | yes, from the second bracket | yes |
+| `turbulence_queries`, `turbulence_lane_status`, `turbulence_pbl_samples`, `turbulence_density_samples`, `turbulence_control`, only [with turbulence](cohort-planning.md#one-cohort-with-turbulence) | first step with turbulence | every step | with the driver | yes, from the second bracket | yes |
 | `cell_index_slot_order`, `cell_index_cursors`, `cell_index_control`, only with this [order](resident-advection.md#cell-index-order-618) | driver constructor | every step | with the driver | yes | yes |
 | `particles_upload`, `pbl_fields_upload` | driver constructor | the next submission | with the poll that finds it complete | **yes**, the first one of each batch | **yes**, if a cache serves the first bracket |
 | `release_templates` | release step | ledger check of that step | the next step replaces the handle, then its ledger wait | yes | yes |

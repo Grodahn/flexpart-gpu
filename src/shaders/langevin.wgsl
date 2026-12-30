@@ -64,7 +64,7 @@ struct LangevinDispatchParams {
     n_substeps: u32,
     dt_seconds: f32,
     rho_grad_over_rho: f32,
-    _pad0: u32,
+    fatal_word: u32,
     logical_population: u32,
 };
 
@@ -76,6 +76,10 @@ var<storage, read> hanna_params: array<HannaParams>;
 
 @group(0) @binding(2)
 var<uniform> params: LangevinDispatchParams;
+
+// Status words of the run, the same buffer as in the first stage. Only `fatal_word` is raised.
+@group(0) @binding(3)
+var<storage, read_write> run_status: array<atomic<u32>>;
 
 fn raise_key(key: vec2<u32>) -> vec2<u32> {
     return vec2<u32>(key.x + PHILOX_W0, key.y + PHILOX_W1);
@@ -176,6 +180,11 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(num_workgroups) 
         return;
     }
 
+    // The first stage wrote no profile for this lane and has already failed the run (#113).
+    if (!(hanna_params[particle_id].h > 0.0)) {
+        return;
+    }
+
     // Determine Philox blocks needed per particle:
     // 2 Gaussians (horizontal) + max(n_substeps, 1) Gaussians (vertical)
     // Each Philox block → 4 u32 → 2 Box-Muller pairs → 4 Gaussians.
@@ -201,6 +210,8 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(num_workgroups) 
         u32_to_uniform01(block1.x), u32_to_uniform01(block1.y));
 
     var hanna = hanna_params[particle_id];
+    // One of the two is zero: the host refuses a prescribed value beside sampled lanes (#625).
+    let rho_grad_over_rho = params.rho_grad_over_rho + hanna.density_quotient;
 
     // --- Horizontal turbulence: one full-dt update ---
     particle.turb_u = update_horizontal_component(
@@ -215,7 +226,7 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(num_workgroups) 
         // Legacy mode: update turb_w without displacement or PBL reflection.
         particle.turb_w = update_vertical_component(
             particle.turb_w, hanna, params.dt_seconds,
-            params.dt_seconds / hanna.tlw, params.rho_grad_over_rho, eta_w01.x);
+            params.dt_seconds / hanna.tlw, rho_grad_over_rho, eta_w01.x);
     } else {
         let dt_sub = params.dt_seconds / f32(params.n_substeps);
         let dt_over_tlw = dt_sub / hanna.tlw;
@@ -229,7 +240,7 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(num_workgroups) 
             // The sign that the previous substep left, also if it belongs to an earlier step.
             particle.turb_w = f32(particle.cbt) * update_vertical_component(
                 particle.turb_w, hanna, dt_sub,
-                dt_over_tlw, params.rho_grad_over_rho, eta);
+                dt_over_tlw, rho_grad_over_rho, eta);
 
             let z_before = particle.pos_z;
             let position = displace_in_layer(z_before, particle.turb_w * hanna.sigw * dt_sub, h);
@@ -250,6 +261,12 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(num_workgroups) 
                 hanna.zeta = clamp(z_before / hanna.h, 0.0, 1.0);
             }
         }
+    }
+
+    // The first stage checked the inputs, so only an overflow of finite values arrives here (#668).
+    // The result is stored as it is, because a caller with its own buffers reads no run status.
+    if (!are_finite(vec4<f32>(particle.pos_z, particle.turb_u, particle.turb_v, particle.turb_w))) {
+        atomicStore(&run_status[params.fatal_word], 1u);
     }
 
     // Only the changed fields. A mass word is never assigned here (docs/mass-ledger.md).

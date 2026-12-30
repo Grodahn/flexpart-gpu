@@ -5,7 +5,8 @@
 //! dispatch and budget limit admits, and then the largest number of cohorts that fit together.
 //! It only calculates: it opens no device, allocates no population and does not schedule.
 //!
-//! The estimate covers the deterministic forward transport and refuses every other feature.
+//! The estimate covers the deterministic forward transport, and one cohort with turbulence on
+//! canonical weather (#113 P7). It refuses every other feature.
 //! `docs/cohort-planning.md` owns the memory model, the margins and the handoff to #577. #163 owns
 //! the complete contract of cohort execution.
 
@@ -13,7 +14,7 @@ mod inventory;
 
 pub use inventory::{ResourceLifetime, ResourceOwner, ResourcePlace};
 
-use super::config::{ForwardTimeLoopConfig, ForwardTimeLoopMode};
+use super::config::{ForwardDepositionOperators, ForwardTimeLoopConfig, ForwardTimeLoopMode};
 use super::options::{is_compaction_enabled, is_validation_mode};
 use super::sampling_order::TransportSamplingOrder;
 use crate::gpu::meteorology::shared_wind::cell_index_order::INDEXED_SAMPLE_STORAGE_BUFFERS;
@@ -21,7 +22,7 @@ use crate::gpu::retirement_records::RetirementRecords;
 use crate::gpu::workgroups_1d;
 use crate::particle_identity::{LogicalParticleIdentityError, LogicalParticlePopulation};
 use crate::simulation::weather::WeatherMemory;
-use inventory::{resources, Resource, Space, CELL_INDEX_SLOT_ORDER};
+use inventory::{resources, turbulence_resources, Resource, Space, CELL_INDEX_SLOT_ORDER};
 use serde::Serialize;
 use std::ops::Range;
 use thiserror::Error;
@@ -46,6 +47,14 @@ pub enum CohortPlanError {
     /// The run uses a feature whose resources the estimate does not contain.
     #[error("the cohort plan does not cover this feature: {0}")]
     UnsupportedFeature(&'static str),
+    /// A run with turbulence is planned for one cohort only (#113 P7).
+    #[error("a run with turbulence needs one cohort, this population needs {cohorts}: {limit}")]
+    SeveralCohorts {
+        /// Cohorts of the partition that the limits would require.
+        cohorts: u64,
+        /// Why one cohort does not hold the population.
+        limit: LimitingConstraint,
+    },
     /// The cell index order does not support this run (#618).
     #[error("cell index order of the transport sampler: {0}")]
     CellIndexOrder(&'static str),
@@ -162,8 +171,8 @@ impl From<&wgpu::Limits> for CohortDeviceLimits {
     }
 }
 
-/// Features of a forward run that need memory. Only [`Self::DETERMINISTIC`] is supported, with either
-/// order of the transport sampler.
+/// Features of a forward run that need memory. A plan exists for [`Self::DETERMINISTIC`], with either
+/// order of the transport sampler, and for [`Self::STANDARD`] with one cohort.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[allow(clippy::struct_excessive_bools)] // independent run options, each refused by name
 pub struct CohortRunFeatures {
@@ -179,6 +188,8 @@ pub struct CohortRunFeatures {
     pub deposition_probabilities: bool,
     /// Concentration grids (`accumulate_concentration_grid`).
     pub concentration_output: bool,
+    /// Dry and wet deposition of the driver. Deterministic advection never has them.
+    pub deposition: ForwardDepositionOperators,
     /// Order of the slots in the transport sampler. The cell index order adds its buffers.
     pub sampling_order: TransportSamplingOrder,
 }
@@ -192,7 +203,18 @@ impl CohortRunFeatures {
         spatial_sort: false,
         deposition_probabilities: false,
         concentration_output: false,
+        deposition: ForwardDepositionOperators::NONE,
         sampling_order: TransportSamplingOrder::Slot,
+    };
+
+    /// Transport with turbulence, without deposition and gridded output (#113 P7).
+    ///
+    /// The plan needs [`MeteorologyResidency::with_pbl_surface`],
+    /// [`MeteorologyResidency::with_air_density`] and one cohort. It counts memory. It does not say
+    /// that the physics of such a run is complete.
+    pub const STANDARD: Self = Self {
+        mode: ForwardTimeLoopMode::Standard,
+        ..Self::DETERMINISTIC
     };
 
     /// Features that a driver with this configuration has in this process. The driver reads the
@@ -210,32 +232,82 @@ impl CohortRunFeatures {
             spatial_sort: config.spatial_sort.is_some(),
             deposition_probabilities: config.collect_deposition_probabilities_each_step,
             concentration_output,
+            deposition: match mode {
+                ForwardTimeLoopMode::Standard => config.deposition,
+                ForwardTimeLoopMode::DeterministicAdvectionOnly => ForwardDepositionOperators::NONE,
+            },
             sampling_order: config.transport_sampling_order,
         }
     }
 
+    /// Refuse what the cohort scheduler cannot run. A plan for turbulence is no permission to run
+    /// it in cohorts.
     pub(super) fn require_supported(self) -> Result<(), CohortPlanError> {
+        if self.mode != ForwardTimeLoopMode::DeterministicAdvectionOnly {
+            return Err(CohortPlanError::UnsupportedFeature(
+                "forward physics beyond deterministic advection",
+            ));
+        }
+        self.require_counted()
+    }
+
+    /// Refuse a run whose resources the plan does not contain.
+    fn require_planned(self, met: &MeteorologyResidency) -> Result<(), CohortPlanError> {
+        self.require_counted()?;
+        match self.mode {
+            ForwardTimeLoopMode::DeterministicAdvectionOnly => Ok(()),
+            ForwardTimeLoopMode::Standard => self.require_planned_turbulence(met),
+        }
+    }
+
+    fn require_planned_turbulence(self, met: &MeteorologyResidency) -> Result<(), CohortPlanError> {
+        if self.sampling_order != TransportSamplingOrder::Slot {
+            return Err(CohortPlanError::CellIndexOrder(
+                "only deterministic forward advection",
+            ));
+        }
+        if !met.pbl_surface {
+            return Err(CohortPlanError::UnsupportedFeature(
+                "turbulence without the PBL grids of the weather stream",
+            ));
+        }
+        if !met.air_density {
+            return Err(CohortPlanError::UnsupportedFeature(
+                "turbulence without the air density of the weather stream",
+            ));
+        }
+        // Only the scheduler waits for every step, and it does not run turbulence.
+        if met.preparation_between_steps {
+            return Err(CohortPlanError::UnsupportedFeature(
+                "turbulence with a preparation between two steps",
+            ));
+        }
+        Ok(())
+    }
+
+    /// Refuse features without any row in the inventory.
+    fn require_counted(self) -> Result<(), CohortPlanError> {
         // Without `..`, so that a new feature does not compile until it is planned or refused.
         let Self {
-            mode,
+            // The callers decide about it.
+            mode: _,
             compaction,
             separated_turbulence,
             spatial_sort,
             deposition_probabilities,
             concentration_output,
+            deposition,
             // Planned by the inventory.
             sampling_order: _,
         } = self;
         for (active, name) in [
-            (
-                mode != ForwardTimeLoopMode::DeterministicAdvectionOnly,
-                "forward physics beyond deterministic advection",
-            ),
             (compaction, "particle compaction"),
             (separated_turbulence, "separated turbulence kernels"),
             (spatial_sort, "host spatial sort"),
             (deposition_probabilities, "deposition probability output"),
             (concentration_output, "concentration output"),
+            (deposition.dry, "dry deposition"),
+            (deposition.wet, "wet deposition"),
         ] {
             if active {
                 return Err(CohortPlanError::UnsupportedFeature(name));
@@ -257,6 +329,7 @@ pub enum MeteorologyOwnership {
 }
 
 /// Prepared analyses that exist at the same time.
+#[allow(clippy::struct_excessive_bools)] // independent requests of a run, serialized by name
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 pub struct MeteorologyResidency {
     /// Columns in X of the meteorological grid, which is also the release grid.
@@ -283,6 +356,12 @@ pub struct MeteorologyResidency {
     /// Whether each analysis also has air density and its gradient (#625).
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub air_density: bool,
+    /// Whether each analysis also has the derived PBL grids (#667).
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub pbl_surface: bool,
+    /// Whether each analysis also has the tropopause height (#651).
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub tropopause: bool,
     /// Whether each analysis is prepared and confirmed while no step of any resident cohort is in
     /// flight. See [`Self::with_preparation_between_steps`].
     #[serde(skip_serializing_if = "std::ops::Not::not")]
@@ -304,6 +383,8 @@ impl MeteorologyResidency {
             cached_host_bytes: 0,
             native_uploads_retained: false,
             air_density: false,
+            pbl_surface: false,
+            tropopause: false,
             preparation_between_steps: false,
         }
     }
@@ -330,6 +411,24 @@ impl MeteorologyResidency {
     #[must_use]
     pub const fn with_air_density(mut self) -> Self {
         self.air_density = true;
+        self
+    }
+
+    /// Count the grids of
+    /// [`WeatherStream::with_pbl_surface`](crate::simulation::weather::WeatherStream::with_pbl_surface).
+    /// Call it before [`Self::with_weather_cache`], whose entries then have them too.
+    #[must_use]
+    pub const fn with_pbl_surface(mut self) -> Self {
+        self.pbl_surface = true;
+        self
+    }
+
+    /// Count the field of
+    /// [`WeatherStream::with_tropopause`](crate::simulation::weather::WeatherStream::with_tropopause).
+    /// Call it before [`Self::with_weather_cache`], whose entries then have it too.
+    #[must_use]
+    pub const fn with_tropopause(mut self) -> Self {
+        self.tropopause = true;
         self
     }
 
@@ -585,7 +684,7 @@ pub struct CohortPlan {
     /// Every resource at the planned capacity.
     pub resources: Vec<ResourceEstimate>,
     /// Conditions under which the estimate holds.
-    pub assumptions: &'static [&'static str],
+    pub assumptions: Vec<&'static str>,
 }
 
 /// Conditions that the planner cannot check.
@@ -599,6 +698,12 @@ const ASSUMPTIONS: &[&str] = &[
     "the host result of a cohort run (96 bytes per logical particle) is part of the declared bytes",
 ];
 
+/// Further conditions of a run with turbulence.
+const TURBULENCE_ASSUMPTIONS: &[&str] = &[
+    "host wind and surface fields of the step input are part of the declared bytes",
+    "memory only: turbulence is not scientifically complete",
+];
+
 impl CohortPlan {
     /// Calculate the plan. The same request always gives the same plan.
     ///
@@ -606,7 +711,7 @@ impl CohortPlan {
     /// Refuses unsupported features, invalid inputs, overflowing sizes and limits that do not even
     /// admit one particle. It never reduces the population.
     pub fn new(request: &CohortPlanRequest) -> Result<Self, CohortPlanError> {
-        request.features.require_supported()?;
+        request.features.require_planned(&request.meteorology)?;
         LogicalParticlePopulation::new(request.logical_particles)?;
         let max_intervals = RetirementRecords::MAX_STEPS as u64 - 1;
         if request.transport_intervals > max_intervals {
@@ -636,8 +741,12 @@ impl CohortPlan {
             });
         }
         request.meteorology.validate(limits)?;
+        let mut resources = resources(&request.meteorology, order)?;
+        if request.features.mode == ForwardTimeLoopMode::Standard {
+            resources.extend(turbulence_resources());
+        }
         let model = MemoryModel {
-            resources: resources(&request.meteorology, order)?,
+            resources,
             caps: EffectiveBufferCaps::new(limits, request.per_buffer_margin)?,
             max_workgroups: limits.max_compute_workgroups_per_dimension,
             preparation_between_steps: request.meteorology.preparation_between_steps,
@@ -648,7 +757,15 @@ impl CohortPlan {
                 "host memory budget",
             )?,
         };
-        model.plan(request)
+        let plan = model.plan(request)?;
+        match (request.features.mode, plan.capacity_limit) {
+            // Only a population of several cohorts has a limit.
+            (ForwardTimeLoopMode::Standard, Some(limit)) => Err(CohortPlanError::SeveralCohorts {
+                cohorts: plan.cohort_count,
+                limit,
+            }),
+            _ => Ok(plan),
+        }
     }
 
     /// Order of the transport sampler whose buffers the plan contains.
@@ -1012,7 +1129,10 @@ impl MemoryModel {
                     })
                 })
                 .collect::<Result<_, CohortPlanError>>()?,
-            assumptions: ASSUMPTIONS,
+            assumptions: match request.features.mode {
+                ForwardTimeLoopMode::DeterministicAdvectionOnly => ASSUMPTIONS.to_vec(),
+                ForwardTimeLoopMode::Standard => [ASSUMPTIONS, TURBULENCE_ASSUMPTIONS].concat(),
+            },
         })
     }
 }

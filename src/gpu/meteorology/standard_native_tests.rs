@@ -85,7 +85,9 @@ fn run(input: Input) -> Record {
     };
     let mut ledger = Vec::new();
     while let Some(bracket) = pollster::block_on(stream.next_bracket()).unwrap() {
-        let [first, last] = bracket.analyses().map(|analysis| analysis.epoch());
+        let [first, last] = bracket
+            .analyses()
+            .map(crate::simulation::weather::PreparedWeather::epoch);
         let mut slot = CanonicalMeteorologySlot::default();
         let prepared = driver
             .prepare_canonical_meteorology(bracket.canonical().unwrap(), &mut slot)
@@ -270,5 +272,6 @@ fn test_standard_native_admission_leaves_the_deterministic_run_unchanged() {
         let particles = pollster::block_on(driver.test_raw_particles());
         bytemuck::cast_slice::<_, u8>(&particles).to_vec()
     });
-    assert!(states[0] == states[1]);
+    let equal = states[0] == states[1];
+    assert!(equal, "the particles differ");
 }

@@ -34,7 +34,6 @@ use std::{
     path::{Path, PathBuf},
     rc::Rc,
     sync::Arc,
-    time::Instant,
 };
 
 pub(super) const WORKLOAD_SCHEMA: &str = "flexpart-gpu.standard-workload.v1";
@@ -149,6 +148,7 @@ struct Release {
 /// Memory limits. No result depends on them.
 #[derive(Deserialize, Serialize, Clone, Copy)]
 #[serde(deny_unknown_fields)]
+#[allow(clippy::struct_field_names)] // The unit belongs to each key of the workload.
 struct Resources {
     host_budget_bytes: u64,
     host_reserve_bytes: u64,

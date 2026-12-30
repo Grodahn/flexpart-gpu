@@ -35,6 +35,8 @@ fn edited(bytes: Vec<u8>, mut change: impl FnMut(&mut eccodes::BufMessage)) -> V
         change(&mut copy);
         copy.write_to_file(&path, false).expect("write");
         result.push(fs::read(&path).expect("message"));
+        // ecCodes overwrites an existing file without shortening it.
+        fs::remove_file(&path).expect("message file");
     }
     result
 }

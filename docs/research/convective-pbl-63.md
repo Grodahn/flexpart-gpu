@@ -76,12 +76,13 @@ is not neutral. The first substep uses `hanna`, each later one `hanna_short` at 
 ### Device result (#668)
 
 [`hanna_profiles.wgsl`](../../src/shaders/hanna_profiles.wgsl) has the rule of the original. The [rule for the comparison](../../fixtures/turbulence/convective-pbl-63-v1/device-registration-668.json)
-was registered before the first device value.
+was registered before the first device value. All checks passed on the MX150 (Vulkan, driver 582.42) at `aa52870b` and before on WARP (DX12).
+On the MX150 the largest relative difference from the original is 7.7e-6, against the rule of 1e-4.
 
 | Claim | Check | Result |
 | --- | --- | --- |
 | The regime of the original at the bound and away from it, in each of three substeps | [test](../../tests/turbulence_regime_668.rs): the production kernel with L of the case, 90 rows; two states also with 1/L, 30 rows. Diagnostic text records branch and profile | branch equal in all rows, no value outside the rule |
-| Refresh in each substep at the height of the original | the same rows. Wrong rules: ratio 1 as neutral, `hanna` in each substep, height after the displacement | each wrong rule fails (114, 20 and 143 values on WARP) |
+| Refresh in each substep at the height of the original | the same rows. Wrong rules: ratio 1 as neutral, `hanna` in each substep, height after the displacement | each wrong rule fails (114, 20 and 143 values) |
 | No limit hid a wrong value of a valid state | 324 lanes with u\* down to 1e-8 m/s, 1/L from 0 to 1e22 1/m, z = 0 and z = h | all profiles finite |
 | Invalid 1/L, u\*, w\*, mixing height | [canonical weather](../../src/gpu/meteorology/pbl_surface_tests.rs) and [host winds](../../src/simulation/timeloop/turbulence_tests.rs), both drivers | the run ends with an error before a particle moves |
 | Invalid velocity, density gradient or overflow | the same tests and [both kernel paths](../../src/gpu/turbulence_inputs_tests.rs) | the same step ends with an error; nothing is replaced by 0 |

@@ -78,16 +78,25 @@ impl ForwardTimeLoopDriver {
         }
 
         let report = self.run_timestep(met, forcing).await?;
+        let observation = self.observe_accepted_step(met, &report).await;
+        // This is the first wait of the step, so a stalled device is noticed here.
+        let observation = self.device_failure.record(observation)?;
+        Ok((report, observation))
+    }
+
+    async fn observe_accepted_step(
+        &self,
+        met: &CanonicalMeteorologyResources<'_>,
+        report: &ForwardStepReport,
+    ) -> Result<Option<ForwardPblObservation>, TimeLoopError> {
         self.require_forward_ledger_success().await?;
         let step = self
             .latest_submitted_ledger_step
             .ok_or(TimeLoopError::MassLedgerUnavailable)?;
         if self.is_terminal_ledger_step(step)? {
-            return Ok((report, None));
+            return Ok(None);
         }
-
-        let observation = self.download_pbl_observation(met, &report).await?;
-        Ok((report, Some(observation)))
+        self.download_pbl_observation(met, report).await.map(Some)
     }
 
     async fn download_pbl_observation(

@@ -432,7 +432,7 @@ fn corpus_run_refuses_unqualified_resolved_input_observation_before_output() {
     let root = tempfile::tempdir().expect("temporary directory");
     let out = root.path().join("must-not-exist");
     let cases = [
-        ("PBL-STABLE-004-R2", "#625 D"),
+        ("PBL-STABLE-004-R2", "export of the sampled density pair"),
         ("PBL-NEUTRAL-005-R2", "#650/#739"),
         ("PBL-UNSTABLE-006-R2", "#630"),
         ("ADV-ANA-001", "scoped to the revised M3 PBL cases"),

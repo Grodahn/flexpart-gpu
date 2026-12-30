@@ -21,16 +21,16 @@ outside this slice. No simulation caller switches execution route here.
 ## Canonical route and admission
 
 The supported composition to reuse is [standard-run](../../src/bin/standard-run/run.rs):
-`PreparedDatasetSource` → `WeatherStream::with_pbl_surface` → resident
-`CanonicalMeteorologyResources` → `ForwardTimeLoopDriver::run_timestep`.
+`PreparedDatasetSource` → `WeatherStream::with_pbl_surface` and
+`with_air_density` → resident `CanonicalMeteorologyResources` →
+`ForwardTimeLoopDriver::run_timestep`.
 P6/P7 already derive PBL grids per analysis and sample them at the start
 position and time of the step. The prepared common-height U/V/W data are read
-by resident Petterssen transport. After #625 D, the candidate weather stream
-must also request `with_air_density`. Both lane values must come from the
-shared-height #647 sampler on the same query positions and pass time.
-The density extension of the observer follows the #625 D integration
-and reads the existing D output before any quotient is substituted in the
-evidence. Repeat the matched test against that combined head.
+by resident Petterssen transport. Since #625 D (#822) the step also samples
+the density and its gradient with the #647 sampler, on the same query
+positions and pass time, and it is refused without `with_air_density`.
+The observer does not export this pair yet. A later slice reads the two
+sampled values, not their quotient.
 
 The [R2 GRIB generator](../../scripts/generate_pbl_grib.py) produces the
 original's global synthetic GRIB1 inputs. The native standard-mode particle
@@ -44,7 +44,7 @@ and target qualification open with #151/#113/#520.
 
 `corpus-run --case <R2-case> --observe-resolved-inputs` returns exit 2
 before opening an adapter or creating output. The refusal identifies the
-weather/target, density and release blockers. #630 owns local step ordering,
+weather/target, density-export and release blockers. #630 owns local step ordering,
 pass count and substep identities after its registered comparison. A
 qualified observation of the current single pass can feed #151 before
 #630 finishes. It cannot certify adaptive or multi-pass coverage. If a
@@ -99,11 +99,14 @@ R2 samples once the native route is admitted.
 
 ## Qualification
 
-The matched canonical test passed on NVIDIA GeForce MX150, Vulkan driver
+The matched canonical test passed at `c4ec5e39e3e7cbbc6f5e9e52b3faaa3ea1a354a4`,
+which includes #625 D, on NVIDIA GeForce MX150, Vulkan driver
 582.42, with the shared measurement lock held. Both runs processed three
 analyses, eight transport steps and the terminal ledger boundary. Raw
 particles, ledger boundaries, operator traces and reported Philox counters
 matched. Both final raw particle buffers had SHA-256
+`4bef219606be21d8d7bc8b698bbb8acc93ae7394add962c0a53a1a5cbf1b1214`.
+Before #625 D, at `90cb1d350efdd6dc3894eba1ca1436ef3ad39d13`, both had
 `be61ced365186107ffdaaf25d73fbc692c5055aa027722fe101ad6662f65bd4d`.
 The legacy one-seed R2 regression, host admission check and offline
 #52/#673, density, release-distribution and original-observer tests also passed.
@@ -121,7 +124,7 @@ python scripts/corpus/test_field_evidence.py
 python scripts/corpus/test_density_pair.py
 ```
 
-Once native R2 admission and the D/release handoffs are qualified, run
+Once native R2 admission, the density export and the release handoff are qualified, run
 matched canonical candidate executions on each of the three R2 fixtures,
 with and without the observer. The future enabled invocation uses
 `--case <R2-case> --seed-index 0 --observe-resolved-inputs --out-dir <new-dir>`.

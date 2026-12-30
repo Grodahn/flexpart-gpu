@@ -1280,8 +1280,8 @@ fn resolved_input_admission(cases: &[String]) -> String {
     }
     format!(
         "{case}: canonical resolved-input observation blocked (#151, #520). \
-         Needs qualified R2 weather and vertical target, sampled density drift (#625 D), \
-         and production release state (#650/#739). Local-step coverage depends on #630."
+         Needs qualified R2 weather and vertical target, export of the sampled density pair \
+         (#520), and production release state (#650/#739). Local-step coverage depends on #630."
     )
 }
 

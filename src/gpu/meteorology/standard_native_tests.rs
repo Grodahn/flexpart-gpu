@@ -89,6 +89,7 @@ fn run(input: Input) -> Record {
     };
     let mut ledger = Vec::new();
     let mut previous_particles = Vec::<crate::particles::Particle>::new();
+    let mut checked_analyses = 0;
     while let Some(bracket) = pollster::block_on(stream.next_bracket()).unwrap() {
         let [first, last] = bracket
             .analyses()
@@ -108,6 +109,7 @@ fn run(input: Input) -> Record {
         while driver.has_remaining_steps()
             && (driver.current_time_seconds() < last || stream.require_complete().is_ok())
         {
+            let mut observed_lanes = None;
             let report = if input == Input::Observed {
                 let (report, observation) =
                     pollster::block_on(driver.run_timestep_observing_pbl(&owners, &forcing))
@@ -133,7 +135,7 @@ fn run(input: Input) -> Record {
                         .all(|pair| pair[0] < pair[1]));
                     assert!(observation.wind_model_heights_agl_m.len() >= 2);
                     assert_eq!(observation.lanes.len(), PARTICLES);
-                    for lane in observation.lanes {
+                    for lane in &observation.lanes {
                         assert!(lane.ustar_m_s.is_finite() && lane.ustar_m_s > 0.0);
                         assert!(lane.wstar_m_s.is_finite());
                         assert!(lane.inverse_obukhov_length_m_inv.is_finite());
@@ -149,6 +151,9 @@ fn run(input: Input) -> Record {
                             );
                             assert_eq!(lane.height_agl_m.to_bits(), prior.pos_z.to_bits());
                         }
+                    }
+                    if observation.sample_epoch_seconds == first {
+                        observed_lanes = Some(observation.lanes);
                     }
                 } else {
                     assert!(
@@ -178,6 +183,10 @@ fn run(input: Input) -> Record {
             }
             let particles = pollster::block_on(driver.test_raw_particles());
             let pbl = pollster::block_on(driver.test_pbl_state());
+            if let Some(lanes) = observed_lanes {
+                assert_lanes_match_analysis(&lanes, &pbl);
+                checked_analyses += 1;
+            }
             previous_particles = particles.clone();
             record
                 .step_contracts
@@ -186,6 +195,13 @@ fn run(input: Input) -> Record {
                 .states
                 .push((bytemuck::cast_slice(&particles).to_vec(), bits(&pbl)));
         }
+    }
+    if input == Input::Observed {
+        assert_eq!(
+            checked_analyses,
+            ANALYSES - 1,
+            "analyses with checked lanes"
+        );
     }
     stream.require_complete().unwrap();
     pollster::block_on(driver.finalize()).unwrap();
@@ -202,6 +218,36 @@ fn run(input: Input) -> Record {
                "particles_sha256": crate::content_digest::sha256_hex(&record.host_particles)})
     );
     record
+}
+
+/// At the time of an analysis the sampler interpolates its grids only horizontally, so each named
+/// value of a lane follows from the grid of the same quantity. The mixing height is the largest
+/// corner of both analyses and has at least the corners of this one.
+fn assert_lanes_match_analysis(
+    lanes: &[crate::simulation::timeloop::ForwardPblLaneObservation],
+    grids: &PblState,
+) {
+    let bilinear = |grid: &ndarray::Array2<f32>, [x, y]: [usize; 2], [fx, fy]: [f32; 2]| {
+        let row = |x: usize| grid[[x, y]] * (1.0 - fy) + grid[[x, y + 1]] * fy;
+        row(x) * (1.0 - fx) + row(x + 1) * fx
+    };
+    for lane in lanes {
+        let cell = lane.cells_xy.map(|cell| usize::try_from(cell).unwrap());
+        for (name, observed, grid) in [
+            ("u*", lane.ustar_m_s, &grids.ustar),
+            ("w*", lane.wstar_m_s, &grids.wstar),
+            ("1/L", lane.inverse_obukhov_length_m_inv, &grids.oli),
+        ] {
+            let expected = bilinear(grid, cell, lane.fractions_xy);
+            assert!(
+                (observed - expected).abs() <= 1.0e-5 * expected.abs().max(1.0e-3),
+                "{name}: {observed} instead of {expected}"
+            );
+        }
+        let [x, y] = cell;
+        let corners = [[x, y], [x + 1, y], [x, y + 1], [x + 1, y + 1]].map(|i| grids.hmix[i]);
+        assert!(corners.iter().all(|&corner| lane.mixing_height_m >= corner));
+    }
 }
 
 /// Every slot has a positive density and its gradient after a step with turbulence.

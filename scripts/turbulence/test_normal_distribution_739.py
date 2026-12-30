@@ -5,7 +5,7 @@ import unittest
 
 from normal_distribution_739 import (
     FORCED_WORDS, LEVEL, ROUTES, SAMPLE_SIZE, atom_p, expected_pair, forced_pass,
-    observes_unbounded_baseline, unbounded_pair,
+    observes_unbounded_baseline, trace_row, unbounded_pair,
 )
 
 
@@ -50,6 +50,17 @@ class NormalDistributionControls(unittest.TestCase):
         report["routes_equal_bits"] = True
         routes["separated"]["failed_tests"].pop()
         self.assertFalse(observes_unbounded_baseline(report))
+
+    def test_trace_distinguishes_log_error_from_radius_arithmetic(self):
+        uniform = 1 - 2**-24
+        inaccurate_log = -2**-23
+        radius = math.sqrt(-2 * inaccurate_log)
+        row = trace_row((2**32 - 1, 0), (uniform, uniform, inaccurate_log, radius), (radius, 0))
+        self.assertEqual(row["bits"][0:2], ["3f7fffff", "3f7fffff"])
+        self.assertEqual(row["reference_clamped_uniform"], uniform)
+        self.assertGreater(row["log_absolute_error"], 0)
+        self.assertEqual(row["radius_error_given_observed_log"], 0)
+        self.assertEqual(row["magnitude_difference_from_trace_radius"], 0)
 
 
 if __name__ == "__main__":

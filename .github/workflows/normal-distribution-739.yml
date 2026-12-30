@@ -8,6 +8,7 @@ on:
       - scripts/turbulence/test_normal_distribution_739.py
       - tests/normal_distribution_739.rs
       - tests/support/normal_distribution_739.wgsl
+      - tests/support/normal_trace_739.wgsl
   workflow_dispatch:
 
 permissions:

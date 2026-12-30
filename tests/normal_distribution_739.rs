@@ -1,4 +1,4 @@
-//! Deferred isolated WGSL probe of the two Langevin normal transforms.
+//! Isolated WGSL probe of the two Langevin normal transforms.
 
 use std::{env, fs, path::Path};
 
@@ -37,7 +37,31 @@ fn sha256(bytes: &[u8]) -> String {
     format!("{:x}", Sha256::digest(bytes))
 }
 
-fn capture(ctx: &GpuContext, shader: &str) -> Vec<u8> {
+fn trace_shader(shader: &str) -> String {
+    // Expose the same radius calculation in a second entry point so the
+    // ordinary sample and its pipeline do not depend on instrumentation.
+    let (_, body) = shader
+        .split_once("fn box_muller_normals(u0: f32, u1: f32) -> vec2<f32> {")
+        .expect("normal function signature");
+    let (setup, _) = body
+        .split_once("    let radius = sqrt(-2.0 * log(radius_uniform));")
+        .expect("production radius expression");
+    let dispatch = include_str!("support/normal_trace_739.wgsl");
+    format!(
+        "{shader}\nfn trace_box_muller(u0: f32, u1: f32) -> vec4<f32> {{{setup}    \
+         let radius_log = log(radius_uniform);\n    \
+         let radius = sqrt(-2.0 * radius_log);\n    \
+         return vec4<f32>(u0, radius_uniform, radius_log, radius);\n}}\n{dispatch}"
+    )
+}
+
+fn capture(
+    ctx: &GpuContext,
+    shader: &str,
+    entry_point: &str,
+    invocations: u32,
+    pair_count: usize,
+) -> Vec<u8> {
     let module = ctx
         .device
         .create_shader_module(wgpu::ShaderModuleDescriptor {
@@ -50,7 +74,7 @@ fn capture(ctx: &GpuContext, shader: &str) -> Vec<u8> {
             label: Some("#739 normal probe"),
             layout: None,
             module: &module,
-            entry_point: Some("main"),
+            entry_point: Some(entry_point),
             compilation_options: wgpu::PipelineCompilationOptions::default(),
             cache: None,
         });
@@ -61,7 +85,6 @@ fn capture(ctx: &GpuContext, shader: &str) -> Vec<u8> {
             contents: bytemuck::cast_slice(&FORCED_WORDS),
             usage: wgpu::BufferUsages::STORAGE,
         });
-    let pair_count = SAMPLE_SIZE as usize * 3 + FORCED_WORDS.len();
     // NaN sentinels make an unwritten lane a failed observation.
     let output = ctx
         .device
@@ -91,7 +114,6 @@ fn capture(ctx: &GpuContext, shader: &str) -> Vec<u8> {
         let mut pass = encoder.begin_compute_pass(&wgpu::ComputePassDescriptor::default());
         pass.set_pipeline(&pipeline);
         pass.set_bind_group(0, &bind_group, &[]);
-        let invocations = SAMPLE_SIZE + u32::try_from(FORCED_WORDS.len()).unwrap();
         pass.dispatch_workgroups(invocations.div_ceil(64), 1, 1);
     }
     ctx.submit_and_wait(encoder.finish()).expect("submission");
@@ -120,22 +142,41 @@ fn test_normal_distribution_739_capture_device_pairs() {
         ("separated", include_str!("../src/shaders/langevin.wgsl")),
     ];
     let mut routes = serde_json::Map::new();
+    let forced_count = u32::try_from(FORCED_WORDS.len()).unwrap();
     for (name, source) in sources {
         let shader = shader(source);
-        let bytes = capture(&ctx, &shader);
+        let bytes = capture(
+            &ctx,
+            &shader,
+            "main",
+            SAMPLE_SIZE + forced_count,
+            SAMPLE_SIZE as usize * 3 + FORCED_WORDS.len(),
+        );
+        let trace_shader = trace_shader(&shader);
+        let trace = capture(
+            &ctx,
+            &trace_shader,
+            "trace_forced",
+            forced_count,
+            2 * FORCED_WORDS.len(),
+        );
         fs::write(directory.join(format!("{name}.wgsl")), &shader).unwrap();
         fs::write(directory.join(format!("{name}.f32le")), &bytes).unwrap();
+        fs::write(directory.join(format!("{name}-trace.wgsl")), &trace_shader).unwrap();
+        fs::write(directory.join(format!("{name}-trace.f32le")), &trace).unwrap();
         routes.insert(
             name.into(),
             json!({
                 "production_source_sha256": sha256(source.as_bytes()),
                 "shader_sha256": sha256(shader.as_bytes()),
                 "output_sha256": sha256(&bytes),
+                "trace_shader_sha256": sha256(trace_shader.as_bytes()),
+                "trace_output_sha256": sha256(&trace),
             }),
         );
     }
     let manifest = json!({
-        "schema": "flexpart-gpu.normal-probe-739.v1",
+        "schema": "flexpart-gpu.normal-probe-739.v2",
         "revision": revision,
         "adapter": GpuAdapterEvidence::from_context(&ctx),
         "forced_words": FORCED_WORDS,

@@ -104,11 +104,41 @@ def checked_bytes(path, expected_hash):
     return data
 
 
+def trace_row(words, observed, normal):
+    """Compare each observed stage with binary64 arithmetic and preserve the original bits."""
+    uniform, clamped, radius_log, radius = observed
+    if not all(math.isfinite(value) for value in observed) or not 0 < clamped <= 1 or radius_log > 0:
+        raise ValueError(f"{words}: invalid intermediate readback")
+    expected_uniform = (words[0] >> 8) / 2**24
+    expected_clamped = min(max(expected_uniform, 2**-126), 1 - 2**-24)
+    log_reference = math.log(clamped)
+    radius_reference = math.sqrt(-2 * log_reference)
+    radius_from_observed_log = math.sqrt(-2 * radius_log)
+    normal_magnitude = math.hypot(*normal)
+    return {
+        "words": words,
+        "uniform": uniform,
+        "clamped_uniform": clamped,
+        "log": radius_log,
+        "radius": radius,
+        "bits": [f"{bits:08x}" for bits in struct.unpack("<4I", struct.pack("<4f", *observed))],
+        "reference_uniform": expected_uniform,
+        "reference_clamped_uniform": expected_clamped,
+        "reference_log_at_observed_input": log_reference,
+        "reference_radius_at_observed_input": radius_reference,
+        "binary64_radius_from_observed_log": radius_from_observed_log,
+        "unmodified_normal_magnitude": normal_magnitude,
+        "log_absolute_error": abs(radius_log - log_reference),
+        "radius_error_given_observed_log": abs(radius - radius_from_observed_log),
+        "magnitude_difference_from_trace_radius": abs(normal_magnitude - radius),
+    }
+
+
 def evaluate(directory, adapter_class, revision):
     manifest = json.loads((directory / "capture.json").read_text(encoding="utf-8"))
     adapter = manifest["adapter"]
     if (
-        manifest["schema"] != "flexpart-gpu.normal-probe-739.v1"
+        manifest["schema"] not in ("flexpart-gpu.normal-probe-739.v1", "flexpart-gpu.normal-probe-739.v2")
         or manifest["revision"] != revision
         or manifest["sample_size"] != SAMPLE_SIZE
         or manifest["forced_words"] != [list(pair) for pair in FORCED_WORDS]
@@ -146,6 +176,15 @@ def evaluate(directory, adapter_class, revision):
             "range_pass": range_pass, "forced": controls,
             "passed": range_pass and not failures and all(row["passed"] for row in controls),
         }
+        if manifest["schema"] == "flexpart-gpu.normal-probe-739.v2":
+            checked_bytes(directory / f"{route}-trace.wgsl", hashes["trace_shader_sha256"])
+            trace = checked_bytes(directory / f"{route}-trace.f32le", hashes["trace_output_sha256"])
+            if len(trace) != 16 * len(FORCED_WORDS):
+                raise ValueError(f"{route}: incomplete intermediate readback")
+            report["routes"][route]["forced_intermediates"] = [
+                trace_row(words, observed, normal)
+                for words, observed, normal in zip(FORCED_WORDS, struct.iter_unpack("<4f", trace), forced)
+            ]
     report["routes_equal_bits"] = (
         manifest["routes"]["fused"]["output_sha256"] == manifest["routes"]["separated"]["output_sha256"]
     )
@@ -193,6 +232,15 @@ def main():
         }
     (args.directory / "verdict.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print("PASS" if report["passed"] else "FAIL", args.directory / "verdict.json")
+    for name, route in report["routes"].items():
+        for row in route.get("forced_intermediates", ()):
+            if row["words"][0] == 2**32 - 1:
+                print(f"{name} maximum radial word: uniform={row['uniform']:.9g}, "
+                      f"clamped={row['clamped_uniform']:.9g}, "
+                      f"log={row['log']:.9g} (reference {row['reference_log_at_observed_input']:.9g}), "
+                      f"radius={row['radius']:.9g} (from observed log "
+                      f"{row['binary64_radius_from_observed_log']:.9g}), "
+                      f"unmodified normal magnitude={row['unmodified_normal_magnitude']:.9g}")
     if args.expect_unbounded_baseline:
         observed = report["expected_unbounded_baseline_observed"]
         additional = report["additional_baseline_forced_failures"]

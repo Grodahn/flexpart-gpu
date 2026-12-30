@@ -50,15 +50,20 @@ const MODEL_LEVEL_FIELDS: u64 = 4;
 const HOST_ANALYSES: u64 = 2;
 
 /// Parts of the turbulence of FLEXPART 11.2 that this run does not have, with their owners.
-pub(super) const MISSING: [(&str, &str); 5] = [
+pub(super) const MISSING: [(&str, &str); 7] = [
     ("density_drift", "#625 D"),
     (
         "turbulence_above_the_boundary_layer_and_mesoscale_part",
-        "#643",
+        "#642, #643",
     ),
     ("tropopause_height_as_input_of_the_transport", "#651"),
     ("turbulent_velocity_at_the_release", "#650"),
     ("adaptive_turbulence_time_step", "#630"),
+    (
+        "horizontal_turbulent_displacement_along_the_mean_wind",
+        "#757",
+    ),
+    ("friction_velocity_floor_in_the_neutral_branch_only", "#746"),
 ];
 
 /// A complete declaration. Everything that can change a result is in `simulation`.

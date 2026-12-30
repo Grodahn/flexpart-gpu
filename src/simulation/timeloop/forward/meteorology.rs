@@ -54,7 +54,7 @@ pub(super) fn admit_native_turbulence(
 
 impl ForwardTimeLoopDriver {
     /// Step input of either mode if canonical weather is the only one. No host field exists.
-    pub(super) fn prepare_deterministic_meteorology(
+    pub(super) fn prepare_native_meteorology(
         &self,
         canonical: &CanonicalMeteorologyResources<'_>,
     ) -> Result<PreparedMeteorology, TimeLoopError> {

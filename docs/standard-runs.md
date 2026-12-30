@@ -4,15 +4,17 @@
 [`dataset.json`](era5-datasets.md#manifest) that has surface fluxes. Every step gets the canonical bracket alone.
 
 **This is no scientific result.** The run shows that the production parts work together on real weather. It has no
-comparison with FLEXPART 11.2. These parts of the turbulence are missing, and each receipt lists them:
+comparison with FLEXPART 11.2. These parts of the turbulence are missing or differ from 11.2, and each receipt lists them:
 
-| Missing part | Owner |
+| Missing part or difference | Owner |
 | --- | --- |
 | Density drift (`density_drift: "none"`) | #625 D |
-| Turbulence above the boundary layer, mesoscale part | #643 |
+| Turbulence above the boundary layer and the way there, mesoscale part | #642, #643 |
 | Tropopause height as input of the transport | #651 |
 | Turbulent velocity at the release. It starts at zero | #650 |
 | Adaptive turbulence time step. The number of substeps is fixed | #630 |
+| Horizontal turbulent displacement along and across the mean wind. It is added as (x, y) | #757 |
+| Lower limit of u\* only in the neutral profiles. It applies to all of them | #746 |
 
 ## Parts
 

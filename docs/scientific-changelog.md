@@ -3,6 +3,17 @@
 Track physics-affecting changes to flexpart-gpu. Every PR that modifies
 shaders, physics kernels, or advection logic must add an entry here.
 
+## A forward run with turbulence on native weather alone (#113 P7)
+
+**Impact**: new configuration. The forward driver takes canonical weather with PBL grids as its only input in the standard mode.
+**Files**: `src/simulation/timeloop/forward/{timestep,meteorology}.rs`, `src/bin/standard-run/`
+
+No formula, kernel, random number or resource changes. A step gives the bits of the same step with host fields, which it did not read
+before either. Refused before the release: weather without PBL grids, a density-gradient value for the whole domain, and a
+foreign run target. Deterministic runs are unchanged.
+
+**Limits**: the [list of missing and different parts](standard-runs.md). No comparison with 11.2 and no parity claim.
+
 ## The turbulence step ends on invalid values instead of replacing them (#668)
 
 **Impact**: runs with invalid values in the turbulence step end with an error. Valid states change at most by rounding, see below.

@@ -419,6 +419,7 @@ Packages are deliberately small enough to be implemented and proven one at a tim
   native weather stream, without constructing a legacy `MetTimeBracket`.
 - **Surface**: `src/simulation/timeloop/forward/timestep.rs` meteorology admission, the native
   runner's mode selection.
+- **Memory plan**: [one cohort with turbulence](cohort-planning.md#one-cohort-with-turbulence). It admits no run.
 - **Prerequisites**: P4 (otherwise there is no PBL input).
 - **Boundary**: no scientific claim about the resulting turbulence; no campaign; no removal of the
   legacy path from validation binaries.

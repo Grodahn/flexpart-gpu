@@ -39,6 +39,7 @@ class Evidence(unittest.TestCase):
         self.assertNotIn(tool.GENUINE, steps["decoder"][1])
         self.assertEqual(steps["decoder"][2], {
             "test_prepared_dataset_of_the_configurable_preparation_decodes",
+            "test_prepared_europe_negative_humidity_matches_independent_decode_and_original",
             "test_prepared_fluxes_of_all_stage_b_analyses_match_independent_decode"})
         self.assertGreaterEqual(len(steps["decoder"][1]), 14)
         self.assertGreaterEqual(len(steps["dataset"][1]), 7)

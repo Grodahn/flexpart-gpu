@@ -28,6 +28,8 @@ cargo build --release --locked --features eccodes --bin m1-scale-run
 $env:WGPU_BACKEND='vulkan'; 'PROFILE','PBL_CPU','VALIDATION','COMPACTION','SOFTWARE' | ForEach-Object { Set-Item "env:FLEXPART_GPU_$_" 0 }
 ```
 
+A long run needs a dataset whose every analysis is admitted: [`audit`](dataset-admission.md) proves it on the host.
+
 Check a declaration first. `plan` admits the complete run on the device and writes `plan.json`. It reads no weather:
 
 ```powershell

@@ -17,8 +17,13 @@
 //! - Levels stay in source order, top to bottom. The canonical coordinate declares that order.
 //! - The original divides the geopotential by `ga` in binary32. Here the binary64 quotient is
 //!   rounded once, as in the accepted `member.f32` bundles. #466 measured the difference.
-//! - The original sets negative specific humidity to zero. Here it is an error.
 //! - The original skips unknown records. Here they are an error.
+//! - The original accepts a missing cell, a value that is not a number and a specific humidity
+//!   above one. Here they are an error.
+//!
+//! Both set negative specific humidity to zero, whatever its size (`windfields_mod.f90:2080-2081`).
+//! ERA5 has such values. The original does it without a message, this decoder lists the cells in
+//! the provenance (#812, investigation in #614).
 //!
 //! Parameter 77 keeps its GRIB unit `s**-1` in this file although the pinned configuration
 //! (`META=1`, `MDPDETA=1`) wrote Pa/s. The header cannot show this. Therefore the caller
@@ -62,9 +67,13 @@ use std::path::Path;
 use thiserror::Error;
 
 /// Version of the mapping from records to canonical data. Change it with every change of values.
-pub const DECODER_ID: &str = "flexpart-gpu.prepared-flex-extract-decoder.v1";
-/// Version of the mapping with surface fluxes. Files without them keep the mapping of v1.
-pub const FLUX_DECODER_ID: &str = "flexpart-gpu.prepared-flex-extract-decoder.v2";
+///
+/// v1 rejected negative specific humidity. Every file that it accepted has the same values in v3.
+pub const DECODER_ID: &str = "flexpart-gpu.prepared-flex-extract-decoder.v3";
+/// Version of the mapping with surface fluxes. It follows v2 in the same way.
+pub const FLUX_DECODER_ID: &str = "flexpart-gpu.prepared-flex-extract-decoder.v4";
+/// Largest number of changed humidity cells that the provenance lists. The count has no limit.
+pub const MAX_LISTED_HUMIDITY_CELLS: usize = 64;
 /// The `flex_extract` revision of `reference/flex-extract.json`.
 pub const FLEX_EXTRACT_COMMIT: &str = "e0005c99ac81d12faa45a8ff799debbd592b0dc0";
 /// The `calc_etadot` executable qualified in `resolute-eccodes-2.34.1` (#359).
@@ -193,9 +202,33 @@ pub struct PreparedAnalysisProvenance {
     pub preprocessor: Preprocessor,
     /// Every record of the file, also those without a canonical target.
     pub records: Vec<RecordSource>,
+    pub negative_humidity: NegativeHumidityProvenance,
     /// Only for files with surface fluxes, so the record of all others stays as it was.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub surface_fluxes: Option<SurfaceFluxProvenance>,
+}
+
+/// Negative specific humidity of the file, which became zero as in the original reader.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct NegativeHumidityProvenance {
+    pub zeroed_cells: usize,
+    /// Smallest value of the file in these cells \[kg/kg\]. Absent if no cell changed.
+    pub smallest_source_value: Option<f32>,
+    /// The first [`MAX_LISTED_HUMIDITY_CELLS`] of them, by level, row and column.
+    pub listed_cells: Vec<NegativeHumidityCell>,
+}
+
+/// One cell whose negative specific humidity became zero.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct NegativeHumidityCell {
+    /// Model level of the GRIB header, 1 at the top.
+    pub level: usize,
+    /// Column from the western edge.
+    pub x: usize,
+    /// Row from the southern edge.
+    pub y: usize,
+    /// Specific humidity of the file in binary32 \[kg/kg\].
+    pub source_value: f32,
 }
 
 /// What the headers do not tell about the decoded surface fluxes.
@@ -294,6 +327,7 @@ impl RecordSource {
     }
 }
 
+const SPECIFIC_HUMIDITY: i64 = 133;
 const SENSIBLE_HEAT_FLUX: i64 = 146;
 const SOLAR_RADIATION: i64 = 176;
 const STRESS_EASTWARD: i64 = 180;
@@ -328,7 +362,12 @@ fn inventory(levels: i64, fluxes: SurfaceFluxes) -> Vec<RecordSource> {
         RecordSource::surface(165, "m s**-1", FieldId::WindU10m),
         RecordSource::surface(166, "m s**-1", FieldId::WindV10m),
         RecordSource::hybrid(130, "K", levels, Field(FieldId::Temperature)),
-        RecordSource::hybrid(133, "kg kg**-1", levels, Field(FieldId::SpecificHumidity)),
+        RecordSource::hybrid(
+            SPECIFIC_HUMIDITY,
+            "kg kg**-1",
+            levels,
+            Field(FieldId::SpecificHumidity),
+        ),
         RecordSource::hybrid(131, "m s**-1", levels, Field(FieldId::WindU)),
         RecordSource::hybrid(132, "m s**-1", levels, Field(FieldId::WindV)),
         RecordSource::hybrid(77, "s**-1", levels, InterfaceMotion),
@@ -339,6 +378,33 @@ fn inventory(levels: i64, fluxes: SurfaceFluxes) -> Vec<RecordSource> {
         records.extend(flux_inventory());
     }
     records
+}
+
+/// Set negative specific humidity to zero, as `readwind_ecmwf` does before any other use.
+///
+/// Ported from `windfields_mod.f90:2080-2081`. The original has no limit for the size, so there is
+/// none here. Negative zero is not negative and keeps its bits. Values that are not finite never
+/// get here, and a value above one stays for the canonical check to reject.
+fn zero_negative_humidity(values: &mut [f32], grid: &CodedGrid) -> NegativeHumidityProvenance {
+    let mut provenance = NegativeHumidityProvenance::default();
+    let mut smallest = 0.0_f32;
+    for (index, value) in values.iter_mut().enumerate() {
+        if *value < 0.0 {
+            if provenance.zeroed_cells < MAX_LISTED_HUMIDITY_CELLS {
+                provenance.listed_cells.push(NegativeHumidityCell {
+                    level: index / grid.cells() + 1,
+                    x: index % grid.nx,
+                    y: index % grid.cells() / grid.nx,
+                    source_value: *value,
+                });
+            }
+            provenance.zeroed_cells += 1;
+            smallest = smallest.min(*value);
+            *value = 0.0;
+        }
+    }
+    provenance.smallest_source_value = (provenance.zeroed_cells > 0).then_some(smallest);
+    provenance
 }
 
 /// Change prepared fluxes from the convention of the provider to the canonical one.
@@ -388,8 +454,26 @@ fn canonical_fluxes(volumes: &mut Volumes) -> Result<SurfaceFluxProvenance, Prep
 /// Decode one prepared analysis.
 ///
 /// # Errors
-/// Returns a typed error if the file differs from the declaration or from the file class.
+/// Returns a typed error if the file differs from the declaration or from the file class, or if the
+/// canonical contract rejects its values.
 pub fn decode_prepared_analysis(
+    path: &Path,
+    analysis: &PreparedAnalysis,
+) -> Result<DecodedAnalysis, PreparedAnalysisError> {
+    let decoded = decode_unvalidated_analysis(path, analysis)?;
+    decoded
+        .snapshot
+        .validate(&Requirements::real_data_native_levels())?;
+    Ok(decoded)
+}
+
+/// [`decode_prepared_analysis`] without its last step, the canonical contract.
+///
+/// Only for a report on a rejected analysis (#813). The snapshot is no input of a computation.
+///
+/// # Errors
+/// Returns a typed error if the file differs from the declaration or from the file class.
+pub(crate) fn decode_unvalidated_analysis(
     path: &Path,
     analysis: &PreparedAnalysis,
 ) -> Result<DecodedAnalysis, PreparedAnalysisError> {
@@ -418,9 +502,18 @@ pub fn decode_prepared_analysis(
         fort15_sha256: sha256_hex(&bytes[..model_bytes.map_or(0, |frame| frame.end)]),
         preprocessor: analysis.preprocessor.clone(),
         records: expected.records.clone(),
+        negative_humidity: NegativeHumidityProvenance::default(),
         surface_fluxes: None,
     };
     let mut volumes = expected.decode(bytes, frames.len())?;
+    let humidity =
+        volumes
+            .get_mut(&SPECIFIC_HUMIDITY)
+            .ok_or(PreparedAnalysisError::MissingRecord {
+                parameter: SPECIFIC_HUMIDITY,
+                level: 1,
+            })?;
+    provenance.negative_humidity = zero_negative_humidity(humidity, &expected.grid);
     if analysis.surface_fluxes == SurfaceFluxes::PointValues {
         provenance.surface_fluxes = Some(canonical_fluxes(&mut volumes)?);
     }
@@ -826,7 +919,6 @@ impl Expected {
             vertical_coordinate: vertical_coordinate(analysis),
             fields,
         };
-        snapshot.validate(&Requirements::real_data_native_levels())?;
         let interface_motion = NativeVerticalMotion {
             kind: NativeVerticalMotionKind::PressureVelocityOmega,
             unit: NativeVerticalMotionUnit::PascalPerSecond,

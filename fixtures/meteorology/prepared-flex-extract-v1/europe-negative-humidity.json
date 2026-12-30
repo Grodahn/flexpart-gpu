@@ -1,0 +1,330 @@
+{
+ "evidence": "genuine prepared ERA5 analyses (#611, #623), decoded with the ecCodes Python bindings; heights from readwind_ecmwf and verttransform_ecmwf of FLEXPART 11.2 on these files (#614)",
+ "datasets": {
+  "europe-21d": {
+   "dataset_sha256": "2fb54718feba3f3d7728735492228e866929f6a20ec695b3bef8a067ff5e5e0b",
+   "analyses": {
+    "2018123006": {
+     "file_sha256": "de09be1fd7de94f370dab17f421f9cb945d3780735e464e9fdb912d655eeb63a",
+     "zeroed_cells": [
+      {
+       "level": 84,
+       "x": 160,
+       "y": 60,
+       "source_value": -4.349634536993108e-07
+      },
+      {
+       "level": 84,
+       "x": 160,
+       "y": 61,
+       "source_value": -2.7105068056698656e-07
+      }
+     ],
+     "f32_le_sha256": {
+      "surface_pressure": "6d87f0a663a84356513574bad39dd125ba0f890977136f25e642de235829e5f4",
+      "orography": "27a0d11a6d53a74665bb3ad984ef4beaf752b3586e05ff95b068df641b713b5d",
+      "temperature2m": "cc04eecd4c8ea9586e9de31b41191dd1caf2fd7b4ab4ef8042dd6d72b9023332",
+      "dewpoint2m": "89d2f05ebe4d47e0fbb925a9d36aed69a7ea9a8e27e6f3311dbbde22b7cd5fa8",
+      "wind_u10m": "a07fc89964d6ff7880a8e37dcb71df899db5e9ac5911ed5d41840367478e2504",
+      "wind_v10m": "a18f63407dbcdf80b6f3635a86aab5dc92f78054c2b080fc06191d3d2f85560b",
+      "temperature": "47f86eca87a009a163880042c73308aa17004fe8bec9448c468f59657ea52eec",
+      "specific_humidity": "09c64914f4f86c9dc51b17aaeef05a025fbd62bd8b6426a21ad745763124441e",
+      "wind_u": "0ae985882dbe1a30334dced63d57843cc8bb407a81c73a97efc4a1b4d1c7ea26",
+      "wind_v": "0d682a1448886a92a02b6d8744e5d7bcf3d31f1544ebeb756c05a6cbee3b80cb",
+      "interface_motion": "f2e639c6260d687cdc93d9d938cd2a6393ac2b4be7541c226dc436bb4eb84efd"
+     }
+    },
+    "2019010403": {
+     "file_sha256": "abbcda129bbcf8e4c4cd18b171f883198ec738befcb4ee5e7df1a80fe6375b7f",
+     "zeroed_cells": [
+      {
+       "level": 86,
+       "x": 22,
+       "y": 61,
+       "source_value": -1.5879777492955327e-09
+      },
+      {
+       "level": 86,
+       "x": 22,
+       "y": 62,
+       "source_value": -1.5879777492955327e-09
+      },
+      {
+       "level": 86,
+       "x": 23,
+       "y": 62,
+       "source_value": -1.5879777492955327e-09
+      },
+      {
+       "level": 86,
+       "x": 22,
+       "y": 63,
+       "source_value": -1.5879777492955327e-09
+      },
+      {
+       "level": 86,
+       "x": 22,
+       "y": 64,
+       "source_value": -1.5879777492955327e-09
+      }
+     ],
+     "f32_le_sha256": {
+      "surface_pressure": "e744c7be00125a18f2ba671ff5390ac45b2dbf753d849e92e9daaa7de951ab3f",
+      "orography": "27a0d11a6d53a74665bb3ad984ef4beaf752b3586e05ff95b068df641b713b5d",
+      "temperature2m": "dd316fdca9e67c6005e104514ae7d202fea9448fa259721897064e14f90e6a21",
+      "dewpoint2m": "b79fbf0efa89ecfb3d478f965fae07c6a7fa1f7a0eddcd54ecdc96e3e7aaea57",
+      "wind_u10m": "24512390b4478ca32145ccc09171332e11cb37442008a558052cf99a45a79af5",
+      "wind_v10m": "90fc42d005abfdebad3b880e272032d221e2e21d052f6ef01f36f8c653e07eb8",
+      "temperature": "dc475a179d55c18cb6810766c40f093803347d9d58f161c3980be9efadd1135c",
+      "specific_humidity": "ab69e5d3882dd5f843b5918ca8083e1bf5f6467a900b197a107638d8bf1fdddd",
+      "wind_u": "59e9b81298513e0be201c5a6270749d31592c7be60509ede1de0f65b34832ecc",
+      "wind_v": "52dcb255670ab9b10649421e4c4214b2ce66c99fe28741f1f1b7170af40174dc",
+      "interface_motion": "4424a94cb48e82230a32b41789e7da20839eb3d0f904de611c4e958e87064178"
+     }
+    },
+    "2019010409": {
+     "file_sha256": "27b1ee2c159ba56b2cfb690ac1a6ff2610b03b9ce2cab1997b52fe96fb27c4ae",
+     "zeroed_cells": [
+      {
+       "level": 85,
+       "x": 29,
+       "y": 60,
+       "source_value": -7.108610589057207e-09
+      },
+      {
+       "level": 85,
+       "x": 28,
+       "y": 61,
+       "source_value": -7.108610589057207e-09
+      },
+      {
+       "level": 85,
+       "x": 28,
+       "y": 62,
+       "source_value": -7.108610589057207e-09
+      },
+      {
+       "level": 85,
+       "x": 28,
+       "y": 63,
+       "source_value": -7.108610589057207e-09
+      }
+     ],
+     "f32_le_sha256": {
+      "surface_pressure": "ec726dbb768338a311183a100d769e507d7710e7c7adb8c920fbdcc59b576627",
+      "orography": "27a0d11a6d53a74665bb3ad984ef4beaf752b3586e05ff95b068df641b713b5d",
+      "temperature2m": "1b47aa4122b9052a3d4b98e168c0cef4570ae6770c79e3648e945c721a37841b",
+      "dewpoint2m": "ccc7f1edac86325afffba7e967b6ba1dfe2f02b6aecaadc9ef3b318a250b7498",
+      "wind_u10m": "a9a397ee6b4ba83480116b6989db1972184a554e5989a180bfcfc0a7ffb54a06",
+      "wind_v10m": "d45db2ab4ca08e413c7d05d32782812524c05f8a7eadd34905848cefa5eae87a",
+      "temperature": "218c439785f6b5ba6e6225275641fd48ba7fe460d2574981dc07ec861ff37467",
+      "specific_humidity": "a0184ed70a229fc4882d19a362834029d3adebe86b0f6c090fa5c7c82c48d8a9",
+      "wind_u": "203045f03e5ebb3fd0dd02c2de6334c22a5daad39c74184e40aa26b5990be661",
+      "wind_v": "09ca0ecfe9d8813a3e6d65a8f51ccdddad5a4ebf1946fa5152584f8894696994",
+      "interface_motion": "574829c5e67fb16d667f8455df3417bc14565b941b28196878b99a01dd136903"
+     }
+    }
+   }
+  },
+  "europe-21d-pbl-fluxes": {
+   "dataset_sha256": "20b0f148d42fc1d150fbb190546172ab1fd4b079ea23c1b1276a58d6a3f33220",
+   "analyses": {
+    "2018123006": {
+     "file_sha256": "41c26bed0b779a4b65c91a3ac40e237711fafe75f784d496a3552dc96c1570b8",
+     "zeroed_cells": [
+      {
+       "level": 84,
+       "x": 160,
+       "y": 60,
+       "source_value": -4.349634536993108e-07
+      },
+      {
+       "level": 84,
+       "x": 160,
+       "y": 61,
+       "source_value": -2.7105068056698656e-07
+      }
+     ],
+     "f32_le_sha256": {
+      "surface_pressure": "6d87f0a663a84356513574bad39dd125ba0f890977136f25e642de235829e5f4",
+      "orography": "27a0d11a6d53a74665bb3ad984ef4beaf752b3586e05ff95b068df641b713b5d",
+      "temperature2m": "cc04eecd4c8ea9586e9de31b41191dd1caf2fd7b4ab4ef8042dd6d72b9023332",
+      "dewpoint2m": "89d2f05ebe4d47e0fbb925a9d36aed69a7ea9a8e27e6f3311dbbde22b7cd5fa8",
+      "wind_u10m": "a07fc89964d6ff7880a8e37dcb71df899db5e9ac5911ed5d41840367478e2504",
+      "wind_v10m": "a18f63407dbcdf80b6f3635a86aab5dc92f78054c2b080fc06191d3d2f85560b",
+      "temperature": "47f86eca87a009a163880042c73308aa17004fe8bec9448c468f59657ea52eec",
+      "specific_humidity": "09c64914f4f86c9dc51b17aaeef05a025fbd62bd8b6426a21ad745763124441e",
+      "wind_u": "0ae985882dbe1a30334dced63d57843cc8bb407a81c73a97efc4a1b4d1c7ea26",
+      "wind_v": "0d682a1448886a92a02b6d8744e5d7bcf3d31f1544ebeb756c05a6cbee3b80cb",
+      "interface_motion": "f2e639c6260d687cdc93d9d938cd2a6393ac2b4be7541c226dc436bb4eb84efd",
+      "sensible_heat_flux": "1acbcd8582dffd3668721d8718676499b8eb2d9e1432f04d0ffcd57f011073c9",
+      "surface_solar_radiation": "69d07d129dd8c40e884b397708d52d0860a279a5ab4e041f64b8df50defbd600",
+      "surface_stress_eastward": "7f51f3df4bfa97a5468b34bdc923c62a08006f040d5207644c698f951e39c5c2",
+      "surface_stress_northward": "eb342a9414a95f81b0b87bdeda73762c24e3823980f8005116172a4984fdea3e"
+     }
+    },
+    "2019010403": {
+     "file_sha256": "bc20709fd900be316fe7e4b8e1a38758182529953a845fba51933f847a23782c",
+     "zeroed_cells": [
+      {
+       "level": 86,
+       "x": 22,
+       "y": 61,
+       "source_value": -1.5879777492955327e-09
+      },
+      {
+       "level": 86,
+       "x": 22,
+       "y": 62,
+       "source_value": -1.5879777492955327e-09
+      },
+      {
+       "level": 86,
+       "x": 23,
+       "y": 62,
+       "source_value": -1.5879777492955327e-09
+      },
+      {
+       "level": 86,
+       "x": 22,
+       "y": 63,
+       "source_value": -1.5879777492955327e-09
+      },
+      {
+       "level": 86,
+       "x": 22,
+       "y": 64,
+       "source_value": -1.5879777492955327e-09
+      }
+     ],
+     "f32_le_sha256": {
+      "surface_pressure": "e744c7be00125a18f2ba671ff5390ac45b2dbf753d849e92e9daaa7de951ab3f",
+      "orography": "27a0d11a6d53a74665bb3ad984ef4beaf752b3586e05ff95b068df641b713b5d",
+      "temperature2m": "dd316fdca9e67c6005e104514ae7d202fea9448fa259721897064e14f90e6a21",
+      "dewpoint2m": "b79fbf0efa89ecfb3d478f965fae07c6a7fa1f7a0eddcd54ecdc96e3e7aaea57",
+      "wind_u10m": "24512390b4478ca32145ccc09171332e11cb37442008a558052cf99a45a79af5",
+      "wind_v10m": "90fc42d005abfdebad3b880e272032d221e2e21d052f6ef01f36f8c653e07eb8",
+      "temperature": "dc475a179d55c18cb6810766c40f093803347d9d58f161c3980be9efadd1135c",
+      "specific_humidity": "ab69e5d3882dd5f843b5918ca8083e1bf5f6467a900b197a107638d8bf1fdddd",
+      "wind_u": "59e9b81298513e0be201c5a6270749d31592c7be60509ede1de0f65b34832ecc",
+      "wind_v": "52dcb255670ab9b10649421e4c4214b2ce66c99fe28741f1f1b7170af40174dc",
+      "interface_motion": "4424a94cb48e82230a32b41789e7da20839eb3d0f904de611c4e958e87064178",
+      "sensible_heat_flux": "2246cc451e125e829aa3c5e7e62600e43170112eb2b5fdb6284d5b351fe46834",
+      "surface_solar_radiation": "eafdcb2a280d49cac8713460ce5b192154d4a2444b7dd8f2c5d3973771bdd7ac",
+      "surface_stress_eastward": "5dc55fe8a843df41e32d3c53705c22aa3a9c27a424df0017dccc645de4b3c1b5",
+      "surface_stress_northward": "a07cfa0e556cb005ce82f4aaf64514901d42e135633c431e4d10d36d65bbc9f3"
+     }
+    },
+    "2019010409": {
+     "file_sha256": "d77563a3524811c3ee9968023b1ae9503da274d6d3061e23c0a53cec8f273e8d",
+     "zeroed_cells": [
+      {
+       "level": 85,
+       "x": 29,
+       "y": 60,
+       "source_value": -7.108610589057207e-09
+      },
+      {
+       "level": 85,
+       "x": 28,
+       "y": 61,
+       "source_value": -7.108610589057207e-09
+      },
+      {
+       "level": 85,
+       "x": 28,
+       "y": 62,
+       "source_value": -7.108610589057207e-09
+      },
+      {
+       "level": 85,
+       "x": 28,
+       "y": 63,
+       "source_value": -7.108610589057207e-09
+      }
+     ],
+     "f32_le_sha256": {
+      "surface_pressure": "ec726dbb768338a311183a100d769e507d7710e7c7adb8c920fbdcc59b576627",
+      "orography": "27a0d11a6d53a74665bb3ad984ef4beaf752b3586e05ff95b068df641b713b5d",
+      "temperature2m": "1b47aa4122b9052a3d4b98e168c0cef4570ae6770c79e3648e945c721a37841b",
+      "dewpoint2m": "ccc7f1edac86325afffba7e967b6ba1dfe2f02b6aecaadc9ef3b318a250b7498",
+      "wind_u10m": "a9a397ee6b4ba83480116b6989db1972184a554e5989a180bfcfc0a7ffb54a06",
+      "wind_v10m": "d45db2ab4ca08e413c7d05d32782812524c05f8a7eadd34905848cefa5eae87a",
+      "temperature": "218c439785f6b5ba6e6225275641fd48ba7fe460d2574981dc07ec861ff37467",
+      "specific_humidity": "a0184ed70a229fc4882d19a362834029d3adebe86b0f6c090fa5c7c82c48d8a9",
+      "wind_u": "203045f03e5ebb3fd0dd02c2de6334c22a5daad39c74184e40aa26b5990be661",
+      "wind_v": "09ca0ecfe9d8813a3e6d65a8f51ccdddad5a4ebf1946fa5152584f8894696994",
+      "interface_motion": "574829c5e67fb16d667f8455df3417bc14565b941b28196878b99a01dd136903",
+      "sensible_heat_flux": "6deedfbd475a18152cf7d95ca649616a04052d1264076a66c429e77851ad519f",
+      "surface_solar_radiation": "3fa386d0b48460eaaa9f187896c1b24cb465a8da4dece9ab2471d6d9b0cebb2e",
+      "surface_stress_eastward": "dfd755de96b9982c2377f0b056ebc84375110da3923e6d6c686f8ce8008d15cd",
+      "surface_stress_northward": "a4b602bb6b40f2cb49cf210a12263a28e7ee7904725d516db5242fabdf2e845d"
+     }
+    }
+   }
+  }
+ },
+ "original_heights": {
+  "2018123006": [
+   {
+    "x": 160,
+    "y": 60,
+    "f32_le_sha256": "7e7259c0df0d58d3d0784d9ff4cbd56364f244bf43c66acc52354557a33fd371"
+   },
+   {
+    "x": 160,
+    "y": 61,
+    "f32_le_sha256": "88ffa3f7d4daa424987430c316d425fb84bd90fe33aace3af5713e9ceb0b36d7"
+   }
+  ],
+  "2019010403": [
+   {
+    "x": 22,
+    "y": 61,
+    "f32_le_sha256": "96d85cca0b25552e1d212c6718c93309c8853fe0e0f08a3b6994193777388c90"
+   },
+   {
+    "x": 22,
+    "y": 62,
+    "f32_le_sha256": "8be83567325cfaa787a7c19025abb18e72c89f5537aa1e51f2cc611cffedc793"
+   },
+   {
+    "x": 22,
+    "y": 63,
+    "f32_le_sha256": "b12aa87c12a85d85d75afd0546f2b1b03002841610b2621e4f5ab8339dd2f99d"
+   },
+   {
+    "x": 22,
+    "y": 64,
+    "f32_le_sha256": "7f2cf34c4d92324ea06971d5dff2f7bb4f071b9c73dbd71fa7588b2a3a90dcbf"
+   },
+   {
+    "x": 23,
+    "y": 62,
+    "f32_le_sha256": "06a0a232beb5bbeac9ea9bc743e7f70831073ea2906101e9a52fff7b8b6a22f0"
+   }
+  ],
+  "2019010409": [
+   {
+    "x": 28,
+    "y": 61,
+    "f32_le_sha256": "5b448e36db12ef0bd5b9487f07348893914038349a746c2d8ad85b8f236c3458"
+   },
+   {
+    "x": 28,
+    "y": 62,
+    "f32_le_sha256": "bc09f66e1919cb7564b2a0dcb74a8ad472602299a5d73fe9b4aec4d5e63c1001"
+   },
+   {
+    "x": 28,
+    "y": 63,
+    "f32_le_sha256": "60a2c35bd8dc67e92b015d9d0e4b3b2c683af3bc413a8569c483b6d9b8309bbe"
+   },
+   {
+    "x": 29,
+    "y": 60,
+    "f32_le_sha256": "73f3c073cf381692c78680196ba2a2b32471e064265aa371f71737f785894217"
+   }
+  ]
+ }
+}

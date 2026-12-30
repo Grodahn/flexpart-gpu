@@ -1,0 +1,1701 @@
+{
+ "schema": "flexpart-gpu.era5-input-domain-oracle-614.v1",
+ "reference": {
+  "environment": "resolute-eccodes-2.34.1",
+  "manifest": "reference/environments/resolute-eccodes-2.34.1.json",
+  "manifest_sha256": "b953d1ca29f8cdda88de51522b1d336fbc8afa56cf191785415b1add2d0dad98",
+  "pinned_commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+  "version": "11.2"
+ },
+ "build": {
+  "build_profile": {
+   "eccodes": "2.34.1",
+   "effective_fortran_flags": "-O3 -m64 -cpp -mcmodel=large -fconvert=little-endian -frecord-marker=4 -DUSE_NCF -UETA -march=x86-64 -fopenmp",
+   "fortran_compiler": "gfortran 15.2.0",
+   "make_arguments": [
+    "FC=gfortran",
+    "eta=no",
+    "arch=x86-64",
+    "ncf=yes",
+    "serial=no",
+    "debug=no",
+    "shared=no",
+    "O_LEV=3",
+    "V=1",
+    "-j4"
+   ],
+   "makefile": "src/makefile",
+   "netcdf_fortran": "4.6.2"
+  },
+  "cache_key": "c91e31a511a9b484e0912a539173db17e1771323cff7a39556fd44085908055f",
+  "docker_image_id": "sha256:2fa7636a75341458c473959e299338b76942f3bc0cd7f0282f5d0de7f96963f2",
+  "oracle_executable_sha256": "904211d6497d46e8e37a02691e35225f123ccb5206b3166cb238e003ad7303d1",
+  "receipt_sha256": "8c20f2e9ec1c4be424655cd712ab041ba7df06fa3f2093eaab72f65a468847da"
+ },
+ "driver_sha256": "fdeb9721ec53bd385910207535976b0aa90c426a2eefbc6d0d2ecc707954e369",
+ "launcher_sha256": "e808a67e1de1a6c62a280ad75aa8c730179dbc57502a4b28201be89360f81096",
+ "controls_sha256": "896423fb8e7d135710e12c80bcf0151788aa9b836e16ed948e55aa1c2e57618e",
+ "driver_executable_sha256": "ee6b16e5be59242b5482cb414f331ce0ab5da3841945f44d2e2d97728c3f26cd",
+ "compiler": "GNU Fortran (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+ "inputs": {
+  "2018123006": "europe-21d-pbl-fluxes",
+  "2019010403": "europe-21d-pbl-fluxes",
+  "2019010409": "europe-21d-pbl-fluxes",
+  "base": "europe-21d, 2018123006"
+ },
+ "cases": {
+  "chain-2018123006-boundary-layer-negative": {
+   "stored": {
+    "negative": 0,
+    "non_finite": 0,
+    "above_one": 0
+   },
+   "stored_cells": [
+    {
+     "x": 160,
+     "y": 60,
+     "level_index": 55,
+     "bits": "00000000"
+    },
+    {
+     "x": 160,
+     "y": 61,
+     "level_index": 55,
+     "bits": "00000000"
+    }
+   ],
+   "model_level_heights_equal_candidate_bits": {
+    "columns": 2,
+    "values": 274
+   },
+   "difference_from_reader_state": {
+    "model_level_height_m": {
+     "values": 6553482,
+     "changed": 246,
+     "non_finite": 0,
+     "maximum_absolute": 0.0078125
+    },
+    "interface_height_m": {
+     "values": 6553482,
+     "changed": 223,
+     "non_finite": 0,
+     "maximum_absolute": 0.0234375
+    },
+    "air_density_kg_m3": {
+     "values": 6553482,
+     "changed": 269,
+     "non_finite": 0,
+     "maximum_absolute": 4.76837e-07
+    },
+    "density_gradient_kg_m4": {
+     "values": 6553482,
+     "changed": 191,
+     "non_finite": 0,
+     "maximum_absolute": 4.65661e-08
+    },
+    "vertical_wind_m_s": {
+     "values": 6553482,
+     "changed": 976,
+     "non_finite": 0,
+     "maximum_absolute": 7.92742e-06
+    },
+    "wind_u_m_s": {
+     "values": 6553482,
+     "changed": 234,
+     "non_finite": 0,
+     "maximum_absolute": 6.48499e-05
+    },
+    "wind_v_m_s": {
+     "values": 6553482,
+     "changed": 221,
+     "non_finite": 0,
+     "maximum_absolute": 5.24521e-05
+    },
+    "temperature_k": {
+     "values": 6553482,
+     "changed": 120,
+     "non_finite": 0,
+     "maximum_absolute": 9.15527e-05
+    },
+    "specific_humidity": {
+     "values": 6553482,
+     "changed": 214,
+     "non_finite": 0,
+     "maximum_absolute": 4.34963e-07
+    },
+    "pressure_pa": {
+     "values": 6553482,
+     "changed": 233,
+     "non_finite": 0,
+     "maximum_absolute": 0.03125
+    },
+    "potential_vorticity": {
+     "values": 6553482,
+     "changed": 235,
+     "non_finite": 0,
+     "maximum_absolute": 1.375
+    },
+    "mixing_height_m": {
+     "values": 47489,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    },
+    "convective_velocity_m_s": {
+     "values": 47489,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    },
+    "friction_velocity_m_s": {
+     "values": 47489,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    },
+    "inverse_obukhov_1_m": {
+     "values": 47489,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    },
+    "tropopause_m": {
+     "values": 47489,
+     "changed": 2,
+     "non_finite": 0,
+     "maximum_absolute": 0.00292969
+    }
+   }
+  },
+  "chain-2018123006-invalid-9999": {
+   "stored": {
+    "negative": 0,
+    "non_finite": 0,
+    "above_one": 0
+   },
+   "stored_cells": [
+    {
+     "x": 160,
+     "y": 60,
+     "level_index": 55,
+     "bits": "00000000"
+    },
+    {
+     "x": 160,
+     "y": 61,
+     "level_index": 55,
+     "bits": "00000000"
+    }
+   ],
+   "model_level_heights_equal_candidate_bits": {
+    "columns": 2,
+    "values": 274
+   },
+   "difference_from_reader_state": {
+    "model_level_height_m": {
+     "values": 6553482,
+     "changed": 168,
+     "non_finite": 0,
+     "maximum_absolute": 377466.0
+    },
+    "interface_height_m": {
+     "values": 6553482,
+     "changed": 170,
+     "non_finite": 0,
+     "maximum_absolute": 377467.0
+    },
+    "air_density_kg_m3": {
+     "values": 6553482,
+     "changed": 172,
+     "non_finite": 0,
+     "maximum_absolute": 0.420348
+    },
+    "density_gradient_kg_m4": {
+     "values": 6553482,
+     "changed": 176,
+     "non_finite": 0,
+     "maximum_absolute": 6.59828e-05
+    },
+    "vertical_wind_m_s": {
+     "values": 6553482,
+     "changed": 690,
+     "non_finite": 0,
+     "maximum_absolute": 405.518
+    },
+    "wind_u_m_s": {
+     "values": 6553482,
+     "changed": 172,
+     "non_finite": 0,
+     "maximum_absolute": 33.4611
+    },
+    "wind_v_m_s": {
+     "values": 6553482,
+     "changed": 172,
+     "non_finite": 0,
+     "maximum_absolute": 26.5641
+    },
+    "temperature_k": {
+     "values": 6553482,
+     "changed": 172,
+     "non_finite": 0,
+     "maximum_absolute": 55.0928
+    },
+    "specific_humidity": {
+     "values": 6553482,
+     "changed": 172,
+     "non_finite": 0,
+     "maximum_absolute": 3402.85
+    },
+    "pressure_pa": {
+     "values": 6553482,
+     "changed": 172,
+     "non_finite": 0,
+     "maximum_absolute": 31201.5
+    },
+    "potential_vorticity": {
+     "values": 6553482,
+     "changed": 172,
+     "non_finite": 0,
+     "maximum_absolute": 715504.0
+    },
+    "mixing_height_m": {
+     "values": 47489,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    },
+    "convective_velocity_m_s": {
+     "values": 47489,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    },
+    "friction_velocity_m_s": {
+     "values": 47489,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    },
+    "inverse_obukhov_1_m": {
+     "values": 47489,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    },
+    "tropopause_m": {
+     "values": 47489,
+     "changed": 2,
+     "non_finite": 0,
+     "maximum_absolute": 1324.37
+    }
+   }
+  },
+  "chain-2018123006-invalid-minus-0.01": {
+   "stored": {
+    "negative": 0,
+    "non_finite": 0,
+    "above_one": 0
+   },
+   "stored_cells": [
+    {
+     "x": 160,
+     "y": 60,
+     "level_index": 55,
+     "bits": "00000000"
+    },
+    {
+     "x": 160,
+     "y": 61,
+     "level_index": 55,
+     "bits": "00000000"
+    }
+   ],
+   "model_level_heights_equal_candidate_bits": {
+    "columns": 2,
+    "values": 274
+   },
+   "difference_from_reader_state": {
+    "model_level_height_m": {
+     "values": 6553482,
+     "changed": 168,
+     "non_finite": 0,
+     "maximum_absolute": 1.65234
+    },
+    "interface_height_m": {
+     "values": 6553482,
+     "changed": 170,
+     "non_finite": 0,
+     "maximum_absolute": 1.66406
+    },
+    "air_density_kg_m3": {
+     "values": 6553482,
+     "changed": 172,
+     "non_finite": 0,
+     "maximum_absolute": 0.00268629
+    },
+    "density_gradient_kg_m4": {
+     "values": 6553482,
+     "changed": 176,
+     "non_finite": 0,
+     "maximum_absolute": 4.75454e-06
+    },
+    "vertical_wind_m_s": {
+     "values": 6553482,
+     "changed": 690,
+     "non_finite": 0,
+     "maximum_absolute": 0.00177521
+    },
+    "wind_u_m_s": {
+     "values": 6553482,
+     "changed": 172,
+     "non_finite": 0,
+     "maximum_absolute": 0.0156326
+    },
+    "wind_v_m_s": {
+     "values": 6553482,
+     "changed": 172,
+     "non_finite": 0,
+     "maximum_absolute": 0.0173454
+    },
+    "temperature_k": {
+     "values": 6553482,
+     "changed": 172,
+     "non_finite": 0,
+     "maximum_absolute": 0.0135803
+    },
+    "specific_humidity": {
+     "values": 6553482,
+     "changed": 172,
+     "non_finite": 0,
+     "maximum_absolute": 0.00944844
+    },
+    "pressure_pa": {
+     "values": 6553482,
+     "changed": 172,
+     "non_finite": 0,
+     "maximum_absolute": 7.38867
+    },
+    "potential_vorticity": {
+     "values": 6553482,
+     "changed": 172,
+     "non_finite": 0,
+     "maximum_absolute": 277.781
+    },
+    "mixing_height_m": {
+     "values": 47489,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    },
+    "convective_velocity_m_s": {
+     "values": 47489,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    },
+    "friction_velocity_m_s": {
+     "values": 47489,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    },
+    "inverse_obukhov_1_m": {
+     "values": 47489,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    },
+    "tropopause_m": {
+     "values": 47489,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    }
+   }
+  },
+  "chain-2018123006-invalid-minus-2": {
+   "stored": {
+    "negative": 0,
+    "non_finite": 0,
+    "above_one": 0
+   },
+   "stored_cells": [
+    {
+     "x": 160,
+     "y": 60,
+     "level_index": 55,
+     "bits": "00000000"
+    },
+    {
+     "x": 160,
+     "y": 61,
+     "level_index": 55,
+     "bits": "00000000"
+    }
+   ],
+   "model_level_heights_equal_candidate_bits": {
+    "columns": 2,
+    "values": 274
+   },
+   "difference_from_reader_state": {
+    "model_level_height_m": {
+     "values": 6553482,
+     "changed": 168,
+     "non_finite": 168,
+     "maximum_absolute": 0.0
+    },
+    "interface_height_m": {
+     "values": 6553482,
+     "changed": 170,
+     "non_finite": 170,
+     "maximum_absolute": 0.0
+    },
+    "air_density_kg_m3": {
+     "values": 6553482,
+     "changed": 172,
+     "non_finite": 0,
+     "maximum_absolute": 4.15242
+    },
+    "density_gradient_kg_m4": {
+     "values": 6553482,
+     "changed": 176,
+     "non_finite": 0,
+     "maximum_absolute": 0.000502889
+    },
+    "vertical_wind_m_s": {
+     "values": 6553482,
+     "changed": 692,
+     "non_finite": 518,
+     "maximum_absolute": 20.232
+    },
+    "wind_u_m_s": {
+     "values": 6553482,
+     "changed": 172,
+     "non_finite": 0,
+     "maximum_absolute": 258.19
+    },
+    "wind_v_m_s": {
+     "values": 6553482,
+     "changed": 172,
+     "non_finite": 0,
+     "maximum_absolute": 698.265
+    },
+    "temperature_k": {
+     "values": 6553482,
+     "changed": 172,
+     "non_finite": 0,
+     "maximum_absolute": 135.673
+    },
+    "specific_humidity": {
+     "values": 6553482,
+     "changed": 172,
+     "non_finite": 0,
+     "maximum_absolute": 0.00526793
+    },
+    "pressure_pa": {
+     "values": 6553482,
+     "changed": 172,
+     "non_finite": 0,
+     "maximum_absolute": 282728.0
+    },
+    "potential_vorticity": {
+     "values": 6553482,
+     "changed": 172,
+     "non_finite": 0,
+     "maximum_absolute": 715176.0
+    },
+    "mixing_height_m": {
+     "values": 47489,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    },
+    "convective_velocity_m_s": {
+     "values": 47489,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    },
+    "friction_velocity_m_s": {
+     "values": 47489,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    },
+    "inverse_obukhov_1_m": {
+     "values": 47489,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    },
+    "tropopause_m": {
+     "values": 47489,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    }
+   }
+  },
+  "chain-2018123006-invalid-nan": {
+   "stored": {
+    "negative": 0,
+    "non_finite": 0,
+    "above_one": 0
+   },
+   "stored_cells": [
+    {
+     "x": 160,
+     "y": 60,
+     "level_index": 55,
+     "bits": "00000000"
+    },
+    {
+     "x": 160,
+     "y": 61,
+     "level_index": 55,
+     "bits": "00000000"
+    }
+   ],
+   "model_level_heights_equal_candidate_bits": {
+    "columns": 2,
+    "values": 274
+   },
+   "difference_from_reader_state": {
+    "model_level_height_m": {
+     "values": 6553482,
+     "changed": 168,
+     "non_finite": 168,
+     "maximum_absolute": 0.0
+    },
+    "interface_height_m": {
+     "values": 6553482,
+     "changed": 170,
+     "non_finite": 170,
+     "maximum_absolute": 0.0
+    },
+    "air_density_kg_m3": {
+     "values": 6553482,
+     "changed": 172,
+     "non_finite": 0,
+     "maximum_absolute": 4.15242
+    },
+    "density_gradient_kg_m4": {
+     "values": 6553482,
+     "changed": 176,
+     "non_finite": 0,
+     "maximum_absolute": 0.000502889
+    },
+    "vertical_wind_m_s": {
+     "values": 6553482,
+     "changed": 692,
+     "non_finite": 518,
+     "maximum_absolute": 20.232
+    },
+    "wind_u_m_s": {
+     "values": 6553482,
+     "changed": 172,
+     "non_finite": 0,
+     "maximum_absolute": 258.19
+    },
+    "wind_v_m_s": {
+     "values": 6553482,
+     "changed": 172,
+     "non_finite": 0,
+     "maximum_absolute": 698.265
+    },
+    "temperature_k": {
+     "values": 6553482,
+     "changed": 172,
+     "non_finite": 0,
+     "maximum_absolute": 135.673
+    },
+    "specific_humidity": {
+     "values": 6553482,
+     "changed": 172,
+     "non_finite": 0,
+     "maximum_absolute": 0.00526793
+    },
+    "pressure_pa": {
+     "values": 6553482,
+     "changed": 172,
+     "non_finite": 0,
+     "maximum_absolute": 282728.0
+    },
+    "potential_vorticity": {
+     "values": 6553482,
+     "changed": 172,
+     "non_finite": 0,
+     "maximum_absolute": 715176.0
+    },
+    "mixing_height_m": {
+     "values": 47489,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    },
+    "convective_velocity_m_s": {
+     "values": 47489,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    },
+    "friction_velocity_m_s": {
+     "values": 47489,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    },
+    "inverse_obukhov_1_m": {
+     "values": 47489,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    },
+    "tropopause_m": {
+     "values": 47489,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    }
+   }
+  },
+  "chain-2018123006-observed-negative": {
+   "stored": {
+    "negative": 0,
+    "non_finite": 0,
+    "above_one": 0
+   },
+   "stored_cells": [
+    {
+     "x": 160,
+     "y": 60,
+     "level_index": 55,
+     "bits": "00000000"
+    },
+    {
+     "x": 160,
+     "y": 61,
+     "level_index": 55,
+     "bits": "00000000"
+    }
+   ],
+   "model_level_heights_equal_candidate_bits": {
+    "columns": 2,
+    "values": 274
+   },
+   "difference_from_reader_state": {
+    "model_level_height_m": {
+     "values": 6553482,
+     "changed": 122,
+     "non_finite": 0,
+     "maximum_absolute": 0.00488281
+    },
+    "interface_height_m": {
+     "values": 6553482,
+     "changed": 105,
+     "non_finite": 0,
+     "maximum_absolute": 0.0078125
+    },
+    "air_density_kg_m3": {
+     "values": 6553482,
+     "changed": 127,
+     "non_finite": 0,
+     "maximum_absolute": 3.27826e-07
+    },
+    "density_gradient_kg_m4": {
+     "values": 6553482,
+     "changed": 89,
+     "non_finite": 0,
+     "maximum_absolute": 8.07631e-10
+    },
+    "vertical_wind_m_s": {
+     "values": 6553482,
+     "changed": 512,
+     "non_finite": 0,
+     "maximum_absolute": 4.23193e-06
+    },
+    "wind_u_m_s": {
+     "values": 6553482,
+     "changed": 118,
+     "non_finite": 0,
+     "maximum_absolute": 3.62396e-05
+    },
+    "wind_v_m_s": {
+     "values": 6553482,
+     "changed": 113,
+     "non_finite": 0,
+     "maximum_absolute": 3.91006e-05
+    },
+    "temperature_k": {
+     "values": 6553482,
+     "changed": 31,
+     "non_finite": 0,
+     "maximum_absolute": 3.05176e-05
+    },
+    "specific_humidity": {
+     "values": 6553482,
+     "changed": 67,
+     "non_finite": 0,
+     "maximum_absolute": 4.09875e-07
+    },
+    "pressure_pa": {
+     "values": 6553482,
+     "changed": 126,
+     "non_finite": 0,
+     "maximum_absolute": 0.0234375
+    },
+    "potential_vorticity": {
+     "values": 6553482,
+     "changed": 124,
+     "non_finite": 0,
+     "maximum_absolute": 0.00256348
+    },
+    "mixing_height_m": {
+     "values": 47489,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    },
+    "convective_velocity_m_s": {
+     "values": 47489,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    },
+    "friction_velocity_m_s": {
+     "values": 47489,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    },
+    "inverse_obukhov_1_m": {
+     "values": 47489,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    },
+    "tropopause_m": {
+     "values": 47489,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    }
+   }
+  },
+  "chain-2018123006-positive-magnitude": {
+   "stored": {
+    "negative": 0,
+    "non_finite": 0,
+    "above_one": 0
+   },
+   "stored_cells": [
+    {
+     "x": 160,
+     "y": 60,
+     "level_index": 55,
+     "bits": "00000000"
+    },
+    {
+     "x": 160,
+     "y": 61,
+     "level_index": 55,
+     "bits": "00000000"
+    }
+   ],
+   "model_level_heights_equal_candidate_bits": {
+    "columns": 2,
+    "values": 274
+   },
+   "difference_from_reader_state": {
+    "model_level_height_m": {
+     "values": 6553482,
+     "changed": 143,
+     "non_finite": 0,
+     "maximum_absolute": 0.0117188
+    },
+    "interface_height_m": {
+     "values": 6553482,
+     "changed": 134,
+     "non_finite": 0,
+     "maximum_absolute": 0.0234375
+    },
+    "air_density_kg_m3": {
+     "values": 6553482,
+     "changed": 147,
+     "non_finite": 0,
+     "maximum_absolute": 7.7486e-07
+    },
+    "density_gradient_kg_m4": {
+     "values": 6553482,
+     "changed": 125,
+     "non_finite": 0,
+     "maximum_absolute": 1.31695e-09
+    },
+    "vertical_wind_m_s": {
+     "values": 6553482,
+     "changed": 616,
+     "non_finite": 0,
+     "maximum_absolute": 1.26362e-05
+    },
+    "wind_u_m_s": {
+     "values": 6553482,
+     "changed": 143,
+     "non_finite": 0,
+     "maximum_absolute": 0.000108719
+    },
+    "wind_v_m_s": {
+     "values": 6553482,
+     "changed": 137,
+     "non_finite": 0,
+     "maximum_absolute": 0.000118256
+    },
+    "temperature_k": {
+     "values": 6553482,
+     "changed": 72,
+     "non_finite": 0,
+     "maximum_absolute": 0.000106812
+    },
+    "specific_humidity": {
+     "values": 6553482,
+     "changed": 106,
+     "non_finite": 0,
+     "maximum_absolute": 4.09597e-07
+    },
+    "pressure_pa": {
+     "values": 6553482,
+     "changed": 147,
+     "non_finite": 0,
+     "maximum_absolute": 0.0527344
+    },
+    "potential_vorticity": {
+     "values": 6553482,
+     "changed": 144,
+     "non_finite": 0,
+     "maximum_absolute": 1.3125
+    },
+    "mixing_height_m": {
+     "values": 47489,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    },
+    "convective_velocity_m_s": {
+     "values": 47489,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    },
+    "friction_velocity_m_s": {
+     "values": 47489,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    },
+    "inverse_obukhov_1_m": {
+     "values": 47489,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    },
+    "tropopause_m": {
+     "values": 47489,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    }
+   }
+  },
+  "chain-2018123006-small-positive": {
+   "stored": {
+    "negative": 0,
+    "non_finite": 0,
+    "above_one": 0
+   },
+   "stored_cells": [
+    {
+     "x": 160,
+     "y": 60,
+     "level_index": 55,
+     "bits": "00000000"
+    },
+    {
+     "x": 160,
+     "y": 61,
+     "level_index": 55,
+     "bits": "00000000"
+    }
+   ],
+   "model_level_heights_equal_candidate_bits": {
+    "columns": 2,
+    "values": 274
+   },
+   "difference_from_reader_state": {
+    "model_level_height_m": {
+     "values": 6553482,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    },
+    "interface_height_m": {
+     "values": 6553482,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    },
+    "air_density_kg_m3": {
+     "values": 6553482,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    },
+    "density_gradient_kg_m4": {
+     "values": 6553482,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    },
+    "vertical_wind_m_s": {
+     "values": 6553482,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    },
+    "wind_u_m_s": {
+     "values": 6553482,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    },
+    "wind_v_m_s": {
+     "values": 6553482,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    },
+    "temperature_k": {
+     "values": 6553482,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    },
+    "specific_humidity": {
+     "values": 6553482,
+     "changed": 3,
+     "non_finite": 0,
+     "maximum_absolute": 9.41952e-10
+    },
+    "pressure_pa": {
+     "values": 6553482,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    },
+    "potential_vorticity": {
+     "values": 6553482,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    },
+    "mixing_height_m": {
+     "values": 47489,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    },
+    "convective_velocity_m_s": {
+     "values": 47489,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    },
+    "friction_velocity_m_s": {
+     "values": 47489,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    },
+    "inverse_obukhov_1_m": {
+     "values": 47489,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    },
+    "tropopause_m": {
+     "values": 47489,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    }
+   }
+  },
+  "chain-2018123006-zero": {
+   "stored": {
+    "negative": 0,
+    "non_finite": 0,
+    "above_one": 0
+   },
+   "stored_cells": [
+    {
+     "x": 160,
+     "y": 60,
+     "level_index": 55,
+     "bits": "00000000"
+    },
+    {
+     "x": 160,
+     "y": 61,
+     "level_index": 55,
+     "bits": "00000000"
+    }
+   ],
+   "model_level_heights_equal_candidate_bits": {
+    "columns": 2,
+    "values": 274
+   },
+   "difference_from_reader_state": {
+    "model_level_height_m": {
+     "values": 6553482,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    },
+    "interface_height_m": {
+     "values": 6553482,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    },
+    "air_density_kg_m3": {
+     "values": 6553482,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    },
+    "density_gradient_kg_m4": {
+     "values": 6553482,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    },
+    "vertical_wind_m_s": {
+     "values": 6553482,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    },
+    "wind_u_m_s": {
+     "values": 6553482,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    },
+    "wind_v_m_s": {
+     "values": 6553482,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    },
+    "temperature_k": {
+     "values": 6553482,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    },
+    "specific_humidity": {
+     "values": 6553482,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    },
+    "pressure_pa": {
+     "values": 6553482,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    },
+    "potential_vorticity": {
+     "values": 6553482,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    },
+    "mixing_height_m": {
+     "values": 47489,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    },
+    "convective_velocity_m_s": {
+     "values": 47489,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    },
+    "friction_velocity_m_s": {
+     "values": 47489,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    },
+    "inverse_obukhov_1_m": {
+     "values": 47489,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    },
+    "tropopause_m": {
+     "values": 47489,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    }
+   }
+  },
+  "chain-2019010403-observed-negative": {
+   "stored": {
+    "negative": 0,
+    "non_finite": 0,
+    "above_one": 0
+   },
+   "stored_cells": [
+    {
+     "x": 22,
+     "y": 61,
+     "level_index": 53,
+     "bits": "00000000"
+    },
+    {
+     "x": 22,
+     "y": 62,
+     "level_index": 53,
+     "bits": "00000000"
+    },
+    {
+     "x": 22,
+     "y": 63,
+     "level_index": 53,
+     "bits": "00000000"
+    },
+    {
+     "x": 22,
+     "y": 64,
+     "level_index": 53,
+     "bits": "00000000"
+    },
+    {
+     "x": 23,
+     "y": 62,
+     "level_index": 53,
+     "bits": "00000000"
+    }
+   ],
+   "model_level_heights_equal_candidate_bits": {
+    "columns": 5,
+    "values": 685
+   },
+   "difference_from_reader_state": {
+    "model_level_height_m": {
+     "values": 6553482,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    },
+    "interface_height_m": {
+     "values": 6553482,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    },
+    "air_density_kg_m3": {
+     "values": 6553482,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    },
+    "density_gradient_kg_m4": {
+     "values": 6553482,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    },
+    "vertical_wind_m_s": {
+     "values": 6553482,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    },
+    "wind_u_m_s": {
+     "values": 6553482,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    },
+    "wind_v_m_s": {
+     "values": 6553482,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    },
+    "temperature_k": {
+     "values": 6553482,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    },
+    "specific_humidity": {
+     "values": 6553482,
+     "changed": 10,
+     "non_finite": 0,
+     "maximum_absolute": 1.28017e-09
+    },
+    "pressure_pa": {
+     "values": 6553482,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    },
+    "potential_vorticity": {
+     "values": 6553482,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    },
+    "mixing_height_m": {
+     "values": 47489,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    },
+    "convective_velocity_m_s": {
+     "values": 47489,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    },
+    "friction_velocity_m_s": {
+     "values": 47489,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    },
+    "inverse_obukhov_1_m": {
+     "values": 47489,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    },
+    "tropopause_m": {
+     "values": 47489,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    }
+   }
+  },
+  "chain-2019010409-observed-negative": {
+   "stored": {
+    "negative": 0,
+    "non_finite": 0,
+    "above_one": 0
+   },
+   "stored_cells": [
+    {
+     "x": 28,
+     "y": 61,
+     "level_index": 54,
+     "bits": "00000000"
+    },
+    {
+     "x": 28,
+     "y": 62,
+     "level_index": 54,
+     "bits": "00000000"
+    },
+    {
+     "x": 28,
+     "y": 63,
+     "level_index": 54,
+     "bits": "00000000"
+    },
+    {
+     "x": 29,
+     "y": 60,
+     "level_index": 54,
+     "bits": "00000000"
+    }
+   ],
+   "model_level_heights_equal_candidate_bits": {
+    "columns": 4,
+    "values": 548
+   },
+   "difference_from_reader_state": {
+    "model_level_height_m": {
+     "values": 6553482,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    },
+    "interface_height_m": {
+     "values": 6553482,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    },
+    "air_density_kg_m3": {
+     "values": 6553482,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    },
+    "density_gradient_kg_m4": {
+     "values": 6553482,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    },
+    "vertical_wind_m_s": {
+     "values": 6553482,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    },
+    "wind_u_m_s": {
+     "values": 6553482,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    },
+    "wind_v_m_s": {
+     "values": 6553482,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    },
+    "temperature_k": {
+     "values": 6553482,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    },
+    "specific_humidity": {
+     "values": 6553482,
+     "changed": 8,
+     "non_finite": 0,
+     "maximum_absolute": 5.71572e-09
+    },
+    "pressure_pa": {
+     "values": 6553482,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    },
+    "potential_vorticity": {
+     "values": 6553482,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    },
+    "mixing_height_m": {
+     "values": 47489,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    },
+    "convective_velocity_m_s": {
+     "values": 47489,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    },
+    "friction_velocity_m_s": {
+     "values": 47489,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    },
+    "inverse_obukhov_1_m": {
+     "values": 47489,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    },
+    "tropopause_m": {
+     "values": 47489,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    }
+   }
+  },
+  "chain-base-observed-negative": {
+   "stored": {
+    "negative": 0,
+    "non_finite": 0,
+    "above_one": 0
+   },
+   "stored_cells": [
+    {
+     "x": 160,
+     "y": 60,
+     "level_index": 55,
+     "bits": "00000000"
+    },
+    {
+     "x": 160,
+     "y": 61,
+     "level_index": 55,
+     "bits": "00000000"
+    }
+   ],
+   "model_level_heights_equal_candidate_bits": {
+    "columns": 2,
+    "values": 274
+   },
+   "difference_from_reader_state": {
+    "model_level_height_m": {
+     "values": 6553482,
+     "changed": 122,
+     "non_finite": 0,
+     "maximum_absolute": 0.00488281
+    },
+    "interface_height_m": {
+     "values": 6553482,
+     "changed": 105,
+     "non_finite": 0,
+     "maximum_absolute": 0.0078125
+    },
+    "air_density_kg_m3": {
+     "values": 6553482,
+     "changed": 127,
+     "non_finite": 0,
+     "maximum_absolute": 3.27826e-07
+    },
+    "density_gradient_kg_m4": {
+     "values": 6553482,
+     "changed": 89,
+     "non_finite": 0,
+     "maximum_absolute": 8.07631e-10
+    },
+    "vertical_wind_m_s": {
+     "values": 6553482,
+     "changed": 512,
+     "non_finite": 0,
+     "maximum_absolute": 4.23193e-06
+    },
+    "wind_u_m_s": {
+     "values": 6553482,
+     "changed": 118,
+     "non_finite": 0,
+     "maximum_absolute": 3.62396e-05
+    },
+    "wind_v_m_s": {
+     "values": 6553482,
+     "changed": 113,
+     "non_finite": 0,
+     "maximum_absolute": 3.91006e-05
+    },
+    "temperature_k": {
+     "values": 6553482,
+     "changed": 31,
+     "non_finite": 0,
+     "maximum_absolute": 3.05176e-05
+    },
+    "specific_humidity": {
+     "values": 6553482,
+     "changed": 67,
+     "non_finite": 0,
+     "maximum_absolute": 4.09875e-07
+    },
+    "pressure_pa": {
+     "values": 6553482,
+     "changed": 126,
+     "non_finite": 0,
+     "maximum_absolute": 0.0234375
+    },
+    "potential_vorticity": {
+     "values": 6553482,
+     "changed": 124,
+     "non_finite": 0,
+     "maximum_absolute": 0.00256348
+    },
+    "mixing_height_m": {
+     "values": 47489,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    },
+    "convective_velocity_m_s": {
+     "values": 47489,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    },
+    "friction_velocity_m_s": {
+     "values": 47489,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    },
+    "inverse_obukhov_1_m": {
+     "values": 47489,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    },
+    "tropopause_m": {
+     "values": 47489,
+     "changed": 0,
+     "non_finite": 0,
+     "maximum_absolute": 0.0
+    }
+   }
+  },
+  "reader-invalid-above-one": {
+   "stored": {
+    "negative": 0,
+    "non_finite": 0,
+    "above_one": 2
+   },
+   "stored_cells": [
+    {
+     "x": 160,
+     "y": 60,
+     "level_index": 55,
+     "bits": "40000004"
+    },
+    {
+     "x": 160,
+     "y": 61,
+     "level_index": 55,
+     "bits": "40000004"
+    }
+   ]
+  },
+  "reader-invalid-minus-0.01": {
+   "stored": {
+    "negative": 0,
+    "non_finite": 0,
+    "above_one": 0
+   },
+   "stored_cells": [
+    {
+     "x": 160,
+     "y": 60,
+     "level_index": 55,
+     "bits": "00000000"
+    },
+    {
+     "x": 160,
+     "y": 61,
+     "level_index": 55,
+     "bits": "00000000"
+    }
+   ]
+  },
+  "reader-invalid-missing": {
+   "stored": {
+    "negative": 0,
+    "non_finite": 0,
+    "above_one": 2
+   },
+   "stored_cells": [
+    {
+     "x": 160,
+     "y": 60,
+     "level_index": 55,
+     "bits": "461c3c00"
+    },
+    {
+     "x": 160,
+     "y": 61,
+     "level_index": 55,
+     "bits": "461c3c00"
+    }
+   ]
+  },
+  "reader-invalid-nan": {
+   "stored": {
+    "negative": 0,
+    "non_finite": 2,
+    "above_one": 0
+   },
+   "stored_cells": [
+    {
+     "x": 160,
+     "y": 60,
+     "level_index": 55,
+     "bits": "7fc00000"
+    },
+    {
+     "x": 160,
+     "y": 61,
+     "level_index": 55,
+     "bits": "7fc00000"
+    }
+   ]
+  },
+  "reader-observed": {
+   "stored": {
+    "negative": 0,
+    "non_finite": 0,
+    "above_one": 0
+   },
+   "stored_cells": [
+    {
+     "x": 160,
+     "y": 60,
+     "level_index": 55,
+     "bits": "00000000"
+    },
+    {
+     "x": 160,
+     "y": 61,
+     "level_index": 55,
+     "bits": "00000000"
+    }
+   ]
+  },
+  "reader-small-positive": {
+   "stored": {
+    "negative": 0,
+    "non_finite": 0,
+    "above_one": 0
+   },
+   "stored_cells": [
+    {
+     "x": 160,
+     "y": 60,
+     "level_index": 55,
+     "bits": "35869ec5"
+    },
+    {
+     "x": 160,
+     "y": 61,
+     "level_index": 55,
+     "bits": "35869ec5"
+    }
+   ]
+  },
+  "reader-zero": {
+   "stored": {
+    "negative": 0,
+    "non_finite": 0,
+    "above_one": 0
+   },
+   "stored_cells": [
+    {
+     "x": 160,
+     "y": 60,
+     "level_index": 55,
+     "bits": "00000000"
+    },
+    {
+     "x": 160,
+     "y": 61,
+     "level_index": 55,
+     "bits": "00000000"
+    }
+   ]
+  }
+ }
+}

@@ -565,7 +565,7 @@
    "paths": [
     "fixtures/meteorology/prepared-flex-extract-v1/"
    ],
-   "sha256": "25f87e721174c22c3250794793895091da9e41ae24962978834212dba3d695df",
+   "sha256": "51a05d9bc154bbd140474f7b6be3322a78371b7006e17209d49f6e13d736b2b8",
    "comparison": "Exact value digests from the ecCodes Python binding; no numerical tolerance."
   },
   {
@@ -888,6 +888,17 @@
    "comparison": "Contract matrix; no numerical tolerance."
   },
   {
+   "id": "MET-INPUT-DOMAIN-614",
+   "title": "Negative specific humidity in the Europe ERA5 dataset: complete audit and original reader results",
+   "kind": "direct_routine_oracle",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "docs/research/era5-input-domain-614/"
+   ],
+   "sha256": "474c644a1930a2114fac3b148987f6aca498a05b0086f9780528cb8fd9fc0cda",
+   "comparison": "Host-only audit of the candidate decoder and unmodified readwind_ecmwf, calcpar and verttransform_ecmwf on the same files; heights of the affected columns equal bit for bit. No simulation, no device result. See docs/research/era5-input-domain-614.md."
+  },
+  {
    "id": "PHYS-PREC-204",
    "title": "Petterssen placement precision decision on FLEXPART 11.2",
    "kind": "source_decision",
@@ -933,6 +944,18 @@
    ],
    "sha256": "7a79909719967f7dcfe7f7c0609f6faab9e34d636d4024da2482d36c817a527b",
    "comparison": "Input declaration of a deterministic engineering run that has not run; no FLEXPART comparison."
+  },
+  {
+   "id": "EUROPE-CAMPAIGN-614-RUN-2",
+   "title": "Bound execution, dataset admission and device check for the second run of the Europe 21 days / 50M campaign (#614)",
+   "kind": "input_definition",
+   "basis": "project",
+   "paths": [
+    "fixtures/scale/europe-21d-50m-614-execution-v2.json",
+    "fixtures/scale/europe-21d-50m-614-run-2-v1/"
+   ],
+   "sha256": "118133f6a89be83b9ab5ee9711260a60ea8718f35243de531793f473595819f0",
+   "comparison": "Input declaration and admission of a deterministic engineering run that has not run; no FLEXPART comparison."
   },
   {
    "id": "DATASET-SIMULATIONS-612",

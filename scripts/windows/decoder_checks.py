@@ -70,7 +70,7 @@ def run(command, log, environment):
 def steps():
     """Yield name, Cargo test arguments, required and ignored tests."""
     active, ignored = {}, {}
-    for target in ("eccodes_binding", "prepared_flex_extract", "prepared_weather_dataset"):
+    for target in ("eccodes_binding", "prepared_flex_extract", "prepared_weather_dataset", "dataset_admission"):
         source = (ROOT / f"tests/{target}.rs").read_text(encoding="utf-8")
         active[target], ignored[target] = declared_tests(source)
     decoder = active["prepared_flex_extract"]
@@ -82,6 +82,7 @@ def steps():
            ignored["prepared_flex_extract"])
     yield ("dataset", ["prepared_weather_dataset", "--", serial], active["prepared_weather_dataset"],
            ignored["prepared_weather_dataset"])
+    yield "admission", ["dataset_admission", "--", serial], active["dataset_admission"], ignored["dataset_admission"]
 
 
 def main():

@@ -58,7 +58,8 @@ struct HannaParams {
     tlu: f32,
     tlv: f32,
     tlw: f32,
-    pad0: f32,
+    // Zero here. `hanna_params.wgsl` stores the density quotient [1/m] of the lane for the second stage.
+    density_quotient: f32,
     pad1: f32,
     pad2: f32,
 };

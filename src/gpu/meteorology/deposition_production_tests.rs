@@ -9,7 +9,7 @@
     clippy::float_cmp
 )]
 use super::advection_production_tests::{
-    analytic_snapshot, bracket, gas_settling, runtime, START_SECONDS,
+    analytic_snapshot, bracket_with_density, gas_settling, runtime, START_SECONDS,
 };
 use super::{snapshot_sha256, ContentIdentityScheme};
 use crate::{
@@ -196,7 +196,7 @@ fn test_production_deposition_consumes_coefficients_on_canonical_transaction() {
                 driver.test_set_active_prefix(ACTIVE);
                 let prepared = driver
                     .prepare_canonical_meteorology(
-                        bracket(driver.meteorology_context(), [&s0, &s1], [&r0, &r1]),
+                        bracket_with_density(driver.meteorology_context(), [&s0, &s1], [&r0, &r1]),
                         &mut slot,
                     )
                     .unwrap();
@@ -268,7 +268,7 @@ fn test_production_deposition_consumes_coefficients_on_canonical_transaction() {
                 driver.test_set_active_prefix(ACTIVE);
                 let prepared = driver
                     .prepare_canonical_meteorology(
-                        bracket(driver.meteorology_context(), [&s0, &s1], [&r0, &r1]),
+                        bracket_with_density(driver.meteorology_context(), [&s0, &s1], [&r0, &r1]),
                         &mut slot,
                     )
                     .unwrap();

@@ -260,9 +260,9 @@ impl TimestepRoute {
         let read = wgpu::BufferBindingType::Storage { read_only: true };
         let write = wgpu::BufferBindingType::Storage { read_only: false };
         let uniform = wgpu::BufferBindingType::Uniform;
-        // Eight storage buffers, the portable default limit of one stage.
+        // Nine storage buffers. The production samplers need more, so the context already asks for them.
         let types = [
-            write, read, read, read, write, uniform, uniform, read, write, write,
+            write, read, read, read, write, read, uniform, uniform, read, write, write,
         ];
         let entries: Vec<_> = (0..).zip(types).map(entry).collect();
         let layout = ctx

@@ -9,6 +9,8 @@
 //! `cargo test --test device_wait_timeout -- --ignored --nocapture --test-threads=1`
 #![cfg(any(windows, target_os = "linux"))]
 
+#[path = "support/bracket_density.rs"]
+mod bracket_density;
 #[path = "support/gpu_context.rs"]
 mod gpu_context;
 #[path = "support/stalled_queue.rs"]
@@ -196,7 +198,9 @@ fn bracket<'a>(
         )
     });
     ctx.queue.submit(Some(encoder.finish()));
+    let density = bracket_density::prepared_density(ctx, snapshots, views, &uv);
     CanonicalMeteorologyBracket::from_shared_height_vector(snapshots, views, uv, w)
+        .and_then(|bracket| bracket.with_air_density(density))
         .expect("canonical bracket")
 }
 

@@ -58,7 +58,7 @@ capacity, N the number of columns, L the number of common heights including the 
 | `mass_partial_sums` | 628 per node of a tree with fan-in 256, about 2.46 C | run |
 | `transport_queries`, `transport_winds`, `transport_predictor_state` | 32 C, 24 C, 48 C | run, from the first transport step |
 | `cell_index_slot_order`, `cell_index_cursors`, `cell_index_control` | 4 C + 8, 4 (N + 258), 16 | run, only with the [cell index order](resident-advection.md#cell-index-order-618) |
-| `turbulence_queries`, `turbulence_lane_status`, `turbulence_pbl_samples` | 32 C, 4 C + 4, 16 C | run, from the first transport step, only [with turbulence](#one-cohort-with-turbulence) |
+| `turbulence_queries`, `turbulence_lane_status`, `turbulence_pbl_samples`, `turbulence_density_samples` | 32 C, 4 C + 4, 16 C, 8 C | run, from the first transport step, only [with turbulence](#one-cohort-with-turbulence) |
 | `turbulence_control` | constant allowance | run, only with turbulence |
 | `release_templates` | 96 C | run: the driver keeps the payload of the latest step |
 | `pbl_surface_input`, 14 `pbl_fields` | 48 N, 4 N each | run, also without a PBL operator |
@@ -128,13 +128,14 @@ admit the run.
 
 ### One cohort with turbulence
 
-The plan of a run with turbulence (#113 P7) has all rows of the deterministic plan for the same weather and the four
-`turbulence_*` rows: 52 C + 4 bytes for the lanes and an allowance of 1,024 bytes. The first step allocates them. The plan
+The plan of a run with turbulence (#113 P7) has all rows of the deterministic plan for the same weather and the five
+`turbulence_*` rows: 60 C + 4 bytes for the lanes and an allowance of 1,024 bytes. The first step allocates them. The plan
 counts them from the start, so a run that fits cannot fail there.
 
 | Request | Answer |
 | --- | --- |
 | no `with_pbl_surface()` | refused: the grids at the analyses are the input of the turbulence |
+| no `with_air_density()` | refused: each particle needs its density pair (#625) |
 | a population that needs a second cohort | refused with the limit, `CohortPlanError::SeveralCohorts` |
 | `with_preparation_between_steps()` | refused: a single driver returns with its step in flight |
 | cell index order | refused, as by the driver |
@@ -143,8 +144,7 @@ counts them from the start, so a run that fits cannot fail there.
 A step with [native weather alone](standard-runs.md) has no host fields. A caller that also passes a legacy bracket declares
 its size in `HostMemory::declared_fixed_bytes`.
 
-**The plan counts memory. It does not say that turbulence is scientifically complete.** The density drift (#625) adds its
-rows later. The assumptions in the report say the same.
+**The plan counts memory. It does not say that turbulence is scientifically complete.** The assumptions in the report say the same.
 
 ## Example: stage B of #466
 

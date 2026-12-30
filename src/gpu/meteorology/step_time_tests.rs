@@ -1,7 +1,9 @@
 //! Production steps resolve their times without reading the wind values again (#475).
 //! Required adapter. Both drivers integrate a complete bracket.
 
-use super::{analytic_snapshot, bracket, gas_settling, native_motion, runtime, START_SECONDS};
+use super::{
+    analytic_snapshot, bracket_with_density, gas_settling, native_motion, runtime, START_SECONDS,
+};
 use crate::{
     coords::GridDomain,
     gpu::meteorology::resident::ResidentSampleMetadata,
@@ -165,7 +167,7 @@ fn test_production_steps_resolve_times_without_reading_wind_values() {
         let mut slot = CanonicalMeteorologySlot::default();
         let (owners, scans) = scans_during(|| {
             with_driver!(&driver, d => {
-                let source = bracket(d.meteorology_context(), snapshots, runtimes.each_ref());
+                let source = bracket_with_density(d.meteorology_context(), snapshots, runtimes.each_ref());
                 let prepared = d
                     .prepare_canonical_meteorology(source, &mut slot)
                     .expect("adoption");
@@ -246,7 +248,7 @@ fn test_bracket_construction_rejects_nonfinite_wind_values() {
             .map(|r| r.runtime_view().expect("runtime view"))
     };
     let mut slot = CanonicalMeteorologySlot::default();
-    let source = bracket(
+    let source = bracket_with_density(
         driver.meteorology_context(),
         valid.each_ref(),
         runtimes.each_ref(),

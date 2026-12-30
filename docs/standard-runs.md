@@ -8,19 +8,17 @@ comparison with FLEXPART 11.2. These parts of the turbulence are missing or diff
 
 | Missing part or difference | Owner |
 | --- | --- |
-| Density drift (`density_drift: "none"`) | #625 D |
 | Turbulence above the boundary layer and the way there, mesoscale part | #642, #643 |
 | Tropopause height as input of the transport | #651 |
 | Turbulent velocity at the release. It starts at zero | #650 |
 | Adaptive turbulence time step. The number of substeps is fixed | #630 |
 | Horizontal turbulent displacement along and across the mean wind. It is added as (x, y) | #757 |
-| Lower limit of u\* only in the neutral profiles. It applies to all of them | #746 |
 
 ## Parts
 
 | Part | Owner |
 | --- | --- |
-| Weather and PBL grids | [native weather loader](native-weather-loader.md) with `with_pbl_surface` (#667) |
+| Weather, PBL grids, air density | [native weather loader](native-weather-loader.md) with `with_pbl_surface` (#667) and `with_air_density` (#625) |
 | Values at the particles, turbulence | [canonical time loop](canonical-timeloop-meteorology.md#boundary-layer-values-at-the-particles-113) |
 | Memory plan | [one cohort with turbulence](cohort-planning.md#one-cohort-with-turbulence) |
 | Declaration, checks, receipt | [`run.rs`](../src/bin/standard-run/run.rs) |
@@ -40,11 +38,11 @@ $env:WGPU_BACKEND='vulkan'; 'PROFILE','PBL_CPU','VALIDATION','COMPACTION','SOFTW
 ```
 
 ```powershell
-target/release/standard-run.exe plan fixtures/scale/standard-stage-b-113-v1/workload.json $PREPARED/dataset.json out/plan
+target/release/standard-run.exe plan fixtures/scale/standard-stage-b-625-v1/workload.json $PREPARED/dataset.json out/plan
 ```
 
 ```powershell
-target/release/standard-run.exe simulate fixtures/scale/standard-stage-b-113-v1/workload.json $PREPARED/dataset.json out/run
+target/release/standard-run.exe simulate fixtures/scale/standard-stage-b-625-v1/workload.json $PREPARED/dataset.json out/run
 ```
 
 - Start it in the root of the checkout. The folder must not exist.
@@ -52,7 +50,7 @@ target/release/standard-run.exe simulate fixtures/scale/standard-stage-b-113-v1/
 
 ## Workload
 
-Schema `flexpart-gpu.standard-workload.v1`, [example](../fixtures/scale/standard-stage-b-113-v1/workload.json).
+Schema `flexpart-gpu.standard-workload.v1`, [example](../fixtures/scale/standard-stage-b-625-v1/workload.json).
 An unknown key or value is an error.
 
 | Key in `simulation` | Meaning |
@@ -61,7 +59,7 @@ An unknown key or value is an error.
 | `start_utc`, `end_utc`, `dt_seconds` | Period. Each analysis inside of it must be at a step |
 | `physics.model` | Only `gaussian_pbl_turbulence`: `CBLFLAG=0`, no convection, settling, deposition or decay |
 | `physics.x_displacement_scaling` | Only `stage_local_latitude` (#743) |
-| `physics.density_drift` | Only `none` |
+| `physics.density_drift` | Only `sampled_at_particle`: [density pair](research/density-drift-625.md#implementation) at the start of each step (#625). `none` is refused |
 | `physics.vertical_substeps`, `physics.philox_key` | Substeps of one step, key of the random numbers |
 | `particles`, `mass_kg`, `species` | One species without settling, deposition and decay |
 | `release` | Uniform box at the start of the run |
@@ -89,6 +87,9 @@ all boundaries.
 | [Registered run](../fixtures/scale/standard-stage-b-113-v1/registration.json) on stage B | production composition on native weather. [Result](#result-of-the-registered-run) |
 
 ## Result of the registered run
+
+**This run is history.** It had no density drift, and its [workload](../fixtures/scale/standard-stage-b-113-v1/workload.json) is refused by the present
+program. Use the revision below to repeat it. The workload with the density drift has not run on stage B.
 
 Two processes on 2026-12-30, NVIDIA GeForce MX150, Vulkan, driver 582.42, clean tree at `865c898ce76f649de068ca29308d7dedf7770424`,
 program SHA-256 `1a60831665ce50ae1bd899af03491910c7542f583b7ead773267313db152803e`. **All registered criteria are met.**

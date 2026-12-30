@@ -650,14 +650,34 @@ impl Weather {
         }
     }
 
-    /// Bracket with derived PBL grids, as a stream delivers it.
+    /// Bracket with derived PBL grids and air density, as a stream delivers it.
     fn bracket(&self, ctx: &GpuContext) -> CanonicalMeteorologyBracket<'_> {
         let (uv, w) = winds(ctx, self);
+        let density = self.density(ctx, &uv);
+        self.bracket_without_density(ctx, uv, w)
+            .with_air_density(density)
+            .unwrap()
+    }
+
+    fn bracket_without_density(
+        &self,
+        ctx: &GpuContext,
+        uv: [Arc<PreparedSharedHeightUv>; 2],
+        w: [Arc<PreparedSharedHeightW>; 2],
+    ) -> CanonicalMeteorologyBracket<'_> {
         let prepared = submit_derivations(ctx, self, &uv, &PblSurfacePreparer::new(ctx));
         confirm(ctx, &prepared);
         self.plain_bracket(uv, w)
             .with_pbl_surface(prepared)
             .unwrap()
+    }
+
+    fn density(
+        &self,
+        ctx: &GpuContext,
+        uv: &[Arc<PreparedSharedHeightUv>; 2],
+    ) -> [Arc<PreparedSharedHeightDensity>; 2] {
+        prepared_density(ctx, self.snapshots.each_ref(), self.runtimes.each_ref(), uv)
     }
 
     fn plain_bracket(
@@ -1140,6 +1160,8 @@ fn test_pbl_surface_with_density_and_cache() {
 mod calcpar_oracle_tests;
 #[path = "standard_native_tests.rs"]
 mod standard_native_tests;
+#[path = "turbulence_density_tests.rs"]
+mod turbulence_density_tests;
 #[path = "zero_stress_fill_tests.rs"]
 mod zero_stress_fill_tests;
 

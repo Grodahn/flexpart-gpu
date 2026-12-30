@@ -29,6 +29,8 @@ pub const DENSITY_SAMPLE_SHADER: &str =
 const STORAGE_BUFFERS: u32 = 11;
 /// Density and gradient of one lane.
 const SAMPLE_WORDS: u64 = 2;
+/// Memory of the sampler for one lane, beside the query batch.
+pub const DENSITY_SAMPLE_BYTES: u64 = 4 * SAMPLE_WORDS;
 const PAIR: [FieldId; 2] = [FieldId::AirDensity, FieldId::DensityGradient];
 
 const fn invalid(reason: &'static str) -> MeteorologyCompositionError {
@@ -73,6 +75,11 @@ impl SharedDensitySamples {
             capacity,
             values: storage(ctx, words, "sampled air density and gradient")?,
         })
+    }
+
+    /// The buffer that [`EncodedDensitySamples::values`] lends after a dispatch.
+    pub(crate) const fn values(&self) -> &wgpu::Buffer {
+        &self.values
     }
 }
 

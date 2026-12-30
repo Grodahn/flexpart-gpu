@@ -50,8 +50,7 @@ const MODEL_LEVEL_FIELDS: u64 = 4;
 const HOST_ANALYSES: u64 = 2;
 
 /// Parts of the turbulence of FLEXPART 11.2 that this run does not have, with their owners.
-pub(super) const MISSING: [(&str, &str); 7] = [
-    ("density_drift", "#625 D"),
+pub(super) const MISSING: [(&str, &str); 5] = [
     (
         "turbulence_above_the_boundary_layer_and_mesoscale_part",
         "#642, #643",
@@ -63,7 +62,6 @@ pub(super) const MISSING: [(&str, &str); 7] = [
         "horizontal_turbulent_displacement_along_the_mean_wind",
         "#757",
     ),
-    ("friction_velocity_floor_in_the_neutral_branch_only", "#746"),
 ];
 
 /// A complete declaration. Everything that can change a result is in `simulation`.
@@ -125,11 +123,12 @@ enum XScaling {
     StageLocalLatitude,
 }
 
-/// Physics that is missing, and no neutral value.
+/// Density term of the vertical drift (#625).
 #[derive(Deserialize, Serialize)]
 #[serde(rename_all = "snake_case")]
 enum DensityDrift {
-    None,
+    /// Density and gradient at the start position of each particle in each step.
+    SampledAtParticle,
 }
 
 #[derive(Deserialize, Serialize)]
@@ -366,7 +365,7 @@ fn plan(
             .analyses
             .saturating_sub(1)
             .clamp(bracket.resident_analyses, bracket.resident_analyses + 1),
-        ..bracket.with_pbl_surface()
+        ..bracket.with_pbl_surface().with_air_density()
     };
     let plan = CohortPlan::new(&CohortPlanRequest {
         logical_particles: u64::from(particles),
@@ -493,7 +492,7 @@ pub(super) async fn execute(request: &Request) -> Result<()> {
 fn missing_physics() -> Value {
     let part = |(part, owner)| json!({"part": part, "owner": owner, "status": "missing"});
     json!({"parts": MISSING.map(part),
-        "consequence": "no density correction, no well-mixed claim, no comparison with FLEXPART 11.2"})
+        "consequence": "no well-mixed claim, no comparison with FLEXPART 11.2"})
 }
 
 fn open_dataset(path: &Path, declared: &Dataset) -> Result<PreparedDatasetSource> {
@@ -652,14 +651,16 @@ async fn simulate(
     .await?;
     let mut weather = WeatherStream::new(Arc::clone(ctx), source, period.start, period.end)
         .await?
-        .with_pbl_surface()?;
+        .with_pbl_surface()?
+        .with_air_density()
+        .await?;
     ensure!(
         weather.analyses_per_pass() == usize::try_from(shape.analyses)?,
         "the stream needs {} analyses, the plan has {}",
         weather.analyses_per_pass(),
         shape.analyses
     );
-    // The density scalar of this forcing is zero: the missing drift of `MISSING`.
+    // No host value for the density drift: the driver samples the pair of each particle.
     let forcing = ForwardStepForcing::default();
     let mut steps = Vec::new();
     while let Some(bracket) = weather.next_bracket().await? {

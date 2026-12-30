@@ -1,8 +1,8 @@
 # Density term of the Gaussian Langevin drift: original evidence and design (#625 D)
 
 Package D of [#625](air-density-gradient-625.md): each particle gets its own density and gradient in the
-drift. This document has the original evidence, the comparison rule and a design. No production code
-changed, no device ran, and there is no parity verdict. CBLFLAG 1 is not covered.
+drift. This document has the original evidence, the comparison rule, the design and its
+[implementation](#implementation). There is no parity verdict and no ensemble. CBLFLAG 1 is not covered.
 
 Original: FLEXPART 11.2 `d511c8cf8877a7fd1e57c48308706d0930687a62`, `eta=no`, `resolute-eccodes-2.34.1`.
 
@@ -13,7 +13,7 @@ Original: FLEXPART 11.2 `d511c8cf8877a7fd1e57c48308706d0930687a62`, `eta=no`, `r
 - A candidate step is one pass today. One sample for each step, at the start position, is therefore the
   original rule. Sampling in every pass becomes necessary only with several passes (#630).
 - A binary32 replay gives all 1152 original steps bit for bit.
-- With a gradient of zero, as today, one step of 300 s in real columns ends 0.5 to 0.8 m higher in the
+- With a gradient of zero, as before the implementation, one step of 300 s in real columns ends 0.5 to 0.8 m higher in the
   median of neutral and unstable layers, and 5.3 m higher at most.
 
 ## 1. When the original reads density and gradient
@@ -30,7 +30,7 @@ Original: FLEXPART 11.2 `d511c8cf8877a7fd1e57c48308706d0930687a62`, `eta=no`, `r
 | Model top | At and above `height(nz)` the value of the top level. The loop does not reach it, because `h` is at most 4500 m | `interpol_mod.f90:232-234`; `advance_mod.f90:871-898` |
 | Backward | Same pair, same sign, positive step length | `turbulence_mod.f90:83, 136-146` |
 
-## 2. How the term enters, and what the candidate does
+## 2. How the term enters, and what the candidate did before the implementation
 
 With CTL >= 0.1 and CBLFLAG 0, `D = dsigwdz + (rhograd/rhoa) * sigw` and `r = dtf/tlw`, fixed before the loop:
 
@@ -103,7 +103,7 @@ before any candidate value. The [driver](../../scripts/turbulence/density_drift_
 
 | Wrong rule | Rejected, rows of the four cases | Largest difference in one pass, real cells |
 | --- | --- | --- |
-| Zero quotient, as today | 994 of 1008 | 3.8 m |
+| Zero quotient, as before the implementation | 994 of 1008 | 3.8 m |
 | Pair sampled again in each substep | 629 of 1008 | 3.3 m |
 | Pair of the first pass kept for later passes | 320 of 432 | 1.0 m |
 | Quotient formed on the grid | `order` 175 of 252, `real-lowland` 0 of 252 | 0.014 m |
@@ -112,6 +112,47 @@ The case `real-lowland` cannot separate the last rule, because its columns are n
 
 After the original run one check of the script changed: it asked for the registered w\* word, but the original interpolation of a constant field rounds
 it by one unit. Rows, rule and bounds did not change.
+
+## Implementation
+
+The [design](#design) below is implemented as option A: one sample for each step, because a step is one pass.
+[`turbulence_inputs.rs`](../../src/gpu/turbulence_inputs.rs) owns the order and the refusals, for the forward and the backward driver and for the
+fused and the separated kernels. The drift equation did not change.
+
+| Part | As built |
+| --- | --- |
+| Fused kernel | the pair is binding 5 of [`turbulence_lane_inputs.wgsl`](../../src/shaders/turbulence_lane_inputs.wgsl): 6 storage buffers and 1 uniform |
+| Separated kernels | `hanna_params.wgsl` forms the quotient and passes it in the former word `pad0`, now `density_quotient`; `langevin.wgsl` has no new binding |
+| Gate | 6 storage buffers, one more than designed, for the addition below |
+| Buffers | 8 bytes for each slot and 64 bytes with the parameters, in the [plan](../cohort-planning.md#one-cohort-with-turbulence) |
+| Step | 1 dispatch and 2 `clear_buffer` more. Time not measured |
+| Refused by name | canonical weather without air density; a prescribed value beside sampled pairs; fields of another device, grid, time or capacity; a plan without `with_air_density()` |
+
+**One addition to the design.** The hidden sampler works in both directions: "valid" of the density sampler also hides a PBL sampler that did not run.
+So each step clears the PBL samples too, and the gate also demands a mixing height > 0.
+
+**Result.** NVIDIA GeForce MX150, Vulkan, driver 582.42. The device prepares the fields, samples and checks the pair, and runs the kernel in one
+submission. Rows, bounds and criteria are those registered before. [Tests](../../src/gpu/density_drift_tests.rs).
+
+| Check | Result |
+| --- | --- |
+| 1008 original passes, fused and separated kernels | 2016 of 2016 inside every rule; 432 with equal words |
+| Largest used share of the bound | density 0.04, gradient and quotient 0.03, w/sigw 0.05, height 0.15 |
+| Zero quotient | 994 of 1008 rejected |
+| Pair of another particle | 837 of 1008 rejected |
+| Pair of the first pass for later passes | 321 of 432 rejected |
+| Quotient formed on the grid, `order` | 175 of 252 rejected |
+| Other order of the slots | equal bits for each particle |
+| Either sampler not run | permit refused, no particle moves, although the other sampler ran |
+
+The last two rows use the unchanged production kernels, the others prescribe the random numbers. In the group `passes`, each pass is a step of its own from
+the original state before it. This is **no** evidence for several passes in one step (#630).
+
+[Production tests](../../src/gpu/meteorology/turbulence_density_tests.rs) run complete steps of both drivers on synthetic canonical weather. The kernels read
+the pair at the start position and start time, not at the end. Missing fields are refused before anything changes. Damaged fields end the run and move nothing.
+
+**Not covered:** several passes in one step (#630), CBLFLAG 1 (#669), the height of the Hanna profile (#642), ensembles (#64), and a run on native
+weather with the [new workload](../standard-runs.md#result-of-the-registered-run).
 
 ## Design
 
@@ -180,17 +221,17 @@ Removal of `rho_grad_over_rho` from `ForwardStepForcing`, `LangevinStep`, both u
 - `forward/operators.rs` fills `LangevinStep::rho_grad_over_rho` and is bound to M1. E needs a successor binding, which is a maintainer decision.
 - `candidate-forward-timeloop-v1.json` has the field, and stored M2 receipts name that file. It must stay as it is.
 
-## Open points
+## Changed behavior
 
-- **Existing runs.** Turbulence on canonical weather works today without air density. After D it is refused. Tests of #113 and #743 then need `with_air_density()`.
-- **Dependencies.** D starts after #668 and #746, which change the same kernels. This design describes the code before them. #668 also changes the
-  conditions around the lanes: the kernels refuse a step with a value that is not finite, and both drivers refuse such a `rho_grad_over_rho`. Compare the
-  design with the merged state before the implementation. The check of the first separated kernel then has to include the quotient in `pad0`.
+Turbulence on canonical weather without air density worked before D. It is refused now. The design describes the code before #668 and #746; the
+implementation is on top of both, and the check of the first separated kernel (#668) includes the quotient.
 
 ## Reproduce
 
 ```sh
 python scripts/turbulence/test_density_drift.py             # stored evidence, no Docker, no GPU
+cargo test --lib density_drift_tests -- --nocapture --test-threads=1       # device, required adapter
+cargo test --lib turbulence_density_tests -- --nocapture --test-threads=1  # both drivers, required adapter
 python scripts/turbulence/density_drift_effect.py measure   # ERA5 columns; needs ecCodes and FLEXPART_DATA_ROOT
 python scripts/gate_oracle.py --help                        # group density-drift: fresh original
 ```

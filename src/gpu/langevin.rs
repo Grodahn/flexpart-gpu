@@ -128,6 +128,8 @@ struct LangevinDispatchParams {
 pub enum GpuLangevinError {
     #[error(transparent)]
     LogicalPhilox(#[from] crate::physics::LogicalPhiloxError),
+    #[error("a prescribed density term cannot be added to lanes with their own density pair")]
+    ConflictingDensityTerm,
     #[error("invalid dt_seconds for Langevin update: {dt_seconds}")]
     InvalidTimeStep { dt_seconds: f32 },
     #[error(
@@ -305,6 +307,7 @@ pub(crate) fn encode_update_particles_turbulence_langevin_gpu_with_hanna_output_
 /// accessed. Counter advancement remains based on the dispatched particle count.
 ///
 /// No run owns these buffers. A result that is not finite is stored as it is, for the caller to find.
+/// The density term is the sum of `HannaParams::density_quotient` and the value of `step`.
 pub fn encode_update_particles_turbulence_langevin_gpu_with_hanna_buffer_and_kernel(
     ctx: &GpuContext,
     particles: &ParticleBuffers,
@@ -378,9 +381,15 @@ fn encode_langevin(
     }
 
     let (run_status, fatal_word) = match run_status {
-        RunStatus::Producer(output) => output
-            .run_status()
-            .ok_or(GpuLangevinError::MissingHannaProfiles)?,
+        RunStatus::Producer(output) => {
+            let producer = output
+                .producer()
+                .ok_or(GpuLangevinError::MissingHannaProfiles)?;
+            if producer.has_lane_density && step.rho_grad_over_rho != 0.0 {
+                return Err(GpuLangevinError::ConflictingDensityTerm);
+            }
+            (producer.run_status, producer.fatal_word)
+        }
         RunStatus::None => {
             let unread = ctx.device.create_buffer(&wgpu::BufferDescriptor {
                 label: Some("langevin_status_without_run"),

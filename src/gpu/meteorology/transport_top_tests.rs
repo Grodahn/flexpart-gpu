@@ -796,7 +796,7 @@ fn test_m1_deterministic_ground_control() {
             .await
             .expect("required #280 WGSL adapter");
             let ctx = driver.meteorology_context();
-            let source = bracket(ctx, snapshots.each_ref(), runtimes.each_ref());
+            let source = bracket_with_density(ctx, snapshots.each_ref(), runtimes.each_ref());
             let mut slot = CanonicalMeteorologySlot::default();
             let prepared = driver
                 .prepare_canonical_meteorology(source, &mut slot)

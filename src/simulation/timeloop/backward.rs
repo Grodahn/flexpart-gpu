@@ -46,7 +46,7 @@ use crate::simulation::timeloop::time::{
     format_timestamp_seconds, interpolation_alpha, timestep_seconds_f32,
 };
 use crate::simulation::timeloop::turbulence::{
-    encode_turbulence_sampling, require_accepted_samples, TurbulenceMeteorology,
+    admit_density_term, encode_turbulence_sampling, require_accepted_samples, TurbulenceMeteorology,
 };
 use std::collections::BTreeMap;
 
@@ -559,7 +559,7 @@ impl BackwardTimeLoopDriver {
                 .into(),
             );
         }
-        forcing.check_density_gradient()?;
+        admit_density_term(&self.gpu_context, met.canonical, forcing)?;
         // A per-step override cannot replace the run-owned carrier route or enable a velocity producer.
         if forcing.settling_enabled {
             return Err(crate::gpu::meteorology::MeteorologyCompositionError::Unsupported(

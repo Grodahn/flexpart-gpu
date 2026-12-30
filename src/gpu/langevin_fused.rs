@@ -62,8 +62,9 @@ impl LangevinFusedDispatchKernel {
                         storage(2, true),  // lane status
                         storage(3, true),  // permit of the gate
                         storage(4, false), // run status
+                        storage(5, true),  // density pairs
                         wgpu::BindGroupLayoutEntry {
-                            binding: 5,
+                            binding: 6,
                             visibility: wgpu::ShaderStages::COMPUTE,
                             ty: wgpu::BindingType::Buffer {
                                 ty: wgpu::BufferBindingType::Uniform,
@@ -119,6 +120,8 @@ pub enum GpuLangevinFusedError {
     InvalidTimeStep { dt_seconds: f32 },
     #[error("PBL values exist for {lanes} lanes, but the dispatch covers {particle_slots} slots")]
     MissingPblLanes { particle_slots: usize, lanes: usize },
+    #[error("a prescribed density term cannot be added to lanes with their own density pair")]
+    ConflictingDensityTerm,
     #[error("value for {field} does not fit in u32: {value}")]
     ValueTooLarge { field: &'static str, value: usize },
 }
@@ -129,11 +132,13 @@ fn usize_to_u32(value: usize, field: &'static str) -> Result<u32, GpuLangevinFus
 
 /// Encode the fused Hanna+Langevin dispatch into an existing command encoder.
 ///
-/// `inputs` holds the PBL values of each particle slot (#113 P6). An active slot without valid
-/// values stays unchanged on the device, and the status word of `inputs` is raised.
+/// `inputs` holds the PBL values and the density pair of each particle slot (#113 P6, #625). An
+/// active slot without valid values stays unchanged on the device, and the status word of `inputs`
+/// is raised.
 ///
 /// # Errors
-/// Invalid time step, too few lanes, and values beyond the ranges of the kernel.
+/// Invalid time step, too few lanes, two sources of the density term, and values beyond the ranges
+/// of the kernel.
 #[allow(clippy::too_many_arguments)]
 pub fn encode_langevin_fused_gpu(
     ctx: &GpuContext,
@@ -159,6 +164,10 @@ pub fn encode_langevin_fused_gpu(
             particle_slots: particle_count,
             lanes: inputs.lanes(),
         });
+    }
+
+    if !inputs.admits_prescribed_quotient(step.rho_grad_over_rho) {
+        return Err(GpuLangevinFusedError::ConflictingDensityTerm);
     }
 
     let pc_u32 = usize_to_u32(particle_count, "particle_count")?;
@@ -190,7 +199,7 @@ pub fn encode_langevin_fused_gpu(
             usage: wgpu::BufferUsages::UNIFORM,
         });
 
-    let [samples, lane_status, permit, run_status] = inputs.bindings();
+    let [samples, lane_status, permit, run_status, density] = inputs.bindings();
     let bind_group = ctx.device.create_bind_group(&wgpu::BindGroupDescriptor {
         label: Some("langevin_fused_bg"),
         layout: &kernel.bind_group_layout,
@@ -217,6 +226,10 @@ pub fn encode_langevin_fused_gpu(
             },
             wgpu::BindGroupEntry {
                 binding: 5,
+                resource: density.as_entire_binding(),
+            },
+            wgpu::BindGroupEntry {
+                binding: 6,
                 resource: params_buffer.as_entire_binding(),
             },
         ],

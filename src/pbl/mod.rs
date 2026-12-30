@@ -58,9 +58,13 @@ pub struct HannaParams {
     pub tlv: f32,
     /// Lagrangian decorrelation timescale for w \[s\].
     pub tlw: f32,
+    /// Density gradient over density \[m⁻¹\] at the particle, from the density pair of its lane
+    /// (#625). No part of the Hanna profile: the first stage of the separated kernels hands it to
+    /// the second. Zero from the CPU functions.
+    pub density_quotient: f32,
     /// Padding to reach 16 × f32 = 64 bytes for GPU vec4 alignment.
     #[allow(clippy::pub_underscore_fields)]
-    pub _pad: [f32; 3],
+    pub _pad: [f32; 2],
 }
 
 // ---------------------------------------------------------------------------

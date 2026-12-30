@@ -12,6 +12,7 @@ use crate::simulation::timeloop::meteorology::{ForwardStepMeteorology, MetTimeBr
 use crate::simulation::timeloop::options::{dur_ms, is_profiling_enabled};
 use crate::simulation::timeloop::reports::{ForwardStepReport, StepTimingReport};
 use crate::simulation::timeloop::time::format_timestamp_seconds;
+use crate::simulation::timeloop::turbulence::admit_density_term;
 use std::time::{Duration, Instant};
 
 impl ForwardTimeLoopDriver {
@@ -115,7 +116,7 @@ impl ForwardTimeLoopDriver {
             ForwardStepMeteorology::WithSurface(met) => (Some(met), met.canonical),
             ForwardStepMeteorology::CanonicalOnly(canonical) => {
                 if !deterministic {
-                    admit_native_turbulence(canonical, forcing)?;
+                    admit_native_turbulence(canonical)?;
                 }
                 (None, Some(canonical))
             }
@@ -135,7 +136,11 @@ impl ForwardTimeLoopDriver {
                 .into(),
             );
         }
-        forcing.check_density_gradient()?;
+        if deterministic {
+            forcing.check_density_gradient()?;
+        } else {
+            admit_density_term(&self.gpu_context, canonical, forcing)?;
+        }
         // A per-step override cannot replace the run-owned carrier route or enable a velocity producer.
         if forcing.settling_enabled {
             return Err(crate::gpu::meteorology::MeteorologyCompositionError::Unsupported(

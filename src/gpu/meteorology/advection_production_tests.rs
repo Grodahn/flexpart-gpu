@@ -7,7 +7,7 @@
 )]
 #[allow(clippy::wildcard_imports)]
 use super::*;
-use crate::gpu::{shared_height::*, shared_height_w::*};
+use crate::gpu::{shared_height::*, shared_height_density::*, shared_height_w::*};
 use crate::{
     coords::GridDomain,
     gpu::GpuAdapterEvidence,
@@ -161,9 +161,21 @@ pub(super) fn bracket<'a>(
     s: [&'a Snapshot; 2],
     r: [&'a VerticalTransformResult; 2],
 ) -> CanonicalMeteorologyBracket<'a> {
+    let (uv, w) = prepared_vector(ctx, s, r, 0);
+    let views = r.map(|r| r.runtime_view().unwrap());
+    CanonicalMeteorologyBracket::from_shared_height_vector(s, views, uv, w).unwrap()
+}
+
+/// The same with the air density, which every run with turbulence needs (#625).
+pub(super) fn bracket_with_density<'a>(
+    ctx: &GpuContext,
+    s: [&'a Snapshot; 2],
+    r: [&'a VerticalTransformResult; 2],
+) -> CanonicalMeteorologyBracket<'a> {
     bracket_with_initial(ctx, s, r, 0)
 }
 
+/// [`bracket_with_density`] with the common heights of the analysis `initial`.
 fn bracket_with_initial<'a>(
     ctx: &GpuContext,
     s: [&'a Snapshot; 2],
@@ -171,8 +183,31 @@ fn bracket_with_initial<'a>(
     initial: usize,
 ) -> CanonicalMeteorologyBracket<'a> {
     let (uv, w) = prepared_vector(ctx, s, r, initial);
+    let density = prepared_density(ctx, s, r, &uv);
     let views = r.map(|r| r.runtime_view().unwrap());
-    CanonicalMeteorologyBracket::from_shared_height_vector(s, views, uv, w).unwrap()
+    CanonicalMeteorologyBracket::from_shared_height_vector(s, views, uv, w)
+        .unwrap()
+        .with_air_density(density)
+        .unwrap()
+}
+
+/// Prepare density and gradient of the two analyses whose winds are `uv`.
+pub(super) fn prepared_density(
+    ctx: &GpuContext,
+    s: [&Snapshot; 2],
+    r: [&VerticalTransformResult; 2],
+    uv: &[Arc<PreparedSharedHeightUv>; 2],
+) -> [Arc<PreparedSharedHeightDensity>; 2] {
+    let preparer = pollster::block_on(SharedHeightDensityPreparer::new(ctx)).unwrap();
+    let mut encoder = ctx.device.create_command_encoder(&Default::default());
+    let density = [0, 1].map(|i| {
+        let view = r[i].runtime_view().unwrap();
+        let source =
+            SharedHeightDensitySource::upload(ctx, s[i], view, Arc::clone(&uv[i])).unwrap();
+        Arc::new(preparer.prepare(ctx, &source, &mut encoder).unwrap())
+    });
+    ctx.submit(encoder.finish()).unwrap();
+    density
 }
 
 /// Prepare U, V and W of two analyses for a new target from the analysis `initial`.
@@ -402,7 +437,11 @@ fn test_production_forward_backward_resident_petterssen_atomicity() {
                             driver.test_set_active_prefix(count);
                             let prepared = driver
                                 .prepare_canonical_meteorology(
-                                    bracket(driver.meteorology_context(), [&s0, &s1], [&r0, &r1]),
+                                    bracket_with_density(
+                                        driver.meteorology_context(),
+                                        [&s0, &s1],
+                                        [&r0, &r1],
+                                    ),
                                     &mut slot,
                                 )
                                 .unwrap();
@@ -494,7 +533,11 @@ fn test_production_forward_backward_resident_petterssen_atomicity() {
                             driver.test_set_active_prefix(count);
                             let prepared = driver
                                 .prepare_canonical_meteorology(
-                                    bracket(driver.meteorology_context(), [&s0, &s1], [&r0, &r1]),
+                                    bracket_with_density(
+                                        driver.meteorology_context(),
+                                        [&s0, &s1],
+                                        [&r0, &r1],
+                                    ),
                                     &mut slot,
                                 )
                                 .unwrap();
@@ -817,7 +860,7 @@ fn test_forward_interior_time_deferred_failure_and_top_boundary() {
         let mut slot = CanonicalMeteorologySlot::default();
         let prepared = driver
             .prepare_canonical_meteorology(
-                bracket(driver.meteorology_context(), [&s0, &s1], [&r0, &r1]),
+                bracket_with_density(driver.meteorology_context(), [&s0, &s1], [&r0, &r1]),
                 &mut slot,
             )
             .unwrap();
@@ -1081,7 +1124,7 @@ fn test_shared_vector_real_drivers_oracle_replay_and_reuse() {
         } else {
             reverse.as_ref().unwrap().meteorology_context()
         };
-        let source = bracket(
+        let source = bracket_with_density(
             ctx,
             [&snapshots[0], &snapshots[1]],
             [&runtimes[0], &runtimes[1]],
@@ -1397,7 +1440,7 @@ fn test_shared_vector_driver_preparation_failures() {
             } else {
                 reverse.as_ref().unwrap().meteorology_context()
             };
-            let source = bracket(
+            let source = bracket_with_density(
                 ctx,
                 [&snapshots[0], &snapshots[1]],
                 [&runtimes[0], &runtimes[1]],
@@ -1443,7 +1486,7 @@ fn test_shared_vector_driver_preparation_failures() {
                         .prepare_canonical_meteorology(bad, &mut slot)
                         .is_err()
                 });
-                let new_target = bracket(
+                let new_target = bracket_with_density(
                     ctx,
                     [&snapshots[0], &snapshots[1]],
                     [&runtimes[0], &runtimes[1]],
@@ -1491,7 +1534,7 @@ fn test_shared_vector_driver_preparation_failures() {
                 );
                 assert!(mixed.is_err());
                 let other = pollster::block_on(GpuContext::new()).unwrap();
-                let foreign = bracket(
+                let foreign = bracket_with_density(
                     &other,
                     [&snapshots[0], &snapshots[1]],
                     [&runtimes[0], &runtimes[1]],
@@ -1779,7 +1822,7 @@ fn test_forward_mass_ledger_production() {
         let mut slot = CanonicalMeteorologySlot::default();
         let prepared = driver
             .prepare_canonical_meteorology(
-                bracket(driver.meteorology_context(), [&s0, &s1], [&r0, &r1]),
+                bracket_with_density(driver.meteorology_context(), [&s0, &s1], [&r0, &r1]),
                 &mut slot,
             )
             .unwrap();

@@ -64,13 +64,23 @@ fn checked_byte_len<T>(len: usize, field: &'static str) -> Result<usize, GpuHann
         .ok_or(GpuHannaError::SizeOverflow { field })
 }
 
+/// Facts about the inputs of recorded profiles that the second stage needs.
+#[derive(Clone)]
+pub(crate) struct ProfileInputs {
+    /// Status words of the run and the index of the word that a refusal raises.
+    pub(crate) run_status: wgpu::Buffer,
+    pub(crate) fatal_word: u32,
+    /// The lanes have their own density pair, so the step may not prescribe a value.
+    pub(crate) has_lane_density: bool,
+}
+
 /// Reusable GPU output buffer holding one [`HannaParams`] entry per particle slot.
 /// Capacity may exceed the accessed dispatch prefix; unaccessed slots are retained.
 pub struct HannaParamsOutputBuffer {
     pub buffer: wgpu::Buffer,
     particle_count: usize,
-    /// Run status and fatal word of the inputs that the last recorded profiles come from.
-    run_status: RefCell<Option<(wgpu::Buffer, u32)>>,
+    /// Of the inputs that the last recorded profiles come from.
+    producer: RefCell<Option<ProfileInputs>>,
 }
 
 impl HannaParamsOutputBuffer {
@@ -95,13 +105,13 @@ impl HannaParamsOutputBuffer {
         Ok(Self {
             buffer,
             particle_count,
-            run_status: RefCell::new(None),
+            producer: RefCell::new(None),
         })
     }
 
-    /// Run status and fatal word for the second stage, or `None` before the first stage.
-    pub(crate) fn run_status(&self) -> Option<(wgpu::Buffer, u32)> {
-        self.run_status.borrow().clone()
+    /// What the second stage needs from the first, or `None` before the first stage.
+    pub(crate) fn producer(&self) -> Option<ProfileInputs> {
+        self.producer.borrow().clone()
     }
 
     #[must_use]
@@ -144,9 +154,10 @@ impl HannaDispatchKernel {
                         storage(2, true),  // lane status
                         storage(3, true),  // permit of the gate
                         storage(4, false), // run status
-                        storage(5, false), // profiles
+                        storage(5, true),  // density pairs
+                        storage(6, false), // profiles
                         wgpu::BindGroupLayoutEntry {
-                            binding: 6,
+                            binding: 7,
                             visibility: wgpu::ShaderStages::COMPUTE,
                             ty: wgpu::BindingType::Buffer {
                                 ty: wgpu::BufferBindingType::Uniform,
@@ -292,7 +303,7 @@ pub fn encode_hanna_params_gpu_with_kernel(
             usage: wgpu::BufferUsages::UNIFORM,
         });
 
-    let [samples, lane_status, permit, run_status] = inputs.bindings();
+    let [samples, lane_status, permit, run_status, density] = inputs.bindings();
     let bind_group = ctx.device.create_bind_group(&wgpu::BindGroupDescriptor {
         label: Some("hanna_params_bg"),
         layout: &kernel.bind_group_layout,
@@ -319,10 +330,14 @@ pub fn encode_hanna_params_gpu_with_kernel(
             },
             wgpu::BindGroupEntry {
                 binding: 5,
-                resource: output.buffer.as_entire_binding(),
+                resource: density.as_entire_binding(),
             },
             wgpu::BindGroupEntry {
                 binding: 6,
+                resource: output.buffer.as_entire_binding(),
+            },
+            wgpu::BindGroupEntry {
+                binding: 7,
                 resource: params_buffer.as_entire_binding(),
             },
         ],
@@ -336,7 +351,11 @@ pub fn encode_hanna_params_gpu_with_kernel(
         cpass.set_bind_group(0, &bind_group, &[]);
         super::dispatch_1d(&mut cpass, params.particle_count, kernel.workgroup_size_x);
     }
-    *output.run_status.borrow_mut() = Some((run_status.clone(), inputs.fatal_word()));
+    *output.producer.borrow_mut() = Some(ProfileInputs {
+        run_status: run_status.clone(),
+        fatal_word: inputs.fatal_word(),
+        has_lane_density: inputs.has_lane_density(),
+    });
     Ok(())
 }
 

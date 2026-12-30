@@ -79,7 +79,7 @@ CHANGED_AFTER_EXECUTION = {
         "#473: The three components of a vector share one identity for each snapshot. "
         "#541: The metadata carry no values."),
     "src/simulation/timeloop/meteorology.rs": (
-        "5452d3e8b2fee87c074c81cc8b7cb80c1c7d2e6633cf5e836ff9479e8b5fd08d",
+        "4557361b9345b11f98e040195d092810416c0d56cfb5e2a0105c33cc970826c8",
         "#473: The bracket keeps each snapshot reference together with its identity. "
         "#475: Steps resolve from the times that the bracket validated once. "
         "#476: An adopted bracket owns the device verdict on its prepared vector. "
@@ -87,7 +87,8 @@ CHANGED_AFTER_EXECUTION = {
         "#625: A bracket can also hold air density and its gradient. Without them its identity and resources are the same. "
         "#113: It can also hold the surface input of the PBL diagnosis, with the same rule, "
         "and records the diagnosis for the drivers. "
-        "#667: It takes finished PBL grids of its two analyses instead of deriving them from surface fields."),
+        "#667: It takes finished PBL grids of its two analyses instead of deriving them from surface fields. "
+        "#113 P7: Comment only. Runs with turbulence can also take canonical weather alone."),
     "src/gpu/meteorology/era5_forward_tests.rs": (
         "e2bb38e26397ee965ca6937d08fccd58afe550144a768f9e5ee6c9c27fffd679",
         "#471: The recorded shader list names the new sampler. No input admission changed. "

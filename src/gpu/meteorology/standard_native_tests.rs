@@ -1,0 +1,274 @@
+//! Turbulence on canonical weather alone (#113 P7). Required adapter.
+//!
+//! The reference is the same driver with a [`MetTimeBracket`] around the same bracket. Its host fields are
+//! foreign values, which no canonical step may read (#667). Both inputs must give equal bits in every step.
+//! This is a test of the composition on synthetic weather, and no comparison with FLEXPART 11.2.
+
+#[allow(clippy::wildcard_imports)]
+use super::*;
+use crate::simulation::ForwardStepMeteorology;
+
+/// Four steps for each bracket.
+const STEP: i64 = SPAN_SECONDS / 4;
+const ANALYSES: usize = 3;
+const TRANSPORT_STEPS: i64 = STEP_COUNT as i64;
+const STEP_COUNT: usize = 4 * (ANALYSES - 1);
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum Input {
+    CanonicalOnly,
+    WithHostFields,
+}
+
+/// What one run leaves: particles and PBL words after each step, its ledger and its final particles.
+#[derive(PartialEq)]
+struct Record {
+    states: States,
+    ledger: String,
+    host_particles: Vec<u8>,
+}
+
+/// The driver of `forward_driver`, with all particles in the first step and steps over two brackets.
+fn driver(ctx: &Arc<GpuContext>, mode: ForwardTimeLoopMode) -> ForwardTimeLoopDriver {
+    let mut transport = gas_settling(1);
+    transport.species[0].particle_density_kg_m3 = None;
+    let species = transport.species.clone();
+    let input = format!(
+        "ID=s113p7,START=20240101000000,END=20240101000000,LON=6.8,LAT=50.25,Z1=5,Z2=145,\
+         VERTICAL_REF=agl,PARTICLES={PARTICLES},MASS_SPECIES='48'"
+    );
+    let path = std::path::Path::new("s113p7/RELEASES");
+    let declared = crate::config::ReleaseConfig::parse_many(&input, path).unwrap();
+    let releases =
+        crate::config::ReleaseConfig::normalize_forward_mass(&declared, &species).unwrap();
+    let config = ForwardTimeLoopConfig {
+        transport_settling: Some(transport),
+        start_timestamp: timestamp(0),
+        end_timestamp: timestamp(TRANSPORT_STEPS * STEP),
+        timestep_seconds: STEP,
+        velocity_to_grid_scale: no_horizontal_motion(),
+        sync_particle_store_each_step: false,
+        collect_deposition_probabilities_each_step: false,
+        ..Default::default()
+    };
+    pollster::block_on(ForwardTimeLoopDriver::new_on_context(
+        Arc::clone(ctx),
+        config,
+        &releases,
+        &species,
+        grid(),
+        PARTICLES,
+        mode,
+    ))
+    .expect("required forward WGSL adapter")
+}
+
+fn device() -> Arc<GpuContext> {
+    Arc::new(pollster::block_on(GpuContext::new()).expect("required WGSL adapter"))
+}
+
+fn snapshots() -> Vec<Snapshot> {
+    (0..ANALYSES).map(pbl_snapshot).collect()
+}
+
+/// One complete run on the weather stream, as a runner does it.
+fn run(input: Input) -> Record {
+    let ctx = device();
+    let mut driver = driver(&ctx, ForwardTimeLoopMode::Standard);
+    let mut stream = stream(&ctx, snapshots()).with_pbl_surface().unwrap();
+    let (wind, foreign) = (unused_wind(), [foreign_surface(), foreign_surface()]);
+    let forcing = ForwardStepForcing::default();
+    let mut record = Record {
+        states: Vec::new(),
+        ledger: String::new(),
+        host_particles: Vec::new(),
+    };
+    let mut ledger = Vec::new();
+    while let Some(bracket) = pollster::block_on(stream.next_bracket()).unwrap() {
+        let [first, last] = bracket.analyses().map(|analysis| analysis.epoch());
+        let mut slot = CanonicalMeteorologySlot::default();
+        let prepared = driver
+            .prepare_canonical_meteorology(bracket.canonical().unwrap(), &mut slot)
+            .unwrap();
+        let owners = Arc::clone(prepared.resources());
+        drop(prepared);
+        let host = MetTimeBracket {
+            time_t0_seconds: first,
+            time_t1_seconds: last,
+            ..with_host_fields(&owners, &wind, &foreign)
+        };
+        // The last bracket also has the closing boundary of the run.
+        while driver.has_remaining_steps()
+            && (driver.current_time_seconds() < last || stream.require_complete().is_ok())
+        {
+            let met = match input {
+                Input::CanonicalOnly => ForwardStepMeteorology::from(owners.as_ref()),
+                Input::WithHostFields => ForwardStepMeteorology::from(&host),
+            };
+            pollster::block_on(driver.run_timestep(met, &forcing)).unwrap();
+            let step = pollster::block_on(driver.download_mass_ledger_step()).unwrap();
+            ledger.push(step);
+            let trace = driver.test_operator_trace();
+            if driver.has_remaining_steps() {
+                assert!(trace.contains(&"pbl-diagnostics"), "{trace:?}");
+                assert!(trace.contains(&"pbl-particle-sample"), "{trace:?}");
+                assert!(trace.iter().any(|name| name.ends_with("langevin")));
+            } else {
+                assert!(!trace.contains(&"resident-petterssen"), "{trace:?}");
+            }
+            let particles = pollster::block_on(driver.test_raw_particles());
+            let pbl = pollster::block_on(driver.test_pbl_state());
+            record
+                .states
+                .push((bytemuck::cast_slice(&particles).to_vec(), bits(&pbl)));
+        }
+    }
+    stream.require_complete().unwrap();
+    pollster::block_on(driver.finalize()).unwrap();
+    pollster::block_on(driver.sync_particle_store()).unwrap();
+    let live = driver.particle_store().as_slice();
+    assert!(live.iter().all(|p| p.is_active() && p.pos_z.is_finite()));
+    assert!(live.iter().any(|p| p.turb_w != 0.0), "no turbulence");
+    record.host_particles = bytemuck::cast_slice(live).to_vec();
+    record.ledger = serde_json::to_string(&ledger).unwrap();
+    println!(
+        "STANDARD-NATIVE-113 {input:?}: {}",
+        json!({"adapter": GpuAdapterEvidence::from_context(&ctx), "steps": record.states.len(),
+               "analyses": stream.records().len(),
+               "particles_sha256": crate::content_digest::sha256_hex(&record.host_particles)})
+    );
+    record
+}
+
+/// Canonical weather alone gives the bits of the run that also carries host fields, over two brackets,
+/// and a repeated run gives them again.
+#[test]
+fn test_standard_native_run_equals_the_run_with_host_fields() {
+    let canonical = run(Input::CanonicalOnly);
+    assert_eq!(canonical.states.len(), STEP_COUNT + 1);
+    for steps in canonical.states[..STEP_COUNT].windows(2) {
+        assert_ne!(steps[0].0, steps[1].0, "every transport step moves");
+    }
+    for (other, name) in [
+        (run(Input::WithHostFields), "host fields"),
+        (run(Input::CanonicalOnly), "repeated run"),
+    ] {
+        for (step, (a, b)) in canonical.states.iter().zip(&other.states).enumerate() {
+            assert!(a.0 == b.0, "{name}: particles after step {step}");
+            assert!(a.1 == b.1, "{name}: PBL grids of step {step}");
+        }
+        assert!(canonical == other, "{name}: ledger and final particles");
+    }
+}
+
+/// Nothing was released, moved or recorded.
+fn assert_untouched(driver: &ForwardTimeLoopDriver, name: &str) {
+    assert!(driver.test_operator_trace().is_empty(), "{name}");
+    assert_eq!(driver.current_time_seconds(), START_SECONDS, "{name}");
+    let particles = pollster::block_on(driver.test_raw_particles());
+    let bytes: &[u8] = bytemuck::cast_slice(&particles);
+    assert!(bytes.iter().all(|byte| *byte == 0), "{name}: released");
+    assert!(driver.test_turbulence_sampling().is_none(), "{name}");
+}
+
+/// Each missing or foreign input is refused before the release, and the run can still start correctly.
+#[test]
+fn test_standard_native_step_refuses_incomplete_input_before_the_release() {
+    use MeteorologyCompositionError::{Incompatible, Missing, Unsupported};
+    let ctx = device();
+    let weather = Weather::new();
+    let mut driver = driver(&ctx, ForwardTimeLoopMode::Standard);
+    let step = |driver: &mut ForwardTimeLoopDriver,
+                owners: &CanonicalMeteorologyResources<'_>,
+                forcing: &ForwardStepForcing| {
+        pollster::block_on(driver.run_timestep(owners, forcing)).map(|_| ())
+    };
+    let refusal = |result: Result<(), TimeLoopError>| match result {
+        Err(TimeLoopError::CanonicalMeteorology(error)) => error,
+        other => panic!("not refused as weather: {other:?}"),
+    };
+    let neutral = ForwardStepForcing::default();
+
+    let (uv, w) = winds(&ctx, &weather);
+    let mut slot = CanonicalMeteorologySlot::default();
+    let prepared = driver
+        .prepare_canonical_meteorology(weather.plain_bracket(uv, w), &mut slot)
+        .unwrap();
+    let without_grids = Arc::clone(prepared.resources());
+    drop(prepared);
+    let error = refusal(step(&mut driver, &without_grids, &neutral));
+    assert!(matches!(error, Missing(name) if name.contains("PBL grids")));
+    assert_untouched(&driver, "no PBL grids");
+    drop((without_grids, slot));
+
+    // A second driver, because the run above has fixed the common heights of its first bracket.
+    let mut driver = self::driver(&ctx, ForwardTimeLoopMode::Standard);
+    let mut slot = CanonicalMeteorologySlot::default();
+    let prepared = driver
+        .prepare_canonical_meteorology(weather.bracket(&ctx), &mut slot)
+        .unwrap();
+    let owners = Arc::clone(prepared.resources());
+    drop(prepared);
+    for value in [0.01, f32::NAN] {
+        let forcing = ForwardStepForcing {
+            rho_grad_over_rho: value,
+            ..ForwardStepForcing::default()
+        };
+        let error = refusal(step(&mut driver, &owners, &forcing));
+        assert!(matches!(error, Unsupported(name) if name.contains("#625")));
+        assert_untouched(&driver, "density value for the domain");
+    }
+
+    // A bracket that another driver adopted, with other common heights.
+    let mut foreign_driver = self::driver(&ctx, ForwardTimeLoopMode::Standard);
+    let mut foreign_slot = CanonicalMeteorologySlot::default();
+    let prepared = foreign_driver
+        .prepare_canonical_meteorology(weather.bracket(&ctx), &mut foreign_slot)
+        .unwrap();
+    let foreign = Arc::clone(prepared.resources());
+    drop(prepared);
+    let error = refusal(step(&mut driver, &foreign, &neutral));
+    assert!(matches!(error, Incompatible(name) if name.contains("run target")));
+    assert_untouched(&driver, "foreign heights");
+
+    // The refusals changed nothing: the run gives the particles of an unused driver.
+    step(&mut driver, &owners, &neutral).unwrap();
+    step(&mut foreign_driver, &foreign, &neutral).unwrap();
+    let states = [&driver, &foreign_driver].map(|driver| {
+        let particles = pollster::block_on(driver.test_raw_particles());
+        bytemuck::cast_slice::<_, u8>(&particles).to_vec()
+    });
+    assert!(states[0] == states[1] && states[0].iter().any(|byte| *byte != 0));
+}
+
+/// A deterministic run on the same weather still reads no PBL grid and allocates nothing for turbulence.
+#[test]
+fn test_standard_native_admission_leaves_the_deterministic_run_unchanged() {
+    let ctx = device();
+    let weather = Weather::new();
+    let states = [true, false].map(|with_grids| {
+        let mut driver = driver(&ctx, ForwardTimeLoopMode::DeterministicAdvectionOnly);
+        let bracket = if with_grids {
+            weather.bracket(&ctx)
+        } else {
+            let (uv, w) = winds(&ctx, &weather);
+            weather.plain_bracket(uv, w)
+        };
+        let mut slot = CanonicalMeteorologySlot::default();
+        let prepared = driver
+            .prepare_canonical_meteorology(bracket, &mut slot)
+            .unwrap();
+        let owners = Arc::clone(prepared.resources());
+        drop(prepared);
+        let forcing = ForwardStepForcing::default();
+        pollster::block_on(driver.run_timestep(owners.as_ref(), &forcing)).unwrap();
+        let trace = driver.test_operator_trace();
+        assert!(trace.contains(&"resident-petterssen"), "{trace:?}");
+        assert!(!trace.iter().any(|name| name.starts_with("pbl")));
+        assert!(!trace.iter().any(|name| name.ends_with("langevin")));
+        assert!(driver.test_turbulence_sampling().is_none());
+        let particles = pollster::block_on(driver.test_raw_particles());
+        bytemuck::cast_slice::<_, u8>(&particles).to_vec()
+    });
+    assert!(states[0] == states[1]);
+}

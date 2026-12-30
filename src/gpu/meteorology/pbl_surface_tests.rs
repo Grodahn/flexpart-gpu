@@ -1138,6 +1138,8 @@ fn test_pbl_surface_with_density_and_cache() {
 
 #[path = "calcpar_oracle_tests.rs"]
 mod calcpar_oracle_tests;
+#[path = "standard_native_tests.rs"]
+mod standard_native_tests;
 #[path = "zero_stress_fill_tests.rs"]
 mod zero_stress_fill_tests;
 

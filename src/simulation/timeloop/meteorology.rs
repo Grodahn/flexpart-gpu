@@ -53,13 +53,13 @@ pub struct MetTimeBracket<'a> {
     pub time_t1_seconds: i64,
 }
 
-/// Inputs for the existing forward timestep. Deterministic transport can take
-/// canonical owners directly because it needs no legacy wind or PBL surface fields.
+/// Inputs for the existing forward timestep. Both modes can take canonical owners directly. With
+/// turbulence the owners must have the PBL grids of their analyses (#113 P7).
 #[derive(Clone, Copy)]
 pub enum ForwardStepMeteorology<'a> {
     /// Standard input with surface fields, and canonical wind for production.
     WithSurface(&'a MetTimeBracket<'a>),
-    /// Canonical wind alone for deterministic advection.
+    /// Canonical weather alone. No host field exists in this input.
     CanonicalOnly(&'a CanonicalMeteorologyResources<'a>),
 }
 

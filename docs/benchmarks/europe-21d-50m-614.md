@@ -1,8 +1,10 @@
 # Europe, 21 days, 50 million particles (#614)
 
-**Status: ready for a separate maintainer launch.** The immutable program, full dataset, actual MX150 plan and Windows preflight passed. The original Stage B process-time gate remains **FAIL** at 5%. The maintainer approved the exception for this launch, with the investigation deferred. [Decision](https://github.com/Grodahn/flexpart-gpu/issues/154#issuecomment-8213115828), [qualification](m2-phase-f-integration-v1.md), [follow-up #810](https://github.com/Grodahn/flexpart-gpu/issues/810).
+**Status: complete.** Run 1 failed on 2026-12-30 because of its input. [Run 2](europe-21d-50m-614-run-2.md) was accepted on the same day: [result](europe-21d-50m-614-result.md). This page is the protocol of both runs. The bound plan and the start command below are those of run 1, as written before its start.
 
-This will be a deterministic engineering run. It is no parity claim, no forecast and no acceptance of #116.
+Before run 1, the immutable program, full dataset, actual MX150 plan and Windows preflight passed. The original Stage B process-time gate remains **FAIL** at 5%. The maintainer approved the exception for this launch, with the investigation deferred. [Decision](https://github.com/Grodahn/flexpart-gpu/issues/154#issuecomment-8213115828), [qualification](m2-phase-f-integration-v1.md), [follow-up #810](https://github.com/Grodahn/flexpart-gpu/issues/810).
+
+This is a deterministic engineering run. It is no parity claim, no forecast and no acceptance of #116.
 
 ## Frozen workload and execution
 
@@ -18,7 +20,7 @@ This will be a deterministic engineering run. It is no parity claim, no forecast
 
 `check` compares this file with that of #613. Only the end may differ.
 
-The [execution file](../../fixtures/scale/europe-21d-50m-614-execution-v1.json) binds the frozen ecCodes 2.34.1 release, the discrete NVIDIA GeForce MX150 (10de:1c90), Vulkan and driver 582.42. Its SHA-256 is `6dcd2768fe6be0d49d0167a987d60d75fd4e3deae868aba666aade8c548e5e33`. The program source is `3c4e8e45d5f6ecbc8759c30fcefd20550fe3bc18` and the executable SHA-256 is `6264393baceae7d899bc05830981f6da230434a9cbb87071bbe88414a35fa6e0`.
+The [execution file of run 1](../../fixtures/scale/europe-21d-50m-614-execution-v1.json) binds the frozen ecCodes 2.34.1 release, the discrete NVIDIA GeForce MX150 (10de:1c90), Vulkan and driver 582.42. Its SHA-256 is `6dcd2768fe6be0d49d0167a987d60d75fd4e3deae868aba666aade8c548e5e33`. The program source is `3c4e8e45d5f6ecbc8759c30fcefd20550fe3bc18` and the executable SHA-256 is `6264393baceae7d899bc05830981f6da230434a9cbb87071bbe88414a35fa6e0`.
 
 ### Bound MX150 plan
 
@@ -141,6 +143,8 @@ If the script itself is killed, the runner can go on and the lock stays, with `o
 first, then remove the lock. Such a run has no `outcome.json` and no result.
 
 ## Start after the qualification
+
+**Historical: this was the start of run 1.** The tools now refuse this execution, because it has no admission of the dataset.
 
 The maintainer approved the performance exception for this specific launch. Run from a separate PowerShell terminal after pausing Windows updates, connecting mains power and closing competing programs. The executable is already frozen outside the build tree. Run the following block once:
 

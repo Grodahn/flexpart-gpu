@@ -757,6 +757,19 @@
    "comparison": "Unchanged rules of the #500 registration, isolated kernels, one hardware and one software adapter; no parity verdict."
   },
   {
+   "id": "PHYS-USTAR-FLOOR-746",
+   "title": "Original profiles hanna and hanna_short for friction velocities from 1e-8 to 1e-3 m/s (#746)",
+   "kind": "direct_routine_oracle",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "scripts/turbulence/ustar_floor_oracle.f90",
+    "scripts/turbulence/ustar_floor_oracle.sh",
+    "fixtures/turbulence/ustar-floor-746-v1/"
+   ],
+   "sha256": "aad911d4e0e3f0f8e193dce68fcb349ff3b77165a6be9c9718f134ece8387021",
+   "comparison": "Exact raw bytes for regeneration. Profile rule of the #500 registration for a later device comparison; no device result yet."
+  },
+  {
    "id": "PHYS-TURBULENCE-TIMESTEP-630",
    "title": "Original Gaussian PBL timestep observations with native concentration replay controls (#630)",
    "kind": "full_executable",

@@ -26,8 +26,6 @@ pub struct ForwardPblLaneObservation {
     pub fractions_xy: [f32; 2],
     /// Query height in metres above ground.
     pub height_agl_m: f32,
-    /// Eastward, northward and geometric vertical wind [m/s] of the first Petterssen stage.
-    pub start_wind_m_s: [f32; 3],
     /// Friction velocity in metres per second.
     pub ustar_m_s: f32,
     /// Convective velocity scale in metres per second.
@@ -123,22 +121,6 @@ impl ForwardTimeLoopDriver {
         let values =
             download_buffer_typed::<[f32; 4]>(ctx, samples, count, "observed PBL values").await?;
 
-        let wind = self
-            .transport_scratch
-            .as_ref()
-            .ok_or(missing("resident transport samples"))?
-            .download_start_wind(ctx)
-            .await?;
-        // Each component has a fatal word followed by capacity lane reasons. The ledger
-        // has already verified that the wind sampler completed for this step.
-        let wind_status = download_buffer_typed::<u32>(
-            ctx,
-            self.transport_status.buffer(),
-            3 * (count + 1),
-            "start wind status",
-        )
-        .await?;
-
         let mut lanes = Vec::new();
         for (slot, ((position, reason), values)) in positions
             .into_iter()
@@ -146,12 +128,9 @@ impl ForwardTimeLoopDriver {
             .zip(values)
             .enumerate()
         {
-            let wind_reasons = std::array::from_fn::<_, 3, _>(|component| {
-                wind_status[component * (count + 1) + 1 + slot]
-            });
-            if (position.active != 0) != (*reason == 2) || wind_reasons != [*reason; 3] {
+            if (position.active != 0) != (*reason == 2) {
                 return Err(MeteorologyCompositionError::Incompatible(
-                    "PBL and start wind observation lane statuses differ",
+                    "PBL observation lane activity differs from sampler status",
                 )
                 .into());
             }
@@ -162,7 +141,6 @@ impl ForwardTimeLoopDriver {
                     cells_xy: [position.cell_x, position.cell_y],
                     fractions_xy: [position.fraction_x, position.fraction_y],
                     height_agl_m: position.height_agl_m,
-                    start_wind_m_s: std::array::from_fn(|component| wind[component * count + slot]),
                     ustar_m_s,
                     wstar_m_s,
                     inverse_obukhov_length_m_inv,

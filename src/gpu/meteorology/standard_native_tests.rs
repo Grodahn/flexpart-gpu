@@ -132,13 +132,7 @@ fn run(input: Input) -> Record {
                         .all(|pair| pair[0] < pair[1]));
                     assert!(observation.wind_model_heights_agl_m.len() >= 2);
                     assert_eq!(observation.lanes.len(), PARTICLES);
-                    let (_, _, _, winds, _) = pollster::block_on(driver.test_advection_state());
                     for lane in observation.lanes {
-                        let expected = std::array::from_fn(|component| {
-                            winds[component * PARTICLES + lane.slot].to_bits()
-                        });
-                        assert_eq!(lane.start_wind_m_s.map(f32::to_bits), expected);
-                        assert!(lane.start_wind_m_s.iter().all(|value| value.is_finite()));
                         assert!(lane.ustar_m_s.is_finite() && lane.ustar_m_s > 0.0);
                         assert!(lane.wstar_m_s.is_finite());
                         assert!(lane.inverse_obukhov_length_m_inv.is_finite());

@@ -59,7 +59,7 @@ the existing query, sampler and common-height buffers after ledger
 acceptance. It records grid, bracket hashes, source times, field and
 geometry provenance, AGL wind target, slot and exact split-coordinate
 query position, friction velocity, inverse Obukhov length, mixing height,
-convective velocity scale, the first Petterssen U/V/W vector, and outer step/time. The ledger-only boundary
+convective velocity scale, and outer step/time. The ledger-only boundary
 returns no sample. Normal runs use the original entry point. The
 observer has no shader, writes to no simulation resource and adds no
 physics dispatches. A complete run must finalize before its observations
@@ -72,8 +72,10 @@ bind the full export with #53 and [#673](../input-field-evidence.md).
 Outstanding inputs include cell and analysis extrema, actual U/V/W values at
 the required common-height queries, independently sampled density and
 gradient, release state with the production sigma and frame conversion, and
-all particle and local-step height coverage required by the gate. The
-record must include candidate executable, revision, adapter, case and
+all particle and local-step height coverage required by the gate.
+Readback of transport wind values needs an approved read-only handoff.
+The existing scratch owner is covered by the historical M1 source binding.
+The record must include candidate executable, revision, adapter, case and
 weather identities. A field in the schema is populated only when its
 production source and coverage are proved. The release-height equality
 check in `meteorology.candidate_transformation` remains open: the #760

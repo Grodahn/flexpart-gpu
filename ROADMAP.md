@@ -36,7 +36,7 @@ acceptance identifiers.
 | Milestone | Authoritative tracker or current owning issues | Status |
 | --- | --- | --- |
 | M1 — Deterministic regional forward transport | [#263](https://github.com/Grodahn/flexpart-gpu/issues/263) | Accepted for five registered cases |
-| M2 — Scalable deterministic transport | [#154](https://github.com/Grodahn/flexpart-gpu/issues/154), [#613](https://github.com/Grodahn/flexpart-gpu/issues/613), [#614](https://github.com/Grodahn/flexpart-gpu/issues/614) | 48-hour / 50M-particle benchmark complete; final 21-day acceptance pending |
+| M2 — Scalable deterministic transport | [#154](https://github.com/Grodahn/flexpart-gpu/issues/154), [#613](https://github.com/Grodahn/flexpart-gpu/issues/613), [#614](https://github.com/Grodahn/flexpart-gpu/issues/614) | 48-hour and 21-day / 50M-particle benchmarks complete; formal acceptance is a pending maintainer decision with a failed performance gate ([#810](https://github.com/Grodahn/flexpart-gpu/issues/810)) |
 | M3 — Canonical turbulence and PBL transport | [#113](https://github.com/Grodahn/flexpart-gpu/issues/113), [#7](https://github.com/Grodahn/flexpart-gpu/issues/7), [#8](https://github.com/Grodahn/flexpart-gpu/issues/8), [#62](https://github.com/Grodahn/flexpart-gpu/issues/62)–[#64](https://github.com/Grodahn/flexpart-gpu/issues/64); milestone tracker to be linked at workflow handoff | In progress; branch integration is not acceptance on main |
 | Initial regional forward radionuclide release | [#4](https://github.com/Grodahn/flexpart-gpu/issues/4) | Not accepted |
 | M_11.2 — Complete scientific and user-facing compatibility | [#805](https://github.com/Grodahn/flexpart-gpu/issues/805), extended feature register [#763](https://github.com/Grodahn/flexpart-gpu/issues/763), admission decisions [#19](https://github.com/Grodahn/flexpart-gpu/issues/19) | Long-term goal; extensions activated separately |
@@ -129,9 +129,9 @@ reproducible, attributable evidence rather than isolated kernel tests.
 Existing paired synthetic deterministic campaigns (#199, 100k and 1M particles)
 and exploratory real-ERA5 timings provide bounded engineering baselines. The
 [48-hour Europe benchmark (#613)](docs/benchmarks/europe-48h-50m-613.md) completed
-50M logical particles twice using sequential deterministic cohorts. #614 remains
-open; none of these results substitutes for the final full-physics production
-workload.
+50M logical particles twice using sequential deterministic cohorts. The 21-day
+workload (#614) completed once, without a sustained load (#666). None of these
+results substitutes for the final full-physics production workload.
 
 Primary work:
 

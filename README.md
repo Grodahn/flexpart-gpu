@@ -23,9 +23,11 @@ interchangeable replacement for FLEXPART or an operational dispersion model.**
 The initial scientific milestone, deterministic forward transport with real
 regional ERA5 meteorology (M1), is
 [accepted for five registered cases](docs/research/m1-acceptance-263.md).
-It is not FLEXPART parity. M2 (scalable deterministic transport) has a
-completed 48-hour Europe-scale benchmark; its 21-day acceptance remains open
-([#614](https://github.com/Grodahn/flexpart-gpu/issues/614)). M3 covers canonical
+It is not FLEXPART parity. M2 (scalable deterministic transport) has
+completed 48-hour and 21-day Europe-scale benchmarks
+([#614](https://github.com/Grodahn/flexpart-gpu/issues/614)). Its formal
+acceptance is a pending maintainer decision, because one registered performance
+gate stays failed ([#810](https://github.com/Grodahn/flexpart-gpu/issues/810)). M3 covers canonical
 turbulence and PBL transport; work in its integration branch does not count as
 accepted production support on `main`. Subsequent work covers full physics,
 scientific outputs, release validation and full-physics production scaling.
@@ -37,7 +39,7 @@ scientific outputs, release validation and full-physics production scaling.
 | Deterministic transport | M1 is accepted: on one hardware adapter, the GPU production driver agrees with 11.2 in five real-ERA5 cases within error budgets that were fixed before the runs. Other cases, step lengths, durations, boundaries and adapters are not covered. |
 | Additional physics | GPU turbulence, settling, deposition, decay and related execution paths exist at different levels of integration and validation. Full process-level equivalence and production closure are not established. |
 | Scientific outputs and validation | Species-resolved output, release/source-term and loss-reservoir contracts remain in progress. Final ETEX-I and radionuclide validation is pending. |
-| Performance and scaling | Replicated paired deterministic benchmarks and VRAM-budgeted deterministic cohort execution exist. The 48-hour Europe workload with 50 million logical particles completed twice on an MX150. The 21-day acceptance, full-physics comparisons, full-physics cohort support and production hardware envelope remain open. |
+| Performance and scaling | Replicated paired deterministic benchmarks and VRAM-budgeted deterministic cohort execution exist. The 48-hour Europe workload with 50 million logical particles completed twice on an MX150, and the 21-day workload once, without a sustained load. Sustained load over many days, full-physics comparisons, full-physics cohort support and production hardware envelope remain open. |
 
 Open scientific FAIL and BLOCKED results are listed with their owner issues in the
 [open findings](docs/open-findings.json). The project status stays `NONPASSING`; the M1 acceptance does not change that.
@@ -77,9 +79,12 @@ Open scientific FAIL and BLOCKED results are listed with their owner issues in t
 - **Deterministic scaling (M2):** the [48-hour Europe benchmark (#613)](docs/benchmarks/europe-48h-50m-613.md)
   completed 50 million logical particles in 29 sequential batches, twice in
   about 41.2 minutes on the 2 GiB MX150, with byte-identical complete mass
-  ledgers. This is a bounded engineering result, not a paired trajectory or
-  full-physics verdict. The 21-day workload and integrated acceptance remain
-  open; do not infer Europe qualification from the later Stage B optimizations.
+  ledgers. The 21-day run ([#614](https://github.com/Grodahn/flexpart-gpu/issues/614))
+  completed once in about 2 h 51 min with all 2,017 ledger boundaries closed. Most
+  particles leave the domain, so only 21.6 % of its dispatched particle-steps were
+  active: it shows duration and stability, not sustained load. These are bounded
+  engineering results, not a paired trajectory or full-physics verdict, and no
+  general speedup is claimed.
 
 The [reference inventory](docs/reference-inventory.json) assigns every reference
 file to one family and locks its bytes.

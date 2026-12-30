@@ -27,6 +27,10 @@ from check_shared_height_gpu import require
 from check_shared_height_w_gpu import equivalent
 
 
+# Faults of the common heights. The density sampler of the turbulence reads the status of the target too,
+# so its gate refuses the step before the transport does (#625).
+GATE_REFUSED = {'target-unexecuted', 'target-failed'}
+GATE_REFUSAL, LEDGER_REFUSAL = 1, 2
 SOURCE_FILES = {'src/gpu/meteorology/transport_boundary.rs', 'src/simulation/timeloop/forcing.rs', 'src/simulation/timeloop/forward.rs', 'src/simulation/timeloop/meteorology.rs', 'src/gpu/meteorology/shared_w.rs', 'src/gpu/meteorology/resident.rs', 'src/gpu/shared_height.rs', 'src/simulation/timeloop/backward.rs', 'src/gpu/shared_height_w.rs', 'src/gpu/meteorology.rs', 'tests/support/interior_w.rs', 'src/simulation/timeloop/forward/timestep.rs', 'src/gpu/meteorology/shared_uv.rs', 'src/gpu/advection_resident.rs', 'src/simulation/timeloop/forward/operators.rs', 'src/gpu/meteorology/advection_production_tests.rs'}
 SHADERS = {'shared_height_uv', 'shared_height_w_remap', 'interior_w_slope', 'shared_height_wind_qualification', 'pass_completion', 'transport_particle_query', 'shared_height_wind_sample', 'advection_predictor_query', 'advection_corrector', 'advection_step_guard', 'advection_step_commit'}
 
@@ -111,7 +115,8 @@ def device(path, software=False, hardware=False):
         require(len(row['status']) == 25 and all(row['status'][i] == 0 for i in range(3,24,4)), 'negative inactive status/tail')
         require(any(row['status'][i] for i in range(0,24,4)), 'negative route accepted')
         # The forward mass ledger raises bit 2 of the last word when it refuses a step (#511).
-        require(row['status'][-1] == (0 if row['backward'] else 2), 'refusal of the forward ledger')
+        require(row['status'][-1] == (GATE_REFUSAL if row['variant'] in GATE_REFUSED else 0)
+                | (0 if row['backward'] else LEDGER_REFUSAL), 'refusal of the turbulence gate and the forward ledger')
         require(row['adapter']['adapter_class'] == ('software_wgsl' if software else 'hardware_gpu') if (software or hardware) else row['adapter']['adapter_class'] in ('hardware_gpu','software_wgsl'), 'negative adapter')
     return report, inputs
 

@@ -287,6 +287,9 @@ pub struct MeteorologyResidency {
     /// Whether each analysis also has the derived PBL grids (#667).
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub pbl_surface: bool,
+    /// Whether each analysis also has the tropopause height (#651).
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub tropopause: bool,
     /// Whether each analysis is prepared and confirmed while no step of any resident cohort is in
     /// flight. See [`Self::with_preparation_between_steps`].
     #[serde(skip_serializing_if = "std::ops::Not::not")]
@@ -309,6 +312,7 @@ impl MeteorologyResidency {
             native_uploads_retained: false,
             air_density: false,
             pbl_surface: false,
+            tropopause: false,
             preparation_between_steps: false,
         }
     }
@@ -344,6 +348,15 @@ impl MeteorologyResidency {
     #[must_use]
     pub const fn with_pbl_surface(mut self) -> Self {
         self.pbl_surface = true;
+        self
+    }
+
+    /// Count the field of
+    /// [`WeatherStream::with_tropopause`](crate::simulation::weather::WeatherStream::with_tropopause).
+    /// Call it before [`Self::with_weather_cache`], whose entries then have it too.
+    #[must_use]
+    pub const fn with_tropopause(mut self) -> Self {
+        self.tropopause = true;
         self
     }
 

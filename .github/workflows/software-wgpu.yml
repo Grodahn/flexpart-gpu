@@ -125,6 +125,12 @@ jobs:
         run: |
           set -euo pipefail
           cargo test --test density_gradient_625 -- --nocapture --test-threads=1 > target/ci-gate/density-gradient-gpu.log 2>&1
+      - name: Prove the tropopause height against the pinned originals (#651)
+        id: tropopause-651
+        run: |
+          set -euo pipefail
+          cargo test --lib gpu::tropopause::tests -- --nocapture --test-threads=1 > target/ci-gate/tropopause-kernel.log 2>&1
+          cargo test --test tropopause_651 -- --nocapture --test-threads=1 > target/ci-gate/tropopause-gpu.log 2>&1
       - name: Prove that bracket adoption copies no analysis (#541)
         id: bracket-adoption-memory-541
         run: cargo test --test bracket_adoption_memory -- --nocapture

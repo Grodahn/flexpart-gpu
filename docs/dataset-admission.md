@@ -54,6 +54,8 @@ python scripts/scale/dataset_admission.py out/audit/admission.json $env:FLEXPART
 
 A receipt replaces no check of a run. The run still verifies each file when it reads it.
 
+The [guarded start of #614](benchmarks/europe-21d-50m-614-run-2.md) refuses a run without such a receipt.
+
 ## Verification
 
 ```powershell

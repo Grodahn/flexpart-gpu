@@ -1,0 +1,114 @@
+{
+ "schema": "flexpart-gpu.wind-frame-report.v1",
+ "claim": "Original values and their registered rule. No candidate and no device result.",
+ "unit": "grid intervals of 0.5 degrees; wrong rules in multiples of the bound",
+ "sections": {
+  "frame": {
+   "rows": 27,
+   "corrected": 27,
+   "without_wind": 3,
+   "largest_bound": 4.51897e-07,
+   "largest_device_bound": 5.06721e-07,
+   "largest_error_over_bound": 0.0534823,
+   "wrong_rules": {
+    "pair taken as (x, y)": 462015.0,
+    "across to the right": 423249.0
+   }
+  },
+  "oblique": {
+   "rows": 20,
+   "corrected": 20,
+   "without_wind": 0,
+   "largest_bound": 7.86966e-07,
+   "largest_device_bound": 9.09203e-07,
+   "largest_error_over_bound": 0.0473625,
+   "wrong_rules": {
+    "pair taken as (x, y)": 601251.0,
+    "across to the right": 641096.0,
+    "direction after the X scaling": 68128.5
+   }
+  },
+  "turning": {
+   "rows": 9,
+   "corrected": 9,
+   "without_wind": 0,
+   "largest_bound": 9.15222e-07,
+   "largest_device_bound": 1.03938e-06,
+   "largest_error_over_bound": 0.0275489,
+   "wrong_rules": {
+    "pair taken as (x, y)": 582179.0,
+    "direction of the mean of both winds": 357318.0
+   }
+  },
+  "weak": {
+   "rows": 10,
+   "corrected": 10,
+   "without_wind": 0,
+   "largest_bound": 2.41953e-07,
+   "largest_device_bound": 2.64683e-07,
+   "largest_error_over_bound": 0.0252305,
+   "wrong_rules": {
+    "pair taken as (x, y)": 462015.0,
+    "no turbulence in weak wind": 200516.0
+   }
+  },
+  "backward": {
+   "rows": 39,
+   "corrected": 39,
+   "without_wind": 3,
+   "largest_bound": 4.51897e-07,
+   "largest_device_bound": 5.06721e-07,
+   "largest_error_over_bound": 0.0534823,
+   "wrong_rules": {
+    "pair taken as (x, y)": 462015.0,
+    "direction of the signed displacement": 423249.0
+   }
+  },
+  "passes": {
+   "rows": 12,
+   "corrected": 0,
+   "without_wind": 0,
+   "largest_bound": 4.32387e-07,
+   "largest_device_bound": 4.6374e-07,
+   "largest_error_over_bound": 0.0334443,
+   "wrong_rules": {
+    "pair taken as (x, y)": 199118.0,
+    "direction of the first pass": 126053.0,
+    "direction of the last pass": 83435.6,
+    "own direction in each pass": 12783.4
+   }
+  },
+  "underflow": [
+   {
+    "wind_m_s": [
+     1e-26,
+     0
+    ],
+    "turbulent_m_s": [
+     4,
+     0
+    ],
+    "moved_grid_intervals": [
+     281991.0,
+     0.0
+    ],
+    "stopped": true
+   },
+   {
+    "wind_m_s": [
+     6e-27,
+     8e-27
+    ],
+    "turbulent_m_s": [
+     4,
+     0
+    ],
+    "moved_grid_intervals": [
+     169195.0,
+     144556.0
+    ],
+    "stopped": true
+   }
+  ]
+ }
+}

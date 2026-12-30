@@ -1,0 +1,72 @@
+{
+ "schema": "flexpart-gpu.wind-frame-registration.v1",
+ "issue": 757,
+ "claim": "Direction in which FLEXPART 11.2 applies the horizontal turbulent displacement: stage, sign of the run and sum over the passes.",
+ "reference": {"commit": "d511c8cf8877a7fd1e57c48308706d0930687a62", "environment": "resolute-eccodes-2.34.1",
+  "routines": ["advance_mod::advance", "advance_mod::adv_in_pbl", "advance_mod::update_xy", "advance_mod::petterssen_corr", "turbulence_mod::windalign"]},
+ "rule": {
+  "sums": "D = sum of (u, v) dt over the passes, (A, C) = sum of (turb_u, turb_v) dt. dt is positive in both directions of the run.",
+  "direction": "cos = Dx / |D|, sin = Dy / |D|, in metres, before the X scaling. Without a mean wind both are zero.",
+  "turbulent_displacement": "(cos A - sin C, sin A + cos C)",
+  "first_stage": "x1 = x0 + s (Dx + cos A - sin C) dxconst / cos(lat(y0)), y1 = y0 + s (Dy + sin A + cos C) dyconst, s = 1 forward and -1 backward.",
+  "correction": "x2 = x1 + s (u1 - u0)/2 dt dxconst / cos(lat(y1)), y alike. No turbulent part, no new direction. Only after one pass of the length LSYNCTIME.",
+  "one_pass": "The sum has one term, so the direction is that of the wind (u0, v0) at the start position, height and time of the step."
+ },
+ "grid": {"nx": 17, "ny": 241, "dx_deg": 0.5, "dy_deg": 0.5, "xlon0_deg": 0.0, "ylat0_deg": -40.0},
+ "column": {"height_m": [0.0, 1024.0, 16384.0], "z_m": 256.0, "hmix_m": 1024.0, "ustar": 0.001, "wstar": 0.0, "inverse_obukhov": -0.01},
+ "time": {"interval_s": 512, "memory_interval_s": 2048},
+ "position": [8.4, 180.3],
+ "sections": {
+  "frame": {"what": "The 27 rows of section frame of turbulent-x-743-v1, three of them without wind. The words must be equal to the stored ones.",
+   "winds": [[8, 0], [0, 8], [-8, 0], [0, -8], [6, 8], [-6, 8], [6, -8], [-6, -8], [0, 0]], "velocities": [[4, 0], [0, 4], [3, -2]]},
+  "oblique": {"what": "All quadrants with other angles.",
+   "winds": [[7, 3], [-2, 9], [-5, -1], [1, -11], [0.3, -0.4]], "velocities": [[4, 0], [0, 4], [3, -2], [-10, 12]]},
+  "turning": {"what": "The wind changes with time, so the correction runs with another direction.",
+   "winds": [[8, 0, 0, 32], [6, 8, -24, 16], [-5, -1, 27, -9]], "velocities": [[4, 0], [0, 4], [-10, 12]]},
+  "weak": {"what": "Very weak wind.",
+   "winds": [[0.0006, -0.0008], [-6e-07, 8e-07], [-6e-13, -8e-13], [6e-19, 8e-19], [0, -1e-18]], "velocities": [[4, 0], [3, -2]]},
+  "backward": {"what": "Backward run, constant wind.",
+   "winds": [[8, 0], [0, 8], [-8, 0], [0, -8], [6, 8], [-6, 8], [6, -8], [-6, -8], [7, 3], [-2, 9], [-5, -1], [1, -11], [0, 0]],
+   "velocities": [[4, 0], [0, 4], [3, -2]]},
+  "passes": {"what": "Four passes of 128 s in a wind that turns with height, forward and backward.",
+   "local_step_s": 128, "u_at_levels": [10, -10, -10], "v_at_levels": [0, 20, 20], "w_over_sigw": [80, -20], "velocities": [[4, 0], [0, 4], [3, -2]]},
+  "underflow": {"what": "The square of the displacement is below the binary32 range, but the wind is not zero. Recorded and not judged.",
+   "winds": [[1e-26, 0], [6e-27, 8e-27]], "velocities": [[4, 0]]}
+ },
+ "bound": {
+  "unit": "grid intervals; U = 2^-24; every count is for the original and one candidate together",
+  "x": "U (2 + (K + n - 1) M + T) with K = 20 + 2 tan|lat| (|y dy| + 2 |lat|) pi/180, n passes, s = dxconst/cos",
+  "y": "The same with K = 12 and dyconst",
+  "M": "(sum of |u| dt + |cos| Sa + |sin| Sc) s(y0) + |(u1 - u0)/2| dt s(y1), with Sa, Sc = sums of |turb_u| dt, |turb_v| dt",
+  "T": "((14 + n) (|cos| Sa + |sin| Sc) + n (|sin| Sx + |cos| Sy) / |D| |(A, C)|) s(y0), with Sx, Sy = sums of |u| dt, |v| dt; for y with sin and cos exchanged",
+  "derivation": [
+   "2 and K: conversion and placement, from the registration of #743. The later passes add n - 1 sums.",
+   "14 = 6 + 8. Original 6: square and sum (2, halved by the root), root 1, quotient 1, product with the component 1, product with the pair 1, sum 1. Candidate 8: square and sum 1 after the root, inverseSqrt 4 (WGSL limit of 2 ulp), product with the component 1, product with the pair 1, sum 1.",
+   "n (|cos| Sa + |sin| Sc): products and sums of the pair over the passes in the original.",
+   "The last part of T: the sums of the mean displacement in the original have an error of n U Sx and n U Sy. This turns the direction by at most (|sin| Sx + |cos| Sy) n U / |D|."
+  ],
+  "device_wind_term": "2^-24 8 (|u0| + |u1|)/2 dt s for the mean displacement, as in #743, plus 2^-24 16 |sin cos| |(A, C)| s for the direction.",
+  "ceiling": 3e-06
+ },
+ "audit": {
+  "original": "The rule in binary64, from the recorded winds and velocities of each pass, has to reproduce X and Y of both stages within the bound of the row.",
+  "calm": "Rows without wind keep the start position in all bits.",
+  "wrong_rules": {
+   "frame": ["pair taken as (x, y)", "across to the right"],
+   "oblique": ["pair taken as (x, y)", "across to the right", "direction after the X scaling"],
+   "turning": ["pair taken as (x, y)", "direction of the mean of both winds"],
+   "weak": ["pair taken as (x, y)", "no turbulence in weak wind"],
+   "backward": ["pair taken as (x, y)", "direction of the signed displacement"],
+   "passes": ["pair taken as (x, y)", "direction of the first pass", "direction of the last pass", "own direction in each pass"]
+  },
+  "wrong_rule_rejected_if": "at least one row differs by more than 10 times its bound"
+ },
+ "device_test": {
+  "status": "Not run. It belongs to the implementation.",
+  "rows": "frame, oblique, turning and weak in the forward driver with the stage-local X scale. backward in the backward driver, whose fixed scale is set to the start latitude of the row; the wind is constant, so no correction uses it.",
+  "input": "turb_u and turb_v are the recorded velocities of the original after its update. A sampled wind may differ from the recorded one by at most 2^-24 times 8 times the mean of |u0| and |u1| (v alike); otherwise the row is invalid, not passed.",
+  "compare": "X and Y of the placed predictor and after the corrector, within the bound of the row plus the wind term. Rows without wind: equal bits of the start position. turb_u and turb_v after the transport: equal bits of the input.",
+  "controls": "The pair taken as (x, y) and, backward, the direction of the signed displacement have to fail.",
+  "excluded": {"passes": "#630", "underflow": "open decision, see the document"}
+ }
+}

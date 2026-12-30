@@ -53,6 +53,7 @@ mod reports;
 mod sampling_order;
 pub(crate) mod settling;
 mod time;
+mod turbulence;
 pub use settling::TransportSettlingConfig;
 
 pub use backward::BackwardTimeLoopDriver;

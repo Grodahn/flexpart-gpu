@@ -385,8 +385,8 @@ mod tests {
 
     use super::*;
     use crate::gpu::{
-        compute_hanna_params_gpu, sample_cbl_vertical_velocity_gpu, CblSamplingInput,
-        CblSamplingOutput, GpuError, PblBuffers,
+        compute_hanna_params_gpu, prescribed_pbl::prescribed_pbl, sample_cbl_vertical_velocity_gpu,
+        CblSamplingInput, CblSamplingOutput, GpuError, PrescribedPblSamples,
     };
     use crate::particles::{Particle, ParticleInit, MAX_SPECIES};
     use crate::pbl::{HannaParams, PblState};
@@ -428,11 +428,7 @@ mod tests {
             h: 700.0,
             z: 100.0,
         });
-        let mut pbl = PblState::new(2, 2);
-        pbl.ustar.fill(0.3);
-        pbl.hmix.fill(700.0);
-        pbl.oli.fill(0.01);
-        let pbl_buffers = PblBuffers::from_state(&ctx, &pbl).unwrap();
+        let lanes = PrescribedPblSamples::new(&ctx, &[[0.3, 0.0, 0.01, 700.0]; 8]);
         let fused_kernel = crate::gpu::LangevinFusedDispatchKernel::new(&ctx);
         for (fused, substeps) in [(false, 1), (false, 4), (true, 1), (true, 4)] {
             let step = LangevinStep {
@@ -456,7 +452,7 @@ mod tests {
                     let next = crate::gpu::encode_langevin_fused_gpu(
                         &ctx,
                         buffers,
-                        &pbl_buffers,
+                        &lanes.inputs(),
                         step,
                         key,
                         step_base,
@@ -940,13 +936,13 @@ mod tests {
         pbl.hmix[[3, 0]] = 1_000.0;
         pbl.oli[[3, 0]] = -0.0125;
 
-        let pbl_buffers = PblBuffers::from_state(&ctx, &pbl).expect("pbl upload succeeds");
+        let lanes = prescribed_pbl(&ctx, &pbl, &initial_particles);
         let particle_buffers = ParticleBuffers::from_particles(&ctx, &initial_particles);
 
         let hanna_gpu = pollster::block_on(compute_hanna_params_gpu(
             &ctx,
             &particle_buffers,
-            &pbl_buffers,
+            &lanes.inputs(),
         ))
         .expect("gpu hanna dispatch succeeds");
         let hanna_cpu: Vec<HannaParams> = initial_particles
@@ -1017,7 +1013,7 @@ mod tests {
         let hanna_gpu_second = pollster::block_on(compute_hanna_params_gpu(
             &ctx,
             &particle_buffers_second,
-            &pbl_buffers,
+            &lanes.inputs(),
         ))
         .expect("second gpu hanna dispatch succeeds");
         let next_counter_second = update_particles_turbulence_langevin_gpu(

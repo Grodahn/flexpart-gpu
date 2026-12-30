@@ -68,7 +68,8 @@ impl ForwardTimeLoopDriver {
         // An error before the submission of this step leaves the accepted state unchanged. A
         // failed confirmation of the step before, or an error after the submission, does not.
         let changed = self.latest_submitted_ledger_step != submitted;
-        if result.is_err() && (changed || self.device_failure.check().is_err()) {
+        let refused = matches!(result, Err(TimeLoopError::RefusedPblSample));
+        if result.is_err() && (changed || refused || self.device_failure.check().is_err()) {
             self.fail_run();
         }
         result

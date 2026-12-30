@@ -25,6 +25,8 @@ pub const PBL_SAMPLE_SHADER: &str = include_str!("../shaders/pbl_particle_sample
 const STORAGE_BUFFERS: u32 = 11;
 /// u*, w*, 1/L and mixing height of one lane, one word each.
 pub const PBL_SAMPLE_BYTES: u64 = 16;
+/// Weights dt1, dt2 and dtt of a time at the earlier analysis. The kernel then takes its values.
+const AT_LOWER_ANALYSIS: [f32; 3] = [0.0, 1.0, 1.0];
 
 const fn invalid(reason: &'static str) -> MeteorologyCompositionError {
     MeteorologyCompositionError::Incompatible(reason)
@@ -110,6 +112,11 @@ impl PblSamples {
             values,
         })
     }
+
+    /// The buffer that [`EncodedPblSamples::values`] lends after a dispatch.
+    pub(crate) const fn values(&self) -> &wgpu::Buffer {
+        &self.values
+    }
 }
 
 /// The grids that the kernel reads, in the order of its bindings.
@@ -159,11 +166,48 @@ impl PblSampler {
         output: &'a PblSamples,
         encoder: &mut wgpu::CommandEncoder,
     ) -> Result<EncodedPblSamples<'a>, MeteorologyCompositionError> {
+        if batch.grid() != analyses.grid {
+            return Err(invalid("PBL query grid"));
+        }
+        let source = time.source_timestamps;
+        if [source.lower_epoch_seconds, source.upper_epoch_seconds] != analyses.valid_epoch_seconds
+        {
+            return Err(invalid("PBL sample time of other analyses"));
+        }
+        let weights = temporal_blend_weights(time)?;
+        self.dispatch(ctx, analyses.values, weights, batch, output, encoder)
+    }
+
+    /// Sample grids that already belong to the time of the step, with the same kernel.
+    ///
+    /// They stand for both analyses, so only the horizontal rule remains. For host surface fields.
+    /// # Errors
+    /// As [`Self::encode`], without the checks of the times.
+    pub(crate) fn encode_step_time<'a>(
+        &self,
+        ctx: &GpuContext,
+        grids: &PblBuffers,
+        batch: &'a ResidentQueryBatch<'_>,
+        output: &'a PblSamples,
+        encoder: &mut wgpu::CommandEncoder,
+    ) -> Result<EncodedPblSamples<'a>, MeteorologyCompositionError> {
+        self.dispatch(ctx, [grids; 2], AT_LOWER_ANALYSIS, batch, output, encoder)
+    }
+
+    fn dispatch<'a>(
+        &self,
+        ctx: &GpuContext,
+        values: [&PblBuffers; 2],
+        [dt1, dt2, dtt]: [f32; 3],
+        batch: &'a ResidentQueryBatch<'_>,
+        output: &'a PblSamples,
+        encoder: &mut wgpu::CommandEncoder,
+    ) -> Result<EncodedPblSamples<'a>, MeteorologyCompositionError> {
         let own = |context: &Arc<()>| Arc::ptr_eq(context, &ctx.identity);
         if !own(&self.context)
             || !own(&output.context)
             || !batch.belongs_to(ctx)
-            || !analyses.values.iter().all(|pbl| pbl.belongs_to(ctx))
+            || !values.iter().all(|pbl| pbl.belongs_to(ctx))
         {
             return Err(invalid("PBL sampler device ownership"));
         }
@@ -173,23 +217,12 @@ impl PblSampler {
                 "the PBL sampler has no wrap in x",
             ));
         }
-        if grid != analyses.grid
-            || analyses
-                .values
-                .iter()
-                .any(|pbl| pbl.shape != (grid.nx, grid.ny))
-        {
+        if values.iter().any(|pbl| pbl.shape != (grid.nx, grid.ny)) {
             return Err(invalid("PBL query grid"));
         }
         if output.capacity != batch.capacity() {
             return Err(invalid("PBL sample capacity"));
         }
-        let source = time.source_timestamps;
-        if [source.lower_epoch_seconds, source.upper_epoch_seconds] != analyses.valid_epoch_seconds
-        {
-            return Err(invalid("PBL sample time of other analyses"));
-        }
-        let [dt1, dt2, dtt] = temporal_blend_weights(time)?;
         let ResidentQueryWriteTarget {
             lanes,
             capacity,
@@ -211,7 +244,7 @@ impl PblSampler {
             ],
         );
         let mut buffers = vec![lanes];
-        buffers.extend(analyses.values.into_iter().flat_map(bound_grids));
+        buffers.extend(values.into_iter().flat_map(bound_grids));
         buffers.extend([batch.status_buffer(), &output.values, &params]);
         self.sample.encode(ctx, &buffers, capacity, encoder);
         Ok(EncodedPblSamples {

@@ -16,6 +16,8 @@
 
 #[path = "support/gpu_context.rs"]
 mod gpu_context;
+#[path = "support/prescribed_pbl.rs"]
+mod prescribed_pbl;
 
 use std::collections::HashMap;
 use std::path::Path;
@@ -26,17 +28,18 @@ use flexpart_gpu::gpu::{
     update_particles_turbulence_langevin_gpu, vertical::sha256_hex, ComparisonPolicy,
     GpuAdapterEvidence, GpuCalculationEvidence, GpuCalculationPath, GpuCandidateEvidence,
     GpuContext, GpuEvidenceSchema, GpuExecutionEvidence, GpuExecutionStatus,
-    LangevinFusedDispatchKernel, ParticleBuffers, PblBuffers, PinnedOracleEvidence,
-    WorkgroupKernel,
+    LangevinFusedDispatchKernel, ParticleBuffers, PinnedOracleEvidence, WorkgroupKernel,
 };
 use flexpart_gpu::particles::{Particle, FLAG_ACTIVE};
 use flexpart_gpu::pbl::PblState;
 use flexpart_gpu::physics::LangevinStep;
 use flexpart_gpu::reference::routine_report;
+use prescribed_pbl::prescribed_pbl;
 
 const PRODUCTION: &str = concat!(
     include_str!("../src/shaders/hanna_profiles.wgsl"),
     include_str!("../src/shaders/langevin_update.wgsl"),
+    include_str!("../src/shaders/turbulence_lane_inputs.wgsl"),
     include_str!("../src/shaders/langevin_fused.wgsl"),
 );
 const FIXTURE: &str = "fixtures/turbulence/vertical-boundaries-62-v1";
@@ -137,7 +140,7 @@ fn read_original() -> HashMap<String, Vec<f64>> {
         .collect()
 }
 
-fn boundary_layer(ctx: &GpuContext, cases: &Cases) -> PblBuffers {
+fn boundary_layer(cases: &Cases) -> PblState {
     let mut state = PblState::new(cases.regimes.len(), 1);
     for (index, [ust, wst, ol, h]) in cases.regimes.iter().enumerate() {
         state.ustar[[index, 0]] = *ust;
@@ -145,7 +148,7 @@ fn boundary_layer(ctx: &GpuContext, cases: &Cases) -> PblBuffers {
         state.oli[[index, 0]] = 1.0 / ol;
         state.hmix[[index, 0]] = *h;
     }
-    PblBuffers::from_state(ctx, &state).expect("boundary layer")
+    state
 }
 
 fn replace(source: &str, count: usize, from: &str, to: &str) -> String {
@@ -215,7 +218,7 @@ fn settings(group: &Group, substeps: usize) -> LangevinStep {
 
 fn run_fused(
     ctx: &GpuContext,
-    pbl: &PblBuffers,
+    pbl: &PblState,
     kernel: &LangevinFusedDispatchKernel,
     particles: &[Particle],
     step: LangevinStep,
@@ -228,7 +231,7 @@ fn run_fused(
     encode_langevin_fused_gpu(
         ctx,
         &buffers,
-        pbl,
+        &prescribed_pbl(ctx, pbl, particles).inputs(),
         step,
         PHILOX_KEY,
         counter,
@@ -242,13 +245,15 @@ fn run_fused(
 
 fn run_separated(
     ctx: &GpuContext,
-    pbl: &PblBuffers,
+    pbl: &PblState,
     particles: &[Particle],
     step: LangevinStep,
     counter: [u32; 4],
 ) -> Vec<Particle> {
     let buffers = ParticleBuffers::from_particles(ctx, particles);
-    let hanna = pollster::block_on(compute_hanna_params_gpu(ctx, &buffers, pbl)).expect("hanna");
+    let lanes = prescribed_pbl(ctx, pbl, particles);
+    let hanna = pollster::block_on(compute_hanna_params_gpu(ctx, &buffers, &lanes.inputs()))
+        .expect("hanna");
     update_particles_turbulence_langevin_gpu(ctx, &buffers, &hanna, step, PHILOX_KEY, counter)
         .expect("dispatch");
     pollster::block_on(buffers.download_particles(ctx)).expect("readback")
@@ -283,7 +288,7 @@ fn row(particle: &Particle) -> Row {
 }
 
 /// Final state of each step: `[step][lane]`.
-fn run_unchanged(ctx: &GpuContext, pbl: &PblBuffers, cases: &Cases, fused: bool) -> FinalState {
+fn run_unchanged(ctx: &GpuContext, pbl: &PblState, cases: &Cases, fused: bool) -> FinalState {
     let production = LangevinFusedDispatchKernel::new(ctx);
     cases
         .groups
@@ -313,7 +318,7 @@ fn run_unchanged(ctx: &GpuContext, pbl: &PblBuffers, cases: &Cases, fused: bool)
 /// observes it with `ifine = k`. The step itself advances with the full substep count.
 fn run_traced(
     ctx: &GpuContext,
-    pbl: &PblBuffers,
+    pbl: &PblState,
     cases: &Cases,
     kernel: &LangevinFusedDispatchKernel,
 ) -> Trace {
@@ -577,7 +582,7 @@ fn test_turbulence_boundaries_production_against_original() {
     let ctx = gpu_context::open().expect("device execution required");
     let cases = read_cases();
     let original = read_original();
-    let pbl = boundary_layer(&ctx, &cases);
+    let pbl = boundary_layer(&cases);
 
     let fused = run_unchanged(&ctx, &pbl, &cases, true);
     let separated = run_unchanged(&ctx, &pbl, &cases, false);
@@ -615,7 +620,7 @@ fn test_turbulence_boundaries_production_against_original() {
 fn test_turbulence_boundaries_start_above_the_layer_returns_into_it() {
     let ctx = gpu_context::open().expect("device execution required");
     let cases = read_cases();
-    let pbl = boundary_layer(&ctx, &cases);
+    let pbl = boundary_layer(&cases);
     let production = LangevinFusedDispatchKernel::new(&ctx);
     let factors = [1.001_f32, 1.5, 2.5, 7.3, 40.0];
     let starts: Vec<Particle> = (0..cases.regimes.len())

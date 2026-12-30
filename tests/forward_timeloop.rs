@@ -303,6 +303,8 @@ fn test_forward_timeloop_operator_call_order_is_preserved() {
     let mut offset = 0;
     for operation in [
         "encode_pbl_diagnosis(",
+        // The original samples before the particle moves (advance_mod.f90:190-198, 520; #113).
+        "encode_turbulence_sampling(",
         "encode_advection_dual_wind_gpu_with_kernel(",
         "encode_langevin_fused_gpu(",
         "encode_hanna_params_gpu_with_kernel(",
@@ -356,6 +358,18 @@ fn test_forward_timeloop_operator_call_order_is_preserved() {
         source,
         include_str!("../src/simulation/timeloop/backward.rs"),
     ] {
+        let place = |operation: &str| {
+            let places: Vec<_> = caller.match_indices(operation).collect();
+            assert_eq!(places.len(), 1, "{operation}");
+            places[0].0
+        };
+        let sampling = place("encode_turbulence_sampling(");
+        for transport in [
+            "ResidentAdvectionStep::encode(",
+            "encode_advection_dual_wind_gpu_with_kernel(",
+        ] {
+            assert!(sampling < place(transport), "{transport}");
+        }
         assert_eq!(
             caller
                 .matches(

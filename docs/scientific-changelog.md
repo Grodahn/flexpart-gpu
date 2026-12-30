@@ -3,6 +3,38 @@
 Track physics-affecting changes to flexpart-gpu. Every PR that modifies
 shaders, physics kernels, or advection logic must add an entry here.
 
+## Turbulence reads boundary-layer values at the particle (#113, P6b)
+
+**Impact**: every run with turbulence, forward and backward, also with host surface fields. Runs without turbulence do not change.
+**Files**: `src/shaders/langevin_fused.wgsl`, `src/shaders/hanna_params.wgsl`, `src/shaders/langevin.wgsl`,
+`src/shaders/turbulence_lane_inputs.wgsl`, `src/shaders/pbl_sample_gate.wgsl`, `src/gpu/turbulence_inputs.rs`,
+`src/simulation/timeloop/turbulence.rs`, both drivers
+
+The kernels took u\*, w\*, 1/L and the mixing height from the south-west grid node of the particle, after the transport of the step.
+They now read the sample of P6a at the start position and start time (`advance_mod.f90:190-198`, 520). Effects:
+
+- u\*, w\* and 1/L change between the nodes, and with them the selected regime. L is formed at the particle.
+- The mixing height is the largest of the nodes around the particle, so it is never smaller than before.
+- In uniform fields only the rounding of the blend changes u\*, w\* and 1/L. The mixing height keeps its bits.
+- A lane without valid values ends the run: an unusable node, or a position outside the grid. No transport leaves an active particle
+  outside, as before: with host winds the particle stops at the edge node and stays active, with canonical weather it ends there.
+- A grid with a full circle of longitude, or across the end of its longitude range, is refused with turbulence.
+- Random numbers, their addresses, the Hanna and Langevin formulas and the substeps are the same.
+
+**Deviation**: host surface fields still give one grid at the step time instead of both analyses (until #117). The profile uses the height
+after the transport (#642). The original clamps a position outside the grid and does not check values.
+[Contract](canonical-timeloop-meteorology.md#boundary-layer-values-at-the-particles-113).
+
+**Measured**: revision `18e6937c` against `193db8f0` on the MX150 (Vulkan, driver 582.42), one seed. The synthetic corpus cases have uniform
+surface fields and show rounding only: less than 1.7 mm in height after the run. A synthetic case with strongly varying fields (the nodes
+of the P6a case `distinct`, 4096 particles, 32 steps of 64 s) shows a median difference of 136 m in height and 913 m in the horizontal
+after 2048 s; at the same positions the two rules select another regime in 37% of the particle steps. This case is no estimate for
+real weather.
+
+**Validation**: the fused and separated kernels give the same reports as before with prescribed values (#62, #500, #630, #635), and a
+deterministic run has the same resources and particles. Refused steps end both drivers on both paths before a result. No comparison of
+a run with 11.2 and no parity claim.
+
 ## PBL derivation of `calcpar` for canonical analyses (#667)
 
 **Impact**: none on existing runs. Only a run that asks its weather stream for PBL grids changes; no runner does yet. The host path does not change.

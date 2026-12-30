@@ -118,12 +118,14 @@ CHANGED_AFTER_EXECUTION = {
         "#113: The surface input of the PBL diagnosis is a further user of the upload, which takes the snapshot identity "
         "from its caller. Two error variants. No wind path changed."),
     "src/gpu/meteorology/resident.rs": (
-        "c3ed1a8152a132ea466025e86eeb1b278b93c21df85dad9a705e7f21021a9614",
+        "06c4dde5c3d8b9af0837fc1263d2f5484ec9f1fc4f6b29e50ec3c450b7eaba56",
         "#471: The sample metadata has a function of its own, which the sampler shares. No dispatch changed. "
         "#476: The same read-only access. No dispatch changed. "
         "#541: The copy targets belong to one sample. Copies and dispatches are the same. "
         "#553: The sample metadata name the identity scheme. "
-        "#599: Error scopes are guards since the wgpu upgrade. No dispatch changed."),
+        "#599: Error scopes are guards since the wgpu upgrade. No dispatch changed. "
+        "#113: Two owned forms of the query batch and its kernels were added for the turbulence. No existing line "
+        "changed, and deterministic runs do not use them."),
     "src/meteorology/temporal.rs": (
         "394d8f45dadbeeb858bb9ce0ba29a13756e5951af6eea6f964e5edff846a7148",
         "#475: The checks and the time arithmetic are separate functions, so steps do not read the values again. "
@@ -163,7 +165,7 @@ CHANGED_AFTER_EXECUTION = {
         "#530: The same counter. "
         "#511: It ends every trajectory of the one population after a failure."),
     "src/simulation/timeloop/forward/operators.rs": (
-        "ce081d4c64b94b71c9010d0faa5528690ee887225bad70b84e266bf9d1ab40e8",
+        "f9587dd83d16cff247d47732d766603a7c323aad275fe8ce3e5c869fffaf9596",
         "#471: The scalar sampling kernels are no longer built in every step. "
         "#476: The step passes the verdict of its bracket and reports its submission. "
         "#510: It also passes the status of the run. "
@@ -173,7 +175,8 @@ CHANGED_AFTER_EXECUTION = {
         "#599: A step returns the index of its submission and fails if the device refuses it. No pass changed. "
         "#641: The turbulence step has no minimum height any more. Deterministic runs do not execute it. "
         "#644: The model top also applies after the turbulence. Deterministic runs do not execute this pass. "
-        "#113: One function records the PBL diagnosis, also from canonical surface fields. The registered route runs no PBL diagnosis."),
+        "#113: One function records the PBL diagnosis, also from canonical surface fields. The registered route runs no PBL diagnosis. It also "
+        "samples the boundary-layer values of the turbulence before the transport. Deterministic runs record none of this."),
     "src/gpu/shared_height.rs": (
         "a0adabaeee903c08c3fed671b4aaf33505575cc769d954efd9bb40fe2a3e05ea",
         "#476: The prepared buffers record whether a raw handle was lent. Kernel, inputs and values are the same. "

@@ -9,6 +9,8 @@
 
 #[path = "support/gpu_context.rs"]
 mod gpu_context;
+#[path = "support/prescribed_pbl.rs"]
+mod prescribed_pbl;
 
 use std::path::Path;
 
@@ -18,12 +20,13 @@ use flexpart_gpu::gpu::evidence::{
 };
 use flexpart_gpu::gpu::{
     compute_hanna_params_gpu, encode_langevin_fused_gpu, GpuContext, LangevinFusedDispatchKernel,
-    ParticleBuffers, PblBuffers,
+    ParticleBuffers,
 };
 use flexpart_gpu::particle_identity::LogicalParticlePopulation;
 use flexpart_gpu::particles::{Particle, ParticleInit, MAX_SPECIES};
 use flexpart_gpu::pbl::{HannaParams, PblState};
 use flexpart_gpu::physics::LangevinStep;
+use prescribed_pbl::prescribed_pbl;
 use serde::Deserialize;
 use serde_json::{json, Value};
 
@@ -35,6 +38,7 @@ const PHILOX_KEY: [u32; 2] = [3_737_180_555, 305_419_896];
 const PRODUCTION_SHADERS: &str = concat!(
     include_str!("../src/shaders/hanna_profiles.wgsl"),
     include_str!("../src/shaders/langevin_update.wgsl"),
+    include_str!("../src/shaders/turbulence_lane_inputs.wgsl"),
     include_str!("../src/shaders/langevin_fused.wgsl"),
 );
 
@@ -148,7 +152,7 @@ impl Handoff {
         particles
     }
 
-    fn boundary_layer(&self, ctx: &GpuContext) -> PblBuffers {
+    fn boundary_layer(&self) -> PblState {
         let mut state = PblState::new(self.profiles.len(), 1);
         for (index, profile) in self.profiles.iter().enumerate() {
             state.ustar[[index, 0]] = profile.ust;
@@ -156,7 +160,7 @@ impl Handoff {
             state.oli[[index, 0]] = 1.0 / profile.ol;
             state.hmix[[index, 0]] = profile.h;
         }
-        PblBuffers::from_state(ctx, &state).expect("boundary layer")
+        state
     }
 }
 
@@ -214,14 +218,15 @@ struct ScheduleRun {
 /// Reads the start state, then runs the production kernel over one outer interval.
 fn run_schedule(
     ctx: &GpuContext,
-    pbl: &PblBuffers,
+    pbl: &PblState,
     particles: &[Particle],
     schedule: &Schedule,
 ) -> ScheduleRun {
     let buffers = upload(ctx, particles);
     let start = canonical_rows(&read_back(ctx, &buffers));
-    let profile =
-        pollster::block_on(compute_hanna_params_gpu(ctx, &buffers, pbl)).expect("Hanna profile");
+    let lanes = prescribed_pbl(ctx, pbl, particles);
+    let profile = pollster::block_on(compute_hanna_params_gpu(ctx, &buffers, &lanes.inputs()))
+        .expect("Hanna profile");
     let kernel = LangevinFusedDispatchKernel::new(ctx);
     let step = LangevinStep {
         dt_seconds: schedule.local_step_s as f32,
@@ -236,7 +241,7 @@ fn run_schedule(
         encode_langevin_fused_gpu(
             ctx,
             &buffers,
-            pbl,
+            &lanes.inputs(),
             step,
             PHILOX_KEY,
             [0, index, 0, 0],
@@ -283,7 +288,7 @@ fn test_release_state_readback_is_independent_of_the_schedule() {
     let handoff = read_handoff();
     let schedules = read_schedules();
     assert_eq!(schedules.len(), 2);
-    let pbl = handoff.boundary_layer(&ctx);
+    let pbl = handoff.boundary_layer();
 
     let particles = handoff.common_release();
     let runs: Vec<ScheduleRun> = schedules

@@ -11,6 +11,7 @@ use crate::particles::Particle;
 use crate::simulation::timeloop::{
     LedgerFault, ProvisionalOutput, TimeLoopError, MASS_WORD, TEST_LEDGER_FAULT,
 };
+use crate::simulation::ForwardTimeLoopMode;
 
 const PARTICLES: usize = 1_000;
 const NEGATIVE_MASS: LedgerFault = LedgerFault::ParticleWord {
@@ -331,14 +332,18 @@ fn test_refused_submission_ends_the_run_in_every_step() {
 /// Bytes per particle of every buffer with one entry per particle after a step.
 ///
 /// A second population would add 96 bytes. Without one, no step can copy or publish a population.
-const BYTES_PER_PARTICLE: [u64; 14] = [
+const BYTES_PER_PARTICLE: [u64; 9] = [
     96, // particles
     24, // transport status of the run
     4,  // retirement records of the run
-    16, 16, 16, 16, 4, // deposition rates, probabilities and fraction
     32, 48, 24, // query lanes, predictor state and sampled winds, reused by every step (#548)
     64, 96, // evidence of the last step in test builds: queries and corrected particles
     3,  // partial sums
+];
+/// Further buffers of a run with turbulence. A deterministic run has none of them.
+const STANDARD_BYTES_PER_PARTICLE: [u64; 8] = [
+    16, 16, 16, 16, 4, // deposition rates, probabilities and fraction (#546)
+    32, 4, 16, // query lanes, their status and the boundary-layer samples (#113)
 ];
 
 #[test]
@@ -348,6 +353,19 @@ fn test_forward_run_keeps_one_particle_population_on_the_device() {
         eprintln!("the optional operators have buffers of their own; the default route is checked");
         return;
     }
+    let standard = [&BYTES_PER_PARTICLE[..], &STANDARD_BYTES_PER_PARTICLE].concat();
+    for (mode, sizes_of_mode) in [
+        (ForwardTimeLoopMode::Standard, standard.as_slice()),
+        (
+            ForwardTimeLoopMode::DeterministicAdvectionOnly,
+            &BYTES_PER_PARTICLE,
+        ),
+    ] {
+        check_bytes_per_particle(mode, sizes_of_mode);
+    }
+}
+
+fn check_bytes_per_particle(mode: ForwardTimeLoopMode, sizes_of_mode: &[u64]) {
     let sizes = [100_000, 200_000];
     let bytes = sizes.map(|particles| {
         let case = Case {
@@ -355,7 +373,7 @@ fn test_forward_run_keeps_one_particle_population_on_the_device() {
             exits: 0,
             late_release: false,
         };
-        with_driver(&EQUAL, &case, |driver, met, _| {
+        with_driver_in(mode, &EQUAL, &case, |driver, met, _| {
             let allocated = |driver: &ForwardTimeLoopDriver| {
                 let context = driver.meteorology_context();
                 crate::gpu::buffers::wait_for_submitted_work(context)
@@ -375,7 +393,8 @@ fn test_forward_run_keeps_one_particle_population_on_the_device() {
             // Allocators round sizes up. Equal buffers on the same device show by how much.
             let device = &driver.meteorology_context().device;
             let mut expected = later_step;
-            let buffers = BYTES_PER_PARTICLE.map(|size| {
+            let mut buffers = Vec::new();
+            for size in sizes_of_mode {
                 let buffer = device.create_buffer(&wgpu::BufferDescriptor {
                     label: Some("expected buffer"),
                     size: size * particles as u64,
@@ -386,8 +405,8 @@ fn test_forward_run_keeps_one_particle_population_on_the_device() {
                 });
                 let before = expected;
                 expected = allocated(driver);
-                (buffer, expected - before)
-            });
+                buffers.push((buffer, expected - before));
+            }
             let batch = buffers[0].1;
             [
                 release_step - later_step - batch,
@@ -398,7 +417,7 @@ fn test_forward_run_keeps_one_particle_population_on_the_device() {
     });
     let growth =
         [0, 1, 2].map(|at| (bytes[1][at] - bytes[0][at]) as f64 / (sizes[1] - sizes[0]) as f64);
-    eprintln!("allocated bytes per particle: {growth:?}");
+    eprintln!("{mode:?}: allocated bytes per particle {growth:?}");
     assert!(growth[1] > 0.0, "the device counts its buffers");
     assert!((growth[1] - growth[2]).abs() < 8.0, "{growth:?}");
     assert!(

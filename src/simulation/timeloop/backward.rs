@@ -8,6 +8,7 @@ use crate::gpu::advection_resident::{
 use crate::gpu::buffers::wait_for_submission;
 use crate::gpu::pbl::PblDiagnosis;
 use crate::gpu::retirement_records::RetirementRecords;
+use crate::gpu::turbulence_inputs::TurbulenceSampling;
 use crate::gpu::turbulence_top::TurbulenceTopKernel;
 use crate::gpu::{
     encode_decay_gpu_with_kernel, encode_dry_deposition_probability_gpu_with_kernel,
@@ -43,6 +44,9 @@ use crate::simulation::timeloop::options::is_gpu_pbl_enabled;
 use crate::simulation::timeloop::reports::BackwardStepReport;
 use crate::simulation::timeloop::time::{
     format_timestamp_seconds, interpolation_alpha, timestep_seconds_f32,
+};
+use crate::simulation::timeloop::turbulence::{
+    encode_turbulence_sampling, require_accepted_samples, TurbulenceMeteorology,
 };
 use std::collections::BTreeMap;
 
@@ -102,6 +106,8 @@ pub struct BackwardTimeLoopDriver {
     hanna_params_output: HannaParamsOutputBuffer,
     hanna_dispatch_kernel: HannaDispatchKernel,
     langevin_dispatch_kernel: LangevinDispatchKernel,
+    /// Boundary-layer values at the particles, from the first step on.
+    turbulence_sampling: Option<TurbulenceSampling>,
     turbulence_top_kernel: TurbulenceTopKernel,
     dry_deposition_io: DryDepositionIoBuffers,
     dry_deposition_dispatch_kernel: DryDepositionDispatchKernel,
@@ -215,6 +221,12 @@ impl BackwardTimeLoopDriver {
         )
         .await
         .expect("predictor readback")
+    }
+
+    /// Absent before the first step with turbulence.
+    #[cfg(test)]
+    pub(crate) const fn test_turbulence_sampling(&self) -> Option<&TurbulenceSampling> {
+        self.turbulence_sampling.as_ref()
     }
 
     #[cfg(test)]
@@ -438,6 +450,7 @@ impl BackwardTimeLoopDriver {
             hanna_params_output,
             hanna_dispatch_kernel,
             langevin_dispatch_kernel,
+            turbulence_sampling: None,
             turbulence_top_kernel,
             dry_deposition_io,
             dry_deposition_dispatch_kernel,
@@ -521,6 +534,7 @@ impl BackwardTimeLoopDriver {
         if !self.has_remaining_steps() {
             return Err(TimeLoopError::SimulationComplete);
         }
+        require_accepted_samples(&self.gpu_context, self.turbulence_sampling.as_ref())?;
 
         if !legacy_diagnostic && met.canonical.is_none() {
             return Err(crate::gpu::meteorology::MeteorologyCompositionError::Missing(
@@ -707,8 +721,7 @@ impl BackwardTimeLoopDriver {
                 )?;
             }
 
-            // Advection: negative dt for backward time direction.
-            let advection = if let Some(canonical) = met.canonical {
+            if met.canonical.is_some() {
                 // This driver keeps its transaction: the step works on a copy, and the commit
                 // publishes it. The records then belong to this copy, not to the run.
                 encoder.copy_buffer_to_buffer(
@@ -719,6 +732,30 @@ impl BackwardTimeLoopDriver {
                     self.particle_buffers.particle_buffer.size(),
                 );
                 self.retirement_records.encode_clear(&mut encoder);
+            }
+            let physics_particles = if met.canonical.is_some() {
+                &self.staged_particles
+            } else {
+                &self.particle_buffers
+            };
+
+            // PBL values at the start position of the step.
+            encode_turbulence_sampling(
+                &self.gpu_context,
+                &mut self.turbulence_sampling,
+                physics_particles,
+                &TurbulenceMeteorology {
+                    canonical: met.canonical,
+                    times,
+                    step_grids: &self.pbl_buffers,
+                    release_grid: &self.release_grid,
+                },
+                &self.transport_status,
+                &mut encoder,
+            )?;
+
+            // Advection: negative dt for backward time direction.
+            let advection = if let Some(canonical) = met.canonical {
                 let step = ResidentAdvectionStep::encode(
                     &self.gpu_context,
                     &self.staged_particles,
@@ -764,12 +801,6 @@ impl BackwardTimeLoopDriver {
                 )?;
                 None
             };
-            let physics_particles = if advection.is_some() {
-                &self.staged_particles
-            } else {
-                &self.particle_buffers
-            };
-
             // B-01 MVP: turbulence and deposition use positive dt magnitude.
             let langevin_step = LangevinStep {
                 dt_seconds,
@@ -777,10 +808,14 @@ impl BackwardTimeLoopDriver {
                 n_substeps: 4,
             };
 
+            let sampling = self
+                .turbulence_sampling
+                .as_ref()
+                .expect("sampled before the transport");
             encode_hanna_params_gpu_with_kernel(
                 &self.gpu_context,
                 physics_particles,
-                &self.pbl_buffers,
+                &sampling.inputs(&self.transport_status)?,
                 &self.hanna_params_output,
                 &self.hanna_dispatch_kernel,
                 &mut encoder,
@@ -855,6 +890,9 @@ impl BackwardTimeLoopDriver {
                     &self.resident_advection_kernels,
                     &mut encoder,
                 );
+            } else {
+                // The commit refuses a canonical step. The legacy path has only this verdict.
+                sampling.encode_verdict(&self.transport_status, &mut encoder);
             }
             let submission = self.gpu_context.submit(encoder.finish())?;
             if let (Some(canonical), Some(_)) = (met.canonical, &advection) {
@@ -871,6 +909,7 @@ impl BackwardTimeLoopDriver {
         if let Some(step) = &advection {
             step.require_success(&self.gpu_context).await?;
         }
+        require_accepted_samples(&self.gpu_context, self.turbulence_sampling.as_ref())?;
         self.philox_counter = next_philox_counter;
 
         self.sync_store_from_gpu().await?;

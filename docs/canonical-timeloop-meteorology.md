@@ -126,7 +126,8 @@ other U/V owners and grids whose status nobody has read. So no particle uses a r
 - The native uploads end with the preparation. The grids and the selection of each column stay: 32 bytes per column and analysis, in the
   [plan](cohort-planning.md) and in the [cache](weather-cache.md). Density and PBL grids share one upload of temperature and humidity.
 - `CanonicalPblSurface::analyses` lends the grids of both analyses, their times and their horizontal grid to the
-  [sampler at the particles](../src/gpu/pbl_sample.rs) (P6). No driver calls it yet.
+  [sampler at the particles](../src/gpu/pbl_sample.rs) (P6). Both drivers call it before the transport of each step
+  ([next section](#boundary-layer-values-at-the-particles-113)).
 - An analysis without a zero pair needs nothing for the fill. One with a pair needs a dispatch with its parameters for each band of
   columns, about 3,200 cells, and the run one pipeline. `PreparedPblSurface::read_zero_stress_evidence` reads the pairs before and the
   zeros after it.
@@ -139,6 +140,26 @@ other U/V owners and grids whose status nobody has read. So no particle uses a r
   one half of w\* and an unstable 1/L. Synthetic fields; no comparison of a run with 11.2.
 - Stale text in a file that the [M1 registration](agent/reference-semantics-inventory.md#source-bindings) binds, for its next successor: the error
   `ZeroSurfaceStress` in `src/gpu/meteorology.rs` says that the fill is not implemented, and nothing returns it any more.
+
+## Boundary-layer values at the particles (#113)
+
+A step with turbulence records, before the transport moves a particle: the query lanes at the start positions, the
+[sampler](../src/gpu/pbl_sample.rs) at the start time, and a [gate](../src/shaders/pbl_sample_gate.wgsl). The Hanna and Langevin kernels
+read the sampled u\*, w\*, 1/L and mixing height of their lane ([owner](../src/gpu/turbulence_inputs.rs)). No kernel looks up a grid node.
+
+| Item | Rule |
+| --- | --- |
+| Canonical PBL grids | sampled from both analyses: linear in space, then in time; mixing height is the largest of the eight nodes |
+| Host surface fields | the one grid that was derived at the step time stands for both analyses. Known difference from 11.2; ends with #117. `CanonicalMeteorologyIdentity::pbl_surface` is present only in the first case |
+| Refused lane | an unusable node, or a position outside the grid. The whole run ends; no particle moves in that step. No transport leaves an active particle outside: the diagnostic one with host winds stops it at the edge node, the canonical one ends it |
+| Particles without a part | ended particles and slots before their release refuse nothing, also in a step without any active particle |
+| Permit | cleared in each step; each gate workgroup adds one. A kernel that finds no complete permit moves nothing and ends the run |
+| Verdict, canonical | the fatal word of the transport status, which corrector, step guard, ledger audit and backward commit check |
+| Verdict, host winds | a copy of the same word, read at the next wait that the path has anyway, at the latest before a result: `RefusedPblSample`. Without synchronization in each step the error appears one step later |
+| Horizontal extent | a full circle of longitude is refused (`Unsupported`), also with host winds. So is a grid that crosses the end of its longitude range. A grid across the date line with 0-360 longitudes needs no wrap |
+| Memory | 52 bytes for each particle slot, allocated by the first step with turbulence. A deterministic run has none of it. The plan entry belongs to P7 |
+
+The Hanna profile still uses the height after the transport (#642).
 
 ## Air density and its gradient (#625)
 

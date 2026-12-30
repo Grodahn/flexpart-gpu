@@ -562,6 +562,14 @@ impl ResidentTransportScratch {
             && self.capacity == particles.capacity()
     }
 
+    /// Download the U/V/W planes consumed by the first Petterssen stage, after step acceptance.
+    pub(crate) async fn download_start_wind(
+        &self,
+        ctx: &GpuContext,
+    ) -> Result<Vec<f32>, super::GpuBufferError> {
+        super::download_buffer_typed(ctx, &self.values, 3 * self.capacity, "start wind U/V/W").await
+    }
+
     /// The buffers, to compare their identity or to fill them with invalid values.
     #[cfg(test)]
     pub(crate) fn test_buffers(&self) -> [&wgpu::Buffer; 3] {

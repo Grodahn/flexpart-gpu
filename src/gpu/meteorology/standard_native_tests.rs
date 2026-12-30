@@ -18,6 +18,7 @@ const STEP_COUNT: usize = 4 * (ANALYSES - 1);
 enum Input {
     CanonicalOnly,
     WithHostFields,
+    Observed,
 }
 
 /// What one run leaves: particles and PBL words after each step, its ledger and its final particles.
@@ -26,6 +27,7 @@ struct Record {
     states: States,
     ledger: String,
     host_particles: Vec<u8>,
+    step_contracts: Vec<(Vec<&'static str>, crate::physics::PhiloxCounter)>,
 }
 
 /// The driver of `forward_driver`, with all particles in the first step and steps over two brackets.
@@ -82,8 +84,10 @@ fn run(input: Input) -> Record {
         states: Vec::new(),
         ledger: String::new(),
         host_particles: Vec::new(),
+        step_contracts: Vec::new(),
     };
     let mut ledger = Vec::new();
+    let mut previous_particles = Vec::<crate::particles::Particle>::new();
     while let Some(bracket) = pollster::block_on(stream.next_bracket()).unwrap() {
         let [first, last] = bracket
             .analyses()
@@ -103,11 +107,69 @@ fn run(input: Input) -> Record {
         while driver.has_remaining_steps()
             && (driver.current_time_seconds() < last || stream.require_complete().is_ok())
         {
-            let met = match input {
-                Input::CanonicalOnly => ForwardStepMeteorology::from(owners.as_ref()),
-                Input::WithHostFields => ForwardStepMeteorology::from(&host),
+            let report = if input == Input::Observed {
+                let (report, observation) =
+                    pollster::block_on(driver.run_timestep_observing_pbl(&owners, &forcing))
+                        .expect("read actual production PBL inputs");
+                if driver.has_remaining_steps() {
+                    let observation = observation.expect("transport PBL inputs");
+                    assert_eq!(observation.step_index, record.states.len());
+                    assert_eq!(
+                        observation.sample_epoch_seconds,
+                        report.simulation_time_seconds
+                    );
+                    assert_eq!(
+                        observation
+                            .meteorology
+                            .source_times
+                            .map(|time| time.epoch_seconds),
+                        [first, last]
+                    );
+                    assert_eq!(&observation.grid, owners.bracket().horizontal_grid());
+                    assert!(observation
+                        .wind_model_heights_agl_m
+                        .windows(2)
+                        .all(|pair| pair[0] < pair[1]));
+                    assert!(observation.wind_model_heights_agl_m.len() >= 2);
+                    assert_eq!(observation.lanes.len(), PARTICLES);
+                    let (_, _, _, winds, _) = pollster::block_on(driver.test_advection_state());
+                    for lane in observation.lanes {
+                        let expected = std::array::from_fn(|component| {
+                            winds[component * PARTICLES + lane.slot].to_bits()
+                        });
+                        assert_eq!(lane.start_wind_m_s.map(f32::to_bits), expected);
+                        assert!(lane.start_wind_m_s.iter().all(|value| value.is_finite()));
+                        assert!(lane.ustar_m_s.is_finite() && lane.ustar_m_s > 0.0);
+                        assert!(lane.wstar_m_s.is_finite());
+                        assert!(lane.inverse_obukhov_length_m_inv.is_finite());
+                        assert!(lane.mixing_height_m.is_finite() && lane.mixing_height_m > 0.0);
+                        if previous_particles.is_empty() {
+                            assert!((5.0..=145.0).contains(&lane.height_agl_m));
+                        } else {
+                            let prior = &previous_particles[lane.slot];
+                            assert_eq!(lane.cells_xy, [prior.cell_x, prior.cell_y]);
+                            assert_eq!(
+                                lane.fractions_xy.map(f32::to_bits),
+                                [prior.pos_x.to_bits(), prior.pos_y.to_bits()]
+                            );
+                            assert_eq!(lane.height_agl_m.to_bits(), prior.pos_z.to_bits());
+                        }
+                    }
+                } else {
+                    assert!(
+                        observation.is_none(),
+                        "ledger-only boundary reused stale samples"
+                    );
+                }
+                report
+            } else {
+                let met = match input {
+                    Input::CanonicalOnly => ForwardStepMeteorology::from(owners.as_ref()),
+                    Input::WithHostFields => ForwardStepMeteorology::from(&host),
+                    Input::Observed => unreachable!(),
+                };
+                pollster::block_on(driver.run_timestep(met, &forcing)).unwrap()
             };
-            pollster::block_on(driver.run_timestep(met, &forcing)).unwrap();
             let step = pollster::block_on(driver.download_mass_ledger_step()).unwrap();
             ledger.push(step);
             let trace = driver.test_operator_trace();
@@ -120,6 +182,10 @@ fn run(input: Input) -> Record {
             }
             let particles = pollster::block_on(driver.test_raw_particles());
             let pbl = pollster::block_on(driver.test_pbl_state());
+            previous_particles = particles.clone();
+            record
+                .step_contracts
+                .push((trace.to_vec(), report.next_philox_counter));
             record
                 .states
                 .push((bytemuck::cast_slice(&particles).to_vec(), bits(&pbl)));
@@ -161,6 +227,12 @@ fn test_standard_native_run_equals_the_run_with_host_fields() {
         }
         assert!(canonical == other, "{name}: ledger and final particles");
     }
+}
+
+/// The observer must preserve every particle word, operator order, RNG counter and ledger boundary.
+#[test]
+fn test_standard_native_pbl_observer_is_neutral() {
+    assert!(run(Input::CanonicalOnly) == run(Input::Observed));
 }
 
 /// Nothing was released, moved or recorded.

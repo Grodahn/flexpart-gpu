@@ -428,6 +428,32 @@ fn corpus_run_lists_only_current_pbl_cases_and_rejects_retired_ids() {
 }
 
 #[test]
+fn corpus_run_refuses_unqualified_resolved_input_observation_before_output() {
+    let root = tempfile::tempdir().expect("temporary directory");
+    let out = root.path().join("must-not-exist");
+    let cases = [
+        ("PBL-STABLE-004-R2", "#625 D"),
+        ("PBL-NEUTRAL-005-R2", "#650/#739"),
+        ("PBL-UNSTABLE-006-R2", "#630"),
+        ("ADV-ANA-001", "scoped to the revised M3 PBL cases"),
+    ];
+    for (case, expected) in cases {
+        let output = std::process::Command::new(env!("CARGO_BIN_EXE_corpus-run"))
+            .args(["--case", case, "--observe-resolved-inputs", "--out-dir"])
+            .arg(&out)
+            .output()
+            .expect("observation admission starts");
+        assert_eq!(output.status.code(), Some(2), "{case}");
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(
+            stderr.contains(case) && stderr.contains(expected),
+            "{stderr}"
+        );
+        assert!(!out.exists());
+    }
+}
+
+#[test]
 fn corpus_run_executes_current_pbl_cases_on_the_device() {
     let _software = crate::gpu_lock::lock_requested_software_device();
     let cases = [

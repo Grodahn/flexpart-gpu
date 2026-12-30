@@ -304,6 +304,14 @@ impl TurbulenceSampling {
         self.capacity
     }
 
+    /// Borrow the actual query lanes for explicit validation readback after an accepted step.
+    pub(crate) fn observation_query_buffer(
+        &self,
+        ctx: &GpuContext,
+    ) -> Result<wgpu::Buffer, MeteorologyCompositionError> {
+        Ok(self.batch.batch(ctx, 0)?.write_target().lanes.clone())
+    }
+
     /// Inputs of the turbulence kernels after [`Self::encode`] in the same encoder.
     /// # Errors
     /// Rejects the status of a run with another capacity.

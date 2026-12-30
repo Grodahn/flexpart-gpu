@@ -16,6 +16,9 @@
 //! `plan` and `simulate` run a declared population on any verified `dataset.json` (#612), without the
 //! files of a historical stage. `m1-scale-run/dataset_run.rs` and `docs/dataset-simulations.md` describe them.
 //!
+//! `audit` prepares every analysis of a dataset on the host and writes the receipt that a run on it needs
+//! (#813). It uses no device. `m1-scale-run/dataset_audit.rs` describes it.
+//!
 //! `--native-grib` before the mode reads the `complete.grib` files with the Rust decoder (#579)
 //! instead of the `member.f32` bundles. Both go through the same weather stream.
 //!
@@ -1248,6 +1251,8 @@ usage: m1-scale-run science WORKLOAD.json PREPARED_DIR NEW_OUTPUT_DIR
          budgets for prepared analyses that the next batch reuses; the results do not depend on it
        m1-scale-run [--geometry-workers N] plan|simulate WORKLOAD.json DATASET.json NEW_OUTPUT_DIR
          a declared population on a verified dataset.json; needs the feature eccodes
+       m1-scale-run [--geometry-workers N] audit DATASET.json NEW_OUTPUT_DIR PROCESSES
+         admits every analysis of a dataset on the host, without a device; needs the feature eccodes
        m1-scale-run --observe-allocator simulate ...
          adds the peaks of the device allocator by phase; same results, but no timing evidence";
 
@@ -1298,6 +1303,9 @@ impl Options {
 fn main() -> Result<()> {
     let mut arguments: Vec<_> = std::env::args().skip(1).collect();
     let options = Options::take(&mut arguments)?;
+    if let Some("audit" | "audit-part") = arguments.first().map(String::as_str) {
+        return audit_dataset(&arguments, &options);
+    }
     let on_dataset = matches!(
         arguments.first().map(String::as_str),
         Some("plan" | "simulate")
@@ -1362,8 +1370,46 @@ fn run_on_dataset(arguments: &[String], _: &Options) -> Result<()> {
     bail!("{} needs a build with the feature eccodes", arguments[0])
 }
 
+/// The mode `audit` (#813), and `audit-part`, which it starts for each of its processes.
+#[cfg(feature = "eccodes")]
+fn audit_dataset(arguments: &[String], options: &Options) -> Result<()> {
+    let plain = Options {
+        geometry_workers: options.geometry_workers,
+        ..Options::default()
+    };
+    ensure!(*options == plain, "{USAGE}");
+    let workers = options
+        .geometry_workers
+        .unwrap_or_else(GeometryWorkers::recommended);
+    let arguments: Vec<&str> = arguments.iter().map(String::as_str).collect();
+    match arguments[..] {
+        ["audit", dataset, folder, processes] => dataset_audit::audit(
+            Path::new(dataset),
+            Path::new(folder),
+            processes.parse()?,
+            workers,
+        ),
+        ["audit-part", dataset, file, part, parts] => dataset_audit::audit_part(
+            Path::new(dataset),
+            Path::new(file),
+            (part.parse()?, parts.parse()?),
+            workers,
+        ),
+        _ => bail!("{USAGE}"),
+    }
+}
+
+#[cfg(not(feature = "eccodes"))]
+fn audit_dataset(arguments: &[String], _: &Options) -> Result<()> {
+    bail!("{} needs a build with the feature eccodes", arguments[0])
+}
+
 #[path = "m1-scale-run/cohorts.rs"]
 mod cohorts;
+
+#[cfg(feature = "eccodes")]
+#[path = "m1-scale-run/dataset_audit.rs"]
+mod dataset_audit;
 
 #[cfg(feature = "eccodes")]
 #[path = "m1-scale-run/dataset_run.rs"]

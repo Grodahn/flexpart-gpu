@@ -28,6 +28,8 @@ cargo build --release --locked --features eccodes --bin m1-scale-run
 $env:WGPU_BACKEND='vulkan'; 'PROFILE','PBL_CPU','VALIDATION','COMPACTION','SOFTWARE' | ForEach-Object { Set-Item "env:FLEXPART_GPU_$_" 0 }
 ```
 
+A long run needs a dataset whose every analysis is admitted: [`audit`](dataset-admission.md) proves it on the host.
+
 Check a declaration first. `plan` admits the complete run on the device and writes `plan.json`. It reads no weather:
 
 ```powershell
@@ -159,7 +161,7 @@ memory, so the device can refuse a run that its plan admits. Then declare a smal
 | Another dataset, missing coverage, other physics, a settling species, a release outside, budgets that are too small or do not exist have no result | `test_dataset_run_refuses_what_it_cannot_run` |
 | Every admission of lookahead and host cache gives the particles and the ledger of the ordinary driver, for one and three batches, at each limit and one byte below | `test_dataset_run_equals_the_ordinary_driver_for_every_host_budget` |
 | A damaged coming analysis fails the run without a retry | `test_dataset_run_with_a_damaged_coming_analysis_fails_without_a_retry` |
-| The phase-aware plan gives the same files as the conservative one with each cache and the lookahead, for two release times and for resident cohorts | `test_dataset_run_with_phase_aware_plan_equals_the_conservative_plan`, `test_dataset_run_with_phase_aware_plan_keeps_resident_cohorts` |
+| The canonical phase-aware plan gives the ordinary driver's particles and ledger with each cache and lookahead, for two release times and for resident cohorts | `test_dataset_run_equals_the_ordinary_driver_for_release_times_and_caches`, `test_dataset_run_with_resident_cohorts_equals_the_ordinary_driver` |
 | `plan` reads no weather, and a damaged file ends the run without a receipt | `test_dataset_run_plan_reads_no_weather` |
 | Missing device memory during preparation, allocation, adoption, a step or the confirmation is an error with its cause | `test_cohort_run_without_device_memory_returns_the_cause` with an injected error; the tests `test_device_errors_*` with a genuine error of `wgpu` on a device that only allocates |
 | A failure names stage, cause, workload, dataset, program, adapter, plan and memory | `test_dataset_run_plan_reads_no_weather` |

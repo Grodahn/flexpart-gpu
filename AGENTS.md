@@ -349,6 +349,37 @@ When creating, refining, or implementing GitHub issues, optimize for **small, at
 independently verifiable claims**, not for broad feature descriptions. An issue should
 ideally prove one thing.
 
+### Milestone tracking and feature inventories
+
+Use a normal GitHub issue titled `M<n> TRACKING: ...` (or
+`M_<reference-version> TRACKING: ...` for a compatibility milestone) as the
+authoritative planning and acceptance tracker for each major milestone. Use
+existing trackers where they already serve that role; #263 is the M1 example.
+Link the relevant parent epic and the roadmap. Native GitHub Milestones may
+supplement this convention but are not the required source of truth.
+
+- Define a bounded goal, supported envelope, dependencies, linked work packages,
+  required proof levels, acceptance criteria, optional/deferred scope, and stop
+  rule. Keep technical and scientific ownership in the existing child issues.
+- A tracker is not a single implementation task. Select the smallest unblocked
+  child, preserve its verification contract, and update the tracker at each
+  integration or disposition. Do not duplicate child contracts, reports, or
+  full task lists in several competing roadmaps.
+- Reconcile live checklists against the owning issue's actual state, closure
+  reason and evidence. Distinguish completed, deferred, cancelled, blocked,
+  reference-only, branch-integrated, and accepted-on-main work. Do not mark
+  scientific acceptance from closed issues, a green CI result, or an unmerged
+  integration branch alone. Historical registrations and evidence remain intact.
+- Keep a feature inventory separate from milestone acceptance: #763 is the
+  extended FLEXPART 11.2 register, #19 owns its existing admission decisions,
+  and #805 (M_11.2) owns the complete-compatibility verdict. A closed reference
+  investigation does not imply implemented or qualified production support.
+- Close a milestone only after its owning acceptance contract passes on the
+  admitted integrated revision and the maintainer approves the final evidence.
+  Record revision, required artifacts, supported limits and remaining external
+  obligations. Do not silently expand an active milestone to absorb future
+  feature requests.
+
 ### Split aggressively at verification boundaries
 
 Do **not** combine multiple independent claims such as:

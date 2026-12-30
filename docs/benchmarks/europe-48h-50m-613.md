@@ -104,6 +104,8 @@ The program panicked and left no `failure.json`. The driver script saw the exit 
 
 ## Bottlenecks and recommendation
 
+The recommendations below record the #613 handoff. The 21 days are complete: [result of #614](europe-21d-50m-614-result.md).
+
 The first two are about equally large:
 
 1. **Weather preparation**, 46 % of the model time, almost only repeated work. Transport and preparation alternate.

@@ -48,7 +48,9 @@ jobs or other hardware tests concurrently with exclusive timing windows.
 Light source and documentation work may continue. Build test executables
 before the exclusive timing window.
 
-The open qualifications of M2 have [one prepared campaign](benchmarks/m2-hardware-campaign.md).
+The [historical Phase F campaign](benchmarks/m2-hardware-campaign.md) qualified the individual options.
+The [integrated M2 qualification](benchmarks/m2-phase-f-integration-v1.md) checks the canonical runner.
+The [21-day Europe run](benchmarks/europe-21d-50m-614-result.md) and the [M2 verdict](benchmarks/m2-acceptance-verdict.md) finish the campaign.
 
 Batch compatible hardware checks where this avoids redundant setup, but bind
 each result to the actually tested revision, shader, inputs, backend and

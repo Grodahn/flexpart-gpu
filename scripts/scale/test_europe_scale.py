@@ -5,6 +5,7 @@ import copy
 import hashlib
 import io
 import json
+import math
 from pathlib import Path
 import sys
 import tempfile
@@ -161,6 +162,10 @@ def execution():
                            "gpu_budget_bytes": 2 ** 31, "gpu_reserve_bytes": 429_496_730}
     value["stop"]["available_host_bytes_at_start"] = 14_000_000_000
     value["decisions"] = {name: "synthetic" for name in value["decisions"]}
+    value["schema"] = europe.EXECUTION_SCHEMA
+    value["admission"] = {"receipt": {"file": "admission.json", "sha256": "f" * 64}, "identity": {
+        "executable_sha256": "e" * 64, "dataset_sha256": LONG["dataset"]["dataset_sha256"]}}
+    value["plan"] = {"batches": 5, "cohort_capacity": 1, "device_peak_bytes": 1, "host_peak_bytes": 1}
     return value
 
 
@@ -275,7 +280,8 @@ class LongCampaignTest(unittest.TestCase):
         changes += [(("resources", f"{place}_{part}_bytes"), None) for place in ("host", "gpu") for part in ("budget", "reserve")]
         changes += [(("program", "executable_sha256"), None), (("program", "source_revision"), "main"), (("adapter", "name"), None),
                     (("adapter", "driver_info"), None), (("id",), None), (("resources", "gpu_reserve_bytes"), 2 ** 31),
-                    (("resources", "transport_order"), "cell_index"), (("retry",), True)]
+                    (("resources", "transport_order"), "cell_index"), (("retry",), True), (("plan", "batches"), None),
+                    (("plan", "seconds"), 1)]
         changes += [(("resources", name), value) for name in europe.AUTOMATIC_RESOURCES for value in (None, {"host_bytes": 290_000_000})]
         for path, value in changes:
             changed = execution()
@@ -284,6 +290,22 @@ class LongCampaignTest(unittest.TestCase):
                 target = target[key]
             target[path[-1]] = value
             with self.subTest(path), self.assertRaises(ValueError):
+                europe.bind_execution(LONG, changed)
+
+    def test_execution_of_run_1_stays_readable(self):
+        old = execution()
+        with self.assertRaises(ValueError):
+            europe.bind_execution(LONG, old | {"schema": europe.EXECUTION_SCHEMA_V1})
+        del old["admission"], old["plan"]
+        with self.assertRaises(ValueError):
+            europe.bind_execution(LONG, old)
+        self.assertNotIn("admission", europe.bind_execution(LONG, old | {"schema": europe.EXECUTION_SCHEMA_V1})["execution"])
+
+    def test_admission_of_another_program_or_dataset_is_refused(self):
+        for name in ("executable_sha256", "dataset_sha256"):
+            changed = execution()
+            changed["admission"]["identity"][name] = "0" * 64
+            with self.subTest(name), self.assertRaisesRegex(ValueError, "the admission is for another"):
                 europe.bind_execution(LONG, changed)
 
     def test_another_dataset_is_refused(self):
@@ -430,6 +452,71 @@ class LongEvaluationTest(unittest.TestCase):
             for index, changes in enumerate(({"state": "FAILED"}, {"exit_code": 1}, {"receipt_sha256": "0"}, {"samples_sha256": "0"})):
                 with self.subTest(changes), self.assertRaises(ValueError):
                     report(f"{index}.json", **changes)
+
+
+
+class RetainedRunsTest(unittest.TestCase):
+    """The complete folders of both runs of #614."""
+
+    @classmethod
+    def setUpClass(cls):
+        temporary = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(temporary.cleanup)
+        cls.folder = Path(temporary.name)
+        cls.retained = europe.ROOT / "fixtures/scale/europe-21d-50m-614-result-v1"
+        with zipfile.ZipFile(cls.retained / "runs.zip") as runs:
+            runs.extractall(cls.folder)
+        cls.receipt = json.loads((cls.folder / "run-2/run/receipt.json").read_bytes())
+
+    def report(self, execution, run):
+        output = self.folder / f"{execution}-{run}.json"
+        command = ["europe_scale.py", "--execution", str(europe.ROOT / f"fixtures/scale/europe-21d-50m-614-execution-{execution}.json"),
+                   "report", str(output), str(self.folder / run)]
+        with mock.patch.object(sys, "argv", command):
+            europe.main()
+        return json.loads(output.read_bytes())
+
+    def assert_same(self, value, retained, place="report"):
+        """Everything is exact except the last digits of floats: ``sum`` rounds differently before Python 3.12."""
+        self.assertIs(type(value), type(retained), place)
+        if isinstance(value, dict):
+            self.assertEqual(value.keys(), retained.keys(), place)
+            for name in value:
+                self.assert_same(value[name], retained[name], f"{place}.{name}")
+        elif isinstance(value, list):
+            self.assertEqual(len(value), len(retained), place)
+            for index, pair in enumerate(zip(value, retained)):
+                self.assert_same(*pair, f"{place}[{index}]")
+        elif isinstance(value, float):
+            self.assertTrue(math.isclose(value, retained, rel_tol=1e-12, abs_tol=1e-9), f"{place}: {value} != {retained}")
+        else:
+            self.assertEqual(value, retained, place)
+
+    def test_run_2_gives_the_retained_report(self):
+        report = self.report("v2", "run-2")
+        self.assert_same(report, json.loads((self.retained / "report.json").read_bytes()))
+        self.assertEqual(report["state"], "PASS")
+        self.assertFalse(report["comparison"]["sustained_load"])
+        self.assertEqual(report["details"][0]["memory"]["state"], "STEADY")
+        self.assertEqual(report["against_baseline"]["common_period"]["finding"], "none")
+
+    def test_run_1_stays_refused(self):
+        with self.assertRaisesRegex(ValueError, "no accepted process"):
+            self.report("v1", "run-1")
+
+    def test_run_2_read_the_admitted_analyses(self):
+        admission = json.loads((europe.ROOT / "fixtures/scale/europe-21d-50m-614-run-2-v1/admission.json").read_bytes())
+        admitted = {row["valid_time_epoch_seconds"]: row["snapshot_sha256"] for row in admission["analyses"]}
+        records = self.receipt["weather"]["records"]
+        self.assertEqual(len(records), 3887)
+        self.assertTrue(all(admitted[row["epoch_s"]] == row["snapshot_sha256"] for row in records))
+
+    def test_first_48_hours_have_the_ledger_of_the_baseline(self):
+        steps = json.loads((self.folder / "run-2/run/ledger.json").read_bytes())["steps"]
+        with zipfile.ZipFile(europe.CAMPAIGN.with_suffix("") / "runs.zip") as runs:
+            baseline = json.loads(runs.read("uncached-1/ledger.json"))["steps"]
+        # The baseline ends at boundary 192, so it moves nothing there.
+        self.assertEqual(steps[:STEPS], baseline[:STEPS])
 
 
 if __name__ == "__main__":

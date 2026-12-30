@@ -324,6 +324,10 @@
        "b28c3fa4c7f67a23e020d3c58ee25182467f99648c3c6260b25ae275117da44f"
       ],
       [
+       "Test the admission audit of a prepared dataset (#813)",
+       "fe0e51d6cddabbe1afb0d139b289adcc5340e2dcc815c3ef4d55c19473f433aa"
+      ],
+      [
        "Compare both weather readers on the production path (#579)",
        "d5b296da500ea3cc34c7a8d88053749f6481fb5a1d3cb58c9430381b2e7c989c"
       ],

@@ -22,6 +22,8 @@
 //!
 //! Every failure ends the stream. A caller must then discard the run.
 
+#[cfg(feature = "eccodes")]
+mod admission;
 mod cache;
 #[cfg(feature = "eccodes")]
 mod dataset_manifest;
@@ -30,6 +32,11 @@ mod host_plan;
 mod lookahead;
 #[cfg(feature = "eccodes")]
 mod prepared_dataset;
+#[cfg(feature = "eccodes")]
+pub use admission::{
+    AnalysisAdmission, CanonicalViolation, DatasetAdmission, FieldRange, FieldSample,
+    MAX_LISTED_VIOLATIONS,
+};
 pub use cache::{WeatherCacheCounts, WeatherCacheStatistics, WeatherMemory};
 #[cfg(feature = "eccodes")]
 pub use dataset_manifest::{dataset_sha256, DatasetIdentity};

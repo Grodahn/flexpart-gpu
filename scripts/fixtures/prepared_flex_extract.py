@@ -8,6 +8,10 @@
 * ``fluxes FOLDER`` reads the prepared stage B with surface fluxes (#623), whose hashes the
   committed manifest declares. It writes the digests of the canonical fluxes of all analyses
   (#624) and keeps the genuine flux messages of two of them.
+* ``humidity FOLDER HEIGHTS`` reads the three Europe analyses with negative specific humidity (#812)
+  from both prepared Europe datasets below FOLDER. It writes the digests of all canonical fields and
+  the cells that become zero. HEIGHTS is the output of the original 11.2 routines on the same files
+  (#614). It gives the column heights that the original computes there.
 * ``check`` decodes the committed files again and compares the digests. A missing file fails.
 """
 import argparse
@@ -34,6 +38,9 @@ FLUXES = {146: "sensible_heat_flux", 176: "surface_solar_radiation",
           180: "surface_stress_eastward", 181: "surface_stress_northward"}
 # Sunrise with negative prepared solar radiation, and noon with an upward heat flux over land.
 FLUX_SAMPLES = ("1994102406", "1994102412")
+HUMIDITY_DIGESTS = FIXTURE / "europe-negative-humidity.json"
+HUMIDITY_DATASETS = ("europe-21d", "europe-21d-pbl-fluxes")
+HUMIDITY_SAMPLES = ("2018123006", "2019010403", "2019010409")
 GRAVITY = 9.81  # m/s2, par_mod.f90
 # Order of member.f32 (prepare_m1_scale.py): parameter and canonical name.
 SURFACE = ((134, "surface_pressure"), (129, "orography"), (167, "temperature2m"),
@@ -88,6 +95,8 @@ def digests(data, evidence):
     encoded = {name: next(v for (p, _), v in fields.items() if p == parameter) for parameter, name in SURFACE}
     encoded["orography"] = encoded["orography"] / GRAVITY
     encoded |= {name: np.stack([fields[parameter, k] for k in levels]) for parameter, name in MODEL}
+    # windfields_mod.f90:2080-2081, stated here again on purpose.
+    encoded["specific_humidity"] = np.where(encoded["specific_humidity"] < 0, 0.0, encoded["specific_humidity"])
     motion = np.stack([np.zeros(shape)] + [fields[77, k] for k in levels])
     encoded = {name: values.astype("<f4").tobytes() for name, values in encoded.items()}
     encoded["interface_motion"] = motion.astype("<f4").tobytes()
@@ -153,6 +162,58 @@ def check_fluxes():
         data = (FIXTURE / f"fluxes-{name}.grib").read_bytes()
         require(flux_digests(data) == (data, recorded[name]), f"digests differ from the independent decode: {name}")
     print(f"fluxes: PASS, {len(FLUX_SAMPLES)} analyses, genuine deacc_fluxes output")
+
+
+def negative_humidity(data):
+    """Cells with negative specific humidity, by level, row from the south and column from the west."""
+    cells = []
+    for _, handle in messages(data):
+        if ec.codes_get(handle, "paramId") == 133:
+            shape = ec.codes_get(handle, "Nj"), ec.codes_get(handle, "Ni")
+            values = ec.codes_get_values(handle).reshape(shape)[::-1].astype("<f4")
+            cells += [{"level": ec.codes_get(handle, "level"), "x": int(x), "y": int(y), "source_value": float(values[y, x])}
+                      for y, x in np.argwhere(values < 0)]
+    return sorted(cells, key=lambda cell: (cell["level"], cell["y"], cell["x"]))
+
+
+def original_heights(path):
+    """Digest of the model level heights, top to bottom, that the original routines gave for each column."""
+    columns = []
+    for line in path.read_text(encoding="ascii").splitlines():
+        if line.startswith("HEIGHTS "):
+            x, y, *words = line.split()[1:]
+            require(len(words) == 137, f"{path}: {len(words)} levels")
+            columns.append({"x": int(x), "y": int(y),
+                            "f32_le_sha256": sha256(b"".join(bytes.fromhex(word)[::-1] for word in words))})
+    require(columns, f"no heights in {path}")
+    return columns
+
+
+def install_humidity(folder, heights):
+    datasets = {}
+    for dataset in HUMIDITY_DATASETS:
+        manifest = json.loads((folder / dataset / "dataset.json").read_text(encoding="utf-8"))
+        analyses = {}
+        for name in HUMIDITY_SAMPLES:
+            file = f"members/{name}/complete.grib"
+            data = (folder / dataset / file).read_bytes()
+            declared = next(entry["sha256"] for entry in manifest["analyses"] if entry["file"] == file)
+            require(sha256(data) == declared, f"not the file of the dataset: {dataset}/{file}")
+            # The fluxes have their own conversion, so the common part is decoded without them.
+            common = b"".join(ec.codes_get_message(handle) for _, handle in messages(data)
+                              if ec.codes_get(handle, "paramId") not in FLUXES)
+            canonical = digests(common, None)["f32_le_sha256"]
+            if len(common) != len(data):
+                canonical |= flux_digests(data)[1]["f32_le_sha256"]
+            analyses[name] = {"file_sha256": declared, "zeroed_cells": negative_humidity(data), "f32_le_sha256": canonical}
+        datasets[dataset] = {"dataset_sha256": manifest["dataset_sha256"], "analyses": analyses}
+    HUMIDITY_DIGESTS.write_text(json.dumps({
+        "evidence": "genuine prepared ERA5 analyses (#611, #623), decoded with the ecCodes Python bindings; "
+                    "heights from readwind_ecmwf and verttransform_ecmwf of FLEXPART 11.2 on these files (#614)",
+        "datasets": datasets,
+        "original_heights": {name: original_heights(heights / f"chain-{name}-observed-negative.txt")
+                             for name in HUMIDITY_SAMPLES}}, indent=1) + "\n", encoding="utf-8", newline="\n")
+    print(f"{HUMIDITY_DIGESTS.relative_to(ROOT)}: {len(datasets)} datasets, {len(HUMIDITY_SAMPLES)} analyses each")
 
 
 def synthetic_value(parameter, level, column, northward_row):
@@ -230,6 +291,9 @@ def main():
     commands.add_parser("synthetic")
     commands.add_parser("install").add_argument("file", type=Path)
     commands.add_parser("fluxes").add_argument("folder", type=Path)
+    humidity = commands.add_parser("humidity")
+    humidity.add_argument("folder", type=Path)
+    humidity.add_argument("heights", type=Path)
     commands.add_parser("check").add_argument("name", nargs="*", default=[*EVIDENCE, "fluxes"])
     args = parser.parse_args()
     if args.command == "synthetic":
@@ -240,6 +304,8 @@ def main():
         write(GENUINE, data)
     elif args.command == "fluxes":
         install_fluxes(args.folder)
+    elif args.command == "humidity":
+        install_humidity(args.folder, args.heights)
     else:
         failures = []
         for name in args.name:

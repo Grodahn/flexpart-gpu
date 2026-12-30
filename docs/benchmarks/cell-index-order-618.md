@@ -32,7 +32,7 @@ The two ignored tests of the complete data ran until `23b95756`. Now `test_datas
 ## Hardware measurement (open)
 
 **State: passed on 2026-12-29** at `3f718187` ([report](https://github.com/Grodahn/flexpart-gpu/issues/618#issuecomment-8176478370)): transport time 0.822, process time 0.921 of the direct order, all digests and all
-cases of #466 and #446 exact. **It runs only at this revision or up to `23b95756`**, because the present runner refuses the key of arm I. The text below is the unchanged protocol.
+cases of #466 and #446 exact. **It runs only at this revision or up to `23b95756`**, because the present runner refuses the key of arm I. This section retains the historical protocol for reproduction. See the [integrated qualification](m2-phase-f-integration-v1.md) for the four canonical workloads.
 
 The first gate had failed on 2026-12-28, so nothing else of this protocol ran then ([#618](https://github.com/Grodahn/flexpart-gpu/issues/618)). The test expected 44,272 more bytes and the MX150 counted 44,512, because
 this driver aligns the uniform buffer of the order to 256 bytes and not to 16 ([cause](../cohort-resource-lifetimes.md#what-a-device-counts-for-one-buffer)). The test now uses the size that the device counts for each buffer

@@ -578,26 +578,58 @@ impl Requirements {
     }
 }
 
+/// Values that a field can have. One value alone decides, apart from the sum of the land-use fractions.
+#[derive(Clone, Copy)]
+enum ValueDomain {
+    Any,
+    NonNegative,
+    UnitInterval,
+    Positive,
+}
+
+impl ValueDomain {
+    fn of(field: &Field) -> Self {
+        match field.id {
+            FieldId::Temperature
+            | FieldId::Temperature2m
+            | FieldId::Dewpoint2m
+            | FieldId::Pressure
+            | FieldId::SurfacePressure => Self::Positive,
+            FieldId::SpecificHumidity
+            | FieldId::LandSeaMask
+            | FieldId::TotalCloudCover
+            | FieldId::LandUseFractions => Self::UnitInterval,
+            _ if field.sign == SignConvention::NonNegative => Self::NonNegative,
+            _ => Self::Any,
+        }
+    }
+
+    fn rejects(self, value: f32) -> bool {
+        match self {
+            Self::Any => false,
+            Self::NonNegative => value < 0.0,
+            Self::UnitInterval => !(0.0..=1.0).contains(&value),
+            Self::Positive => value <= 0.0,
+        }
+    }
+}
+
+impl Field {
+    /// Positions in `values` that the physical domain of the field rejects.
+    ///
+    /// The validation of a snapshot has the same rule and stops at the first one. An audit of a
+    /// dataset needs all (#813). The sum of the land-use fractions belongs to a column, not to a
+    /// value, and is not part of this list.
+    pub fn domain_violations(&self) -> impl Iterator<Item = usize> + '_ {
+        let domain = ValueDomain::of(self);
+        let values = self.values.iter().enumerate();
+        values.filter_map(move |(index, value)| domain.rejects(*value).then_some(index))
+    }
+}
+
 pub(super) fn validate_domain(field: &Field) -> Result<(), ContractError> {
-    if field.sign == SignConvention::NonNegative && field.values.iter().any(|value| *value < 0.0) {
-        return Err(ContractError::InvalidValueDomain(field.id));
-    }
-    if matches!(
-        field.id,
-        FieldId::LandSeaMask | FieldId::TotalCloudCover | FieldId::LandUseFractions
-    ) && field
-        .values
-        .iter()
-        .any(|value| !(0.0..=1.0).contains(value))
-    {
-        return Err(ContractError::InvalidValueDomain(field.id));
-    }
-    if field.id == FieldId::SpecificHumidity
-        && field
-            .values
-            .iter()
-            .any(|value| !(0.0..=1.0).contains(value))
-    {
+    let domain = ValueDomain::of(field);
+    if field.values.iter().any(|value| domain.rejects(*value)) {
         return Err(ContractError::InvalidValueDomain(field.id));
     }
     if field.id == FieldId::LandUseFractions {
@@ -613,17 +645,6 @@ pub(super) fn validate_domain(field: &Field) -> Result<(), ContractError> {
                 }
             }
         }
-    }
-    if matches!(
-        field.id,
-        FieldId::Temperature
-            | FieldId::Temperature2m
-            | FieldId::Dewpoint2m
-            | FieldId::Pressure
-            | FieldId::SurfacePressure
-    ) && field.values.iter().any(|value| *value <= 0.0)
-    {
-        return Err(ContractError::InvalidValueDomain(field.id));
     }
     Ok(())
 }

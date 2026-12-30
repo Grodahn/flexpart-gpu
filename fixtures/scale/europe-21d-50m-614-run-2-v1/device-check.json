@@ -1,0 +1,80 @@
+{
+ "schema": "flexpart-gpu.europe-614-device-check.v1",
+ "executable_sha256": "f30268d896983667c3e107f77fd3d10d2be6bbe3223c5ad0eb4bb723ce75f46f",
+ "dataset_sha256": "2fb54718feba3f3d7728735492228e866929f6a20ec695b3bef8a067ff5e5e0b",
+ "runs": [
+  {
+   "workload": "EUROPE-614-DEVICE-CHECK-2018-12-30",
+   "receipt_sha256": "65eea911bfbaf490ac8184b4ec5174ff050540d76b64504d96e136dc0d3e7b10",
+   "adapter": {
+    "adapter_class": "hardware_gpu",
+    "backend": "vulkan",
+    "device_id": 7312,
+    "device_type": "discrete_gpu",
+    "driver": "NVIDIA",
+    "driver_info": "582.42",
+    "name": "NVIDIA GeForce MX150",
+    "software_fallback_requested": false,
+    "vendor_id": 4318
+   },
+   "preparations": 3,
+   "batches": 1,
+   "ledger_boundaries": 25,
+   "ledger_sha256": "a338e9dc4797d599caedf62dd91b11c0a8d40cdd4b8a6bcc47d7f19065ca730a",
+   "released": 100000,
+   "final_active": 99984,
+   "device_allocator_peak": {
+    "allocated_bytes": 239175408,
+    "reserved_bytes": 754974720,
+    "samples": 2
+   }
+  },
+  {
+   "workload": "EUROPE-614-DEVICE-CHECK-2019-01-04",
+   "receipt_sha256": "7faa48c84e8e5bdaa1eb2466f9c89c8417ee977ff0c9cc59148b030c1ba19f79",
+   "adapter": {
+    "adapter_class": "hardware_gpu",
+    "backend": "vulkan",
+    "device_id": 7312,
+    "device_type": "discrete_gpu",
+    "driver": "NVIDIA",
+    "driver_info": "582.42",
+    "name": "NVIDIA GeForce MX150",
+    "software_fallback_requested": false,
+    "vendor_id": 4318
+   },
+   "preparations": 5,
+   "batches": 1,
+   "ledger_boundaries": 49,
+   "ledger_sha256": "2a22d9ed9c3810a859fddfb9055acda31d0ee73b64da9374fe708e24323fcd7b",
+   "released": 100000,
+   "final_active": 99814,
+   "device_allocator_peak": {
+    "allocated_bytes": 239175408,
+    "reserved_bytes": 754974720,
+    "samples": 4
+   }
+  }
+ ],
+ "state": "PASS",
+ "analyses": {
+  "1546149600": {
+   "snapshot_sha256": "28cf9c37475808d483ebc8e61d47872d3ac770ec81ba50584da24567a6228438",
+   "zeroed_cells": 2,
+   "upload_encode_submit_ms": 438.35990000000004,
+   "device_wait_and_status_ms": 59.602599999999995
+  },
+  "1546570800": {
+   "snapshot_sha256": "c916bb5c6cfb69ba5347be11226b14ef1d30f3d50ee07ef00a0f877494634b1f",
+   "zeroed_cells": 5,
+   "upload_encode_submit_ms": 441.3359,
+   "device_wait_and_status_ms": 53.8245
+  },
+  "1546592400": {
+   "snapshot_sha256": "8a5b286b8dac7aebfaf7f61556a8b46039d04b46a0ec30f9333d6405e896f683",
+   "zeroed_cells": 4,
+   "upload_encode_submit_ms": 454.50600000000003,
+   "device_wait_and_status_ms": 53.837
+  }
+ }
+}

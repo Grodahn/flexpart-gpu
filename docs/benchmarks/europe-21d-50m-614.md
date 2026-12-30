@@ -1,12 +1,12 @@
 # Europe, 21 days, 50 million particles (#614)
 
-**Status: prepared, not run.** The workload, the evaluation and the guarded start exist. There is no measurement, no plan of a
-device and no acceptance of [#614](https://github.com/Grodahn/flexpart-gpu/issues/614). The execution is open until phase F of
-[#154](https://github.com/Grodahn/flexpart-gpu/issues/154) and the hardware qualification.
+**Status: complete.** Run 1 failed on 2026-12-30 because of its input. [Run 2](europe-21d-50m-614-run-2.md) was accepted on the same day: [result](europe-21d-50m-614-result.md). This page is the protocol of both runs. The bound plan and the start command below are those of run 1, as written before its start.
 
-This will be a deterministic engineering run. It is no parity claim, no forecast and no acceptance of #116.
+Before run 1, the immutable program, full dataset, actual MX150 plan and Windows preflight passed. The original Stage B process-time gate remains **FAIL** at 5%. The maintainer approved the exception for this launch, with the investigation deferred. [Decision](https://github.com/Grodahn/flexpart-gpu/issues/154#issuecomment-8213115828), [qualification](m2-phase-f-integration-v1.md), [follow-up #810](https://github.com/Grodahn/flexpart-gpu/issues/810).
 
-## Fixed now, decided later
+This is a deterministic engineering run. It is no parity claim, no forecast and no acceptance of #116.
+
+## Frozen workload and execution
 
 | Fixed: [`europe-21d-50m-614-v1.json`](../../fixtures/scale/europe-21d-50m-614-v1.json) | Value |
 | --- | --- |
@@ -20,21 +20,23 @@ This will be a deterministic engineering run. It is no parity claim, no forecast
 
 `check` compares this file with that of #613. Only the end may differ.
 
-The **execution file** does not exist yet. The [template](../../fixtures/scale/europe-21d-50m-614-execution-template.json) shows its form. The tools
-refuse it until every line is decided:
+The [execution file of run 1](../../fixtures/scale/europe-21d-50m-614-execution-v1.json) binds the frozen ecCodes 2.34.1 release, the discrete NVIDIA GeForce MX150 (10de:1c90), Vulkan and driver 582.42. Its SHA-256 is `6dcd2768fe6be0d49d0167a987d60d75fd4e3deae868aba666aade8c548e5e33`. The program source is `3c4e8e45d5f6ecbc8759c30fcefd20550fe3bc18` and the executable SHA-256 is `6264393baceae7d899bc05830981f6da230434a9cbb87071bbe88414a35fa6e0`.
 
-| Open | Owner |
+### Bound MX150 plan
+
+| Resource or decision | Value |
 | --- | --- |
-| Weather cache | #572 |
-| Lookahead, host cache | No key any more: the [host plan](../weather-host-plan.md) decides from the host budget. The decision names the admitted plan. Not qualified for Europe. |
-| Phase-aware plan | No key any more: every run has [this plan](../cohort-resource-lifetimes.md#who-states-the-lifetime). Calculated 23 batches instead of 29. Not qualified for Europe. |
-| Memory budgets and reserves | the qualified adapter, with the [calculated plans of #664](memory-class-plans-664.md#handoff-to-614) |
-| Program (SHA-256, revision), adapter and driver | phase F of #154 |
-| Stop limits | [proposal below](#limits) |
+| Partition | 23 sequential single-cohort batches, 2,269,112 particles per full batch, 79,536 in the last |
+| Device budget / reserve / requested peak | 2,147,483,648 / 429,496,730 / 1,717,986,900 bytes |
+| Host budget / reserve / requested peak | 12,000,000,000 / 1,200,000,000 / 10,763,362,366 bytes |
+| Lookahead | Automatically admitted, one 288,353,208-byte slot, 3,247 planned worker analyses |
+| Host cache | Partially admitted, 29 entries, 8,362,243,032 bytes and 638 expected hits |
+| Weather work | 169 analyses per batch, 3,887 planned device preparations, 3,249 planned host preparations |
+| Complete-analysis cache and transport order | #572 disabled based on the #613 allocation failure and partition tradeoff. Direct slot order because #618 applies to the Stage B grid. |
 
-- Each decision is a sentence with its evidence. "Not used, because ..." is a decision, too.
-- If phase F makes a strategy the normal behaviour and removes its key, `resources` has no such key and the decision says so.
-- The cell index order of [#618](../resident-advection.md#cell-index-order-618) is excluded. It is qualified for stage B only, so the runner always gives Europe the direct order. No key selects it any more.
+The plan uses the canonical lifetimes from PR #729 and the automatic host decisions from PR #728. The 23-batch model estimate is 12,273 to 24,688 seconds (3.4 to 6.9 h), calculated from #613 without credit for cache or overlap. Plan mode bound the actual hardware limits and program identity. Allocation and throughput for the full Europe horizon remain to be measured.
+
+The local preflight artifacts are under `FLEXPART_DATA_ROOT/Target/issue-614/preflight-v1`. The plan SHA-256 is `64a0334c7fb3329d66c0ede87ccf8699c60b3eb3bf3af7eb251ff77500487b21`. The existing #611 verifier checked all manifest members at the registered dataset identity. The guarded checks before and after the plan reported no obstacles, on mains with zero competing builds or runners. After the plan, available host memory was 17,494,695,936 bytes, free VRAM was 1,808,793,600 bytes and free disk was 283,237,801,984 bytes. The existing Windows sampler commands returned positive dedicated-process memory and temperature from a single sample of an already running process. This sample checks the monitor queries ahead of the campaign.
 
 ## Evaluation
 
@@ -90,13 +92,13 @@ In #613 a living particle cost about 150 ns for a step all the time. The cost fo
 
 ## Limits
 
-**Proposal.** The maintainer fixes the values in the execution file before the run.
+The execution file fixes these limits for the entire run.
 
-| Limit | Proposal | Reason |
+| Limit | Value | Reason |
 | --- | --- | --- |
-| Time of the process | **10 h** (36,000 s) | 1.3 times the upper estimate for 29 batches, which already assumes that nothing leaves. **The 4 h of #613 are below the lower estimate.** |
+| Time of the process | **10 h** (36,000 s) | The 23-batch upper model estimate is 24,688 s and assumes every particle remains active. The 36,000 s cap leaves time for process overhead and variability. |
 | Time without a new bracket | **10 min** (600 s) | The longest one of #613 took 9.1 s. A batch with all 50 million particles would need about 1.5 min for a bracket. |
-| Free host memory at the start | host budget + 2 GB | as #613 |
+| Free host memory at the start | 14 GB | 12 GB host budget plus 2 GB headroom, as in #613 |
 | Free host memory during the run | 2 GB, in three samples | The runner watches its own budget. This protects against other programs. #613 never had less than 15.9 GB. |
 | Free space on the drive | 5 GB | The evidence needs less than 10 MB (calculated). The rest is a margin for the system. |
 
@@ -142,34 +144,38 @@ first, then remove the lock. Such a run has no `outcome.json` and no result.
 
 ## Start after the qualification
 
-Conditions: phase F has decided all strategies, the hardware checks have passed, and the maintainer has approved the run.
+**Historical: this was the start of run 1.** The tools now refuse this execution, because it has no admission of the dataset.
 
-1. Build the qualified revision with `eccodes` ([commands](../dataset-simulations.md#commands), [Windows](../windows-eccodes.md)). Copy the program out of `target`, so that no build replaces it.
-2. Copy the template to `fixtures/scale/europe-21d-50m-614-execution-v1.json`. Fill in every value and decision, and add the file to the family
-   `EUROPE-CAMPAIGN-614` of the [inventory](../reference-inventory.json). Commit it **before** the run.
-3. Pause Windows updates, connect mains power, close other programs. Use a console of its own, because a program inside an editor or app ends with it.
-4. Check without the lock. Every line of `obstacles` must be solved:
+The maintainer approved the performance exception for this specific launch. Run from a separate PowerShell terminal after pausing Windows updates, connecting mains power and closing competing programs. The executable is already frozen outside the build tree. Run the following block once:
 
 ```powershell
-python scripts/scale/europe_run.py check fixtures/scale/europe-21d-50m-614-execution-v1.json "$env:FLEXPART_DATA_ROOT/Target/issue-614/run-1"
+$ErrorActionPreference = 'Stop'
+Set-Location 'C:\dev\flexpart-gpu\.worktrees\m2-phase-f'
+$env:FLEXPART_DATA_ROOT = 'D:\Dev\FLEXPART-GPU'
+$env:PATH = 'C:\dev\flexpart-gpu\.worktrees\579-windows\.local-eccodes\env\Library\bin;' + $env:PATH
+Remove-Item Env:ECCODES_DEFINITION_PATH, Env:ECCODES_SAMPLES_PATH -ErrorAction SilentlyContinue
+$env:WGPU_FORCE_FALLBACK_ADAPTER = '0'
+$execution = 'fixtures/scale/europe-21d-50m-614-execution-v1.json'
+$run = "$env:FLEXPART_DATA_ROOT/Target/issue-614/run-1"
+$runner = "$env:FLEXPART_DATA_ROOT/Target/issue-614/frozen/3c4e8e45d5f6ecbc8759c30fcefd20550fe3bc18-6264393baceae7d899bc05830981f6da230434a9cbb87071bbe88414a35fa6e0/m1-scale-run.exe"
+$dataset = "$env:FLEXPART_DATA_ROOT/Prepared/ERA5/europe-21d/dataset.json"
+if (Test-Path -LiteralPath $run) { throw "Run folder already exists: $run" }
+python scripts/scale/europe_run.py check $execution $run
+if ($LASTEXITCODE -ne 0) { throw 'Europe start conditions failed' }
+python scripts/scale/europe_run.py run $execution $run --runner $runner --dataset $dataset
 ```
 
-5. Start once:
+Look at `progress.json` if needed. During the run, #810 may use existing evidence and static source analysis only. Keep other GPU execution, builds, tests, benchmarks, intensive CPU work and large filesystem scans off the measurement machine. Defer empirical work until #614 has finished.
 
-```powershell
-python scripts/scale/europe_run.py run fixtures/scale/europe-21d-50m-614-execution-v1.json "$env:FLEXPART_DATA_ROOT/Target/issue-614/run-1" --runner $runner --dataset "$env:FLEXPART_DATA_ROOT/Prepared/ERA5/europe-21d/dataset.json"
-```
-
-6. Look at `progress.json` if needed. No build, test suite or download runs beside it.
-7. After `ACCEPTED`, evaluate:
+After `ACCEPTED`, evaluate:
 
 ```powershell
 python scripts/scale/europe_scale.py --execution fixtures/scale/europe-21d-50m-614-execution-v1.json report report.json "$env:FLEXPART_DATA_ROOT/Target/issue-614/run-1"
 ```
 
-8. After any other state keep the folder, write the first cause into #614 and stop. Do not start again with other values.
+After any other state keep the folder, write the first cause into #614 and stop. Do not start again with other values.
 
-The folder `Target/issue-614` must exist, `run-1` must not. `$runner` is the full path of the copied program.
+The guard keeps the launch inputs, plan, outcome and samples in the new `run-1` directory.
 
 ## Checks of the preparation
 
@@ -184,5 +190,4 @@ python scripts/scale/test_europe_scale.py
 python scripts/scale/test_europe_run.py
 ```
 
-The first one also repeats the retained report of #613 with the extended code. The queries of device memory and driver have not run
-against a card here. They are those of the script of #613, except the free memory of the card.
+The first one also repeats the retained report of #613 with the extended code. The binding preflight above supplies the separate physical adapter and Windows monitor evidence.

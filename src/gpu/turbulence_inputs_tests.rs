@@ -359,8 +359,7 @@ fn test_turbulence_kernels_refuse_a_nonfinite_velocity() {
     }
 }
 
-/// An overflow of finite values also fails. The second stage has no run status and leaves a height
-/// that `turbulence_model_top.wgsl` refuses in the same step (#668).
+/// An overflow of finite values also fails the run, in either stage that finds it (#668).
 #[test]
 fn test_turbulence_kernels_do_not_hide_an_overflow() {
     const BAD: usize = 7;
@@ -371,10 +370,12 @@ fn test_turbulence_kernels_do_not_hide_an_overflow() {
     assert_eq!(fused.fatal, 1);
     assert_eq!(bytes(&start[BAD]), bytes(&fused.particles[BAD]));
     let separated = step(&ctx, &start, CAPACITY, Path::Separated);
-    let mut expected = start[BAD];
-    expected.pos_z = separated.particles[BAD].pos_z;
-    assert_eq!(expected.pos_z.to_bits() & 0x7f80_0000, 0x7f80_0000);
-    assert_eq!(bytes(&expected), bytes(&separated.particles[BAD]));
+    assert_eq!(separated.fatal, 1);
+    assert!(separated.other_words.iter().all(|word| *word == 0));
+    assert!(
+        !separated.particles[BAD].pos_z.is_finite(),
+        "stored as it is"
+    );
     let others = separated.particles.iter().enumerate();
     assert!(others
         .filter(|(slot, _)| *slot != BAD)

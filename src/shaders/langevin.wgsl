@@ -64,7 +64,7 @@ struct LangevinDispatchParams {
     n_substeps: u32,
     dt_seconds: f32,
     rho_grad_over_rho: f32,
-    _pad0: u32,
+    fatal_word: u32,
     logical_population: u32,
 };
 
@@ -76,6 +76,10 @@ var<storage, read> hanna_params: array<HannaParams>;
 
 @group(0) @binding(2)
 var<uniform> params: LangevinDispatchParams;
+
+// Status words of the run, the same buffer as in the first stage. Only `fatal_word` is raised.
+@group(0) @binding(3)
+var<storage, read_write> run_status: array<atomic<u32>>;
 
 fn raise_key(key: vec2<u32>) -> vec2<u32> {
     return vec2<u32>(key.x + PHILOX_W0, key.y + PHILOX_W1);
@@ -257,12 +261,10 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(num_workgroups) 
         }
     }
 
-    // The first stage checked the inputs. An overflow from finite values is still possible. This stage
-    // has no run status, so it leaves a height that `turbulence_model_top.wgsl` refuses (#668).
+    // The first stage checked the inputs, so only an overflow of finite values arrives here (#668).
+    // The result is stored as it is, because a caller with its own buffers reads no run status.
     if (!are_finite(vec4<f32>(particle.pos_z, particle.turb_u, particle.turb_v, particle.turb_w))) {
-        var quiet_nan_bits = 0x7fc00000u;
-        particles[particle_id].pos_z = bitcast<f32>(quiet_nan_bits);
-        return;
+        atomicStore(&run_status[params.fatal_word], 1u);
     }
 
     // Only the changed fields. A mass word is never assigned here (docs/mass-ledger.md).

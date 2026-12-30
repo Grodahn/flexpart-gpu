@@ -247,10 +247,14 @@ fn test_turbulence_legacy_forward_steps_without_particles_are_accepted() {
 }
 
 fn backward_driver() -> BackwardTimeLoopDriver {
+    backward_driver_with_step("20240101000008", 1)
+}
+
+fn backward_driver_with_step(start: &str, timestep_seconds: i64) -> BackwardTimeLoopDriver {
     let config = BackwardTimeLoopConfig {
-        start_timestamp: "20240101000008".into(),
+        start_timestamp: start.into(),
         end_timestamp: "20240101000000".into(),
-        timestep_seconds: 1,
+        timestep_seconds,
         velocity_to_grid_scale: VelocityToGridScale::IDENTITY,
         receptors: vec![BackwardReceptorConfig {
             species_masses_kg: None,
@@ -324,6 +328,31 @@ fn test_turbulence_legacy_invalid_values_end_the_step() {
     }
 }
 
+/// This path has no model-top pass. The second stage of the separated kernels raises the fatal word
+/// itself, and the verdict of the same step reads it (#668).
+#[test]
+fn test_turbulence_legacy_backward_overflow_ends_the_step() {
+    const TURB_W: usize = 15;
+    assert_eq!(std::mem::offset_of!(Particle, turb_w), 4 * TURB_W);
+    let mut weather = Weather::new();
+    weather.surface.u10_ms.fill(20.0);
+    let forcing = ForwardStepForcing::default();
+    // Strong turbulence and a substep of 15 s, so that the large value gives an infinite displacement.
+    for value in [f32::NAN, 3.0e38] {
+        let mut driver = backward_driver_with_step("20240101000200", 60);
+        let step = |driver: &mut BackwardTimeLoopDriver| {
+            let met = weather.bracket(driver.current_time_seconds() - 60);
+            pollster::block_on(driver.run_legacy_diagnostic_timestep(&met, &forcing)).map(|_| ())
+        };
+        step(&mut driver).unwrap();
+        let host = words(driver.particle_store().as_slice()).to_vec();
+        driver.test_write_particle_word(0, TURB_W, value.to_bits());
+        // This is the last step of the run: no later sample can find the value.
+        assert_refused(step(&mut driver), &format!("w/sigw = {value}"));
+        assert_eq!(words(driver.particle_store().as_slice()), host, "{value}");
+    }
+}
+
 /// A density gradient that is not finite is refused before the step changes anything (#668).
 #[test]
 fn test_turbulence_drivers_refuse_a_nonfinite_density_gradient() {
@@ -363,5 +392,112 @@ fn test_turbulence_drivers_refuse_a_nonfinite_density_gradient() {
         // The refused forcing did not start a step, so both runs go on.
         pollster::block_on(forward.run_legacy_diagnostic_timestep(&met, &valid)).unwrap();
         pollster::block_on(backward.run_legacy_diagnostic_timestep(&back, &valid)).unwrap();
+    }
+}
+
+/// The profile kernel on the lanes that a step of the forward driver sampled, for the surface fields of
+/// the three PBL corpus cases (#668). The regime is read from relations that only one branch gives.
+#[test]
+fn test_turbulence_corpus_cases_select_their_regime_in_the_forward_driver() {
+    use crate::gpu::advection_resident::ResidentTransportStatus;
+    use crate::gpu::{compute_hanna_params_gpu, GpuAdapterEvidence, ParticleBuffers};
+    use crate::pbl::HannaParams;
+    use crate::validation::candidate_physics::CandidatePhysicsProfile;
+    use crate::validation::case::ValidationCaseManifest;
+    const PARTICLES: usize = 64;
+    let regime = |p: &HannaParams| {
+        let is_stable_slope = (p.dsigwdz * p.h / (-1.3 * p.ust) - 1.0).abs() < 1.0e-5;
+        match (p.sigu == p.sigv, p.sigv == p.sigw, is_stable_slope) {
+            (true, false, false) => "unstable",
+            (false, true, true) => "stable",
+            (false, true, false) => "neutral",
+            _ => panic!("no profile of one branch: {p:?}"),
+        }
+    };
+    for (id, expected) in [
+        ("PBL-STABLE-004-R2", "stable"),
+        ("PBL-NEUTRAL-005-R2", "neutral"),
+        ("PBL-UNSTABLE-006-R2", "unstable"),
+    ] {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join(format!("fixtures/corpus/cases/{id}.json"));
+        let case = ValidationCaseManifest::load_from_file(&path).expect(id);
+        let spec = case.surface.as_ref().expect("surface fields");
+        let mut weather = Weather::new();
+        let surface = &mut weather.surface;
+        surface.surface_pressure_pa.fill(spec.surface_pressure_pa);
+        surface.u10_ms.fill(spec.u10_m_s);
+        surface.v10_ms.fill(spec.v10_m_s);
+        surface.temperature_2m_k.fill(spec.temperature_2m_k);
+        surface.dewpoint_2m_k.fill(spec.dewpoint_2m_k);
+        surface
+            .sensible_heat_flux_w_m2
+            .fill(spec.sensible_heat_flux_w_m2);
+        surface.solar_radiation_w_m2.fill(spec.solar_radiation_w_m2);
+        surface.surface_stress_n_m2.fill(spec.surface_stress_n_m2);
+        surface
+            .friction_velocity_ms
+            .fill(spec.friction_velocity_m_s);
+        surface
+            .convective_velocity_scale_ms
+            .fill(spec.convective_velocity_scale_m_s);
+        surface.mixing_height_m.fill(spec.mixing_height_m);
+        surface
+            .inv_obukhov_length_per_m
+            .fill(spec.inv_obukhov_length_per_m);
+        let releases = [LegacyReleaseConfig {
+            name: id.into(),
+            start_time: "20240101000000".into(),
+            end_time: "20240101000000".into(),
+            lon: 2.5,
+            lat: 7.0,
+            z_min: 50.0,
+            z_max: 50.0,
+            mass_kg: 1.0,
+            particle_count: PARTICLES as u64,
+            species_masses_kg: None,
+            raw: Default::default(),
+        }];
+        let profile = CandidatePhysicsProfile::load(&case.candidate_physics_profile).unwrap();
+        let config = ForwardTimeLoopConfig {
+            start_timestamp: "20240101000000".into(),
+            end_timestamp: "20240101000008".into(),
+            timestep_seconds: 1,
+            velocity_to_grid_scale: VelocityToGridScale::IDENTITY,
+            pbl_options: profile.pbl_options(),
+            sync_particle_store_each_step: false,
+            collect_deposition_probabilities_each_step: false,
+            ..Default::default()
+        };
+        let mut driver = pollster::block_on(ForwardTimeLoopDriver::new_legacy_diagnostic(
+            config,
+            &releases,
+            release_grid(),
+            PARTICLES,
+        ))
+        .expect("#668 requires WGSL execution");
+        let met = weather.bracket(driver.current_time_seconds());
+        let forcing = ForwardStepForcing::default();
+        for _ in 0..2 {
+            pollster::block_on(driver.run_legacy_diagnostic_timestep(&met, &forcing)).unwrap();
+        }
+        let particles = pollster::block_on(driver.test_raw_particles());
+        assert!(particles.iter().all(|p| p.is_active() && p.turb_u != 0.0));
+        let ctx = driver.meteorology_context();
+        let run = ResidentTransportStatus::new(ctx, PARTICLES).unwrap();
+        let sampling = driver.test_turbulence_sampling().expect("sampled lanes");
+        let profiles = pollster::block_on(compute_hanna_params_gpu(
+            ctx,
+            &ParticleBuffers::from_particles(ctx, &particles),
+            &sampling.inputs(&run).unwrap(),
+        ))
+        .unwrap();
+        println!(
+            "TURBULENCE-CONTROL-668 {id}: {expected}, {:?}, {}",
+            profiles[0],
+            serde_json::json!(GpuAdapterEvidence::from_context(ctx))
+        );
+        assert_eq!(profiles.len(), PARTICLES);
+        assert!(profiles.iter().all(|p| regime(p) == expected), "{id}");
     }
 }

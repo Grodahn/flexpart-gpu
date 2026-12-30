@@ -2,8 +2,8 @@
 //
 // First stage of the separated turbulence path (validation mode and backward runs): stores the
 // Hanna profile of each active particle for `langevin.wgsl`. A refused lane gets zeros, and the
-// mixing height zero tells the second stage to leave its particle alone. The second stage cannot
-// raise the status of the run, so its inputs are checked here (#668).
+// mixing height zero tells the second stage to leave its particle alone. The state of the particle is
+// checked here, too, so that an invalid one is not changed by the second stage (#668).
 // The profile, its FLEXPART origin and the differences are in `hanna_profiles.wgsl`.
 //
 // Inputs:

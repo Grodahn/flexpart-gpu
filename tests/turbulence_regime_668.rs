@@ -537,10 +537,7 @@ fn test_turbulence_profile_is_finite_at_the_valid_edges() {
         {
             fail("time scale");
         }
-        // Below 1e-4 m/s the floor of u* acts, which 11.2 has in the neutral profile only (#746).
-        if lane[0] < 1.0e-4 {
-            continue;
-        }
+        // The registration asks for this at 0.3 m/s. It holds at 1e-8 m/s, too, since #746.
         let expected = compute_hanna_params(HannaInputs {
             ust: lane[0],
             wst: lane[1],

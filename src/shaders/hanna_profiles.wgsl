@@ -14,9 +14,11 @@
 //   Unstable sigw and dsigwdz are the same text in both. The exponents are the decimal constants
 //   0.33333 and 0.66666, not 1/3 and 2/3. Near the height at which the unstable dsigwdz changes
 //   sign the difference is relevant (#648).
+//   Both raise ust to 1e-4 m/s in the neutral branch only (303-304, 559-560). The other branches use
+//   it down to the 1e-8 m/s of `calcpar` (getfields_mod.f90:981). An unstable L can shrink with ust
+//   cubed, and a floor there would then give a sigu that is too large by the factor 1e-4/ust (#746).
 //
 // Candidate differences:
-//   - The candidate limits ust in every branch, the original in the neutral one only (#746).
 //   - The candidate limits z to [0, h]. The original never arrives here with z > h (#642, #643).
 //   - The original uses every input as it is. A NaN in 1/L fails both comparisons and so selects the
 //     stable profile there. Here an input that is not finite, w* < 0 or h <= 0 never arrives: the
@@ -28,7 +30,8 @@
 // This file has no entry point. The hosts prepend it to a kernel at compile time, so the
 // production and validation kernels compile the same functions.
 
-const USTAR_MIN: f32 = 1.0e-4;
+// Lower limit of ust [m/s] in the neutral branch.
+const NEUTRAL_USTAR_MIN: f32 = 1.0e-4;
 const TLU_MIN: f32 = 10.0;
 const TLV_MIN: f32 = 10.0;
 const TLW_MIN: f32 = 30.0;
@@ -73,7 +76,7 @@ fn obukhov_length_from_inverse(oli: f32) -> f32 {
 }
 
 fn compute_hanna(ust_in: f32, wst: f32, ol: f32, h: f32, z_in: f32) -> HannaParams {
-    let ust = max(ust_in, USTAR_MIN);
+    var ust = ust_in;
     let z = clamp(z_in, 0.0, h);
     let zeta = clamp(z / h, 0.0, 1.0);
 
@@ -86,6 +89,7 @@ fn compute_hanna(ust_in: f32, wst: f32, ol: f32, h: f32, z_in: f32) -> HannaPara
     var tlw: f32;
 
     if (h / abs(ol) < 1.0) {
+        ust = max(ust, NEUTRAL_USTAR_MIN);
         let corr = z / ust;
         sigu = SIGMA_FLOOR + 2.0 * ust * exp(-3.0e-4 * corr);
         sigw = 1.3 * ust * exp(-2.0e-4 * corr);
@@ -150,7 +154,7 @@ fn hanna_short_w(ust_in: f32, wst: f32, ol: f32, h: f32, z_in: f32,
                  out_sigw: ptr<function, f32>,
                  out_dsigwdz: ptr<function, f32>,
                  out_tlw: ptr<function, f32>) {
-    let ust = max(ust_in, USTAR_MIN);
+    var ust = ust_in;
     let z = clamp(z_in, 0.0, h);
     let zeta = clamp(z / h, 0.0, 1.0);
 
@@ -159,6 +163,7 @@ fn hanna_short_w(ust_in: f32, wst: f32, ol: f32, h: f32, z_in: f32,
     var tlw: f32;
 
     if (h / abs(ol) < 1.0) {
+        ust = max(ust, NEUTRAL_USTAR_MIN);
         let corr = z / ust;
         let sigw_over_ust = 1.3 * exp(-2.0e-4 * corr);
         dsigwdz = -2.0e-4 * sigw_over_ust;

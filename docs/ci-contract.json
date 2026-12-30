@@ -63,8 +63,8 @@
    "target/ci-gate/release-injection/run-*/producer/inputs/COMMAND",
    "target/ci-gate/release-injection/run-*/producer/outputs/header",
    "target/ci-gate/resident-advection-compaction.log",
-   "target/ci-gate/resident-advection-validation.log",
    "target/ci-gate/resident-advection-production/*.json",
+   "target/ci-gate/resident-advection-validation.log",
    "target/ci-gate/settling-gpu.log",
    "target/ci-gate/shared-advection/**/*.json",
    "target/ci-gate/sw-wgpu-advection.log",
@@ -72,6 +72,8 @@
    "target/ci-gate/timeloop-validation.log",
    "target/ci-gate/transport-route.log",
    "target/ci-gate/transport-top/**/*.json",
+   "target/ci-gate/ustar-floor-746.log",
+   "target/ci-gate/ustar-floor-746/*.json",
    "target/ci-gate/wet-prefix.log",
    "target/settling-gpu-evidence.json"
   ]
@@ -223,7 +225,8 @@
    "cargo test --test surface_flux_temporal_gpu -- --test-threads=1 --nocapture",
    "cargo test --test temporal_gpu test_gpu_vs_oracle_parity -- --exact --nocapture",
    "cargo test --test tropopause_651 -- --nocapture --test-threads=1",
-   "cargo test --test vertical_gpu -- --nocapture --test-threads=1"
+   "cargo test --test vertical_gpu -- --nocapture --test-threads=1",
+   "cargo test --test turbulence_ustar_floor_746 -- --nocapture --test-threads=1"
   ],
   ".github/workflows/validation-gate.yml": [
    "cargo test --lib -- --skip gpu::meteorology::advection_production_tests",
@@ -593,6 +596,10 @@
       [
        "Prove separated Hanna-Langevin capacity/prefix handoff (#139)",
        "157b42c37420434ada35def8e2b94e6844b849984ec5b0de0cfa58f72f04c4e1"
+      ],
+      [
+       "Compare the Hanna profiles for small friction velocities with the original (#746)",
+       "965c8e21f136b06f50c543e87b15238d319b5734dbee1cacbcf05b882f42304d"
       ],
       [
        "Run corpus deterministic subset (Issue #6, point 2)",

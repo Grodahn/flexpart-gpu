@@ -3,6 +3,18 @@
 Track physics-affecting changes to flexpart-gpu. Every PR that modifies
 shaders, physics kernels, or advection logic must add an entry here.
 
+## The floor of u\* acts in the neutral Hanna profile only (#746)
+
+**Impact**: runs with turbulence on canonical weather, in stable and unstable columns with u\* below 1e-4 m/s. Nothing else changes.
+**Files**: `src/shaders/hanna_profiles.wgsl`, `src/physics/hanna.rs`
+
+`hanna` (`turbulence_mod.f90:303-304`) and `hanna_short` (559-560) raise u\* to 1e-4 m/s in the neutral branch. The candidate did it in
+every branch. In an unstable column with 10 W/m2 upwards and u\* = 1e-8 m/s, the original gives a σ\_u of 0.39 m/s; the former floor gave
+3830 m/s in a replay. The smallest u\* of the 11 real analyses of #667 is 0.005 m/s, so none of them changes.
+
+**Validation**: 1344 original profiles with a rule that was registered before the first device value.
+**Hardware qualification is pending** ([commands and state](research/turbulence-substep-500.md#pending-hardware-qualification-746)). Isolated kernels only; no parity claim.
+
 ## A forward run with turbulence on native weather alone (#113 P7)
 
 **Impact**: new configuration. The forward driver takes canonical weather with PBL grids as its only input in the standard mode.

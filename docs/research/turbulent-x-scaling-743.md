@@ -37,7 +37,7 @@ Kernels: P = `advection_predictor_query.wgsl`, C = `advection_corrector.wgsl` (b
 | Near a pole | Only on a grid that contains the pole (`nglobal`, `sglobal`) and beyond `switchnorthg`, `switchsouthg`: polar stereographic step (796-824), then a reflection over the pole (842-856). A regional grid always uses `1/cos` | source; 75 degrees on a regional grid here | The stage-local mode refuses polar and periodic grids | not needed here |
 
 #7 owns the horizontal turbulence. #630 owns the [composition of the step](pbl-vertical-boundaries-62.md#model-top-adopted-644). The consequences
-for the horizontal displacement were not recorded there before. None of these differences concerns the conversion.
+for the horizontal displacement are noted on both issues. None of these differences concerns the conversion.
 
 ## Results
 
@@ -50,7 +50,7 @@ for the horizontal displacement were not recorded there before. None of these di
 | Edge: 4 stops, 4 near misses | 8 | 0.02, all stops equal | - |
 
 Without a mean wind the original gives **no horizontal turbulence at all** (3 rows, position unchanged in all bits). This is a finite behavior of the
-original and is not corrected. Real wind is almost never exactly zero, but synthetic calm cases are affected.
+original and is not corrected; [#749](https://github.com/Grodahn/flexpart-gpu/issues/749) reevaluates it. Real wind is almost never exactly zero, but synthetic calm cases are affected.
 
 ## Bound for the device test
 
@@ -93,7 +93,8 @@ original after its update. Compare both stages. A fixed scale and a correction a
 
 ## Repeat
 
-Offline: `python scripts/turbulence/test_turbulent_x.py`. New record, with the [verified build](../reference-environment.md#build-and-execution):
+Offline: `python scripts/turbulence/test_turbulent_x.py`. The oracle gate runs the original again
+([`gate_oracle.py`](../../scripts/gate_oracle.py), group `turbulent-x`). New record, with the [verified build](../reference-environment.md#build-and-execution):
 
 ```bash
 python scripts/oracle_routine_probe.py view --build-status target/oracle-11.2/build-status.json --output target/turbulent-x/view

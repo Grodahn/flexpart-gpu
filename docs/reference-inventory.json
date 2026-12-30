@@ -906,7 +906,7 @@
     "fixtures/turbulence/turbulent-x-743-v1/"
    ],
    "sha256": "dc7054c8e6f0904d86162861fc53629301be3ec6ce3d3398a61f085c9555272e",
-   "comparison": "Registered rule and bound in registration.json, with one amendment before any device value. No device result. The oracle gate does not run it again yet."
+   "comparison": "Registered rule and bound in registration.json, with one amendment before any device value. No device result. Exact raw bytes for regeneration."
   },
   {
    "id": "MET-TROPOPAUSE-651",

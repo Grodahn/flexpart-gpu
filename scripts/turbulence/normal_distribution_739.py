@@ -166,9 +166,9 @@ def observes_unbounded_baseline(report):
             for lane in route["lanes"]
         ):
             return False
-        if [index for index, row in enumerate(route["forced"]) if not row["passed"]] != list(range(7)):
+        if any(row["passed"] for row in route["forced"][:7]):
             return False
-        for row in route["forced"]:
+        for row in route["forced"][:7]:
             if not all(
                 abs(actual - expected) <= FORCED_TOLERANCE
                 for actual, expected in zip(row["actual"], unbounded_pair(row["words"]))
@@ -187,17 +187,25 @@ def main():
     report = evaluate(args.directory, args.adapter_class, args.revision)
     if args.expect_unbounded_baseline:
         report["expected_unbounded_baseline_observed"] = observes_unbounded_baseline(report)
+        report["additional_baseline_forced_failures"] = {
+            name: [index for index, row in enumerate(route["forced"]) if index >= 7 and not row["passed"]]
+            for name, route in report["routes"].items()
+        }
     (args.directory / "verdict.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print("PASS" if report["passed"] else "FAIL", args.directory / "verdict.json")
     if args.expect_unbounded_baseline:
         observed = report["expected_unbounded_baseline_observed"]
-        print("Expected unbounded baseline rejection observed" if observed else "Expected baseline rejection missing")
+        additional = report["additional_baseline_forced_failures"]
+        print("Expected unbounded baseline signature observed" if observed else "Expected baseline signature missing")
+        for name, indices in additional.items():
+            if indices:
+                print(f"{name}: additional forced-control failures at zero-based indices {indices}")
         for name, route in report["routes"].items():
             print(f"{name}: range [{min(lane['min'] for lane in route['lanes']):.8g}, "
                   f"{max(lane['max'] for lane in route['lanes']):.8g}], "
                   f"{len(route['failed_tests'])} failed statistical tests, "
                   f"{sum(not row['passed'] for row in route['forced'])} failed forced controls")
-        return 0 if observed else 1
+        return 0 if observed and not any(additional.values()) else 1
     return 0 if report["passed"] else 1
 
 

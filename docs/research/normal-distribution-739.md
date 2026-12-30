@@ -185,6 +185,43 @@ each production WGSL file into a test-only sampling entry point. Production
 composition, counter scheduling and original velocity arithmetic are
 separate evidence. The registration does not authorize runtime changes.
 
+## Hosted Lavapipe baseline
+
+The test ran on GitHub Actions Ubuntu 22.04 with the Vulkan Lavapipe ICD,
+`llvmpipe` (LLVM 15.0.7, Mesa `23.2.1-1ubuntu3.1~22.04.4`, recorded as
+`software_wgsl`), at baseline revision
+`11a67eb85b272f47d3e97cbdbb405ea4bc412c7a`. Both source extracts produced
+bitwise equal readbacks for 65,536 IDs with six normals each and nine
+forced pairs. Their common readback SHA-256 is
+`7e4f774479a9fdb495a8c32fb5671e0da8d239c8c14495df90b91b00160967b7`.
+[Hosted run and logs](https://github.com/Grodahn/flexpart-gpu/actions/runs/52763867426).
+[Raw readbacks, shader sources, runner and verdict](https://github.com/Grodahn/flexpart-gpu/actions/runs/52763867426/artifacts/18247235619).
+
+- Every sampled lane exceeded both bounds. The overall range was
+  `[-4.5047655, 4.7034025]`. There were zero exact ±3 values in every
+  lane, failing all 12 signed endpoint tests per route. The remaining
+  54 statistical tests per route passed at the registered threshold.
+  Lane second moments ranged from 0.9991854 to 1.0113381.
+- The first seven forced pairs failed as predicted. A zero radial word
+  and zero angle gave `(13.2163954, 0)`. At angle `2π/64` the zero
+  radial word gave a smaller component of 1.2954333. The next positive
+  radial word gave 0.5653734 at the same angle.
+- An additional failure occurred for `(0xffffffff, 0xffffffff)`, where
+  the radius uses a logarithm with an input very close to one.
+  The first component was `0.00045450407` against the binary64 target
+  `0.00034526699`, an absolute error of `0.00010923708` against the
+  registered `0.00002` limit. The current capture does not expose
+  intermediate uniform or logarithm values, so it cannot isolate the
+  cause. The ordinary interior control passed.
+
+The capture executed successfully. The compatibility verdict failed, and
+the hosted job remains failing for the additional upper-grid discrepancy.
+The comparator reports the expected unbounded signature and the additional
+forced failure separately under `--expect-unbounded-baseline`. The
+registered numerical rule is still binding. This is isolated software
+WGSL evidence. Hardware, production release and displacement evidence
+remain pending.
+
 ## Deferred commands
 
 Run only after the maintainer releases the workstation from #614 and

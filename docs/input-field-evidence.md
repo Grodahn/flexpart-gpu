@@ -16,6 +16,7 @@ This is about inputs only. It says nothing about transport parity.
 - Missing or insufficient evidence stays `not_demonstrated`. A mismatch that the gate found stays a mismatch.
 - Values are compared as binary32 words. The only tolerance is the registered #63 rule, and only for values of the
   original against the case, as registered in #151. A new tolerance needs its own registration first.
+  The density pair in the vertical check may differ by [registered rounding](#density-pair-in-the-vertical-check-760).
   The initial turbulent velocities alone may be [equal in distribution](#initial-turbulent-velocities-744) instead.
 - Without a record the report has the same bytes as before #673.
 - Covered: forward synthetic cases with uniform wind and turbulence. Convection, deposition, decay and real
@@ -28,7 +29,7 @@ This is about inputs only. It says nothing about transport parity.
 | `meteorology.oracle_transformation` | observation, its registration, the #63 rule, manifest of the pristine original run | The run read the current case, options, weather flags and profile. Every decoded message holds the case value. `calcpar` gives one set of u\*, 1/L, w\* and mixing height in all cells, equal to the case. Values at the particles agree |
 | `meteorology.candidate_transformation` | the above, resolved inputs of both programs | Readback from `corpus-run`: u\*, 1/L, w\* and mixing height equal the original, wind equals the case, density and its gradient at the release height equal the original |
 | `domain_grid` | original run, resolved inputs of both programs | Both grids are the declared ones in geographic degrees. All positions of all particles of both programs lie inside **both** grids and outside the polar grid of the original. Every quantity of the enabled operators has one value in all cells. Uniform fields alone are refused |
-| `vertical_coordinate` | original run, #63 rule, resolved inputs of both programs | Heights above ground. Wind, density and density gradient agree at the ground, the release, the highest particle, at every stored height of either program below it, and halfway between |
+| `vertical_coordinate` | original run, #63 rule, resolved inputs of both programs, optional [density rule](#density-pair-in-the-vertical-check-760) | Heights above ground. Wind, density and density gradient agree at the ground, the release, the highest particle, at every stored height of either program below it, and halfway between |
 | `representation_differences` | all of the above | No open limitation in the case, **and** the four other fields follow from the same record, all fields are constant between analyses that cover the run, all particles start in the same turbulent state (equal bits, or [equal distribution](#initial-turbulent-velocities-744)), and every declared difference has a check |
 
 The [form for resolved inputs](../schemas/resolved-inputs-v1.schema.json) is the same for both programs. The
@@ -36,6 +37,41 @@ original [writes it](research/pbl-input-equivalence-151.md#resolved-inputs-of-th
 candidate does not yet. The checker binds such a file and evaluates its values, but it cannot see whether the program measured
 them correctly. That proof belongs to the package that adds the export. The export comes from an earlier run of
 the same executable, because the scored run has it as an input.
+
+## Density pair in the vertical check (#760)
+
+The original interpolates density and its gradient in binary32. Its own density at one height is therefore not one bit
+pattern. By the maintainer decision of 2026-12-30 the pair may differ by the rounding of the same operations. The rule counts
+only if the record names the artifact `density_pair_rule`, which is always the
+[registration](../fixtures/corpus/density-pair-760-v1/registration.json). Without it, equal bits are required.
+[`density_pair.py`](../scripts/corpus/density_pair.py) checks, with epsilon = 2^-23:
+
+| Compared | Largest difference |
+| --- | --- |
+| Stored heights of both programs | none, equal words |
+| Density of each stored level, candidate against original | T = 2.86e-6 of the value (24 epsilon) |
+| Gradient of each stored level, candidate against original | (T of the upper node + T of the lower node) / their distance, and 7.2e-7 of the value |
+| Each sample against the exact interpolation of the stored levels of the **same** program | 18 epsilon (candidate), 10 epsilon (original) |
+
+All numbers are sums of operation errors that #625 registered. The author knew the measured differences in the
+[#151 report](research/pbl-input-equivalence-151.md#the-vertical-rule), and used none of them.
+
+**What it separates.** Copies of the three original documents were changed into what a wrong rule would export. The table
+has the largest difference in units of its bound. A value above 1 is refused.
+
+| Export | Stable | Neutral | Unstable |
+| --- | --- | --- | --- |
+| Samples of the original itself | 0.16 | 0.12 | 0.14 |
+| Dry density | 1297 | 1702 | 2214 |
+| Quotient formed on the grid | 65 | 129 | 183 |
+| Nearest level | 15561 | 14124 | 12807 |
+| One-sided gradient | 191 | 313 | 378 |
+| Gradient zero | 3113 | 6998 | 8284 |
+
+`python scripts/corpus/test_density_pair.py shares` prints it. No value of the candidate exists yet.
+
+**Not covered:** `meteorology.candidate_transformation` still needs equal bits of the pair at the release height. The check
+does not see how a turbulence kernel forms the quotient (#625 D).
 
 ## Initial turbulent velocities (#744)
 
@@ -74,6 +110,7 @@ arithmetic is a separate rule of #500 and #650.
 python scripts/corpus/input_equivalence.py --case PBL-STABLE-004-R2 \
     --field-evidence fixtures/corpus/field-evidence-673-v1/PBL-STABLE-004-R2/record.json
 python scripts/corpus/test_field_evidence.py
+python scripts/corpus/test_density_pair.py
 python scripts/corpus/test_release_distribution.py
 ```
 
@@ -96,6 +133,6 @@ executions, and the evidence must name the executables, revision and adapter of 
 | `domain_grid` | open | Particle positions and grid of the candidate. The original side exists | #151 |
 | `vertical_coordinate` | open | Density pair in the runner | #520, #113, #625 |
 | | | Samples of the candidate at the common heights. The original side exists | #151 |
-| | | [Decision about the rule](research/pbl-input-equivalence-151.md#open-maintainer-decision-the-vertical-rule): the density pair may not agree bit for bit | maintainer |
+| | | The [rule for the density pair](#density-pair-in-the-vertical-check-760) exists. The candidate has to store the same heights as the original | #520 |
 | `representation_differences` | open | The limitations that the cases name | #667, #625, #520, #650 |
 | | | Initial turbulent state. The rule exists (#744), the candidate has no production initialization and no ensemble | #650 |

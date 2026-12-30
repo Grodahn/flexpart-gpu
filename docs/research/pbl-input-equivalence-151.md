@@ -84,10 +84,14 @@ pristine run, and all observer runs give the same particle records.
 - The samples cover the heights that the gate requires if no candidate particle rises above the highest particle of the
   original. Otherwise the original has to be observed again with the additional height.
 
-## Open maintainer decision: the vertical rule
+## The vertical rule
 
-The gate compares density and density gradient of both programs bit for bit. This may not hold, even if both programs
-use the same formulas. No rule is registered here, and none may be derived from these numbers without its own registration.
+**Decided on 2026-12-30 (#760).** The density pair may differ by the rounding of the operations of the original. The
+[rule](../input-field-evidence.md#density-pair-in-the-vertical-check-760) follows from the operation counts of #625, not from
+the numbers below. They are the state before the decision.
+
+The gate compared density and density gradient of both programs bit for bit. This may not hold, even if both programs
+use the same formulas.
 
 - **Registered observation of the original alone.** The stored fields are uniform, but the interpolation weights are
   rounded. Density at one height therefore depends on position and time: other bits at 14 of 23, 20 of 45 and 32 of 51
@@ -95,9 +99,6 @@ use the same formulas. No rule is registered here, and none may be derived from 
 - **Unregistered diagnosis, not evidence.** The #625 formulas were replayed for every 20th local step of the #151 traces
   (22,019, 6,572 and 9,998 samples). About 15 % of the pairs had equal bits. The largest relative differences were
   3.8e-7, 3.0e-7 and 4.1e-7 for density, and 5.3e-5, 5.5e-5 and 3.1e-5 for the gradient.
-
-To decide: keep bit equality, or register a rule for the density pair, with its basis, before the first device value of
-the corpus runner exists.
 
 ## What the candidate resolves
 
@@ -125,7 +126,7 @@ missing](../input-field-evidence.md).
 | `meteorology.oracle_transformation` | declared case values | GRIB on 37 sigma levels, then `calcpar` | decoded weather, `calcpar` values and values at the particles equal the case | nothing: demonstrated with an evidence record (#673) |
 | `meteorology.candidate_transformation` | uniform fields; provided u*, 1/L and mixing height | the same values, derived | device readback equals them bit for bit | w* of the unstable case (#667); density quotient 0 in the corpus runner |
 | `domain_grid` | 32 x 32 cells of 0.1 degrees | global 32 x 32 grid | original side exported: grid, uniform fields, all particle positions | grid, fields and particle positions of the candidate |
-| `vertical_coordinate` | 8 fixed heights | 37 sigma levels | original side exported: wind and density pair at the required heights | the same samples of the candidate; the vertical rule |
+| `vertical_coordinate` | 8 fixed heights | 37 sigma levels | original side exported: wind and density pair at the required heights | the same samples of the candidate |
 | `representation_differences` | see the case file | see the case file | limitations are named with their owners | each named limitation |
 
 The original adds the density quotient to its vertical drift. The candidate has a producer for it (#625), but the
@@ -143,7 +144,8 @@ candidate starts at rest (#650). Local and outer time steps are compared in #630
 2. **Density quotient** in the corpus runner: #520 and #113, with the fields of #625.
 3. **w\*** as in the original for the unstable case: #667.
 4. **Initial turbulent state**: #650.
-5. **Vertical rule**: maintainer decision, see above.
+5. **Vertical rule**: decided, see above. The density pair at the release height still needs equal bits in
+   `meteorology.candidate_transformation`.
 
 An ensemble of originals (#57) also needs a seed admission for the revised cases. The current
 [admission list](../corpus-stochastic-admissions-11.2-v1.json) covers the earlier ones only.

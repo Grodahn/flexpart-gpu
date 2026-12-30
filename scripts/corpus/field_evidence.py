@@ -9,6 +9,8 @@ for each named field on the artifacts themselves. Requirements: docs/input-field
 * Missing or insufficient evidence is ``not_demonstrated``.
 * Values are compared as binary32 words. The only tolerance is the registered rule of #63, and only where
   #151 registered it: values of the original against the case. This module defines none.
+* The density pair of the vertical check may differ by the rounding that #760 registered (``density_pair.py``),
+  if the record names that rule.
 * Only the initial turbulent velocities may be equal in distribution instead, by the rule of #650
   (``release_distribution.py``, #744).
 
@@ -24,6 +26,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "scripts" / name) for name in ("corpus", "provenance")] + [str(ROOT / "scripts")]
 
+import density_pair  # noqa: E402
 import oracle_reference  # noqa: E402
 import pbl_case_inputs as inputs  # noqa: E402
 import release_distribution as distribution  # noqa: E402
@@ -56,11 +59,13 @@ ARTIFACTS = {
     VERTICAL: ("comparison_rule", "original_run", *RESOLVED_ARTIFACTS),
     REPRESENTATION: ORIGINAL_ARTIFACTS + RESOLVED_ARTIFACTS,
 }
-# Used instead of equal initial velocities. A record that names one of them needs all of them.
-OPTIONAL = {REPRESENTATION: distribution.ARTIFACTS}
+# Used instead of equal bits: one rule for the density pair, and the artifacts for the initial velocities. A record
+# that names one of the latter needs all of them.
+OPTIONAL = {VERTICAL: (density_pair.RULE,), REPRESENTATION: (density_pair.RULE, *distribution.ARTIFACTS)}
 # The checks of #151 read their rules from these files, so a record cannot bring other ones.
 FIXED_PATHS = {"registration": inputs.FIXTURE / "registration.json",
-               "comparison_rule": inputs.pbl.FIXTURE / "registration.json", **distribution.FIXED_PATHS}
+               "comparison_rule": inputs.pbl.FIXTURE / "registration.json",
+               **density_pair.FIXED_PATHS, **distribution.FIXED_PATHS}
 
 # What advection and turbulence read. SURFACE maps the case name to the name in the #151 observation.
 SURFACE = {name: key for key, name in inputs.DERIVED.items()}
@@ -332,13 +337,18 @@ class Evidence:
         sampled = [self.samples(document) for document in (original, candidate)]
         for side, values in zip(("original", "candidate"), sampled):
             show(heights <= set(values), f"{side}: no sample at {len(heights - set(values))} of {len(heights)} required heights")
+        by_rounding = density_pair.RULE in self.record["artifacts"]
         for z in sorted(heights):
             a, b = (values[z] for values in sampled)
             for name in WIND:
                 show(inputs.equal(rule, name[0], a[name], case["wind"][name]), f"the original samples another {name} at {z} m")
                 show(same(b[name], case["wind"][name]), f"the candidate samples another {name} at {z} m")
-            for name in DENSITY:
+            for name in DENSITY if not by_rounding else ():
                 show(same(a[name], b[name]), f"{name} at {z} m: original {a[name]}, candidate {b[name]}")
+        if by_rounding:
+            pair = density_pair.check(self.artifact(density_pair.RULE), original, candidate,
+                                      [{z: values[z] for z in heights} for values in sampled], top, show)
+            return f"wind agrees at {len(heights)} heights from the ground to {top} m above ground; {pair}"
         return f"wind, density and density gradient agree at {len(heights)} heights from the ground to {top} m above ground"
 
     def representation(self):

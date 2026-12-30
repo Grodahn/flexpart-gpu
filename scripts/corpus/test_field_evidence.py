@@ -430,6 +430,76 @@ class InsufficientTest(FieldEvidenceTest):
                 evidence.check(field)
 
 
+class DensityPairRuleTest(FieldEvidenceTest):
+    """The rounding rule of #760 counts only if the record names it. test_density_pair.py judges the rule itself."""
+
+    FIELDS = (checker.VERTICAL, checker.REPRESENTATION)
+
+    def setUp(self):
+        super().setUp()
+        self.prepare()
+
+    def prepare(self):
+        """Common stored heights need a sample at another midpoint, 90 m between the release and 130 m."""
+        self.world.edit("original_resolved", self.add_sample)
+        original = load(self.world.root / "original_resolved.json")
+
+        def same_levels_other_bits(document):
+            self.add_sample(document)
+            document["model_heights_m"] = original["model_heights_m"][:]
+            count = len(original["model_heights_m"])
+            for name in checker.WIND:
+                document["levels"][name].update({key: document["levels"][name][key][:1] * count for key in ("min", "max")})
+            for name in checker.DENSITY:
+                document["levels"][name].update({key: original["levels"][name][key] for key in ("min", "max")})
+            for sample in document["samples"]:
+                sample["air_density_kg_m3"] = f32(sample["air_density_kg_m3"] * (1 + 2.4e-7))
+
+        self.world.edit("candidate_resolved", same_levels_other_bits)
+
+    @staticmethod
+    def add_sample(document):
+        document["samples"].append(dict(document["samples"][0], height_m=90.0, air_density_kg_m3=density(90.0)))
+
+    def name_rule(self, path=checker.FIXED_PATHS[checker.density_pair.RULE]):
+        self.world.edit("record", lambda record: record["artifacts"].update({checker.density_pair.RULE: {
+            "path": path.relative_to(ROOT if path.is_relative_to(ROOT) else self.world.root).as_posix(),
+            "sha256": checker.text_sha256(path)}}))
+
+    def test_other_bits_need_the_named_rule(self):
+        self.refused(checker.VERTICAL, "not_demonstrated", "air_density_kg_m3 at .* m: original")
+        self.name_rule()
+        status, detail = self.results()[checker.VERTICAL]
+        self.assertEqual(status, "equivalent", detail)
+        self.assertRegex(detail, "registered rounding only, NOT by equal bits")
+        # The pair at the release height still needs equal bits in the check of the candidate fields.
+        self.refused(checker.CANDIDATE, "not_demonstrated", "at the release height")
+        self.refused(checker.REPRESENTATION, "not_demonstrated", "candidate_transformation is not demonstrated")
+
+    def test_rule_changes_no_other_check(self):
+        for reason, change in (
+            ("no sample at 1 of", lambda d: d["samples"].pop(4)),
+            ("another u_m_s", lambda d: d["samples"][3].update(u_m_s=f32(5 + 1e-6))),
+            ("same stored heights", lambda d: d["model_heights_m"].__setitem__(-1, 701.0)),
+            ("its own levels give", lambda d: d["samples"][3].update(density_gradient_kg_m4=0.0)),
+        ):
+            with self.subTest(reason=reason):
+                self.world.write()
+                self.prepare()
+                self.world.edit("candidate_resolved", change)
+                self.name_rule()
+                self.refused(checker.VERTICAL, "not_demonstrated", reason)
+
+    def test_only_the_registered_rule_for_a_field_that_uses_it(self):
+        own = self.world.root / "own-rule.json"
+        shutil.copyfile(checker.FIXED_PATHS[checker.density_pair.RULE], own)
+        self.name_rule(own)
+        self.refused(checker.VERTICAL, "integrity_error", "not the registered file")
+        self.world.bind([checker.DOMAIN])
+        self.name_rule()
+        self.refused(checker.DOMAIN, "integrity_error", "no named field uses")
+
+
 class BoundReportTest(FieldEvidenceTest):
     """The #53 binding covers the record, its artifacts and the scored pair."""
 

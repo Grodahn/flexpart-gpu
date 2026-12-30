@@ -209,7 +209,7 @@ pub struct PreparedAnalysisProvenance {
 }
 
 /// Negative specific humidity of the file, which became zero as in the original reader.
-#[derive(Debug, Clone, Default, PartialEq, Serialize)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct NegativeHumidityProvenance {
     pub zeroed_cells: usize,
     /// Smallest value of the file in these cells \[kg/kg\]. Absent if no cell changed.
@@ -219,7 +219,7 @@ pub struct NegativeHumidityProvenance {
 }
 
 /// One cell whose negative specific humidity became zero.
-#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct NegativeHumidityCell {
     /// Model level of the GRIB header, 1 at the top.
     pub level: usize,
@@ -454,8 +454,26 @@ fn canonical_fluxes(volumes: &mut Volumes) -> Result<SurfaceFluxProvenance, Prep
 /// Decode one prepared analysis.
 ///
 /// # Errors
-/// Returns a typed error if the file differs from the declaration or from the file class.
+/// Returns a typed error if the file differs from the declaration or from the file class, or if the
+/// canonical contract rejects its values.
 pub fn decode_prepared_analysis(
+    path: &Path,
+    analysis: &PreparedAnalysis,
+) -> Result<DecodedAnalysis, PreparedAnalysisError> {
+    let decoded = decode_unvalidated_analysis(path, analysis)?;
+    decoded
+        .snapshot
+        .validate(&Requirements::real_data_native_levels())?;
+    Ok(decoded)
+}
+
+/// [`decode_prepared_analysis`] without its last step, the canonical contract.
+///
+/// Only for a report on a rejected analysis (#813). The snapshot is no input of a computation.
+///
+/// # Errors
+/// Returns a typed error if the file differs from the declaration or from the file class.
+pub(crate) fn decode_unvalidated_analysis(
     path: &Path,
     analysis: &PreparedAnalysis,
 ) -> Result<DecodedAnalysis, PreparedAnalysisError> {
@@ -901,7 +919,6 @@ impl Expected {
             vertical_coordinate: vertical_coordinate(analysis),
             fields,
         };
-        snapshot.validate(&Requirements::real_data_native_levels())?;
         let interface_motion = NativeVerticalMotion {
             kind: NativeVerticalMotionKind::PressureVelocityOmega,
             unit: NativeVerticalMotionUnit::PascalPerSecond,

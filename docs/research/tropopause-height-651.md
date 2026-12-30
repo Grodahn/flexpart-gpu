@@ -1,8 +1,9 @@
 # Tropopause height of the original (#651)
 
-Phase A of [#651](https://github.com/Grodahn/flexpart-gpu/issues/651): where FLEXPART 11.2 takes the tropopause height
-from, which inputs it needs, and which contract a producer has to meet. This document gives no device result and no
-parity verdict. There is no producer yet, so there is no usable production field.
+[#651](https://github.com/Grodahn/flexpart-gpu/issues/651): where FLEXPART 11.2 takes the tropopause height from, which
+inputs it needs, which contract a producer has to meet, and the [GPU producer](#producer). The
+[weather stream](#in-the-weather-stream) prepares the field if a run asks for it. No run does yet, and no kernel reads it. This
+document gives no parity verdict.
 
 - **Reference.** FLEXPART 11.2, commit `d511c8cf8877a7fd1e57c48308706d0930687a62`, environment
   `resolute-eccodes-2.34.1`, `eta=no`, unmodified routines, ECMWF branch, mother grid.
@@ -113,7 +114,8 @@ The registered `candidate_rules` are binding. The decisions behind them:
   The pass does not integrate heights again. The result has the bits of a canonical level height.
 - **Identity.** `FieldId::TropopauseHeight`, metres above ground, instantaneous, time of the source analysis. The field
   carries the identity of the snapshot and of the geometry.
-- **Missing.** One status for each column. A consumer must check it. A run that reads a missing column fails.
+- **Missing.** One status for each column. A consumer must check it. A run that reads a missing column fails. A missing column
+  that nobody reads does not end the run.
 - **Sampling** belongs to the consumer (#643): column `int(x), int(y)` of the first analysis of the bracket.
 - **Resources.** One height and one status for each column. A deterministic run has neither the pass nor the buffers.
 
@@ -124,6 +126,68 @@ Its difference `z - zref` is the canonical height except for rounding. The canon
 are in the two buffers above, so #667 needs no second height integration on the GPU. If it needs the exact rounding of the
 original, this is a decision of #667.
 
+## Producer
+
+[`tropopause_height.wgsl`](../../src/shaders/tropopause_height.wgsl) owns the algorithm and its differences from the original.
+[`tropopause.rs`](../../src/gpu/tropopause.rs) binds the native wind lanes and the temperature columns and keeps one height
+and one status (8 bytes) for each column. It uploads no weather field.
+
+The kernel does not use the WGSL quotient, which may be wrong by 2.5 ULP. It decides with integers whether the exact quotient
+rounds to a number below binary32 0.002. Heights and temperature differences are exact in the qualified range. So the
+[device rule](../../fixtures/meteorology/tropopause-651-v1/device-registration.json), registered before the first device value,
+has no tolerance.
+
+A column without a tropopause has the status 4 and no number. The original keeps an old value there, which can be a finite
+height. This difference is deliberate; [#737](https://github.com/Grodahn/flexpart-gpu/issues/737) owns its reevaluation.
+
+| Check | Rows | GeForce MX150 (Vulkan, driver 582.42) | WARP (DX12) |
+| --- | ---: | --- | --- |
+| Kernel, synthetic originals | 105 with and 6 without a tropopause | all equal | all equal |
+| Preparation from a snapshot, real ERA5 columns | 117 | all equal | all equal |
+| Lapse decision against IEEE binary32 on the host (arithmetic control, no original) | 65,535, of which 24,054 equal the limit | all equal | all equal |
+
+"Equal" means the bits of the original height, or status 4 where the original assigns nothing. Other tests cover a nonfinite
+temperature, heights that do not rise, a foreign device, released uploads and a preparation that was not submitted. Repeat:
+`cargo test --lib gpu::tropopause::tests` and `cargo test --test tropopause_651`, both with `-- --nocapture --test-threads=1`.
+
+An invocation has at most 67 loop iterations for each level, with the assumption that a driver runs the 64 columns of a workgroup
+together: the checks, the candidates, the last pass of the inner search for each candidate, and one inner search for each column.
+That is 9,246 for the 138 levels of ERA5. Mesa's software drivers end all loops after 65,535 without an error
+([finding](zero-surface-stress-649.md#device-result-113)), so the preparation refuses more than 32,768 iterations, which is
+more than 488 model levels. A test runs the longest admitted search.
+
+### In the weather stream
+
+`WeatherStream::with_tropopause` asks for the field before the first analysis. The [stream](../../src/simulation/weather.rs) then
+
+- derives it once for each prepared analysis, in the submission of the winds, on their native columns. Density, PBL grids and
+  tropopause share one upload of temperature and humidity;
+- reads the status of every column before it releases this upload. An analysis with status 0, 1 or 3 in a column ends the run;
+- keeps 8 bytes per column and analysis, also in the [cache](../weather-cache.md). `MeteorologyResidency::with_tropopause` adds
+  them to the [plan](../cohort-planning.md).
+
+**Status 4 does not end the run.** The original continues, and perhaps no particle ever reads this column. The status stays with the
+column, and the height there is not a number.
+
+Without the request there is no pipeline, buffer or dispatch, and the plan has no new entry.
+
+| Check ([tests](../../tests/support/tropopause_stream.rs)) | Result on the GeForce MX150 (Vulkan, driver 582.42) and on WARP (DX12) |
+| --- | --- |
+| Real ERA5 columns through the stream, both analyses of a bracket: 246 cells | all heights have the bits of the original |
+| One and two columns without a tropopause, in the later two of three analyses | status 4 only there, all others keep their bits, the run ends regularly |
+| Density, PBL grids and tropopause in one stream | equal bits to three streams with one request each |
+| Cache: second pass, held field, eviction | three hits, the held entry stays, equal bits after a new preparation |
+| No request | same winds, one pipeline and two buffers per analysis less |
+
+The hardware run used revision `5b1815ae`; it also repeated the kernel tests and the 117 columns above. On both adapters a program without
+the request gave the same resources, bytes, particles, density, winds and PBL grids as the revision before this work (`90976cde`).
+
+Limits of this evidence:
+
+- The winds of these cases are zero, and the columns without a tropopause are synthetic.
+- There is no consumer. No particle is moved with the field, and no run is compared with 11.2.
+- Nothing refuses the read of a missing column yet. [#643 must check the status](#handoff-and-open-work).
+
 ## Supported envelope
 
 ECMWF hybrid levels on a regular latitude-longitude mother grid with a canonical geometry. Not supported: nests, GFS,
@@ -131,11 +195,17 @@ ICON-EU, a prescribed or constant tropopause.
 
 ## Handoff and open work
 
-- **#651, phase B**: the producer, its device evidence on software WGSL and on a physical adapter, and the connection to the
-  weather stream.
-- **#643**: reads the field and its status with the sampling rule above.
-- **Reference discrepancy**: the old or undefined value has no reevaluation issue yet. The rule itself (one deciding level) is
-  the method of the original and stays.
+- **#643** is the only consumer and owns the check of the status. `PreparedWeather::tropopause` gives it the field of each
+  analysis. Its kernel must
+  1. read the column `int(x), int(y)`, limited to the grid, of the analysis at or before the time in the direction of integration;
+  2. read the status of this column together with the height, only for a particle above the mixing height;
+  3. set the error word of the step if the status is not 2, so that the run ends at the ordinary check of the driver. The height is
+     then not a number, and no default may replace it.
+
+  Until then nothing enforces this, because nothing reads the field. #643 also adds the two members that it needs: buffers of the
+  field for its bind group, and the pair in `CanonicalMeteorologyBracket`. They do not exist without a user.
+- **[#737](https://github.com/Grodahn/flexpart-gpu/issues/737)**: the old or undefined value of the original. The rule itself
+  (one deciding level) is the method of the original and stays.
 
 ## Repeat
 

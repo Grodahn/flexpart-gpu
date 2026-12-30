@@ -1053,3 +1053,45 @@ fn test_cohort_plan_counts_pbl_grids_only_on_request() {
     let both = plan(STAGE_B.with_air_density().with_pbl_surface());
     assert_eq!(bytes(&both, "native_density_upload"), lanes);
 }
+
+/// A run without the tropopause has the plan of before; stage B sizes of the field (#651).
+#[test]
+fn test_cohort_plan_counts_the_tropopause_only_on_request() {
+    let plan = |meteorology| {
+        let mut request = request(1_000_000);
+        request.meteorology = meteorology;
+        CohortPlan::new(&request).expect("plan")
+    };
+    let bytes = |plan: &CohortPlan, name: &str| {
+        let mut resources = plan.resources.iter();
+        let resource = resources.find(|resource| resource.name == name);
+        resource.map_or(0, |r| r.buffers * r.bytes_per_buffer)
+    };
+    let columns = 121 * 81_u64;
+    let lanes = 8 * (121 * 81 * 138 + 138);
+    let everything = STAGE_B.with_air_density().with_pbl_surface();
+    for without in [STAGE_B, everything] {
+        let base = plan(without);
+        let text = serde_json::to_string(&base).expect("JSON");
+        assert!(!text.contains("tropopause"));
+        let requested = plan(without.with_tropopause());
+        for (name, expected) in [
+            // Two analyses, each with height and status.
+            ("tropopause_fields", 2 * 2 * 4 * columns),
+            ("loading_tropopause_fields", 2 * 4 * columns),
+            ("tropopause_status_readback", 4 * columns),
+            // One upload serves all requests.
+            ("native_density_upload", lanes),
+            ("native_density_staging", lanes),
+            ("host_native_density_lanes", lanes),
+        ] {
+            assert_eq!(bytes(&requested, name), expected, "{name}");
+        }
+        for resource in &base.resources {
+            let (after, before) = (&requested, bytes(&base, resource.name));
+            assert_eq!(bytes(after, resource.name), before, "{}", resource.name);
+        }
+        let added = requested.resources.len() - base.resources.len();
+        assert_eq!(added, if without == STAGE_B { 6 } else { 3 });
+    }
+}

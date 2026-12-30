@@ -157,3 +157,6 @@ analysis in the submission of U, V and W, and `CanonicalMeteorologyBracket::with
 - The density pair is not part of the wind verdict of #476. Transport does not read it, not even a damaged one.
 - Memory: 8 bytes per column and height and 4 bytes per column for each analysis. `MeteorologyResidency::with_air_density`
   adds it to the [plan](cohort-planning.md).
+
+The tropopause height (#651) follows the same pattern with `WeatherStream::with_tropopause`. No bracket has it yet, because its consumer
+(#643) does not exist. [Contract and handoff](research/tropopause-height-651.md#handoff-and-open-work)

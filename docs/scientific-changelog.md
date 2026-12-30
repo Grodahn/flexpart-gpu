@@ -3,6 +3,22 @@
 Track physics-affecting changes to flexpart-gpu. Every PR that modifies
 shaders, physics kernels, or advection logic must add an entry here.
 
+## Stage-local X scaling with turbulence (#743)
+
+**Impact**: none on existing runs; the default is still the fixed X scale. A standard forward run with canonical sources can now select
+`ForwardXDisplacementScaling::StageLocalLatitude`.
+**Files**: `src/simulation/timeloop/forward.rs`, `src/simulation/timeloop/config.rs`
+
+The predictor converts mean and turbulent displacement together at the latitude of the start of the step, the corrector the half wind
+difference at the latitude of the predictor, as `update_xy` (`advance_mod.f90:792-794`). The kernels already did this; only the driver
+refused the mode. The legacy diagnostic route still refuses it.
+
+**Deviation**: not in the conversion. Frame of the velocity pair and calm wind (#7, #749), order of the velocity update, local steps and height
+of the second wind (#630) still differ from the original.
+
+**Validation**: 197 rows of the unmodified 11.2 `advance` in the standard driver, two wrong rules that fail, and equal X and Y bits against the
+deterministic run without forcing. [Evidence and limits](research/turbulent-x-scaling-743.md). No parity claim.
+
 ## Turbulence reads boundary-layer values at the particle (#113, P6b)
 
 **Impact**: every run with turbulence, forward and backward, also with host surface fields. Runs without turbulence do not change.

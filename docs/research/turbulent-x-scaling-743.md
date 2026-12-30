@@ -1,8 +1,8 @@
 # Conversion of the turbulent horizontal displacement (#743)
 
-Reference work for [#743](https://github.com/Grodahn/flexpart-gpu/issues/743): at which latitude and stage FLEXPART 11.2 converts the
-turbulent horizontal displacement to grid units, and whether the kernels do the same. There is no change of the driver here, no
-device result and no parity verdict.
+[#743](https://github.com/Grodahn/flexpart-gpu/issues/743): at which latitude and stage FLEXPART 11.2 converts the turbulent horizontal
+displacement to grid units, whether the kernels do the same, and the admission of the stage-local X scale in the standard forward driver
+with its [device test](#device-test). No parity verdict for a run with turbulence.
 
 **Answer.** The original converts mean and turbulent displacement together, once for each synchronization interval, at the latitude of the
 start of the interval. The later correction uses the latitude at the end of this first stage and has no turbulent part. The stage-local mode
@@ -72,28 +72,61 @@ The first registration asked for equal bits of the sampled winds. The original i
 2^-24, because its bilinear weights do not add up to exactly 1. The device test therefore has a limit and the term above. Rule, rows,
 audit bound and wrong rules did not change.
 
-## Smallest change of the candidate
+## Change of the candidate
 
-1. `ForwardTimeLoopDriver::build` (`forward.rs`): admit `StageLocalLatitude` also for `Standard` with canonical sources. The legacy diagnostic
-   route has no such mode and must keep its error.
-2. `ForwardXDisplacementScaling` (`config.rs`): the text "admitted only for deterministic forward advection".
-3. `deterministic_forward_regional_x_tests.rs`: the test that expects a refusal for the standard driver. The refusal of the legacy route stays.
+`ForwardTimeLoopDriver` admits `StageLocalLatitude` also in the standard mode with canonical sources. The default is still the fixed scale.
+No shader, buffer or particle word changed. The legacy diagnostic route has one X scale: a driver with legacy sources refuses the mode, and
+a canonical driver with this mode refuses a legacy diagnostic step.
 
-No shader, no buffer and no particle word changes. The grid check in `timestep.rs` and `RegionalXGeometry` already apply to both modes. None of
-the changed files is bound by the M1 registration; the two advection kernels and `advection_resident.rs` are.
+## Device test
 
-**Device test.** Sections main and edge, where the wind points to +x and both frames agree. `turb_u` and `turb_v` are the recorded velocities of the
-original after its update. Compare both stages. A fixed scale and a correction at the start latitude have to fail.
+[`turbulent_x_scaling_tests.rs`](../../src/gpu/meteorology/turbulent_x_scaling_tests.rs), in the production driver in standard mode with
+canonical winds and host surface fields. Each run has a release step, the step under test and the terminal boundary. The tests pass with the fused and the separated kernels and with compaction.
+
+**Test hook.** No release gives a prescribed turbulent velocity. `test_prescribe_particles` (test builds only) therefore writes position and
+velocity pair between two steps. The step itself is unchanged production code. Input, original values and bounds are in
+[`device-rows.json`](../../fixtures/turbulence/turbulent-x-743-v1/device-rows.json), written by `turbulent_x.py device` before the first device value.
+
+| Proof | Condition | Software WGSL (WARP, DX12) | MX150 (Vulkan, driver 582.42) |
+| --- | --- | --- | --- |
+| Rows main and edge, 197 | Winds within their limit, X and Y of both stages within the bound, equal stops | Pass: 193 rows at most 0.23 of the bound, 4 stops | Pass: 0.23, 4 stops |
+| Control: fixed scale at 50 degrees | Every row fails in X | 63 of 63 fail, largest 163,000 times the bound | The same |
+| Control: correction at the start latitude | More than 10 times the bound | 138 times; the first stage passes | The same |
+| Zero forcing against the deterministic run | Equal bits of X and Y after every step, of Z after every transport | Pass: 96 particles, 4 steps | Pass |
+| Refusals | Error before a dispatch | Pass | Pass |
+| Existing runs, `cf0656fd` against `71d2b9ef` | Equal buffers, bytes, pipelines, operators and particle digests in every step | Pass: deterministic with both scales, standard with the fixed scale | Pass |
+
+Hardware run of 2026-12-30 on revision `71d2b9ef`, clean worktree.
+
+- **Stopped rows.** The device places no position beyond the edge: the particle keeps its start position, the original the one outside. For
+  these 4 rows only the stop is compared.
+- **Zero forcing** means: `turb_u` and `turb_v` are zero at the start of every step, and the height is the one of the deterministic run. The
+  hook sets both. The kernels cannot do this themselves, because every sigma has a floor of 0.01 m/s; they still run in every step after the
+  transport. Queries, sampled winds, the operands of both stages and all words after the transport, with Z, have equal bits.
+- **What differs.** After the complete step Z, the velocity triple and the reflection sign differ from the deterministic run, by up to 350 m in Z
+  and 1.4 m/s. This is the turbulence itself, not the scaling
+  ([wording of the issue](https://github.com/Grodahn/flexpart-gpu/issues/743#issuecomment-8209416793)). With the pair left in place X and Y differ
+  from the second step on.
+- **Which layer refuses a grid.** All refusals come before the first dispatch of a step.
+
+  | Grid | Refused by |
+  | --- | --- |
+  | Node on a pole or beyond | Grid contract of the canonical weather (`meteorology/grid.rs`) |
+  | Full circle of longitude, or a cell edge on a pole | Preparation of the weather (`SharedHeightSource::upload`), for every run |
+  | Particle coordinates of another grid | `run_timestep` |
+
+  `run_timestep` also checks the grid of the X scale (`RegionalXGeometry::from_grid`: full circle, node on a pole). No such weather can reach it
+  today. This second barrier is therefore tested on the grid alone, not in a step.
 
 ## Limits
 
-- Prescribed uniform fields on a synthetic regional grid of 0.5 degrees, one thread, forward only, `CBLFLAG=0`, no settling, no nests, no mesoscale turbulence.
+- Rows: prescribed uniform fields on a synthetic regional grid of 0.5 degrees, one thread, forward only, `CBLFLAG=0`, no settling, no nests, no mesoscale turbulence.
 - The test uses CTL = 0 only to choose the local step. Velocities up to 12 m/s are prescribed, not produced by the turbulence.
 - Not tested: a grid with a pole, a periodic grid, the change between nests.
 
 ## Repeat
 
-Offline: `python scripts/turbulence/test_turbulent_x.py`. The oracle gate runs the original again
+Offline: `python scripts/turbulence/test_turbulent_x.py`. Device: `cargo test --lib turbulent_x_scaling_tests -- --nocapture --test-threads=1`. The oracle gate runs the original again
 ([`gate_oracle.py`](../../scripts/gate_oracle.py), group `turbulent-x`). New record, with the [verified build](../reference-environment.md#build-and-execution):
 
 ```bash
@@ -102,4 +135,5 @@ python scripts/oracle_routine_probe.py run --view target/turbulent-x/view --outp
 python scripts/oracle_routine_probe.py run --view target/turbulent-x/view --output target/turbulent-x/run-2 -- bash /workspace/flexpart-gpu/scripts/turbulence/turbulent_x_oracle.sh
 python scripts/turbulence/turbulent_x.py record --view target/turbulent-x/view target/turbulent-x/run-1 target/turbulent-x/run-2
 python scripts/turbulence/turbulent_x.py report
+python scripts/turbulence/turbulent_x.py device
 ```

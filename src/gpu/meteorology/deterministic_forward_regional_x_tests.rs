@@ -406,10 +406,10 @@ fn test_deterministic_forward_regional_x_incompatible_selection_rejected() {
         let config = regional_config(ForwardXDisplacementScaling::StageLocalLatitude);
         let species = config.transport_settling.as_ref().unwrap().species.clone();
         let releases = releases(&species, 100.0);
-        assert!(matches!(
-            ForwardTimeLoopDriver::new(config.clone(), &releases, &species, grid(), CAPACITY).await,
-            Err(TimeLoopError::DeterministicAdvection(_))
-        ));
+        // #743: the standard mode takes the scaling with canonical sources, the legacy route never.
+        ForwardTimeLoopDriver::new(config.clone(), &releases, &species, grid(), CAPACITY)
+            .await
+            .expect("standard forward advection with canonical sources");
         let legacy = ForwardTimeLoopConfig {
             transport_settling: None,
             ..config.clone()
@@ -531,3 +531,6 @@ fn test_deterministic_forward_regional_x_geometry_admission() {
         );
     }
 }
+
+#[path = "turbulent_x_scaling_tests.rs"]
+mod turbulent_x_scaling_tests;

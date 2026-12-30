@@ -73,6 +73,45 @@ Raw residuals: [profile](../../fixtures/turbulence/hanna-gradient-648-v1/profile
 [velocity](../../fixtures/turbulence/hanna-gradient-648-v1/velocity-geforce-mx150.json) on the MX150 (driver 582.42), and the same for
 [WARP](../../fixtures/turbulence/hanna-gradient-648-v1/profile-software-wgsl.json). Isolated kernels only; the effect on concentrations is open (#64).
 
+## Small friction velocity (#746)
+
+Original values only. The [candidate](../../src/shaders/hanna_profiles.wgsl) is not changed yet, and no device ran.
+
+`hanna` (303-304) and `hanna_short` (559-560) limit u\* to 1e-4 m/s only in the neutral branch. The candidate limits it in every branch.
+`calcpar` gives u\* down to 1e-8 m/s (`getfields_mod.f90:981`), and so does the
+[device derivation](../../src/shaders/pbl_derivation.wgsl).
+
+The [registration](../../fixtures/turbulence/ustar-floor-746-v1/registration.json) prescribes 8 columns with 7 values of u\* and 12 heights.
+Both unmodified routines ran twice with equal bytes: 1344 profiles, 6720 values.
+
+- **Every original value is finite.** The stop rule of #746 does not apply.
+- After the call, `ust` is 1e-4 m/s in neutral columns and has its old word in all others.
+- A binary32 replay of the documented formulas, with the floor only in the neutral branch, gives every word of the original.
+
+Largest effect of the present floor, from the replay at u\* = 1e-8 m/s:
+
+| Column | Quantity | Original | With the floor |
+| --- | --- | --- | --- |
+| Stable, h = 100 m, 1 m height | sigu | 0.0100 m/s | 0.0102 m/s |
+| Stable, h = 100 m | `dsigwdz` | -1.3e-10 1/s | -1.3e-6 1/s |
+| Unstable, h = 1000 m, L of 10 W/m2 upwards | sigu = sigv | **0.39 m/s** | **3830 m/s** |
+| Same column | tlu = tlv | 382 s | 10 s |
+
+The last column is the important one. Its L is proportional to u\* cubed, so u\* times (h/L) to the power 1/3 stays finite in the original.
+The floor changes u\* but not L, and sigu grows by the factor 1e-4/u\*.
+
+| Profiles outside the rule of #500 | `hanna` | `hanna_short` |
+| --- | --- | --- |
+| Floor in every branch, u\* < 1e-4 m/s | 60 of 60 in each stable and unstable column | 60 of 60, but 54 with w\* = 0.01 m/s and 0 with w\* = 0.65 m/s |
+| No floor, neutral columns | 5 of 60 | 10 of 60 |
+| Either control, u\* >= 1e-4 m/s | 0 | 0 |
+
+Limits: prescribed states, no model run. 468 slopes are below 1e-9 1/s, where the absolute part of the rule decides. 24 neutral slopes
+are subnormal; a device may return them as zero, and the candidate then gives 1e-10 1/s, which is inside the rule.
+
+Check: `python scripts/turbulence/test_ustar_floor.py` (no Docker, no device). The oracle gate runs the
+original again ([`gate_oracle.py`](../../scripts/gate_oracle.py), group `ustar-floor`).
+
 ## Source crosswalk
 
 Original: `d511c8cf8877a7fd1e57c48308706d0930687a62`, `turbulence_mod.f90`. Order in one call of

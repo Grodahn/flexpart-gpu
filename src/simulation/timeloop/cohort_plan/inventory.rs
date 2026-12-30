@@ -36,6 +36,8 @@ const NATIVE_W_WORDS: u64 = 2;
 const NATIVE_DENSITY_WORDS: u64 = 2;
 /// Grids of one analysis and the selection of the PBL derivation.
 const DERIVED_PBL_PLANES: u64 = PBL_FIELDS + 1;
+/// Height and status of the tropopause of one analysis.
+const TROPOPAUSE_PLANES: u64 = 2;
 /// Upload lanes per column: stress east and north, heat flux, solar radiation.
 const NATIVE_SURFACE_WORDS: u64 = 4;
 /// Allowance for the uniform buffers of one step, one release and the reduction tree [bytes].
@@ -356,7 +358,8 @@ fn prepared_buffers(met: &MeteorologyResidency) -> [u64; 2] {
 pub(super) fn prepared_analysis_bytes(met: &MeteorologyResidency) -> Result<u64, CohortPlanError> {
     let [fields, statuses] = prepared_buffers(met);
     let pbl = DERIVED_PBL_PLANES * u64::from(met.pbl_surface);
-    let words = fields * u64::from(met.levels) + statuses + pbl;
+    let tropopause = TROPOPAUSE_PLANES * u64::from(met.tropopause);
+    let words = fields * u64::from(met.levels) + statuses + pbl + tropopause;
     product("prepared_analysis", &[met.columns()?, words, WORD])
 }
 
@@ -464,13 +467,26 @@ fn meteorology_resources(met: &MeteorologyResidency) -> Result<Vec<Resource>, Co
         entry("host_native_uv_lanes", Preparation, Host, loading, uv),
         entry("host_native_w_lanes", Preparation, Host, loading, w),
     ];
-    if met.air_density || met.pbl_surface {
+    all.extend(requested_resources(met, [retained, loading])?);
+    all.retain(|resource| resource.buffers > 0);
+    Ok(all)
+}
+
+/// Resources of the fields that a run asks for in addition to the winds.
+fn requested_resources(
+    met: &MeteorologyResidency,
+    [retained, loading]: [u64; 2],
+) -> Result<Vec<Resource>, CohortPlanError> {
+    let mut all = Vec::new();
+    if met.air_density || met.pbl_surface || met.tropopause {
         all.extend(density_uploads(met, [retained, loading])?);
     }
     if met.pbl_surface {
         all.extend(pbl_resources(met, retained)?);
     }
-    all.retain(|resource| resource.buffers > 0);
+    if met.tropopause {
+        all.extend(tropopause_resources(met)?);
+    }
     Ok(all)
 }
 
@@ -576,7 +592,46 @@ fn pbl_resources(
     }))
 }
 
-/// Temperature, humidity and coefficients of the analyses with density or PBL grids.
+/// Height and status of the tropopause, and the readback of the status.
+fn tropopause_resources(met: &MeteorologyResidency) -> Result<[Resource; 4], CohortPlanError> {
+    use ResourceLifetime::{Preparation, Run};
+    use ResourcePlace::{DeviceStorage, Staging};
+
+    let field = product("tropopause_fields", &[met.columns()?, WORD])?;
+    let [resident, cached, loading] = [
+        met.resident_analyses,
+        met.cached_analyses,
+        met.loading_analyses,
+    ]
+    .map(u64::from);
+    let planes = TROPOPAUSE_PLANES;
+    Ok([
+        ("tropopause_fields", Run, DeviceStorage, planes * resident),
+        (
+            "cached_tropopause_fields",
+            Run,
+            DeviceStorage,
+            planes * cached,
+        ),
+        (
+            "loading_tropopause_fields",
+            Run,
+            DeviceStorage,
+            planes * loading,
+        ),
+        ("tropopause_status_readback", Preparation, Staging, loading),
+    ]
+    .map(|(name, lifetime, place, buffers)| Resource {
+        name,
+        owner: meteorology_owner(met),
+        lifetime,
+        place,
+        buffers,
+        size: Size::Fixed(field),
+    }))
+}
+
+/// Temperature, humidity and coefficients of the analyses with density, PBL grids or tropopause.
 fn density_uploads(
     met: &MeteorologyResidency,
     [retained, loading]: [u64; 2],

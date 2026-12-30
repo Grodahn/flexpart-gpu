@@ -908,6 +908,19 @@
    "comparison": "Exact raw bytes for regeneration; binary32 replay and candidate rules in registration.json. No device result."
   },
   {
+   "id": "PHYS-TURBULENT-X-743",
+   "title": "Conversion of the turbulent horizontal displacement to grid units on FLEXPART 11.2",
+   "kind": "direct_routine_oracle",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "scripts/turbulence/turbulent_x_oracle.f90",
+    "scripts/turbulence/turbulent_x_oracle.sh",
+    "fixtures/turbulence/turbulent-x-743-v1/"
+   ],
+   "sha256": "dc7054c8e6f0904d86162861fc53629301be3ec6ce3d3398a61f085c9555272e",
+   "comparison": "Registered rule and bound in registration.json, with one amendment before any device value. No device result. Exact raw bytes for regeneration."
+  },
+  {
    "id": "MET-TROPOPAUSE-651",
    "title": "Thermal tropopause height of calcpar on FLEXPART 11.2",
    "kind": "direct_routine_oracle",
@@ -917,7 +930,7 @@
     "scripts/meteorology/tropopause_oracle.sh",
     "fixtures/meteorology/tropopause-651-v1/"
    ],
-   "sha256": "5d8ce859db9b5da4e5edeff9669412b64abbea66f6537bf089933f591998f70a",
+   "sha256": "b05726fb021fa8fbf063901c22b7a4945ce1131b5d62a3ba7150ba5b010cb23e",
    "comparison": "Exact raw bytes for regeneration; binary32 replay and candidate rules in registration.json. No device result."
   },
   {

@@ -9,6 +9,7 @@
 //! The formulas, their FLEXPART origin and the differences are in
 //! `src/shaders/hanna_profiles.wgsl`. `src/physics/hanna.rs` repeats them on the CPU.
 
+use std::cell::RefCell;
 use std::mem::size_of;
 
 use bytemuck::{Pod, Zeroable};
@@ -68,6 +69,8 @@ fn checked_byte_len<T>(len: usize, field: &'static str) -> Result<usize, GpuHann
 pub struct HannaParamsOutputBuffer {
     pub buffer: wgpu::Buffer,
     particle_count: usize,
+    /// Run status and fatal word of the inputs that the last recorded profiles come from.
+    run_status: RefCell<Option<(wgpu::Buffer, u32)>>,
 }
 
 impl HannaParamsOutputBuffer {
@@ -92,7 +95,13 @@ impl HannaParamsOutputBuffer {
         Ok(Self {
             buffer,
             particle_count,
+            run_status: RefCell::new(None),
         })
+    }
+
+    /// Run status and fatal word for the second stage, or `None` before the first stage.
+    pub(crate) fn run_status(&self) -> Option<(wgpu::Buffer, u32)> {
+        self.run_status.borrow().clone()
     }
 
     #[must_use]
@@ -327,6 +336,7 @@ pub fn encode_hanna_params_gpu_with_kernel(
         cpass.set_bind_group(0, &bind_group, &[]);
         super::dispatch_1d(&mut cpass, params.particle_count, kernel.workgroup_size_x);
     }
+    *output.run_status.borrow_mut() = Some((run_status.clone(), inputs.fatal_word()));
     Ok(())
 }
 
@@ -339,7 +349,7 @@ mod tests {
     use crate::gpu::{prescribed_pbl::prescribed_pbl, GpuError, PrescribedPblSamples};
     use crate::particles::{Particle, ParticleInit, ParticleStore, MAX_SPECIES};
     use crate::pbl::PblState;
-    use crate::physics::{compute_hanna_params, obukhov_length_from_inverse, HannaInputs};
+    use crate::physics::{compute_hanna_params, turbulence_obukhov_length, HannaInputs};
 
     fn make_particle(x: f32, y: f32, z: f32) -> Particle {
         let cell_x = x.floor() as i32;
@@ -371,7 +381,7 @@ mod tests {
         compute_hanna_params(HannaInputs {
             ust: pbl.ustar[[i, j]],
             wst: pbl.wstar[[i, j]],
-            ol: obukhov_length_from_inverse(pbl.oli[[i, j]]),
+            ol: turbulence_obukhov_length(pbl.oli[[i, j]]),
             h: pbl.hmix[[i, j]],
             z: particle.pos_z,
         })

@@ -1,0 +1,722 @@
+{
+  "cases": {
+    "order": {
+      "effect_of_a_zero_gradient": {
+        "neutral": {
+          "compared_lanes": 11,
+          "height_m": {
+            "largest": 1.876,
+            "median": 0.3323
+          },
+          "w_over_sigw": {
+            "largest": 0.01815,
+            "median": 0.004395
+          }
+        },
+        "stable": {
+          "compared_lanes": 12,
+          "height_m": {
+            "largest": 1.663,
+            "median": 0.03491
+          },
+          "w_over_sigw": {
+            "largest": 0.02028,
+            "median": 0.001483
+          }
+        },
+        "unstable": {
+          "compared_lanes": 12,
+          "height_m": {
+            "largest": 14.43,
+            "median": 1.845
+          },
+          "w_over_sigw": {
+            "largest": 0.1462,
+            "median": 0.01085
+          }
+        }
+      },
+      "equal_words": 288,
+      "largest_bound_w": 4.161e-05,
+      "largest_bound_z_m": 0.006242,
+      "largest_difference_of_the_controls": {
+        "each_substep": {
+          "height_m": 15.47,
+          "w_over_sigw": 0.7916
+        },
+        "quotient_on_grid": {
+          "height_m": 0.822,
+          "w_over_sigw": 0.008274
+        },
+        "start_height_only": {
+          "height_m": 4.653,
+          "w_over_sigw": 0.09518
+        },
+        "zero_quotient": {
+          "height_m": 14.43,
+          "w_over_sigw": 0.7583
+        }
+      },
+      "largest_share_of_the_replay": 0.0,
+      "quotient_per_m": [
+        -0.002526,
+        0.0003648
+      ],
+      "rejected": {
+        "each_substep": {
+          "neutral explicit": [
+            26,
+            52
+          ],
+          "neutral exponential": [
+            32,
+            32
+          ],
+          "stable explicit": [
+            13,
+            44
+          ],
+          "stable exponential": [
+            39,
+            40
+          ],
+          "unstable explicit": [
+            32,
+            56
+          ],
+          "unstable exponential": [
+            28,
+            28
+          ]
+        },
+        "quotient_on_grid": {
+          "neutral explicit": [
+            39,
+            52
+          ],
+          "neutral exponential": [
+            32,
+            32
+          ],
+          "stable explicit": [
+            6,
+            44
+          ],
+          "stable exponential": [
+            29,
+            40
+          ],
+          "unstable explicit": [
+            43,
+            56
+          ],
+          "unstable exponential": [
+            26,
+            28
+          ]
+        },
+        "start_height_only": {
+          "neutral explicit": [
+            13,
+            22
+          ],
+          "neutral exponential": [
+            14,
+            14
+          ],
+          "stable explicit": [
+            7,
+            18
+          ],
+          "stable exponential": [
+            18,
+            18
+          ],
+          "unstable explicit": [
+            25,
+            28
+          ],
+          "unstable exponential": [
+            8,
+            8
+          ]
+        },
+        "zero_quotient": {
+          "neutral explicit": [
+            52,
+            52
+          ],
+          "neutral exponential": [
+            32,
+            32
+          ],
+          "stable explicit": [
+            41,
+            44
+          ],
+          "stable exponential": [
+            38,
+            40
+          ],
+          "unstable explicit": [
+            55,
+            56
+          ],
+          "unstable exponential": [
+            28,
+            28
+          ]
+        }
+      },
+      "rows": 288,
+      "smallest_margin": 203.1,
+      "updates": {
+        "neutral explicit": 52,
+        "neutral exponential": 32,
+        "stable explicit": 44,
+        "stable exponential": 40,
+        "unstable explicit": 56,
+        "unstable exponential": 28
+      }
+    },
+    "real-lowland": {
+      "effect_of_a_zero_gradient": {
+        "neutral": {
+          "compared_lanes": 12,
+          "height_m": {
+            "largest": 0.8458,
+            "median": 0.2312
+          },
+          "w_over_sigw": {
+            "largest": 0.0069,
+            "median": 0.004085
+          }
+        },
+        "stable": {
+          "compared_lanes": 12,
+          "height_m": {
+            "largest": 0.367,
+            "median": 0.08994
+          },
+          "w_over_sigw": {
+            "largest": 0.003073,
+            "median": 0.0015
+          }
+        },
+        "unstable": {
+          "compared_lanes": 12,
+          "height_m": {
+            "largest": 3.487,
+            "median": 1.62
+          },
+          "w_over_sigw": {
+            "largest": 0.01491,
+            "median": 0.01179
+          }
+        }
+      },
+      "equal_words": 288,
+      "largest_bound_w": 3.968e-05,
+      "largest_bound_z_m": 0.005989,
+      "largest_difference_of_the_controls": {
+        "each_substep": {
+          "height_m": 0.4736,
+          "w_over_sigw": 0.004652
+        },
+        "quotient_on_grid": {
+          "height_m": 0.002731,
+          "w_over_sigw": 2.784e-05
+        },
+        "start_height_only": {
+          "height_m": 0.1432,
+          "w_over_sigw": 0.003876
+        },
+        "zero_quotient": {
+          "height_m": 3.487,
+          "w_over_sigw": 0.01491
+        }
+      },
+      "largest_share_of_the_replay": 0.0,
+      "quotient_per_m": [
+        -0.000283,
+        -7.664e-05
+      ],
+      "rejected": {
+        "each_substep": {
+          "neutral explicit": [
+            17,
+            52
+          ],
+          "neutral exponential": [
+            28,
+            32
+          ],
+          "stable explicit": [
+            4,
+            44
+          ],
+          "stable exponential": [
+            33,
+            40
+          ],
+          "unstable explicit": [
+            25,
+            56
+          ],
+          "unstable exponential": [
+            28,
+            28
+          ]
+        },
+        "quotient_on_grid": {
+          "neutral explicit": [
+            0,
+            52
+          ],
+          "neutral exponential": [
+            0,
+            32
+          ],
+          "stable explicit": [
+            0,
+            44
+          ],
+          "stable exponential": [
+            0,
+            40
+          ],
+          "unstable explicit": [
+            0,
+            56
+          ],
+          "unstable exponential": [
+            0,
+            28
+          ]
+        },
+        "start_height_only": {
+          "neutral explicit": [
+            14,
+            22
+          ],
+          "neutral exponential": [
+            13,
+            14
+          ],
+          "stable explicit": [
+            0,
+            18
+          ],
+          "stable exponential": [
+            16,
+            18
+          ],
+          "unstable explicit": [
+            21,
+            28
+          ],
+          "unstable exponential": [
+            8,
+            8
+          ]
+        },
+        "zero_quotient": {
+          "neutral explicit": [
+            52,
+            52
+          ],
+          "neutral exponential": [
+            32,
+            32
+          ],
+          "stable explicit": [
+            42,
+            44
+          ],
+          "stable exponential": [
+            40,
+            40
+          ],
+          "unstable explicit": [
+            56,
+            56
+          ],
+          "unstable exponential": [
+            28,
+            28
+          ]
+        }
+      },
+      "rows": 288,
+      "smallest_margin": 203.1,
+      "updates": {
+        "neutral explicit": 52,
+        "neutral exponential": 32,
+        "stable explicit": 44,
+        "stable exponential": 40,
+        "unstable explicit": 56,
+        "unstable exponential": 28
+      }
+    },
+    "real-relief": {
+      "effect_of_a_zero_gradient": {
+        "neutral": {
+          "compared_lanes": 12,
+          "height_m": {
+            "largest": 1.352,
+            "median": 0.3702
+          },
+          "w_over_sigw": {
+            "largest": 0.01053,
+            "median": 0.005511
+          }
+        },
+        "stable": {
+          "compared_lanes": 12,
+          "height_m": {
+            "largest": 0.5348,
+            "median": 0.1184
+          },
+          "w_over_sigw": {
+            "largest": 0.004477,
+            "median": 0.00223
+          }
+        },
+        "unstable": {
+          "compared_lanes": 12,
+          "height_m": {
+            "largest": 3.792,
+            "median": 2.199
+          },
+          "w_over_sigw": {
+            "largest": 0.02325,
+            "median": 0.01343
+          }
+        }
+      },
+      "equal_words": 288,
+      "largest_bound_w": 4.05e-05,
+      "largest_bound_z_m": 0.006062,
+      "largest_difference_of_the_controls": {
+        "each_substep": {
+          "height_m": 3.336,
+          "w_over_sigw": 0.03033
+        },
+        "quotient_on_grid": {
+          "height_m": 0.01442,
+          "w_over_sigw": 0.0001262
+        },
+        "start_height_only": {
+          "height_m": 1.009,
+          "w_over_sigw": 0.02061
+        },
+        "zero_quotient": {
+          "height_m": 3.792,
+          "w_over_sigw": 0.02325
+        }
+      },
+      "largest_share_of_the_replay": 0.0,
+      "quotient_per_m": [
+        -0.0003131,
+        0.0004501
+      ],
+      "rejected": {
+        "each_substep": {
+          "neutral explicit": [
+            18,
+            52
+          ],
+          "neutral exponential": [
+            32,
+            32
+          ],
+          "stable explicit": [
+            6,
+            44
+          ],
+          "stable exponential": [
+            40,
+            40
+          ],
+          "unstable explicit": [
+            31,
+            56
+          ],
+          "unstable exponential": [
+            28,
+            28
+          ]
+        },
+        "quotient_on_grid": {
+          "neutral explicit": [
+            10,
+            52
+          ],
+          "neutral exponential": [
+            26,
+            32
+          ],
+          "stable explicit": [
+            4,
+            44
+          ],
+          "stable exponential": [
+            34,
+            40
+          ],
+          "unstable explicit": [
+            14,
+            56
+          ],
+          "unstable exponential": [
+            21,
+            28
+          ]
+        },
+        "start_height_only": {
+          "neutral explicit": [
+            12,
+            22
+          ],
+          "neutral exponential": [
+            13,
+            14
+          ],
+          "stable explicit": [
+            3,
+            18
+          ],
+          "stable exponential": [
+            18,
+            18
+          ],
+          "unstable explicit": [
+            24,
+            28
+          ],
+          "unstable exponential": [
+            8,
+            8
+          ]
+        },
+        "zero_quotient": {
+          "neutral explicit": [
+            52,
+            52
+          ],
+          "neutral exponential": [
+            32,
+            32
+          ],
+          "stable explicit": [
+            42,
+            44
+          ],
+          "stable exponential": [
+            40,
+            40
+          ],
+          "unstable explicit": [
+            56,
+            56
+          ],
+          "unstable exponential": [
+            28,
+            28
+          ]
+        }
+      },
+      "rows": 288,
+      "smallest_margin": 203.1,
+      "updates": {
+        "neutral explicit": 52,
+        "neutral exponential": 32,
+        "stable explicit": 44,
+        "stable exponential": 40,
+        "unstable explicit": 56,
+        "unstable exponential": 28
+      }
+    },
+    "superadiabatic": {
+      "effect_of_a_zero_gradient": {
+        "neutral": {
+          "compared_lanes": 12,
+          "height_m": {
+            "largest": 12.29,
+            "median": 0.4987
+          },
+          "w_over_sigw": {
+            "largest": 0.09888,
+            "median": 0.004473
+          }
+        },
+        "stable": {
+          "compared_lanes": 12,
+          "height_m": {
+            "largest": 4.826,
+            "median": 0.0329
+          },
+          "w_over_sigw": {
+            "largest": 0.04034,
+            "median": 0.001416
+          }
+        },
+        "unstable": {
+          "compared_lanes": 12,
+          "height_m": {
+            "largest": 18.92,
+            "median": 2.69
+          },
+          "w_over_sigw": {
+            "largest": 0.196,
+            "median": 0.01188
+          }
+        }
+      },
+      "equal_words": 288,
+      "largest_bound_w": 4.759e-05,
+      "largest_bound_z_m": 0.007048,
+      "largest_difference_of_the_controls": {
+        "each_substep": {
+          "height_m": 21.19,
+          "w_over_sigw": 0.1993
+        },
+        "quotient_on_grid": {
+          "height_m": 0.1343,
+          "w_over_sigw": 0.001447
+        },
+        "start_height_only": {
+          "height_m": 6.56,
+          "w_over_sigw": 0.1336
+        },
+        "zero_quotient": {
+          "height_m": 18.92,
+          "w_over_sigw": 0.196
+        }
+      },
+      "largest_share_of_the_replay": 0.0,
+      "quotient_per_m": [
+        -8.352e-05,
+        0.003992
+      ],
+      "rejected": {
+        "each_substep": {
+          "neutral explicit": [
+            26,
+            52
+          ],
+          "neutral exponential": [
+            32,
+            32
+          ],
+          "stable explicit": [
+            12,
+            44
+          ],
+          "stable exponential": [
+            39,
+            40
+          ],
+          "unstable explicit": [
+            32,
+            56
+          ],
+          "unstable exponential": [
+            28,
+            28
+          ]
+        },
+        "quotient_on_grid": {
+          "neutral explicit": [
+            10,
+            52
+          ],
+          "neutral exponential": [
+            32,
+            32
+          ],
+          "stable explicit": [
+            4,
+            44
+          ],
+          "stable exponential": [
+            27,
+            40
+          ],
+          "unstable explicit": [
+            4,
+            56
+          ],
+          "unstable exponential": [
+            19,
+            28
+          ]
+        },
+        "start_height_only": {
+          "neutral explicit": [
+            13,
+            22
+          ],
+          "neutral exponential": [
+            14,
+            14
+          ],
+          "stable explicit": [
+            7,
+            18
+          ],
+          "stable exponential": [
+            18,
+            18
+          ],
+          "unstable explicit": [
+            25,
+            28
+          ],
+          "unstable exponential": [
+            8,
+            8
+          ]
+        },
+        "zero_quotient": {
+          "neutral explicit": [
+            52,
+            52
+          ],
+          "neutral exponential": [
+            32,
+            32
+          ],
+          "stable explicit": [
+            42,
+            44
+          ],
+          "stable exponential": [
+            38,
+            40
+          ],
+          "unstable explicit": [
+            56,
+            56
+          ],
+          "unstable exponential": [
+            28,
+            28
+          ]
+        }
+      },
+      "rows": 288,
+      "smallest_margin": 30.93,
+      "updates": {
+        "neutral explicit": 52,
+        "neutral exponential": 32,
+        "stable explicit": 44,
+        "stable exponential": 40,
+        "unstable explicit": 56,
+        "unstable exponential": 28
+      }
+    }
+  },
+  "schema": "flexpart-gpu.density-drift-report.v1",
+  "verdict": "Original values, replay of the documented rule and bounds. No device result."
+}

@@ -845,6 +845,19 @@
    "comparison": "Exact raw bytes for regeneration; binary32 replay in registration.json. Rules for the device fields (device-registration.json) and samples (sampling-registration.json); no device result."
   },
   {
+   "id": "PHYS-DENSITY-DRIFT-625",
+   "title": "Density term of the Gaussian Langevin drift with the density pair of each pass on FLEXPART 11.2",
+   "kind": "direct_routine_oracle",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "scripts/turbulence/density_drift_oracle.f90",
+    "scripts/turbulence/density_drift_oracle.sh",
+    "fixtures/turbulence/density-drift-625-v1/"
+   ],
+   "sha256": "d95d4d046bc15f2d40e3c13d7d23973fd2a8b28d693fa63bfaa56e9fdd36fcd1",
+   "comparison": "Exact raw bytes for regeneration; binary32 replay and one bound for each row from registration.json. No device result. era5-effect.json is a replay on real columns, not an original run."
+  },
+  {
    "id": "PHYS-ZERO-STRESS-649",
    "title": "Zero surface-stress pairs in the ECMWF reader of FLEXPART 11.2",
    "kind": "direct_routine_oracle",
@@ -880,8 +893,8 @@
     "scripts/turbulence/convective_oracle.sh",
     "fixtures/turbulence/convective-pbl-63-v1/"
    ],
-   "sha256": "c3dd4628b7a8ade3b58669a79c2994a5c619311de008fe32cd956e41c622738d",
-   "comparison": "Exact raw bytes for regeneration; binary32 replay in registration.json. Rule for the device derivation of section P (device-registration-667.json); no device result for the other sections."
+   "sha256": "ea0f25fa793dcc54f6bbf298bd1cbbd540a03aa365bae34af30c6027a4789a13",
+   "comparison": "Exact raw bytes for regeneration; binary32 replay in registration.json. Rules for the device derivation of section P (device-registration-667.json) and for the profile selection in group option-off of section T (device-registration-668.json); no device result for the other sections."
   },
   {
    "id": "PHYS-CALCPAR-REAL-667",
@@ -920,6 +933,19 @@
    ],
    "sha256": "65692933dcff6ddf84907fa1481bcdb06c938e0fcd8c3130128f082024509067",
    "comparison": "Registered rule and bound in registration.json, with one amendment before any device value. No device result. Exact raw bytes for regeneration."
+  },
+  {
+   "id": "PHYS-WIND-FRAME-757",
+   "title": "Direction of the turbulent horizontal displacement on FLEXPART 11.2",
+   "kind": "direct_routine_oracle",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "scripts/turbulence/wind_frame_oracle.f90",
+    "scripts/turbulence/wind_frame_oracle.sh",
+    "fixtures/turbulence/wind-frame-757-v1/"
+   ],
+   "sha256": "8b9209b2a5c6beb811de7498958b62727b60b8abe34c20bdc0743d39c83e9e3c",
+   "comparison": "Registered rule and bound in registration.json. No device result. Exact raw bytes for regeneration."
   },
   {
    "id": "MET-TROPOPAUSE-651",
@@ -1359,6 +1385,17 @@
    ],
    "sha256": "18bf1b9b5b3bc386473544334347e7dfbc19dfb8424abaf35c77f9fbee2cb762",
    "comparison": "scripts/corpus/field_evidence.py derives meteorology.oracle_transformation from the bound artifacts. Input evidence only; #52 verdict INPUT_EQUIVALENCE_NOT_DEMONSTRATED."
+  },
+  {
+   "id": "CORPUS-DENSITY-PAIR-RULE-760",
+   "title": "Registered rounding rule for the density pair in the vertical check of the #673 evidence",
+   "kind": "input_definition",
+   "basis": "project",
+   "paths": [
+    "fixtures/corpus/density-pair-760-v1/"
+   ],
+   "sha256": "d2b232db1ec94b64be331f82b8fed58d529712371744b638b60d358f692db46a",
+   "comparison": "Bound from the operation counts of #625 for scripts/corpus/field_evidence.py. A rule only; no candidate value and no verdict."
   },
   {
    "id": "CORPUS-ORIGINAL-RESOLVED-151",

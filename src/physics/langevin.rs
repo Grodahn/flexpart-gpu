@@ -103,34 +103,13 @@ fn validate_step(step: LangevinStep) -> Result<(), LangevinError> {
 }
 
 #[inline]
-fn sanitize_positive(value: f32) -> f32 {
-    if value.is_finite() && value > 0.0 {
-        value
-    } else {
-        0.0
-    }
-}
-
-#[inline]
 fn update_horizontal_component(previous: f32, sigma: f32, tl: f32, dt: f32, eta: f32) -> f32 {
-    let sigma = sanitize_positive(sigma);
-    let tl = sanitize_positive(tl);
-    if tl == 0.0 {
-        return 0.0;
-    }
-
     let ratio = dt / tl;
-    let next = if ratio < 0.5 {
+    if ratio < 0.5 {
         (1.0 - ratio) * previous + eta * sigma * (2.0 * ratio).max(0.0).sqrt()
     } else {
         let corr = (-ratio).exp();
         corr * previous + eta * sigma * (1.0 - corr * corr).max(0.0).sqrt()
-    };
-
-    if next.is_finite() {
-        next
-    } else {
-        0.0
     }
 }
 
@@ -143,25 +122,14 @@ fn update_vertical_component(
     rho_grad_over_rho: f32,
     eta: f32,
 ) -> f32 {
-    let sigma_w = sanitize_positive(params.sigw);
-    let tlw = sanitize_positive(params.tlw);
-    if tlw == 0.0 {
-        return 0.0;
-    }
-
-    let drift = params.dsigwdz + rho_grad_over_rho * sigma_w;
+    let tlw = params.tlw;
+    let drift = params.dsigwdz + rho_grad_over_rho * params.sigw;
     let ratio = dt / tlw;
-    let next = if ratio < 0.5 {
+    if ratio < 0.5 {
         (1.0 - ratio) * previous + eta * (2.0 * ratio).max(0.0).sqrt() + dt * drift
     } else {
         let corr = (-ratio).exp();
         corr * previous + eta * (1.0 - corr * corr).max(0.0).sqrt() + tlw * (1.0 - corr) * drift
-    };
-
-    if next.is_finite() {
-        next
-    } else {
-        0.0
     }
 }
 

@@ -265,6 +265,25 @@ variant and baseline verdicts are separate. Report the paired change
 counts and largest changes, with the existing means, second moments,
 bins, correlations and endpoint counts for both captures.
 
+On GitHub-hosted Lavapipe at `f05b5f28d934c605dbe61a82733d6de3ca2819e5`,
+both routes passed the stable-log experiment and returned bitwise equal
+variant readbacks. The unmodified readback hash also matched the earlier
+baseline. For the maximum word the variant gave
+`log(u) = -5.960464477539063e-8` and radius `0.0003452669770922512`.
+The maximum error of the two forced components was `2.50e-11`, below the
+registered `2e-5`. The unmodified control still failed.
+
+In each route, 1,552 of 393,216 sampled components changed. The maximum
+paired change was `1.99969e-5`. Across the six lanes, the largest changes
+in mean, second moment and variance were `5.49e-10`, `7.13e-11` and
+`7.12e-11`. All 34-bin histograms, extrema and signed
+endpoint counts agreed with the baseline. Fifty-four statistical tests
+passed per route. The 12 signed endpoint tests and the ±3 support check
+still rejected the unbounded law. This is a numerical result on the
+tested software adapter. It leaves clipping and hardware qualification
+open. [Hosted run](https://github.com/Grodahn/flexpart-gpu/actions/runs/52767271292).
+[Paired readbacks, traces and verdicts](https://github.com/Grodahn/flexpart-gpu/actions/runs/52767271292/artifacts/18246593836).
+
 ## Deferred commands
 
 Run only after the maintainer releases the workstation from #614 and

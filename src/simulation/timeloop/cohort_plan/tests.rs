@@ -737,12 +737,13 @@ fn test_cohort_plan_turbulence_adds_exactly_its_resources() {
 /// Every run with turbulence that the plan leaves out is refused by its own name (#113 P7).
 #[test]
 fn test_cohort_plan_turbulence_refuses_what_it_does_not_count() {
-    let refused = |change: fn(&mut CohortPlanRequest)| {
+    type Change = fn(&mut CohortPlanRequest);
+    let refused = |change: Change| {
         let mut request = turbulence_request(10);
         change(&mut request);
         CohortPlan::new(&request).expect_err("refused").to_string()
     };
-    let cases: [(fn(&mut CohortPlanRequest), &str); 10] = [
+    let cases: [(Change, &str); 10] = [
         (|r| r.features.compaction = true, "particle compaction"),
         (
             |r| r.features.separated_turbulence = true,

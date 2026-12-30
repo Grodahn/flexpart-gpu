@@ -183,8 +183,9 @@ construction still allocates the existing GPU resources.
 Set `x_displacement_scaling` to
 `ForwardXDisplacementScaling::StageLocalLatitude` to apply the original
 regional `update_xy` X metric at each stage's own latitude (#286). The
-selection requires this mode and a non-periodic lon/lat grid inside the
-poles. The [#286 report](https://github.com/Grodahn/flexpart-gpu/blob/9634d1b08de0d4544953db4d21bc9520ac7339a1/docs/research/m1-petterssen-x-286.md) gives the
+selection requires canonical sources and a non-periodic lon/lat grid inside the
+poles. The standard mode admits it too and converts the turbulent displacement
+with it ([#743](research/turbulent-x-scaling-743.md)). The legacy diagnostic route refuses it. The [#286 report](https://github.com/Grodahn/flexpart-gpu/blob/9634d1b08de0d4544953db4d21bc9520ac7339a1/docs/research/m1-petterssen-x-286.md) gives the
 resident predictor handoff and the failure contract; the
 [11.2 rebaseline](research/m1-rebaseline-11.2-325.md) gives the original comparison. The default keeps the run-owned fixed X scale.
 

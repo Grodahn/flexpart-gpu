@@ -931,7 +931,7 @@
     "scripts/turbulence/turbulent_x_oracle.sh",
     "fixtures/turbulence/turbulent-x-743-v1/"
    ],
-   "sha256": "dc7054c8e6f0904d86162861fc53629301be3ec6ce3d3398a61f085c9555272e",
+   "sha256": "65692933dcff6ddf84907fa1481bcdb06c938e0fcd8c3130128f082024509067",
    "comparison": "Registered rule and bound in registration.json, with one amendment before any device value. No device result. Exact raw bytes for regeneration."
   },
   {

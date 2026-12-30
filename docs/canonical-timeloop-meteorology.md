@@ -157,7 +157,7 @@ read the sampled u\*, w\*, 1/L and mixing height of their lane ([owner](../src/g
 | Verdict, canonical | the fatal word of the transport status, which corrector, step guard, ledger audit and backward commit check |
 | Verdict, host winds | a copy of the same word, read at the next wait that the path has anyway, at the latest before a result: `RefusedPblSample`. Without synchronization in each step the error appears one step later |
 | Horizontal extent | a full circle of longitude is refused (`Unsupported`), also with host winds. So is a grid that crosses the end of its longitude range. A grid across the date line with 0-360 longitudes needs no wrap |
-| Memory | 52 bytes for each particle slot, allocated by the first step with turbulence. A deterministic run has none of it. The plan entry belongs to P7 |
+| Memory | 52 bytes for each particle slot, allocated by the first step with turbulence. A deterministic run has none of it. The [cohort plan](cohort-planning.md#one-cohort-with-turbulence) counts them for one cohort |
 
 The Hanna profile still uses the height after the transport (#642).
 

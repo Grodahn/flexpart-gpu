@@ -671,6 +671,162 @@ fn test_cohort_plan_unsupported_features_are_refused_by_name() {
     assert!(CohortRunFeatures::of_run(&config, mode, false).deposition_probabilities);
 }
 
+/// One cohort with turbulence on the stage B grid.
+fn turbulence_request(particles: u64) -> CohortPlanRequest {
+    CohortPlanRequest {
+        features: CohortRunFeatures::STANDARD,
+        meteorology: STAGE_B.with_pbl_surface(),
+        ..request(particles)
+    }
+}
+
+/// The plan with turbulence is the deterministic one of the same weather and four rows more (#113 P7).
+#[test]
+fn test_cohort_plan_turbulence_adds_exactly_its_resources() {
+    for particles in [1, 1_000_000] {
+        let standard = turbulence_request(particles);
+        let deterministic = CohortPlanRequest {
+            features: CohortRunFeatures::DETERMINISTIC,
+            ..standard
+        };
+        let [plan, base] = [standard, deterministic].map(|r| CohortPlan::new(&r).expect("plan"));
+        let (added, kept): (Vec<_>, Vec<_>) = plan
+            .resources
+            .iter()
+            .copied()
+            .partition(|resource| resource.name.starts_with("turbulence_"));
+        assert_eq!(kept, base.resources);
+        let rows: Vec<_> = added
+            .iter()
+            .map(|r| {
+                assert_eq!(r.owner, ResourceOwner::Cohort, "{}", r.name);
+                assert_eq!(r.lifetime, ResourceLifetime::Run, "{}", r.name);
+                (r.name, r.place, r.buffers * r.bytes_per_buffer)
+            })
+            .collect();
+        let storage = ResourcePlace::DeviceStorage;
+        assert_eq!(
+            rows,
+            [
+                ("turbulence_queries", storage, 32 * particles),
+                ("turbulence_lane_status", storage, 4 * particles + 4),
+                ("turbulence_pbl_samples", storage, 16 * particles),
+                ("turbulence_control", ResourcePlace::DeviceControl, 1_024),
+            ]
+        );
+        // 52 bytes for each slot. They count in every phase, on the device only.
+        let bytes = 52 * particles + 4 + 1_024;
+        let peak = |plan: &CohortPlan| plan.gpu.batch_peak_bytes;
+        assert_eq!(peak(&plan) - peak(&base), bytes);
+        assert_eq!(
+            plan.gpu.cohort_resident_bytes - base.gpu.cohort_resident_bytes,
+            bytes
+        );
+        assert_eq!(plan.host, base.host);
+        assert_eq!((plan.cohort_count, plan.batch_count), (1, 1));
+
+        // The report states what it does not say.
+        assert_eq!(plan.assumptions[..ASSUMPTIONS.len()], base.assumptions);
+        assert!(plan
+            .assumptions
+            .last()
+            .is_some_and(|text| text.contains("not scientifically complete")));
+    }
+}
+
+/// Every run with turbulence that the plan leaves out is refused by its own name (#113 P7).
+#[test]
+fn test_cohort_plan_turbulence_refuses_what_it_does_not_count() {
+    type Change = fn(&mut CohortPlanRequest);
+    let refused = |change: Change| {
+        let mut request = turbulence_request(10);
+        change(&mut request);
+        CohortPlan::new(&request).expect_err("refused").to_string()
+    };
+    let cases: [(Change, &str); 10] = [
+        (|r| r.features.compaction = true, "particle compaction"),
+        (
+            |r| r.features.separated_turbulence = true,
+            "separated turbulence kernels",
+        ),
+        (|r| r.features.spatial_sort = true, "host spatial sort"),
+        (
+            |r| r.features.deposition_probabilities = true,
+            "deposition probability output",
+        ),
+        (
+            |r| r.features.concentration_output = true,
+            "concentration output",
+        ),
+        (|r| r.features.deposition.dry = true, "dry deposition"),
+        (|r| r.features.deposition.wet = true, "wet deposition"),
+        (
+            |r| r.features.sampling_order = TransportSamplingOrder::CellIndex,
+            "only deterministic forward advection",
+        ),
+        (
+            |r| r.meteorology.pbl_surface = false,
+            "turbulence without the PBL grids of the weather stream",
+        ),
+        (
+            |r| r.meteorology.preparation_between_steps = true,
+            "turbulence with a preparation between two steps",
+        ),
+    ];
+    for (change, name) in cases {
+        let error = refused(change);
+        assert!(error.ends_with(name), "{name}: {error}");
+    }
+
+    // The driver has both deposition operators unless the configuration disables them.
+    let config = ForwardTimeLoopConfig::default();
+    let features = |mode| CohortRunFeatures::of_run(&config, mode, false).deposition;
+    assert_eq!(features(ForwardTimeLoopMode::Standard), config.deposition);
+    assert!(config.deposition.dry && config.deposition.wet);
+    assert_eq!(
+        features(ForwardTimeLoopMode::DeterministicAdvectionOnly),
+        ForwardDepositionOperators::NONE
+    );
+
+    // The scheduler of the cohorts still runs deterministic advection only.
+    assert_eq!(
+        CohortRunFeatures::STANDARD.require_supported(),
+        Err(CohortPlanError::UnsupportedFeature(
+            "forward physics beyond deterministic advection"
+        ))
+    );
+    assert_eq!(CohortRunFeatures::DETERMINISTIC.require_supported(), Ok(()));
+}
+
+/// A population that needs a second cohort is refused with the limit, at exactly one byte (#113 P7).
+#[test]
+fn test_cohort_plan_turbulence_needs_one_cohort() {
+    let mut request = turbulence_request(1_000_000);
+    let peak = CohortPlan::new(&request)
+        .expect("plan")
+        .gpu
+        .batch_peak_bytes;
+    request.gpu_budget = budget(peak);
+    assert_eq!(CohortPlan::new(&request).expect("fits").cohort_count, 1);
+    request.gpu_budget = budget(peak - 1);
+    let error = CohortPlan::new(&request).expect_err("two cohorts");
+    assert_eq!(
+        error,
+        CohortPlanError::SeveralCohorts {
+            cohorts: 2,
+            limit: LimitingConstraint {
+                limit: LimitingResource::GpuBudget,
+                required: peak,
+                available: peak - 1,
+            },
+        }
+    );
+    // The same run without turbulence is divided.
+    request.features = CohortRunFeatures::DETERMINISTIC;
+    request.gpu_budget = budget(peak * 2 / 3);
+    assert!(CohortPlan::new(&request).expect("plan").cohort_count > 1);
+}
+
 #[test]
 fn test_cohort_plan_invalid_device_steps_and_meteorology_are_refused() {
     let mut few_bindings = request(10);

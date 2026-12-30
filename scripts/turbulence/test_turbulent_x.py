@@ -61,6 +61,15 @@ class TurbulentX(unittest.TestCase):
             with self.subTest(kind=kind):
                 self.rejected(lambda original, kind=kind: original[kind].popitem(), "missing or additional rows")
 
+    def test_device_rows_are_the_registered_sections_with_limits(self):
+        rows = turbulent.device_rows(self.registration, self.original)["rows"]
+        self.assertEqual([row["row"] for row in rows],
+                         [n for n, row in enumerate(self.rows, 1) if row["section"] in ("main", "edge")])
+        self.assertEqual((len(rows), sum(row["stops"] for row in rows)), (197, 4))
+        for row in rows:
+            self.assertEqual(row["winds_m_s"][1] is None, row["stops"])
+            self.assertTrue(all(0 < bound <= 3e-6 for bound in row["bound"]))
+
     def test_rows_that_accept_a_wrong_rule_fail(self):
         """Without a displacement in Y both latitudes are equal, so the rows prove nothing about the stage."""
         registration = copy.deepcopy(self.registration)

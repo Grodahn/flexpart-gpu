@@ -210,9 +210,7 @@ forced pairs. Their common readback SHA-256 is
   the radius uses a logarithm with an input very close to one.
   The first component was `0.00045450407` against the binary64 target
   `0.00034526699`, an absolute error of `0.00010923708` against the
-  registered `0.00002` limit. The current capture does not expose
-  intermediate uniform or logarithm values, so it cannot isolate the
-  cause. The ordinary interior control passed.
+  registered `0.00002` limit. The ordinary interior control passed.
 
 The capture executed successfully. The compatibility verdict failed, and
 the hosted job remains failing for the additional upper-grid discrepancy.
@@ -221,6 +219,32 @@ forced failure separately under `--expect-unbounded-baseline`. The
 registered numerical rule is still binding. This is isolated software
 WGSL evidence. Hardware, production release and displacement evidence
 remain pending.
+
+### Upper-grid intermediate trace
+
+The follow-up at `eec87df56ac0c63a215a1a353f6cb325307820c1` ran on the
+same GitHub-hosted Ubuntu, Lavapipe, Mesa and LLVM versions. A separate
+test-only entry point read back four binary32 values for each forced
+pair. Both routes gave the same trace and preserved the original
+readback hash above. For radial word `0xffffffff` the trace was:
+
+| Stage | Device readback | Binary64 reference |
+| --- | ---: | ---: |
+| Uniform before clamp | `0.9999999403953552` (`0x3f7fffff`) | `1 − 2⁻²⁴` |
+| Uniform after clamp | `0.9999999403953552` (`0x3f7fffff`) | `1 − 2⁻²⁴` |
+| `log(clamped_uniform)` | `−1.0328697896966332e−7` (`0xb3ddce9e`) | `−5.960464655174753e−8` |
+| `sqrt(-2 * log)` | `0.0004545040719676763` (`0x39ee4a81`) | `0.0003452669881461230` from the exact clamped uniform |
+
+Using the observed logarithm, the binary64 radius is
+`0.0004545040791228684`, about `7.16e−12` from the device radius.
+The uninstrumented output magnitude is `0.0004545040719676970`.
+The observed discrepancy enters at the WGSL logarithm on this adapter.
+The uniform conversion and clamp are exact for this input, and the
+radius and final magnitude follow the device logarithm. The trace
+does not identify the internal instruction that caused the logarithm
+error or establish its behavior on other drivers. The original upper
+grid tolerance still fails. [Trace run](https://github.com/Grodahn/flexpart-gpu/actions/runs/52765782294).
+[Raw traces and verdict](https://github.com/Grodahn/flexpart-gpu/actions/runs/52765782294/artifacts/18246313703).
 
 ## Deferred commands
 

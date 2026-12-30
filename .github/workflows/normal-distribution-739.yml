@@ -1,0 +1,71 @@
+name: Normal forcing baseline 739
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/normal-distribution-739.yml
+      - scripts/turbulence/normal_distribution_739.py
+      - scripts/turbulence/test_normal_distribution_739.py
+      - tests/normal_distribution_739.rs
+      - tests/support/normal_distribution_739.wgsl
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: normal-distribution-739-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  unbounded-baseline:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    env:
+      FLEXPART_GPU_SOFTWARE: "1"
+      FLEXPART_GPU_CANDIDATE_REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
+      FLEXPART_GPU_739_OUTPUT: target/normal-distribution-739/capture
+      WGPU_BACKEND: vulkan
+      LIBGL_ALWAYS_SOFTWARE: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.FLEXPART_GPU_CANDIDATE_REVISION }}
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Require GitHub-hosted Linux and install Lavapipe
+        env:
+          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: |
+          set -euo pipefail
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          test "$(git rev-parse HEAD)" = "$FLEXPART_GPU_CANDIDATE_REVISION"
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends mesa-vulkan-drivers
+          icd=$(find /usr/share/vulkan/icd.d -name 'lvp_icd*.json' -print -quit)
+          test -n "$icd"
+          echo "VK_ICD_FILENAMES=$icd" >> "$GITHUB_ENV"
+          mkdir -p target/normal-distribution-739
+          {
+            printf 'runner_environment=%s\nrunner_name=%s\nrunner_image=%s\nrunner_image_version=%s\n' \
+              "$RUNNER_ENVIRONMENT" "$RUNNER_NAME" "$ImageOS" "$ImageVersion"
+            printf 'revision=%s\nicd=%s\n' "$FLEXPART_GPU_CANDIDATE_REVISION" "$icd"
+            dpkg-query -W mesa-vulkan-drivers
+          } > target/normal-distribution-739/runner.txt
+      - name: Capture the unbounded baseline and check the expected rejection
+        run: |
+          set -euo pipefail
+          python3 scripts/turbulence/test_normal_distribution_739.py
+          cargo test --locked --test normal_distribution_739 test_normal_distribution_739_capture_device_pairs \
+            -- --ignored --exact --nocapture 2>&1 | tee target/normal-distribution-739/device.log
+          grep -q '1 passed; 0 failed; 0 ignored' target/normal-distribution-739/device.log
+          python3 scripts/turbulence/normal_distribution_739.py "$FLEXPART_GPU_739_OUTPUT" \
+            --adapter-class software_wgsl --revision "$FLEXPART_GPU_CANDIDATE_REVISION" \
+            --expect-unbounded-baseline 2>&1 | tee target/normal-distribution-739/comparison.log
+      - name: Retain probe readbacks and comparison
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: normal-distribution-739-${{ github.run_id }}-${{ github.run_attempt }}
+          path: target/normal-distribution-739/
+          if-no-files-found: error
+          retention-days: 30

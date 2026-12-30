@@ -395,6 +395,36 @@
     }
    }
   },
+  ".github/workflows/normal-distribution-739.yml": {
+   "preamble": "f29351efbef3f7915e60161273a96a9e7a5a3a8dcb81e7b9bdd8a38ea6b44049",
+   "jobs": {
+    "unbounded-baseline": {
+     "header": "2e190c52175a1f08c87763ec85281f7df8c729cd02ea64f71c6671688708dfb2",
+     "steps": [
+      [
+       "uses: actions/checkout@v4",
+       "e84f482bf3a1f3e1cd4e0e29d7269dbfc15831c2d6491021d72d9abf3b9ea20d"
+      ],
+      [
+       "uses: dtolnay/rust-toolchain@stable",
+       "8a4695a98cd5a06057659ea5ba5a7b1979d7a2635965521cc32478f0798359aa"
+      ],
+      [
+       "Require GitHub-hosted Linux and install Lavapipe",
+       "523e8e482f376517d27fb30f19ab3d66721c905b73953c37c38e0f57ee25f0fd"
+      ],
+      [
+       "Capture the unbounded baseline and check the expected rejection",
+       "4d6b5dbbdcea203949f7bdac05e72869b5b3da238e25c882bb00bfd77b98506f"
+      ],
+      [
+       "Retain probe readbacks and comparison",
+       "122b3c1acf4b81c9062c6301c9c8cb7a28ccbceb6149d338a8d3a5c507435c71"
+      ]
+     ]
+    }
+   }
+  },
   ".github/workflows/software-wgpu.yml": {
    "preamble": "dd05e0eb048b4868e6021077dd38ebfa90897945d229ed94a01c64b51ff87de8",
    "jobs": {

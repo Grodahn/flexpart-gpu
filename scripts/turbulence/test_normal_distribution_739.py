@@ -3,7 +3,10 @@
 import math
 import unittest
 
-from normal_distribution_739 import LEVEL, SAMPLE_SIZE, atom_p, expected_pair, forced_pass
+from normal_distribution_739 import (
+    FORCED_WORDS, LEVEL, ROUTES, SAMPLE_SIZE, atom_p, expected_pair, forced_pass,
+    observes_unbounded_baseline, unbounded_pair,
+)
 
 
 class NormalDistributionControls(unittest.TestCase):
@@ -25,6 +28,28 @@ class NormalDistributionControls(unittest.TestCase):
         old_radius = math.sqrt(252 * math.log(2))
         self.assertFalse(forced_pass((3, old_radius * math.sin(math.tau / 64)), target))
         self.assertFalse(forced_pass((old_radius, 0), expected_pair((0, 0))))
+
+    def test_baseline_requires_matching_readbacks_and_all_registered_failures(self):
+        atom_failures = [f"{lane}/{sign}_atom" for lane in range(6) for sign in ("minus", "plus")]
+        routes = {
+            name: {
+                "range_pass": False,
+                "failed_tests": atom_failures.copy(),
+                "lanes": [{"min": -4, "max": 4, "minus_atom": 0, "plus_atom": 0}] * 6,
+                "forced": [
+                    {"words": words, "actual": unbounded_pair(words), "passed": index >= 7}
+                    for index, words in enumerate(FORCED_WORDS)
+                ],
+            }
+            for name in ROUTES
+        }
+        report = {"passed": False, "routes_equal_bits": True, "routes": routes}
+        self.assertTrue(observes_unbounded_baseline(report))
+        report["routes_equal_bits"] = False
+        self.assertFalse(observes_unbounded_baseline(report))
+        report["routes_equal_bits"] = True
+        routes["separated"]["failed_tests"].pop()
+        self.assertFalse(observes_unbounded_baseline(report))
 
 
 if __name__ == "__main__":

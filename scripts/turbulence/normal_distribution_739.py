@@ -28,6 +28,13 @@ def expected_pair(words):
     return tuple(max(-3, min(3, value)) for value in (radius * math.cos(angle), radius * math.sin(angle)))
 
 
+def unbounded_pair(words):
+    """Analytic control for the unbounded baseline and its binary32 minimum guard."""
+    radius = math.sqrt(-2 * math.log(max((words[0] >> 8) / 2**24, 2**-126)))
+    angle = math.tau * (words[1] >> 8) / 2**24
+    return radius * math.cos(angle), radius * math.sin(angle)
+
+
 def forced_pass(pair, expected):
     return all(
         actual == target if abs(target) == 3 else abs(actual - target) <= FORCED_TOLERANCE
@@ -146,15 +153,51 @@ def evaluate(directory, adapter_class, revision):
     return report
 
 
+def observes_unbounded_baseline(report):
+    """Require the registered incompatibilities after a complete device capture."""
+    if report["passed"] or not report["routes_equal_bits"]:
+        return False
+    atoms = {f"{lane}/{sign}_atom" for lane in range(6) for sign in ("minus", "plus")}
+    for route in report["routes"].values():
+        if route["range_pass"] or not atoms.issubset(route["failed_tests"]):
+            return False
+        if not all(
+            lane["min"] < -3 and lane["max"] > 3 and lane["minus_atom"] == lane["plus_atom"] == 0
+            for lane in route["lanes"]
+        ):
+            return False
+        if [index for index, row in enumerate(route["forced"]) if not row["passed"]] != list(range(7)):
+            return False
+        for row in route["forced"]:
+            if not all(
+                abs(actual - expected) <= FORCED_TOLERANCE
+                for actual, expected in zip(row["actual"], unbounded_pair(row["words"]))
+            ):
+                return False
+    return True
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
     parser.add_argument("--adapter-class", choices=("hardware_gpu", "software_wgsl"), required=True)
     parser.add_argument("--revision", required=True)
+    parser.add_argument("--expect-unbounded-baseline", action="store_true")
     args = parser.parse_args()
     report = evaluate(args.directory, args.adapter_class, args.revision)
+    if args.expect_unbounded_baseline:
+        report["expected_unbounded_baseline_observed"] = observes_unbounded_baseline(report)
     (args.directory / "verdict.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print("PASS" if report["passed"] else "FAIL", args.directory / "verdict.json")
+    if args.expect_unbounded_baseline:
+        observed = report["expected_unbounded_baseline_observed"]
+        print("Expected unbounded baseline rejection observed" if observed else "Expected baseline rejection missing")
+        for name, route in report["routes"].items():
+            print(f"{name}: range [{min(lane['min'] for lane in route['lanes']):.8g}, "
+                  f"{max(lane['max'] for lane in route['lanes']):.8g}], "
+                  f"{len(route['failed_tests'])} failed statistical tests, "
+                  f"{sum(not row['passed'] for row in route['forced'])} failed forced controls")
+        return 0 if observed else 1
     return 0 if report["passed"] else 1
 
 

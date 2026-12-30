@@ -5,6 +5,7 @@ import copy
 import hashlib
 import io
 import json
+import math
 from pathlib import Path
 import sys
 import tempfile
@@ -475,9 +476,25 @@ class RetainedRunsTest(unittest.TestCase):
             europe.main()
         return json.loads(output.read_bytes())
 
+    def assert_same(self, value, retained, place="report"):
+        """Everything is exact except the last digits of floats: ``sum`` rounds differently before Python 3.12."""
+        self.assertIs(type(value), type(retained), place)
+        if isinstance(value, dict):
+            self.assertEqual(value.keys(), retained.keys(), place)
+            for name in value:
+                self.assert_same(value[name], retained[name], f"{place}.{name}")
+        elif isinstance(value, list):
+            self.assertEqual(len(value), len(retained), place)
+            for index, pair in enumerate(zip(value, retained)):
+                self.assert_same(*pair, f"{place}[{index}]")
+        elif isinstance(value, float):
+            self.assertTrue(math.isclose(value, retained, rel_tol=1e-12, abs_tol=1e-9), f"{place}: {value} != {retained}")
+        else:
+            self.assertEqual(value, retained, place)
+
     def test_run_2_gives_the_retained_report(self):
         report = self.report("v2", "run-2")
-        self.assertEqual(report, json.loads((self.retained / "report.json").read_bytes()))
+        self.assert_same(report, json.loads((self.retained / "report.json").read_bytes()))
         self.assertEqual(report["state"], "PASS")
         self.assertFalse(report["comparison"]["sustained_load"])
         self.assertEqual(report["details"][0]["memory"]["state"], "STEADY")

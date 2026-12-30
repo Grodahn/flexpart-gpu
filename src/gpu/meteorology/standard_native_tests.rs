@@ -18,6 +18,7 @@ const STEP_COUNT: usize = 4 * (ANALYSES - 1);
 enum Input {
     CanonicalOnly,
     WithHostFields,
+    Observed,
 }
 
 /// What one run leaves: particles and PBL words after each step, its ledger and its final particles.
@@ -26,6 +27,7 @@ struct Record {
     states: States,
     ledger: String,
     host_particles: Vec<u8>,
+    step_contracts: Vec<(Vec<&'static str>, crate::physics::PhiloxCounter)>,
 }
 
 /// The driver of `forward_driver`, with all particles in the first step and steps over two brackets.
@@ -83,8 +85,11 @@ fn run(input: Input) -> Record {
         states: Vec::new(),
         ledger: String::new(),
         host_particles: Vec::new(),
+        step_contracts: Vec::new(),
     };
     let mut ledger = Vec::new();
+    let mut previous_particles = Vec::<crate::particles::Particle>::new();
+    let mut checked_analyses = 0;
     while let Some(bracket) = pollster::block_on(stream.next_bracket()).unwrap() {
         let [first, last] = bracket
             .analyses()
@@ -104,11 +109,67 @@ fn run(input: Input) -> Record {
         while driver.has_remaining_steps()
             && (driver.current_time_seconds() < last || stream.require_complete().is_ok())
         {
-            let met = match input {
-                Input::CanonicalOnly => ForwardStepMeteorology::from(owners.as_ref()),
-                Input::WithHostFields => ForwardStepMeteorology::from(&host),
+            let mut observed_lanes = None;
+            let report = if input == Input::Observed {
+                let (report, observation) =
+                    pollster::block_on(driver.run_timestep_observing_pbl(&owners, &forcing))
+                        .expect("read actual production PBL inputs");
+                if driver.has_remaining_steps() {
+                    let observation = observation.expect("transport PBL inputs");
+                    assert_eq!(observation.step_index, record.states.len());
+                    assert_eq!(
+                        observation.sample_epoch_seconds,
+                        report.simulation_time_seconds
+                    );
+                    assert_eq!(
+                        observation
+                            .meteorology
+                            .source_times
+                            .map(|time| time.epoch_seconds),
+                        [first, last]
+                    );
+                    assert_eq!(&observation.grid, owners.bracket().horizontal_grid());
+                    assert!(observation
+                        .wind_model_heights_agl_m
+                        .windows(2)
+                        .all(|pair| pair[0] < pair[1]));
+                    assert!(observation.wind_model_heights_agl_m.len() >= 2);
+                    assert_eq!(observation.lanes.len(), PARTICLES);
+                    for lane in &observation.lanes {
+                        assert!(lane.ustar_m_s.is_finite() && lane.ustar_m_s > 0.0);
+                        assert!(lane.wstar_m_s.is_finite());
+                        assert!(lane.inverse_obukhov_length_m_inv.is_finite());
+                        assert!(lane.mixing_height_m.is_finite() && lane.mixing_height_m > 0.0);
+                        if previous_particles.is_empty() {
+                            assert!((5.0..=145.0).contains(&lane.height_agl_m));
+                        } else {
+                            let prior = &previous_particles[lane.slot];
+                            assert_eq!(lane.cells_xy, [prior.cell_x, prior.cell_y]);
+                            assert_eq!(
+                                lane.fractions_xy.map(f32::to_bits),
+                                [prior.pos_x.to_bits(), prior.pos_y.to_bits()]
+                            );
+                            assert_eq!(lane.height_agl_m.to_bits(), prior.pos_z.to_bits());
+                        }
+                    }
+                    if observation.sample_epoch_seconds == first {
+                        observed_lanes = Some(observation.lanes);
+                    }
+                } else {
+                    assert!(
+                        observation.is_none(),
+                        "ledger-only boundary reused stale samples"
+                    );
+                }
+                report
+            } else {
+                let met = match input {
+                    Input::CanonicalOnly => ForwardStepMeteorology::from(owners.as_ref()),
+                    Input::WithHostFields => ForwardStepMeteorology::from(&host),
+                    Input::Observed => unreachable!(),
+                };
+                pollster::block_on(driver.run_timestep(met, &forcing)).unwrap()
             };
-            pollster::block_on(driver.run_timestep(met, &forcing)).unwrap();
             let step = pollster::block_on(driver.download_mass_ledger_step()).unwrap();
             ledger.push(step);
             let trace = driver.test_operator_trace();
@@ -122,10 +183,25 @@ fn run(input: Input) -> Record {
             }
             let particles = pollster::block_on(driver.test_raw_particles());
             let pbl = pollster::block_on(driver.test_pbl_state());
+            if let Some(lanes) = observed_lanes {
+                assert_lanes_match_analysis(&lanes, &pbl);
+                checked_analyses += 1;
+            }
+            previous_particles = particles.clone();
+            record
+                .step_contracts
+                .push((trace, report.next_philox_counter));
             record
                 .states
                 .push((bytemuck::cast_slice(&particles).to_vec(), bits(&pbl)));
         }
+    }
+    if input == Input::Observed {
+        assert_eq!(
+            checked_analyses,
+            ANALYSES - 1,
+            "analyses with checked lanes"
+        );
     }
     stream.require_complete().unwrap();
     pollster::block_on(driver.finalize()).unwrap();
@@ -142,6 +218,36 @@ fn run(input: Input) -> Record {
                "particles_sha256": crate::content_digest::sha256_hex(&record.host_particles)})
     );
     record
+}
+
+/// At the time of an analysis the sampler interpolates its grids only horizontally, so each named
+/// value of a lane follows from the grid of the same quantity. The mixing height is the largest
+/// corner of both analyses and has at least the corners of this one.
+fn assert_lanes_match_analysis(
+    lanes: &[crate::simulation::timeloop::ForwardPblLaneObservation],
+    grids: &PblState,
+) {
+    let bilinear = |grid: &ndarray::Array2<f32>, [x, y]: [usize; 2], [fx, fy]: [f32; 2]| {
+        let row = |x: usize| grid[[x, y]] * (1.0 - fy) + grid[[x, y + 1]] * fy;
+        row(x) * (1.0 - fx) + row(x + 1) * fx
+    };
+    for lane in lanes {
+        let cell = lane.cells_xy.map(|cell| usize::try_from(cell).unwrap());
+        for (name, observed, grid) in [
+            ("u*", lane.ustar_m_s, &grids.ustar),
+            ("w*", lane.wstar_m_s, &grids.wstar),
+            ("1/L", lane.inverse_obukhov_length_m_inv, &grids.oli),
+        ] {
+            let expected = bilinear(grid, cell, lane.fractions_xy);
+            assert!(
+                (observed - expected).abs() <= 1.0e-5 * expected.abs().max(1.0e-3),
+                "{name}: {observed} instead of {expected}"
+            );
+        }
+        let [x, y] = cell;
+        let corners = [[x, y], [x + 1, y], [x, y + 1], [x + 1, y + 1]].map(|i| grids.hmix[i]);
+        assert!(corners.iter().all(|&corner| lane.mixing_height_m >= corner));
+    }
 }
 
 /// Every slot has a positive density and its gradient after a step with turbulence.
@@ -177,6 +283,12 @@ fn test_standard_native_run_equals_the_run_with_host_fields() {
         }
         assert!(canonical == other, "{name}: ledger and final particles");
     }
+}
+
+/// The observer must preserve every particle word, operator order, RNG counter and ledger boundary.
+#[test]
+fn test_standard_native_pbl_observer_is_neutral() {
+    assert!(run(Input::CanonicalOnly) == run(Input::Observed));
 }
 
 /// Nothing was released, moved or recorded.

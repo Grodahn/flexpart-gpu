@@ -1,7 +1,7 @@
 //! Corpus candidate runner (Issue #6, point 2).
 //!
 //! Executes versioned corpus cases from `fixtures/corpus/cases/*.json`
-//! through the productive WGSL path (`ForwardTimeLoopDriver`) or, for
+//! through the legacy diagnostic timestep (`ForwardTimeLoopDriver`) or, for
 //! `ADV-ANA-001`, through the isolated production WGSL advection kernel
 //! (turbulence disabled by construction). Writes raw per-seed particle
 //! outputs and machine-readable metrics under `target/corpus/candidate/`.
@@ -173,12 +173,14 @@ struct Arguments {
     seed_index: Option<u32>,
     out_dir: PathBuf,
     fixtures: PathBuf,
+    observe_resolved_inputs: bool,
 }
 
 fn parse_args() -> Arguments {
     let mut cases: Vec<String> = Vec::new();
     let mut all = false;
     let mut list = false;
+    let mut observe_resolved_inputs = false;
     let mut seeds: Option<usize> = None;
     let mut seed_index: Option<u32> = None;
     let mut out_dir = PathBuf::from("target/corpus/candidate");
@@ -192,6 +194,7 @@ fn parse_args() -> Arguments {
             }
             "--all" => all = true,
             "--list" => list = true,
+            "--observe-resolved-inputs" => observe_resolved_inputs = true,
             "--seeds" => {
                 let value = args.next().expect("--seeds needs a value");
                 let parsed: usize = value.parse().expect("seeds must be a number");
@@ -211,6 +214,10 @@ fn parse_args() -> Arguments {
         }
     }
     if list {
+        assert!(
+            !observe_resolved_inputs,
+            "--list excludes --observe-resolved-inputs"
+        );
         for case in synthetic_cases() {
             println!("{case}");
         }
@@ -230,6 +237,7 @@ fn parse_args() -> Arguments {
         seed_index,
         out_dir,
         fixtures,
+        observe_resolved_inputs,
     }
 }
 
@@ -1257,6 +1265,26 @@ fn run_driver_case(
     Ok(())
 }
 
+/// Explain why a request for production evidence cannot enter the diagnostic path.
+fn resolved_input_admission(cases: &[String]) -> String {
+    const R2_CASES: [&str; 3] = [
+        "PBL-STABLE-004-R2",
+        "PBL-NEUTRAL-005-R2",
+        "PBL-UNSTABLE-006-R2",
+    ];
+    let [case] = cases else {
+        return "--observe-resolved-inputs requires exactly one revised M3 PBL case".into();
+    };
+    if !R2_CASES.contains(&case.as_str()) {
+        return format!("{case}: --observe-resolved-inputs is scoped to the revised M3 PBL cases");
+    }
+    format!(
+        "{case}: canonical resolved-input observation blocked (#151, #520). \
+         Needs qualified R2 weather and vertical target, export of the sampled density pair \
+         (#520), and production release state (#650/#739). Local-step coverage depends on #630."
+    )
+}
+
 fn main() {
     env_logger::init();
     let Arguments {
@@ -1265,7 +1293,12 @@ fn main() {
         seed_index,
         out_dir,
         fixtures,
+        observe_resolved_inputs,
     } = parse_args();
+    if observe_resolved_inputs {
+        eprintln!("{}", resolved_input_admission(&cases));
+        std::process::exit(2);
+    }
     let revision = candidate_revision();
     for case in &cases {
         assert!(

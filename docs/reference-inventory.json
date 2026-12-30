@@ -888,6 +888,17 @@
    "comparison": "Contract matrix; no numerical tolerance."
   },
   {
+   "id": "MET-INPUT-DOMAIN-614",
+   "title": "Negative specific humidity in the Europe ERA5 dataset: complete audit and original reader results",
+   "kind": "direct_routine_oracle",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "docs/research/era5-input-domain-614/"
+   ],
+   "sha256": "474c644a1930a2114fac3b148987f6aca498a05b0086f9780528cb8fd9fc0cda",
+   "comparison": "Host-only audit of the candidate decoder and unmodified readwind_ecmwf, calcpar and verttransform_ecmwf on the same files; heights of the affected columns equal bit for bit. No simulation, no device result. See docs/research/era5-input-domain-614.md."
+  },
+  {
    "id": "PHYS-PREC-204",
    "title": "Petterssen placement precision decision on FLEXPART 11.2",
    "kind": "source_decision",

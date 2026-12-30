@@ -109,7 +109,8 @@ The floor changes u\* but not L, and sigu grows by the factor 1e-4/u\*.
 Limits: prescribed states, no model run. 468 slopes are below 1e-9 1/s, where the absolute part of the rule decides. 24 neutral slopes
 are subnormal; a device may return them as zero, and the candidate then gives 1e-10 1/s, which is inside the rule.
 
-Check: `python scripts/turbulence/test_ustar_floor.py` (no Docker, no device). The original has no group in the oracle gate yet.
+Check: `python scripts/turbulence/test_ustar_floor.py` (no Docker, no device). The oracle gate runs the
+original again ([`gate_oracle.py`](../../scripts/gate_oracle.py), group `ustar-floor`).
 
 ## Source crosswalk
 

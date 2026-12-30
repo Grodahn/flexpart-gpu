@@ -763,9 +763,10 @@
    "basis": "FLEXPART 11.2",
    "paths": [
     "scripts/turbulence/ustar_floor_oracle.f90",
+    "scripts/turbulence/ustar_floor_oracle.sh",
     "fixtures/turbulence/ustar-floor-746-v1/"
    ],
-   "sha256": "4057ecb2fc9250133cd6301d1ff69f31b3bf00c6f6c99951f99123714949ab28",
+   "sha256": "aad911d4e0e3f0f8e193dce68fcb349ff3b77165a6be9c9718f134ece8387021",
    "comparison": "Exact raw bytes for regeneration. Profile rule of the #500 registration for a later device comparison; no device result yet."
   },
   {

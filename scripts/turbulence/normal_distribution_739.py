@@ -1,0 +1,162 @@
+"""Judge a deferred #739 raw-normal WGSL capture using the registered rules."""
+
+from bisect import bisect_right
+from hashlib import sha256
+from itertools import combinations
+import argparse
+import json
+import math
+from pathlib import Path
+import struct
+
+from release_ensemble import chi_square_p, class_probabilities, edges, moments, normal_p, upper_tail
+
+SAMPLE_SIZE = 65_536
+ROUTES = ("fused", "separated")
+FORCED_WORDS = (
+    (0, 0), (0, 1 << 26), (0, 1 << 29), (0, 1 << 30), (0, 1 << 31),
+    (0, 3 << 30), (1 << 8, 1 << 26), (2**32 - 1, 2**32 - 1), (1 << 31, 0),
+)
+LEVEL = 0.001 / 264
+FORCED_TOLERANCE = 2e-5
+
+
+def expected_pair(words):
+    """Analytic control for the proposed zero-only mapping and component clamp."""
+    radius = math.sqrt(-2 * math.log(max(words[0] >> 8, 1) / 2**24))
+    angle = math.tau * (words[1] >> 8) / 2**24
+    return tuple(max(-3, min(3, value)) for value in (radius * math.cos(angle), radius * math.sin(angle)))
+
+
+def forced_pass(pair, expected):
+    return all(
+        actual == target if abs(target) == 3 else abs(actual - target) <= FORCED_TOLERANCE
+        for actual, target in zip(pair, expected)
+    )
+
+
+def atom_p(count, n):
+    """Two-sided equal-tail binomial p-value under one endpoint's probability."""
+    probability = upper_tail(3)
+    term = math.exp(n * math.log1p(-probability))
+    lower = term
+    for k in range(1, count + 1):
+        term *= (n - k + 1) * probability / (k * (1 - probability))
+        lower += term
+    upper = 1 - lower + term
+    return max(0, min(1, 2 * min(lower, upper)))
+
+
+def distribution(rows):
+    """Reuse the #650 moments, bins and correlation statistics on six raw lanes."""
+    second, fourth = moments()
+    boundaries, probabilities = edges(), class_probabilities()
+    n = len(rows)
+    columns = list(zip(*rows))
+    tests, metrics = {}, []
+    for lane, values in enumerate(columns):
+        squares = [value * value for value in values]
+        mean = math.fsum(values) / n
+        second_moment = math.fsum(squares) / n
+        counts = [0] * len(probabilities)
+        for value in values:
+            counts[bisect_right(boundaries, value)] += 1
+        statistic = sum((count - n * p)**2 / (n * p) for count, p in zip(counts, probabilities))
+        lower_atom, upper_atom = values.count(-3), values.count(3)
+        neighbour = math.fsum(a * b for a, b in zip(values, values[1:])) / (n - 1)
+        tests.update({
+            f"{lane}/mean": normal_p(mean * math.sqrt(n / second)),
+            f"{lane}/second": normal_p((second_moment - second) * math.sqrt(n / (fourth - second**2))),
+            f"{lane}/shape": chi_square_p(statistic, len(counts) - 1),
+            f"{lane}/neighbour": normal_p(neighbour * math.sqrt(n - 1) / second),
+            f"{lane}/minus_atom": atom_p(lower_atom, n),
+            f"{lane}/plus_atom": atom_p(upper_atom, n),
+        })
+        metrics.append({
+            "mean": mean, "second_moment": second_moment, "variance": second_moment - mean**2,
+            "minus_atom": lower_atom, "plus_atom": upper_atom, "bins": counts,
+            "min": min(values), "max": max(values), "neighbour_product": neighbour,
+        })
+    for (i, first), (j, second_lane) in combinations(enumerate(columns), 2):
+        products = [a * b for a, b in zip(first, second_lane)]
+        mean_product = math.fsum(products) / n
+        square_product = math.fsum(value**2 for value in products) / n
+        tests[f"{i}-{j}/product"] = normal_p(mean_product * math.sqrt(n) / second)
+        tests[f"{i}-{j}/square_product"] = normal_p(
+            (square_product - second**2) * math.sqrt(n / (fourth**2 - second**4))
+        )
+    if len(tests) != 66:
+        raise ValueError("incomplete distribution metrics")
+    return metrics, tests
+
+
+def checked_bytes(path, expected_hash):
+    data = path.read_bytes()
+    if sha256(data).hexdigest() != expected_hash:
+        raise ValueError(f"{path}: hash mismatch")
+    return data
+
+
+def evaluate(directory, adapter_class, revision):
+    manifest = json.loads((directory / "capture.json").read_text(encoding="utf-8"))
+    adapter = manifest["adapter"]
+    if (
+        manifest["schema"] != "flexpart-gpu.normal-probe-739.v1"
+        or manifest["revision"] != revision
+        or manifest["sample_size"] != SAMPLE_SIZE
+        or manifest["forced_words"] != [list(pair) for pair in FORCED_WORDS]
+        or set(manifest["routes"]) != set(ROUTES)
+        or adapter["adapter_class"] != adapter_class
+        or adapter["backend"] != "vulkan"
+        or adapter["software_fallback_requested"] != (adapter_class == "software_wgsl")
+        or not adapter["name"]
+        or (adapter_class == "software_wgsl" and "llvmpipe" not in adapter["name"].lower())
+    ):
+        raise ValueError("capture does not match the registered probe or requested adapter")
+
+    report = {"capture": manifest, "level": LEVEL, "routes": {}}
+    for route in ROUTES:
+        hashes = manifest["routes"][route]
+        checked_bytes(directory / f"{route}.wgsl", hashes["shader_sha256"])
+        data = checked_bytes(directory / f"{route}.f32le", hashes["output_sha256"])
+        sample_bytes = SAMPLE_SIZE * 24
+        if len(data) != sample_bytes + 8 * len(FORCED_WORDS):
+            raise ValueError(f"{route}: incomplete readback")
+        rows = list(struct.iter_unpack("<6f", data[:sample_bytes]))
+        forced = list(struct.iter_unpack("<2f", data[sample_bytes:]))
+        if not all(math.isfinite(value) for row in rows + forced for value in row):
+            raise ValueError(f"{route}: non-finite readback")
+        metrics, tests = distribution(rows)
+        controls = [
+            {"words": words, "actual": pair, "expected": target, "passed": forced_pass(pair, target)}
+            for words, pair in zip(FORCED_WORDS, forced)
+            for target in [expected_pair(words)]
+        ]
+        failures = sorted(name for name, p in tests.items() if not math.isfinite(p) or p < LEVEL)
+        range_pass = all(-3 <= lane["min"] <= lane["max"] <= 3 for lane in metrics)
+        report["routes"][route] = {
+            "lanes": metrics, "p_values": tests, "failed_tests": failures,
+            "range_pass": range_pass, "forced": controls,
+            "passed": range_pass and not failures and all(row["passed"] for row in controls),
+        }
+    report["routes_equal_bits"] = (
+        manifest["routes"]["fused"]["output_sha256"] == manifest["routes"]["separated"]["output_sha256"]
+    )
+    report["passed"] = report["routes_equal_bits"] and all(row["passed"] for row in report["routes"].values())
+    return report
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("directory", type=Path)
+    parser.add_argument("--adapter-class", choices=("hardware_gpu", "software_wgsl"), required=True)
+    parser.add_argument("--revision", required=True)
+    args = parser.parse_args()
+    report = evaluate(args.directory, args.adapter_class, args.revision)
+    (args.directory / "verdict.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    print("PASS" if report["passed"] else "FAIL", args.directory / "verdict.json")
+    return 0 if report["passed"] else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

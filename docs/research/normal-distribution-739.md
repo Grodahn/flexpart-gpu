@@ -1,0 +1,253 @@
+# Normal forcing in pinned FLEXPART 11.2
+
+Decision preparation for [#739](https://github.com/Grodahn/flexpart-gpu/issues/739) and
+the production release work of [#650](https://github.com/Grodahn/flexpart-gpu/issues/650).
+Reference revision `d511c8cf8877a7fd1e57c48308706d0930687a62`, environment
+`resolute-eccodes-2.34.1`. Scope is the M3 Gaussian PBL branch with CTL ≥ 0.1 and
+CBL off. The maintainer decision and device measurements are pending.
+
+## What the original samples
+
+`random_mod.f90:115–135` implements the Marsaglia polar form of Box–Muller.
+It calls `ran3(idum,0)` twice, forms `v_i = 2 U_i - 1` and
+`s = v_1² + v_2²`, and retries the **uniform pair** if `s >= 1` or `s == 0`.
+On acceptance it multiplies each component by `sqrt(-2 log(s)/s)` and
+clips each resulting normal independently to `[-3,+3]`. It neither redraws a
+normal outside that interval nor clips the pair's radius. A uniform zero makes
+one coordinate −1, so that proposal is rejected. A pair at the centre is
+also rejected before the logarithm or division. `ran3` scales a subtractive
+integer stream by `1/10⁹` in default real precision. This is a finite generator
+with Fortran rounding, including rounding at the proposal boundary. The
+separate cached `gasdev` routine has no component clip and is not the table
+producer. The audited `random_mod.f90` Git blob is
+`f43075ac775d1658e2318fc6bc7cf4626db7849d`.
+[Pinned source](https://gitlab.phaidra.org/flexpart/flexpart/-/blob/d511c8cf8877a7fd1e57c48308706d0930687a62/src/random_mod.f90#L115).
+
+`FLEXPART.f90:191,227–234` fills `rannumb` with `gasdev1` from seed
+−320. The final call overwrites entry 5,999,999 with its second component
+and entry 6,000,000 with its first. `initialise_mod.f90:705–707,778–781`
+selects three adjacent entries for release. In the admitted branch they
+become along-wind and cross-wind velocities in m/s after sigma scaling,
+and normalized vertical state `w/sigma_w` directly. The initial sign is +1.
+`advance_mod.f90:160,552–553` chooses a new table index for transport and
+calls `turbulence_pbl`, which uses adjacent entries in its horizontal and
+vertical updates (`turbulence_mod.f90:67–76,136–150`). These are separate
+index draws into a shared finite table. Overlap between particles and between
+release and transport remains possible.
+
+For ideal continuous inputs the accepted polar transform gives two independent
+standard normals before clipping. With `a = 3`, standard normal density
+`φ`, and upper tail `Q`, each clipped marginal has density `φ` on
+`(-a,a)` and a point mass `Q(a) ≈ 0.00134990` at each of `−a,+a`.
+Its mean is zero and its variance is
+`1 - 2aφ(a) + 2(a² - 1)Q(a) ≈ 0.9950073`.
+Componentwise redraw outside the interval, whole-pair redraw when either
+component exceeds the interval, and a direct conditional inverse CDF all give
+truncated marginals under independent ideal inputs. Their endpoint masses
+are zero and their variance is `1 - 2aφ(a)/(1 - 2Q(a)) ≈ 0.9733369`.
+Clipping the **pair radius** instead constrains the pair to a disk and
+changes joint behavior. For example, the original's component rule admits
+`(+3,+3)` with ideal probability `Q(3)²`.
+
+## Evidence already retained
+
+The [#650 report](release-initialization-650.md#new-evidence) and
+[receipt](../../fixtures/turbulence/release-ensemble-650-v1/oracle.json)
+bind two equal runs of the isolated original routines. Section T enumerates
+5,999,999 adjacent start positions. Each of its three component columns
+covers nearly the entire 6,000,000-entry table, with a different end
+omitted. Each reports maximum absolute value 3, mean about 0.000725 and
+second moment about 0.99567. The outer bins account for about 0.26778% in
+each column. Their boundaries are ±2.9997, so this is a near-endpoint
+fraction. The retained bins do not isolate exact endpoint counts. The
+source establishes the exact saturation rule.
+
+Section E covers 983,040 original releases in 15 profile/height cells.
+Every state agrees bitwise with the prescribed table lookup and scale in
+that driver, and the 285 registered tests passed. Only 904,970 distinct
+start indices occur. Section P covers 80 releases on nonuniform fields.
+These observations support the reference marginal and release arithmetic.
+They do not measure candidate draws, stationarity, tail displacement,
+threshold-crossing rates or ensemble concentration effects. The ideal
+law is the #650 comparison target, with the finite original table as
+supporting oracle evidence. Reproducing the original table's particular
+sample bias, overlap, sequence, and reuse would require a distinct contract.
+
+## Candidate paths and edge behavior
+
+| Surface | Normal consumer and scope |
+| --- | --- |
+| [Fused WGSL](../../src/shaders/langevin_fused.wgsl) | Forward fused PBL pass. Horizontal normals use block 0 XY. Vertical normals use block 0 ZW and, for three or four substeps, block 1 XY. |
+| [Separated WGSL](../../src/shaders/langevin.wgsl) | Forward separated and backward PBL passes use the same lane map. The zero-substep diagnostic consumes W0 without vertical displacement. |
+| [#630 route](../../tests/support/timestep_route.wgsl) | Uses the production transform in its validation-only shader with a distinct diagnostic counter range. Prescribed noise bypasses sampling. |
+| [Rust Langevin](../../src/physics/langevin.rs) | Slot-ordered CPU migration diagnostic and public normal helper. Samples U/V and W from two pairs. The update also accepts prescribed noise. |
+| [Standalone CBL WGSL](../../src/shaders/cbl.wgsl) and [Rust CBL](../../src/physics/cbl.rs) | Accept caller-supplied branch and Gaussian uniforms. The normal helper supplies the Gaussian term or increment of the skewed closure. Qualify against the applicable original CBL routine via #669. An unconditional edit of the public CPU helper would also affect this caller. |
+| [Standalone Philox](../../src/shaders/philox_rng.wgsl) | Emits uniforms only, including the zero bin. Release positioning also uses uniform draws. Neither needs a changed uniform conversion. |
+
+With the M3 Philox conversion, the upper 24 bits give `U = k·2⁻²⁴`,
+`0 <= k < 2²⁴`. The two Langevin shaders use direct radial/angle
+Box–Muller. Their maximum guard `0.99999994` is the largest grid value.
+The minimum guard is binary32's minimum positive normal, `2⁻¹²⁶`.
+It prevents `log(0)` but turns the zero radial bin (probability `2⁻²⁴`
+per pair under uniform words) into radius `sqrt(252 log 2) ≈ 13.22`.
+At the next radial bin the radius is only `sqrt(48 log 2) ≈ 5.77`.
+A zero angle is valid. The 13.22 is a radius, attained by an individual
+component only at an axis in ideal arithmetic. The unmodified candidate
+also produces ordinary `|eta| > 3` away from the zero radial bin.
+The ideal continuous unbounded variance is 1. In the ideal uniform-word
+model, relative to using the first positive grid value for zero, the
+present zero guard alone adds about `4.21e-6` to a component's second
+moment. These are analytical predictions.
+
+## Decision proposed
+
+Apply the component clamp to the output of the fixed-cost polar-angle
+transform in the Gaussian PBL release and transport consumers. In the
+same Gaussian-specific transform, use `2⁻²⁴` for the zero radial bin
+before taking the log. This is the nearest attainable positive grid
+value. It duplicates that one radius bin and leaves the other positive
+radial values and all angles alone. Under uniform words the changed
+zero mapping can affect a fraction at most `2⁻²⁴` of a marginal,
+before considering numerical rounding. The guard keeps a rare
+candidate-specific radius from affecting the smaller component even
+after clipping the larger one. Retain the raw uniform contract.
+
+| Alternative | Decision rationale |
+| --- | --- |
+| Keep current tails or change only the zero guard | Both retain draws outside ±3 and miss the reference endpoint masses. |
+| Keep the existing tiny guard and clip | Reproduces the leading-order marginal but leaves an artificial radius in the zero bin. At angle `2π/64`, the smaller normal component is about 1.295 with the old guard and 0.565 with the grid guard. |
+| Truncate or redraw outlying normals, cap the radius, or rescale to unit variance | Changes the support, point masses or second moment. A rescale of clipped values also moves the endpoint locations. |
+| Reproduce the original polar rejection and `ran3` table | Reproducing finite-table interactions is outside this decision. Polar rejection would require a variable number of uniforms, incompatible with the existing fixed lane ownership without an additional addressing policy. The direct transform already gives the same ideal pre-clip law. |
+| Adopt a new half-open radial mapping for every word | A full-grid change is unnecessary for the zero singularity and would change ordinary positive radii that are already valid. |
+
+**Release (#650).** Use one block per released logical ID from the independently
+reserved release-velocity process proposed in PR #738, at
+`base + 2·2⁶⁴ + ID` with the run key. Use XY and ZW, taking the first
+three normals. Clamp before sigma scaling. This changes the initial
+velocity variance to approximately `0.9950073 σ²` in physical units at
+fixed profile. Preserve normalized vertical state and the carried sign.
+Apply exactly once at release, including staggered releases. The first
+proposal and its scheduler still belong to #630. #650 owns production
+adoption and the registered release-state gate.
+
+**Langevin transport (#739 decision).** Clip the driving variate `eta`,
+before multiplying by the update coefficient. Velocity memory, drift,
+and reflection can make the final normalized state exceed 3 without
+violating this rule. With frozen coefficients `W' = A W + D + B eta`
+and independent noise, conditional variance changes from `B²` to
+`0.9950073 B²`. A one-substep pre-reflection vertical displacement has
+conditional variance `(dt σ_w B)² Var(eta)`. For the fixed-coefficient
+stationary recurrence with `|A| < 1`, variance is
+`B² Var(eta)/(1 - A²)`. This implies about a 0.50% reduction in the
+noise-driven variance and about 0.25% in its standard deviation for
+that ideal comparison. It gives no universal correction to reflected,
+inhomogeneous or adaptively stepped trajectories. Large innovations can
+change crossings, and drift in a variable profile can couple to the change
+in the velocity distribution. Do not change any drift, time scale or
+profile to compensate under #739.
+
+Keep the #168 Philox identity, run key, 128-bit carry, lane map,
+resident logical ID and counter ownership. For full population `N`,
+step `s`, and `B = 1` for one or two substeps or `B = 2` for three
+or four, transport uses `base + s N B + ID B + block` modulo `2¹²⁸`.
+Coordinators commit one full-population advance per step, including
+cohort runs. Release placement keeps its distinct range at `2⁶⁴`.
+The proposed release-velocity range starts at `2·2⁶⁴` and claims no
+transport or diagnostic words. Keep CPU migration tests explicit about
+which Gaussian semantics they compare. Preserve standalone CBL behavior
+until its original call path and bounds are qualified by its owner.
+
+## Qualification registration
+
+The protocol below must be frozen before device observations. A failed
+test is a finding. Do not select another key or increase the sample size
+after seeing a result.
+
+| Claim | Required check and acceptance |
+| --- | --- |
+| Raw WGSL marginal and joint behavior | One capture per adapter, each with the two Langevin source extracts. Use #650 key `[3737180555,305419896]`, base zero, step zero, 65,536 contiguous logical IDs, four substeps. Evaluate all six lanes for each route. Each lane uses mean, second moment, 34-bin shape and adjacent-ID product as in #650 plus two exact endpoint counts. All 15 within-ID lane pairs use product and squared product. This is 66 hypotheses per route, 264 across both routes and both adapters. All p-values must meet `0.001/264`, with #650 normal and chi-square approximations and a two-sided equal-tail binomial test per atom. Expect about 88.5 values at each endpoint per lane. Report min/max, separate atom counts, bins, variance and p-values. Require finite values and exact inclusive ±3 support. The two extracts must give equal bits on the same adapter. Cross-adapter float bits need not agree. |
+| Forced endpoints and zero behavior | Send the nine word pairs in [the probe](../../tests/normal_distribution_739.rs). Zero at axis angles saturates the large component while the orthogonal component stays near zero. Zero at 1/8 gives (+3,+3). Zero and the next radial word at 1/64 exercise the smaller nonzero component. The highest words and an interior pair exercise the other end and an ordinary value. Compare exact endpoint bits and absolute error ≤ 2e−5 elsewhere, with finite readback. |
+| Negative controls | Current unbounded source and zero-only repair fail exact support, the endpoint population requirement and forced angles. Clipping with the old minimum fails the 1/64 zero vector. Truncation fails both atom counts even when every sample is in range. Radial capping fails the (+3,+3) injection. Wrong sigma, shifted, uniform, duplicate-component, duplicate-ID and release/first-step alias controls remain required under #650. A changed counter or lane fails the integer/bitwise address check even if it gives the right marginals. |
+| Address and scheduling identity | Run the existing logical-ID device test for one- and two-block paths. Compare base vs proposed change for exact integer keys, counters, raw Philox words and uniform bits. At fixed revision and adapter, require exact per-ID output bits in natural and permuted slots, repack and three cohorts. Check first/last ID, maximum N, last step and carry with wrapping base; verify no overlap among release placement, proposed release velocities, step/block ranges and the diagnostic namespace. Recheck one committed counter advance per step. The raw probe exercises only the registered step-zero address slice. |
+| #500 prescribed arithmetic and well-mixed control | Keep the 1,776 prescribed-noise comparisons, including the two-level drift group (2 s, four substeps, six registered profiles), with the original `1e-4 m/s OR 1e-4 relative` velocity rule and original reflection exclusions. Its ±1 inputs are prescribed and have second moment 1. This checks drift arithmetic with common forcing. Use the existing full #500 target on the baseline. Its live fused/separated rows use an oracle fixture driven by the **old** candidate Box–Muller draws. For a future clipping change, replay identical clipped prescribed draws on both sides for live-row comparison in a separate, revision-bound fixture. Preserve the historical fixture. Never relax the #500 tolerance to absorb a noise mismatch. |
+| Transport effect | Use the #500 memory group (20 s, one substep), first step at 0.5 h in its six profiles, zero vertical state and sign +1, with 65,536 IDs per profile and the raw transport W0 lane above. Compare a baseline, proposed transform and frozen-coefficient prediction from the same words. Log pre-reflection vertical displacement and carried `w/σ_w` with mean, variance, maximum magnitude, 0.99 and 0.999 absolute quantiles (nearest rank) and count of proposals crossing either boundary. For prescribed arithmetic require the #500 velocity rule after dividing displacement by 20 s. For the stochastic check require the raw law and exact prediction of the affine conditional variance using the measured forcing second central moment, within `1e-4` relative. Keep crossing counts and tail-quantile changes as effect estimates. This paired diagnostic needs a step capture at the authorized implementation revision. It cannot certify well-mixed stationarity or field-scale dispersion. |
+| Production release | Keep all 15 × 65,536 cases, all 285 tests at `0.001/285`, the registered scaled range and prescription rules of [#650](../../fixtures/turbulence/release-ensemble-650-v1/registration.json). Keep pooled release–first-step independence and the once/continuation, invalid-input and staggered-cohort tests. Also require exact raw-normal support and signed atoms before scaling, using the same two atom tests per lane per adapter with family level `0.001/12` on each lane pooled over the 15 cells. Production path evidence waits for #650. |
+| Deterministic mode | On the same adapter and inputs, exact base vs proposed particle/ledger outputs, Philox counters, pipeline and buffer admission, allocation bytes and dispatch counts. The advection-only mode continues to draw zero turbulence words and requires no RNG initialization dispatch. Use the compact forward deterministic regression as a smoke test. It can skip for an absent adapter, so its exit status alone is insufficient. Use the four frozen stage-B declarations used by [M3](m3-integration-status.md#effect-on-the-deterministic-mode-m1-and-m2) for the merge gate, with actual device execution and matching receipts. |
+
+Require MX150 Vulkan hardware and independent Linux Vulkan Lavapipe for
+the device claims. Retain adapter name/class/backend/driver and fallback
+request, candidate revision and source/shader hashes, complete binary
+readback and hashes, the comparison verdict, launch arguments and logs,
+plus the pinned original receipt, inputs and outputs. Missing capture,
+invalid dimensions, nonfinite values, adapter mismatch and absent required
+checks cannot pass. The raw probe compiles the RNG section verbatim from
+each production WGSL file into a test-only sampling entry point. Production
+composition, counter scheduling and original velocity arithmetic are
+separate evidence. The registration does not authorize runtime changes.
+
+## Deferred commands
+
+Run only after the maintainer releases the workstation from #614 and
+under the repository hardware coordination policy. For software, use a
+separate Linux GitHub-hosted runner with Lavapipe provisioned by
+[Software WGSL smoke](../../.github/workflows/software-wgpu.yml), or an
+independently provisioned equivalent outside the measurement workstation.
+Use unique output directories for each revision and adapter, from the
+root of the checkout. The current unbounded revision is expected to
+produce a capture and then fail the compatibility comparator. Retain
+that failing verdict as the baseline control. On the proposed revision
+the same comparator must exit zero.
+
+```powershell
+$env:WGPU_BACKEND = 'vulkan'
+$env:FLEXPART_GPU_SOFTWARE = '0'
+$env:FLEXPART_GPU_CANDIDATE_REVISION = git rev-parse HEAD
+$env:FLEXPART_GPU_739_OUTPUT = "target/739-hardware-$env:FLEXPART_GPU_CANDIDATE_REVISION"
+New-Item -ItemType Directory -Force target | Out-Null
+cargo test --locked --test normal_distribution_739 test_normal_distribution_739_capture_device_pairs -- --ignored --exact --nocapture
+python scripts/turbulence/normal_distribution_739.py $env:FLEXPART_GPU_739_OUTPUT --adapter-class hardware_gpu --revision $env:FLEXPART_GPU_CANDIDATE_REVISION
+cargo test --locked --lib physics::rng::tests -- --nocapture
+cargo test --locked --lib test_logical_particle_rng_survives_device_repack_and_cohorts -- --nocapture --test-threads=1
+cargo test --locked --test turbulence_substep_500 -- --nocapture --test-threads=1
+cargo test --locked --test forward_timeloop test_forward_timeloop_synthetic_uniform_wind_is_deterministic -- --exact --nocapture
+python scripts/turbulence/substep_attribution.py check
+python scripts/turbulence/test_release_ensemble.py
+python scripts/turbulence/test_normal_distribution_739.py
+```
+
+```bash
+export WGPU_BACKEND=vulkan FLEXPART_GPU_SOFTWARE=1
+export FLEXPART_GPU_CANDIDATE_REVISION="$(git rev-parse HEAD)"
+export FLEXPART_GPU_739_OUTPUT="target/739-lavapipe-$FLEXPART_GPU_CANDIDATE_REVISION"
+mkdir -p target
+cargo test --locked --test normal_distribution_739 test_normal_distribution_739_capture_device_pairs -- --ignored --exact --nocapture
+python3 scripts/turbulence/normal_distribution_739.py "$FLEXPART_GPU_739_OUTPUT" --adapter-class software_wgsl --revision "$FLEXPART_GPU_CANDIDATE_REVISION"
+cargo test --locked --lib test_logical_particle_rng_survives_device_repack_and_cohorts -- --nocapture --test-threads=1
+cargo test --locked --test turbulence_substep_500 -- --nocapture --test-threads=1
+cargo test --locked --test forward_timeloop test_forward_timeloop_synthetic_uniform_wind_is_deterministic -- --exact --nocapture
+python3 scripts/turbulence/test_normal_distribution_739.py
+```
+
+In each future deterministic comparison worktree, set `PREPARED_B` to the
+same verified stage-B dataset directory and use the registered declarations
+as in [the runner instructions](../dataset-simulations.md#commands).
+Compare `particles.bin`, `ledger.json` and the scientific/resource fields
+of the receipts across the two output roots.
+
+```powershell
+cargo build --locked --release --features eccodes --bin m1-scale-run
+$env:WGPU_BACKEND = 'vulkan'
+'PROFILE','PBL_CPU','VALIDATION','COMPACTION','SOFTWARE' | ForEach-Object { Set-Item "env:FLEXPART_GPU_$_" 0 }
+$revision = git rev-parse HEAD
+foreach ($case in 'spread','spread-batches','spread-device-budget','point') {
+    target/release/m1-scale-run.exe simulate "fixtures/scale/deterministic-stage-b-$case-v1.json" "$env:PREPARED_B/dataset.json" "target/739-stage-b-$revision-$case"
+    if ($LASTEXITCODE -ne 0) { throw "Stage B failed for $case" }
+}
+```
+
+The step-effect capture and production release runner still need the authorized
+implementation and their revision-bound invocation. The original #650
+observations are reused directly. The optional pristine replay commands
+are in [#650](release-initialization-650.md#repeat).
+Neither release adoption nor the M3 physics profile is decided by this
+registration. Keep #739 open for the maintainer.

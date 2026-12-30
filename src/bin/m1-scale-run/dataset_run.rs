@@ -638,7 +638,7 @@ impl Progress {
 }
 
 /// Write a report under a provisional name first, so that an interrupted write leaves no report.
-fn publish(path: &Path, report: &Value) -> Result<()> {
+pub(super) fn publish(path: &Path, report: &Value) -> Result<()> {
     let mut bytes = serde_json::to_vec(report)?;
     bytes.push(b'\n');
     let file = ProvisionalOutput::write(path, &bytes)?;

@@ -55,7 +55,7 @@ No parity with FLEXPART is claimed and no provider is admitted.
   coordinate and time of the decoded data again.
 - **Content:** each file is hashed and verified when it is read, also after `restart`. An analysis from the
   [cache](weather-cache.md) is not read again. A bad file late in the period is
-  therefore found late, and it invalidates the run.
+  therefore found late, and it invalidates the run. The [admission audit](dataset-admission.md) finds it before (#813).
 - **Failure:** every error of a read or a preparation ends the stream for good. There is no fallback and no retry. The
   caller must drop the drivers; files stay `.unconfirmed` (`ProvisionalOutput`).
 - **Scope:** deterministic forward transport. Parameter 77 is a pressure velocity only through the declared file hash

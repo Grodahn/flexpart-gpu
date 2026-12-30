@@ -84,7 +84,7 @@ impl ForwardTimeLoopDriver {
         if legacy_diagnostic && !self.release_manager.supports_legacy_diagnostics() {
             return Err(
                 crate::release_injection::ReleaseInjectionError::InjectionEvidence(
-                    "persisted or seeded releases require canonical GPU injection",
+                    "legacy diagnostic steps need fresh unseeded releases and the fixed X scale; use the canonical step",
                 )
                 .into(),
             );

@@ -48,10 +48,11 @@ use flexpart_gpu::simulation::weather::{
     WeatherInput, WeatherMemory, WeatherReadError, WeatherSource, WeatherStream, WeatherTimeline,
 };
 use flexpart_gpu::simulation::{
-    CanonicalMeteorologyBracket, CanonicalMeteorologySlot, ForwardStepForcing,
-    ForwardStepMeteorology, ForwardTimeLoopConfig, ForwardTimeLoopDriver, ForwardTimeLoopMode,
-    TransportSettlingConfig,
+    CanonicalMeteorologyBracket, CanonicalMeteorologySlot, ForwardDepositionOperators,
+    ForwardStepForcing, ForwardStepMeteorology, ForwardTimeLoopConfig, ForwardTimeLoopDriver,
+    ForwardTimeLoopMode, MetTimeBracket, TransportSettlingConfig,
 };
+use flexpart_gpu::wind::{SurfaceFields, WindField3D};
 use serde_json::json;
 
 const FIRST_STEP: &str = "20240101000001";
@@ -89,6 +90,13 @@ const INITIALIZER_PLACEHOLDERS: Small = (STORAGE_READ, &[4, 4, 4]);
 /// Uniforms, each with its upload, of the initializer and of U/V and W for two analyses at once. A
 /// weather stream loads one at a time and needs less.
 const LOADING_UNIFORMS: &[u64] = &[16, 16, 48, 16, 48];
+/// What the turbulence keeps beside its lanes: permit and verdict (`turbulence_inputs.rs`).
+const TURBULENCE_KEPT: &[Small] = &[(STORAGE_COPIED, &[8]), (READBACK, &[4])];
+/// Uniforms of a turbulence step, each with its upload: reset and particle queries, weights and mixing
+/// height of the PBL grids at the step time, sampler, gate and fused kernel.
+const TURBULENCE_UNIFORMS: &[u64] = &[16, 16, 16, 16, 32, 16, 64];
+/// Uniform of the PBL derivation of one analysis.
+const DERIVATION_UNIFORMS: &[u64] = &[16];
 /// Largest share of the estimate that the device may stay below it [percent].
 const UNUSED_PERCENT: u64 = 3;
 
@@ -138,6 +146,31 @@ fn snapshot(seconds: i64) -> Snapshot {
         snapshot.fields.push(field);
     }
     snapshot
+}
+
+/// Declared surface fluxes of the PBL derivation, equal in all columns.
+fn add_surface_fluxes(snapshot: &mut Snapshot) {
+    let template = snapshot
+        .fields
+        .iter()
+        .find(|field| field.id == FieldId::Temperature2m)
+        .expect("template field")
+        .clone();
+    for (id, value) in [
+        (FieldId::SurfaceStressEastward, 0.1),
+        (FieldId::SurfaceStressNorthward, 0.05),
+        (FieldId::SensibleHeatFlux, 40.0),
+        (FieldId::SurfaceSolarRadiation, 200.0),
+    ] {
+        let spec = FIELD_SPECS
+            .iter()
+            .find(|spec| spec.id == id)
+            .expect("field specification");
+        let mut field = template.clone();
+        (field.id, field.unit, field.sign) = (id, spec.unit, spec.sign);
+        field.values.fill(value);
+        snapshot.fields.push(field);
+    }
 }
 
 fn runtime(snapshot: &Snapshot) -> VerticalTransformResult {
@@ -278,15 +311,23 @@ fn release_grid() -> GridDomain {
 
 /// A run whose first step releases the complete cohort.
 fn driver(ctx: &Arc<GpuContext>) -> ForwardTimeLoopDriver {
+    driver_in(ctx, ForwardTimeLoopMode::DeterministicAdvectionOnly, COHORT)
+}
+
+fn driver_in(
+    ctx: &Arc<GpuContext>,
+    mode: ForwardTimeLoopMode,
+    particles: u32,
+) -> ForwardTimeLoopDriver {
     let at = time(FIRST_STEP);
     pollster::block_on(ForwardTimeLoopDriver::new_on_context(
         Arc::clone(ctx),
         config(&species()),
-        &[release(ReleaseProfile::Instant { at }, COHORT)],
+        &[release(ReleaseProfile::Instant { at }, particles)],
         &[species()],
         release_grid(),
-        COHORT as usize,
-        ForwardTimeLoopMode::DeterministicAdvectionOnly,
+        particles as usize,
+        mode,
     ))
     .expect("forward driver")
 }
@@ -302,6 +343,8 @@ fn config(species: &SpeciesConfig) -> ForwardTimeLoopConfig {
         timestep_seconds: 1,
         sync_particle_store_each_step: false,
         collect_deposition_probabilities_each_step: false,
+        // Without effect in the deterministic mode, which never has these operators.
+        deposition: ForwardDepositionOperators::NONE,
         ..ForwardTimeLoopConfig::default()
     }
 }
@@ -373,12 +416,20 @@ fn release_startup_upload(ctx: &GpuContext) {
 /// Use of a buffer of the plan, from the code that creates it. A new row needs its use here.
 fn usage_of(resource: &ResourceEstimate) -> BufferUse {
     match (resource.place, resource.name) {
-        (ResourcePlace::Staging, "particle_readback" | "column_status_readback") => READBACK,
+        (
+            ResourcePlace::Staging,
+            "particle_readback" | "column_status_readback" | "pbl_selection_readback",
+        ) => READBACK,
         (ResourcePlace::Staging, _) => BufferUse::Upload,
         (
             _,
-            "release_sampling" | "native_uv_upload" | "native_w_upload" | "native_uv_retained"
-            | "native_w_retained",
+            "release_sampling"
+            | "native_uv_upload"
+            | "native_w_upload"
+            | "native_uv_retained"
+            | "native_w_retained"
+            | "native_density_upload"
+            | "native_surface_upload",
         ) => STORAGE,
         (_, "mass_partial_sums" | "pbl_surface_input") => STORAGE_WRITTEN,
         (
@@ -391,7 +442,9 @@ fn usage_of(resource: &ResourceEstimate) -> BufferUse {
             | "loading_column_status"
             | "cached_winds"
             | "cached_column_status"
-            | "target_heights",
+            | "target_heights"
+            | "turbulence_pbl_samples"
+            | "pbl_derivation_output",
         ) => STORAGE_READ,
         (
             _,
@@ -400,7 +453,11 @@ fn usage_of(resource: &ResourceEstimate) -> BufferUse {
             | "transport_queries"
             | "transport_winds"
             | "transport_predictor_state"
-            | "pbl_fields",
+            | "pbl_fields"
+            | "turbulence_queries"
+            | "turbulence_lane_status"
+            | "derived_pbl_grids"
+            | "loading_pbl_grids",
         ) => STORAGE_COPIED,
         (place, name) => panic!("{name} in {place:?} has no known use"),
     }
@@ -728,6 +785,226 @@ fn test_cohort_plan_covers_device_memory_of_resident_drivers() {
     assert_eq!(left, verdict, "only the qualification word stays allocated");
 }
 
+/// The plan of one cohort for either mode, with the default margin and an ample budget.
+fn plan_of_mode(
+    ctx: &GpuContext,
+    features: CohortRunFeatures,
+    meteorology: MeteorologyResidency,
+    particles: u32,
+) -> CohortPlan {
+    let plan = CohortPlan::new(&CohortPlanRequest {
+        logical_particles: u64::from(particles),
+        transport_intervals: 2,
+        features,
+        meteorology,
+        device_limits: (&ctx.device.limits()).into(),
+        per_buffer_margin: SafetyMargin::DEFAULT_PER_BUFFER,
+        gpu_budget: MemoryBudget {
+            configured_bytes: 1 << 40,
+            reserve: SafetyMargin::Bytes(0),
+        },
+        host: HostMemory::default(),
+    })
+    .expect("plan");
+    assert_eq!(plan.cohort_count, 1);
+    plan
+}
+
+/// The plan of a run with turbulence against the live buffers, for two populations (#113 P7).
+///
+/// The same weather also carries a deterministic driver. The difference of both drivers must be exactly
+/// the rows of the turbulence, so no other buffer of this mode is missing or counted twice. No scientific
+/// result is checked here.
+#[test]
+fn test_cohort_plan_covers_device_memory_of_a_run_with_turbulence() {
+    use ResourceLifetime::{Construction, Preparation, Release, Run};
+    let _alone = one_device_at_a_time();
+    let ctx = Arc::new(gpu_context::open().expect("the plan check requires an adapter"));
+    println!("adapter: {:?}", ctx.adapter_info());
+    release_startup_upload(&ctx);
+    let allocated = AllocatedBytes::of_device(&ctx.device, &ctx.queue);
+    let loading = Weather::new().residency().with_pbl_surface();
+    let resident_only = MeteorologyResidency {
+        loading_analyses: 0,
+        ..loading
+    };
+    // The step input has host fields. A bracket with PBL grids makes the driver ignore them (#667).
+    let wind = WindField3D::zeros(NX, NY, 4);
+    let surface = SurfaceFields::zeros(NX, NY);
+    let forcing = ForwardStepForcing::default();
+    let verdict = allocated.sum(&[VERDICT]);
+    let kept_control = |mode| {
+        let turbulence = match mode {
+            ForwardTimeLoopMode::Standard => allocated.sum(TURBULENCE_KEPT),
+            ForwardTimeLoopMode::DeterministicAdvectionOnly => 0,
+        };
+        allocated.sum(RESIDENT_CONTROL) + turbulence
+    };
+    let step_control = |mode| {
+        let uniforms = match mode {
+            ForwardTimeLoopMode::Standard => TURBULENCE_UNIFORMS,
+            ForwardTimeLoopMode::DeterministicAdvectionOnly => &[],
+        };
+        kept_control(mode) - allocated.sum(RESIDENT_CONTROL)
+            + allocated.sum(RELEASE_CONTROL)
+            + allocated.sum(&[(UNIFORM, uniforms), (BufferUse::Upload, uniforms)])
+    };
+
+    for particles in [COHORT, 20_000] {
+        let empty = settled_bytes(&ctx);
+        let epochs = (0..ANALYSES).map(|index| START_SECONDS + index * CADENCE);
+        let source = CountedSource {
+            context: Arc::clone(&ctx),
+            timeline: WeatherTimeline::new(epochs.collect(), CADENCE).expect("timeline"),
+            at_read: Arc::default(),
+            has_surface_fluxes: true,
+        };
+        let [start, end] = [FIRST_STEP, STAGGERED_END].map(|text| time(text).unix_seconds());
+        let stream = WeatherStream::new(Arc::clone(&ctx), source, start, end);
+        let mut weather = pollster::block_on(stream)
+            .expect("weather stream")
+            .with_pbl_surface()
+            .expect("PBL grids");
+        let bracket = pollster::block_on(weather.next_bracket())
+            .expect("prepared bracket")
+            .expect("first bracket");
+        let weather_bytes = settled_bytes(&ctx);
+        let mut before = weather_bytes;
+        let mut slot = CanonicalMeteorologySlot::default();
+        let mut resident = Vec::new();
+        for (features, qualification) in [
+            (CohortRunFeatures::DETERMINISTIC, verdict),
+            (CohortRunFeatures::STANDARD, 0),
+        ] {
+            let mode = features.mode;
+            let planned = plan_of_mode(&ctx, features, resident_only, particles);
+            if resident.is_empty() {
+                assert_covered(
+                    "bracket with PBL grids",
+                    planned.gpu.shared_bytes,
+                    rounding(&allocated, &planned, |r| r.owner == ResourceOwner::Shared)
+                        + control_rounding(
+                            &allocated,
+                            &planned,
+                            "preparation_control",
+                            &[BRACKET_CONTROL],
+                        ),
+                    weather_bytes - empty,
+                );
+            }
+            // Before the driver exists: a new size submits work, which would free its uploads.
+            let large = |lifetimes: &[ResourceLifetime]| -> u64 {
+                let rows = planned.resources.iter().filter(is_large_buffer);
+                rows.filter(|r| r.owner == ResourceOwner::Cohort && lifetimes.contains(&r.lifetime))
+                    .map(|r| r.buffers * block(&allocated, r))
+                    .sum()
+            };
+            let peak = large(&[Run, Construction, Release]) + step_control(mode);
+            let kept = large(&[Run]) + kept_control(mode);
+            let mut driver = driver_in(&ctx, mode, particles);
+            let prepared = driver
+                .prepare_canonical_meteorology(
+                    bracket.canonical().expect("canonical bracket"),
+                    &mut slot,
+                )
+                .expect("adopted bracket");
+            let owners = Arc::clone(prepared.resources());
+            drop(prepared);
+            let met = MetTimeBracket {
+                canonical: Some(&owners),
+                wind_t0: &wind,
+                wind_t1: &wind,
+                surface_t0: &surface,
+                surface_t1: &surface,
+                time_t0_seconds: START_SECONDS,
+                time_t1_seconds: START_SECONDS + CADENCE,
+            };
+            let report = pollster::block_on(driver.run_timestep(&met, &forcing)).expect("step");
+            assert_eq!(report.released_count, particles as usize);
+            let state = |name| format!("{mode:?}, {particles} particles, {name}");
+            assert_covered(
+                &state("release step"),
+                planned.gpu.cohort_peak_bytes,
+                peak.saturating_sub(planned.gpu.cohort_peak_bytes),
+                buffer_bytes(&ctx) - before - qualification,
+            );
+            let settled = settled_bytes(&ctx) - before - qualification;
+            assert_covered(
+                &state("resident"),
+                planned.gpu.cohort_resident_bytes,
+                kept.saturating_sub(planned.gpu.cohort_resident_bytes),
+                settled,
+            );
+            pollster::block_on(driver.run_timestep(&met, &forcing)).expect("second step");
+            let warm = buffer_bytes(&ctx) - before - qualification;
+            assert!(warm <= peak, "{mode:?}: {warm} bytes in a warm step");
+            assert!(settled_bytes(&ctx) - before - qualification <= settled);
+            // The closing step and the verdict of the device over all steps.
+            pollster::block_on(driver.run_timestep(&met, &forcing)).expect("closing step");
+            pollster::block_on(driver.finalize()).expect("accepted run");
+            resident.push((driver, planned, settled));
+            before = settled_bytes(&ctx);
+        }
+
+        let [(_, deterministic, without), (_, standard, with)] = &resident[..] else {
+            panic!("two drivers")
+        };
+        let rows: Vec<_> = standard
+            .resources
+            .iter()
+            .filter(|r| deterministic.resources.iter().all(|d| d.name != r.name))
+            .collect();
+        let lanes: u64 = rows
+            .iter()
+            .filter(|r| r.place == ResourcePlace::DeviceStorage)
+            .map(|r| r.buffers * block(&allocated, r))
+            .sum();
+        println!(
+            "TURBULENCE-PLAN-113 {particles} particles: {} bytes more, {lanes} in lanes",
+            with - without
+        );
+        assert_eq!(rows.len(), 4);
+        assert_eq!(with - without, lanes + allocated.sum(TURBULENCE_KEPT));
+
+        // The next analysis is prepared while the driver with turbulence exists.
+        let (driver, ..) = resident.pop().expect("driver with turbulence");
+        drop(resident);
+        // The stream loads the next analysis only after its caller has given the bracket back.
+        drop(slot);
+        drop(bracket);
+        let kept = settled_bytes(&ctx) - empty;
+        let planned = plan_of_mode(&ctx, CohortRunFeatures::STANDARD, loading, particles);
+        let preparing = rounded(&planned, &allocated, 1, &[Run, Preparation])
+            + allocated.sum(&[BRACKET_CONTROL, VERDICT])
+            + kept_control(ForwardTimeLoopMode::Standard)
+            + allocated.sum(&[
+                INITIALIZER_PLACEHOLDERS,
+                (UNIFORM, LOADING_UNIFORMS),
+                (BufferUse::Upload, LOADING_UNIFORMS),
+                (UNIFORM, DERIVATION_UNIFORMS),
+                (BufferUse::Upload, DERIVATION_UNIFORMS),
+            ]);
+        let sampled = Arc::new(AtomicU64::new(0));
+        let at_submission = Arc::clone(&sampled);
+        let observed = observe_submissions(move |ctx| {
+            at_submission.fetch_max(buffer_bytes(ctx), Ordering::Relaxed);
+        });
+        let next = pollster::block_on(weather.next_bracket())
+            .expect("prepared bracket")
+            .expect("second bracket");
+        drop(observed);
+        let sampled = sampled.load(Ordering::Relaxed) - empty;
+        println!(
+            "Standard, {particles} particles, preparation: kept {kept}, sampled {sampled}, plan {}, counted at most {preparing}",
+            planned.gpu.batch_peak_bytes
+        );
+        assert!(sampled > kept, "the preparation was observed");
+        assert!(sampled <= preparing);
+        drop((driver, next, weather));
+        assert_eq!(settled_bytes(&ctx), empty, "the run gives everything back");
+    }
+}
+
 /// Seconds between two analyses of the staggered run, and the number of its analyses.
 const CADENCE: i64 = 4;
 const ANALYSES: i64 = 4;
@@ -761,6 +1038,8 @@ struct CountedSource {
     context: Arc<GpuContext>,
     timeline: WeatherTimeline,
     at_read: Arc<Mutex<Vec<u64>>>,
+    /// Whether the analyses have the fluxes of the PBL derivation.
+    has_surface_fluxes: bool,
 }
 
 impl WeatherSource for CountedSource {
@@ -775,6 +1054,9 @@ impl WeatherSource for CountedSource {
             .push(buffer_bytes(&self.context));
         let epoch = self.timeline.epochs()[index];
         let mut snapshot = snapshot(epoch);
+        if self.has_surface_fluxes {
+            add_surface_fluxes(&mut snapshot);
+        }
         // The stream wants one validity time for all fields, also for the static ones.
         for field in &mut snapshot.fields {
             field.time.valid_time_epoch_seconds = epoch;
@@ -809,6 +1091,7 @@ fn run_counted(
         context: Arc::clone(ctx),
         timeline: WeatherTimeline::new(epochs.collect(), CADENCE).expect("timeline"),
         at_read: Arc::clone(&at_read),
+        has_surface_fluxes: false,
     };
     let [start, end] = [FIRST_STEP, STAGGERED_END].map(|text| time(text).unix_seconds());
     let stream = WeatherStream::new(Arc::clone(ctx), source, start, end);

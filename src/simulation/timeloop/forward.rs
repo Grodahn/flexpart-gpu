@@ -460,12 +460,12 @@ impl ForwardTimeLoopDriver {
         particle_capacity: usize,
         mode: ForwardTimeLoopMode,
     ) -> Result<Self, TimeLoopError> {
-        // #286 admits stage-local X scaling only for the deterministic forward route.
-        if config.x_displacement_scaling != ForwardXDisplacementScaling::FixedRunScale
-            && mode != ForwardTimeLoopMode::DeterministicAdvectionOnly
-        {
+        // The legacy diagnostic advection has one run-wide X scale (#286, #743).
+        let stage_local_x =
+            config.x_displacement_scaling != ForwardXDisplacementScaling::FixedRunScale;
+        if stage_local_x && matches!(sources, ForwardSources::LegacyDiagnostic(_)) {
             return Err(TimeLoopError::DeterministicAdvection(
-                "stage-local X scaling requires deterministic forward advection",
+                "stage-local X scaling requires canonical forward advection",
             ));
         }
         let (start_time_seconds, end_time_seconds) = validate_config(&config)?;
@@ -507,6 +507,10 @@ impl ForwardTimeLoopDriver {
         };
         if let ForwardSources::Canonical(sources) = sources {
             let releases = sources.releases;
+            if stage_local_x {
+                // A legacy diagnostic step of this driver would silently use the run-wide scale.
+                release_manager.legacy = None;
+            }
             super::config::validate_logical_step_range(
                 end_time_seconds - start_time_seconds,
                 config.timestep_seconds,
@@ -789,6 +793,14 @@ impl ForwardTimeLoopDriver {
             .upload_store(&self.gpu_context, &self.particle_store)
             .expect("test inactive-tail upload");
         self.particle_buffers.set_dispatch_count(count);
+    }
+
+    /// Prescribe the particles between two steps, for a start state that no release gives (#743).
+    #[cfg(test)]
+    pub(crate) fn test_prescribe_particles(&self, particles: &[crate::particles::Particle]) {
+        self.particle_buffers
+            .upload_particles(&self.gpu_context, particles)
+            .expect("test particle upload");
     }
 
     #[cfg(test)]

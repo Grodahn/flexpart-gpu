@@ -1,4 +1,4 @@
-//! Memory resources of one deterministic forward run, with their size, owner and lifetime.
+//! Memory resources of one forward run, with their size, owner and lifetime.
 //!
 //! This is the only place that lists them for planning. Sizes come from the owners of the
 //! buffers where these expose them. `tests/cohort_plan_gpu.rs` compares the list with the memory
@@ -8,6 +8,7 @@ use super::{CohortPlanError, MeteorologyOwnership, MeteorologyResidency};
 use crate::gpu::advection_resident::{ResidentTransportStatus, PREDICTOR_STATE_REGIONS};
 use crate::gpu::meteorology::resident::ResidentQueryLane;
 use crate::gpu::meteorology::shared_wind::cell_index_order::CellIndexOrderBytes;
+use crate::gpu::pbl_sample::PBL_SAMPLE_BYTES;
 use crate::gpu::release::ReleaseSampling;
 use crate::particles::Particle;
 use crate::simulation::timeloop::forward::LedgerBufferBytes;
@@ -46,6 +47,9 @@ const STEP_CONTROL_ALLOWANCE: u64 = 8_192;
 /// Allowance for target status, qualification word, placeholders and uniforms of the wind
 /// preparation [bytes].
 const PREPARATION_CONTROL_ALLOWANCE: u64 = 4_096;
+/// Allowance for permit, verdict and the seven uniform buffers of a turbulence step [bytes].
+/// They need 364 bytes, with the uploads of the uniforms.
+const TURBULENCE_CONTROL_ALLOWANCE: u64 = 1_024;
 
 /// Who holds a resource, which decides how often a resident batch needs it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -168,7 +172,7 @@ fn product(name: &'static str, factors: &[u64]) -> Result<u64, CohortPlanError> 
         .ok_or(CohortPlanError::SizeOverflow(name))
 }
 
-/// Every resource of a run whose meteorology has the residency `met`.
+/// Every resource of a deterministic run whose meteorology has the residency `met`.
 pub(super) fn resources(
     met: &MeteorologyResidency,
     order: TransportSamplingOrder,
@@ -238,6 +242,34 @@ fn population_resources() -> Vec<Resource> {
         )
     })
     .into()
+}
+
+/// What a run with turbulence has in addition: boundary-layer values at the particles,
+/// `TurbulenceSampling` (#113 P6).
+///
+/// The first step with turbulence allocates them and the driver keeps them, so the run needs them
+/// from its start. The fused kernel owns no other buffer, and the model top of #644 has none.
+pub(super) fn turbulence_resources() -> [Resource; 4] {
+    use ResourcePlace::{DeviceControl, DeviceStorage};
+
+    let query = size_of::<ResidentQueryLane>() as u64;
+    // One shared fatal word, then the reason of each lane.
+    let status = Size::PerParticle {
+        bytes: WORD,
+        header: WORD,
+    };
+    let control = Size::Fixed(TURBULENCE_CONTROL_ALLOWANCE);
+    [
+        ("turbulence_queries", DeviceStorage, per_particle(query)),
+        ("turbulence_lane_status", DeviceStorage, status),
+        (
+            "turbulence_pbl_samples",
+            DeviceStorage,
+            per_particle(PBL_SAMPLE_BYTES),
+        ),
+        ("turbulence_control", DeviceControl, control),
+    ]
+    .map(|(name, place, size)| cohort_resource(name, ResourceLifetime::Run, place, size))
 }
 
 /// Slot numbers of the cell index order. Only a plan with this order contains them.

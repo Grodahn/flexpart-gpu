@@ -322,7 +322,7 @@
       ],
       [
        "Compare both weather readers on the production path (#579)",
-       "4f5ebf7b982cc0f488e6fbc6cfdb4215b5f0600433b9f47db59d989e03900a41"
+       "d5b296da500ea3cc34c7a8d88053749f6481fb5a1d3cb58c9430381b2e7c989c"
       ],
       [
        "Build calc_etadot from the pinned flex_extract source (#578)",

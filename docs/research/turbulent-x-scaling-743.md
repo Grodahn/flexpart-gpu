@@ -81,7 +81,7 @@ a canonical driver with this mode refuses a legacy diagnostic step.
 ## Device test
 
 [`turbulent_x_scaling_tests.rs`](../../src/gpu/meteorology/turbulent_x_scaling_tests.rs), in the production driver in standard mode with
-canonical winds and host surface fields. Each run has a release step, the step under test and the terminal boundary.
+canonical winds and host surface fields. Each run has a release step, the step under test and the terminal boundary. The tests pass with the fused and the separated kernels and with compaction.
 
 **Test hook.** No release gives a prescribed turbulent velocity. `test_prescribe_particles` (test builds only) therefore writes position and
 velocity pair between two steps. The step itself is unchanged production code. Input, original values and bounds are in
@@ -94,6 +94,7 @@ velocity pair between two steps. The step itself is unchanged production code. I
 | Control: correction at the start latitude | More than 10 times the bound | 138 times; the first stage passes |
 | Zero forcing against the deterministic run | Equal bits of X and Y in every step | Pass: 96 particles, 4 steps |
 | Refusals | Error before a dispatch | Pass |
+| Existing runs, revision `cf0656fd` against `5b304a53` | Equal buffers, bytes, pipelines, operators and particle digests in every step | Pass: deterministic with both scales, standard with the fixed scale |
 
 - **Stopped rows.** The device places no position beyond the edge: the particle keeps its start position, the original the one outside. For
   these 4 rows only the stop is compared.

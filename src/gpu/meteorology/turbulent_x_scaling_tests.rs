@@ -835,7 +835,13 @@ fn test_turbulent_x_scaling_has_no_legacy_diagnostic_step() {
         let result = pollster::block_on(
             driver.run_legacy_diagnostic_timestep(&met, &ForwardStepForcing::default()),
         );
-        assert_eq!(result.is_ok(), accepted);
+        match result {
+            Ok(_) => assert!(accepted),
+            Err(error) => assert!(
+                !accepted && error.to_string().contains("the fixed X scale"),
+                "{error}"
+            ),
+        }
         assert_eq!(driver.test_operator_trace().is_empty(), !accepted);
     }
 }

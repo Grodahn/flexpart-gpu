@@ -1363,6 +1363,17 @@
    "comparison": "scripts/corpus/field_evidence.py derives meteorology.oracle_transformation from the bound artifacts. Input evidence only; #52 verdict INPUT_EQUIVALENCE_NOT_DEMONSTRATED."
   },
   {
+   "id": "CORPUS-DENSITY-PAIR-RULE-760",
+   "title": "Registered rounding rule for the density pair in the vertical check of the #673 evidence",
+   "kind": "input_definition",
+   "basis": "project",
+   "paths": [
+    "fixtures/corpus/density-pair-760-v1/"
+   ],
+   "sha256": "d2b232db1ec94b64be331f82b8fed58d529712371744b638b60d358f692db46a",
+   "comparison": "Bound from the operation counts of #625 for scripts/corpus/field_evidence.py. A rule only; no candidate value and no verdict."
+  },
+  {
    "id": "CORPUS-ORIGINAL-RESOLVED-151",
    "title": "Inputs that FLEXPART 11.2 resolves in the PBL cases, in the form of the #673 evidence",
    "kind": "full_executable",

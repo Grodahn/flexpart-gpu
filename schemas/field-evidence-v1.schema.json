@@ -51,6 +51,7 @@
         "original_run": {"$ref": "#/$defs/artifact"},
         "original_resolved": {"$ref": "#/$defs/artifact"},
         "candidate_resolved": {"$ref": "#/$defs/artifact"},
+        "density_pair_rule": {"$ref": "#/$defs/artifact"},
         "release_distribution": {"$ref": "#/$defs/artifact"},
         "release_rule": {"$ref": "#/$defs/artifact"},
         "original_release_receipt": {"$ref": "#/$defs/artifact"},

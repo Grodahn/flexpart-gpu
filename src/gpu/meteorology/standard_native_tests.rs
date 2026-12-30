@@ -185,7 +185,7 @@ fn run(input: Input) -> Record {
             previous_particles = particles.clone();
             record
                 .step_contracts
-                .push((trace.to_vec(), report.next_philox_counter));
+                .push((trace, report.next_philox_counter));
             record
                 .states
                 .push((bytemuck::cast_slice(&particles).to_vec(), bits(&pbl)));

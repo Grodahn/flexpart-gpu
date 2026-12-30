@@ -91,8 +91,9 @@ is pending. Once a candidate run exists, register each missing knot and
 midpoint of the gate's union (including any new maximum and candidate
 model heights), and any additional particle coverage the original needs.
 The original observer must measure those inputs independently. Keep the
-registered originals and their receipts immutable. The existing unstable
-w* discrepancy belongs to #667 and requires actual candidate evidence.
+registered originals and their receipts immutable. The older unstable w*
+measurement predates #667's canonical producer. Check the actual unstable
+R2 samples once the native route is admitted.
 
 ## Qualification
 

@@ -11,9 +11,11 @@ use eccodes::{CodesFile, FallibleIterator, KeyWrite, ProductKind};
 use flexpart_gpu::io::prepared_flex_extract::{
     decode_prepared_analysis, DecodedAnalysis, PreparedAnalysis, PreparedAnalysisError as Error,
     Preprocessor, RecordTarget, SurfaceFluxes, CALC_ETADOT_SHA256, DECODER_ID, FLEX_EXTRACT_COMMIT,
-    FLUX_DECODER_ID,
+    FLUX_DECODER_ID, MAX_LISTED_HUMIDITY_CELLS,
 };
-use flexpart_gpu::meteorology::vertical::{NativeVerticalMotionSign, NativeVerticalMotionUnit};
+use flexpart_gpu::meteorology::vertical::{
+    reconstruct_vertical_geometry, NativeVerticalMotionSign, NativeVerticalMotionUnit,
+};
 use flexpart_gpu::meteorology::{
     ContractError, FieldId, HorizontalGrid, Requirements, SignConvention, TemporalKind, Unit,
 };
@@ -205,6 +207,7 @@ fn test_prepared_flex_extract_provenance_lists_every_record() {
     assert_eq!(not_decoded, [142, 143]);
     let json = serde_json::to_value(provenance).expect("machine-readable provenance");
     assert_eq!(json["decoder_id"], DECODER_ID);
+    assert!(DECODER_ID.ends_with(".v3") && FLUX_DECODER_ID.ends_with(".v4"));
     assert_eq!(json["crate_version"], env!("CARGO_PKG_VERSION"));
     assert_eq!(json["schema"]["version"], 1);
     assert_eq!(json["file_sha256"], expected.file_sha256.as_str());
@@ -481,7 +484,7 @@ fn test_prepared_flex_extract_second_field_in_one_message_is_rejected() {
 #[test]
 fn test_prepared_flex_extract_unphysical_values_are_rejected() {
     for (position, value, id) in [
-        (FIRST_HUMIDITY, -1.0e-6, FieldId::SpecificHumidity),
+        (FIRST_HUMIDITY, 1.5, FieldId::SpecificHumidity),
         (FIRST_TEMPERATURE, 0.0, FieldId::Temperature),
         (SURFACE_PRESSURE, 0.0, FieldId::SurfacePressure),
     ] {
@@ -517,6 +520,170 @@ fn test_prepared_flex_extract_unphysical_values_are_rejected() {
         }
     );
     assert!(rejected, "{error}");
+}
+
+/// Replace the humidity of one level of the synthetic file. IEEE packing keeps every binary32 bit.
+/// `samples` are in source order: rows from north to south.
+fn set_humidity(messages: &mut [Vec<u8>], level: usize, samples: &[f64]) {
+    let message = &mut messages[FIRST_HUMIDITY + level - 1];
+    *message = edit(message, |message| {
+        message
+            .write_key_unchecked("packingType", "grid_ieee")
+            .expect("packing");
+        message
+            .write_key_unchecked("precision", 1)
+            .expect("binary32");
+        message
+            .write_key_unchecked("values", samples)
+            .expect("values");
+    });
+}
+
+fn decode_synthetic(messages: &[Vec<u8>]) -> Result<DecodedAnalysis, Error> {
+    decode(&messages.concat(), fixture("synthetic").1.declaration())
+}
+
+/// Rule of `windfields_mod.f90:2080-2081`: every negative value becomes zero, no other value changes.
+#[test]
+fn test_prepared_flex_extract_negative_humidity_becomes_zero_and_is_listed() {
+    const SOURCE: [f32; 6] = [-1.0e-6, -0.01, 0.0, -0.0, 1.0e-9, -4.349_634_5e-7];
+    let mut messages = synthetic_messages();
+    // Level 2, second row from the north, which is the third one from the south.
+    let mut samples = vec![0.5; 20];
+    for (sample, value) in samples[5..].iter_mut().zip(SOURCE) {
+        *sample = f64::from(value);
+    }
+    set_humidity(&mut messages, 2, &samples);
+    let decoded = decode_synthetic(&messages).expect("negative humidity");
+
+    let humidity = values(&decoded, FieldId::SpecificHumidity);
+    let level = &humidity[20..40];
+    let bits = |values: &[f32]| {
+        values
+            .iter()
+            .map(|value| value.to_bits())
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(bits(&level[10..15]), bits(&[0.0, 0.0, 0.0, -0.0, 1.0e-9]));
+    assert_eq!(bits(&level[5..7]), bits(&[0.0, 0.5]));
+    let unchanged = |cell: &usize| ![5, 10, 11, 12, 13, 14].contains(cell);
+    assert!((0..20).filter(unchanged).all(|cell| level[cell] == 0.5));
+
+    let json = serde_json::to_value(&decoded.provenance.negative_humidity).expect("provenance");
+    let cell = |x: usize, y: usize, value: f32| serde_json::json!({"level": 2, "x": x, "y": y, "source_value": value});
+    assert_eq!(
+        json,
+        serde_json::json!({"zeroed_cells": 3, "smallest_source_value": -0.01_f32,
+            "listed_cells": [cell(0, 1, SOURCE[5]), cell(0, 2, SOURCE[0]), cell(1, 2, SOURCE[1])]})
+    );
+    // Nothing else depends on the rule.
+    let plain = decode_synthetic(&synthetic_messages()).expect("synthetic");
+    for (changed, plain) in decoded.snapshot.fields.iter().zip(&plain.snapshot.fields) {
+        assert_eq!(changed == plain, plain.id != FieldId::SpecificHumidity);
+    }
+    assert_eq!(
+        decoded.interface_motion.values,
+        plain.interface_motion.values
+    );
+}
+
+#[test]
+fn test_prepared_flex_extract_file_without_negative_humidity_reports_none() {
+    let decoded = decode_synthetic(&synthetic_messages()).expect("synthetic");
+    let json = serde_json::to_value(&decoded.provenance).expect("provenance");
+    assert_eq!(
+        json["negative_humidity"],
+        serde_json::json!({"zeroed_cells": 0, "smallest_source_value": null, "listed_cells": []})
+    );
+}
+
+/// The list has a limit, the count and the smallest value have none.
+#[test]
+fn test_prepared_flex_extract_long_list_of_negative_humidity_is_cut() {
+    const CELLS: usize = 20;
+    const NX: usize = 25;
+    let mut messages = synthetic_messages();
+    let mut declaration = fixture("synthetic").1.declaration();
+    // A wider grid, so that one level has more negative cells than the list takes.
+    declaration.grid.nx = NX;
+    let east = declaration.grid.xlon0_deg + 24.0 * declaration.grid.dx_deg;
+    for (position, message) in messages.iter_mut().enumerate() {
+        let unit = if position < FIRST_RAIN { 1.0e6 } else { 1.0e3 };
+        *message = edit(message, |message| {
+            #[allow(clippy::cast_possible_truncation)]
+            let east = (east * unit) as i64;
+            set_long("Ni", 25)(message);
+            set_long("longitudeOfLastGridPoint", east)(message);
+            let samples = vec![0.5; CELLS / 5 * NX];
+            message
+                .write_key_unchecked("values", samples.as_slice())
+                .expect("values");
+        });
+    }
+    let mut samples = vec![-1.0e-6; CELLS / 5 * NX];
+    samples[0] = -2.0e-6;
+    set_humidity(&mut messages, 3, &samples);
+    let decoded = decode(&messages.concat(), declaration).expect("negative level");
+    let humidity = &decoded.provenance.negative_humidity;
+    assert_eq!(humidity.zeroed_cells, samples.len());
+    assert_eq!(humidity.listed_cells.len(), MAX_LISTED_HUMIDITY_CELLS);
+    // The smallest value is in the northern row, behind the end of the list.
+    assert_eq!(humidity.smallest_source_value, Some(-2.0e-6));
+    assert!(humidity
+        .listed_cells
+        .iter()
+        .all(|cell| cell.level == 3 && cell.source_value == -1.0e-6));
+}
+
+/// The original accepts these. The rule for negative values must not hide them.
+#[test]
+fn test_prepared_flex_extract_unusable_humidity_is_still_rejected() {
+    let mut messages = synthetic_messages();
+    let mut samples = vec![0.5; 20];
+    samples[7] = 1.5;
+    samples[8] = -1.0e-6;
+    set_humidity(&mut messages, 1, &samples);
+    let error = decode_synthetic(&messages).expect_err("humidity above one");
+    let rejected = matches!(
+        error,
+        Error::Canonical(ContractError::InvalidValueDomain(FieldId::SpecificHumidity))
+    );
+    assert!(rejected, "{error}");
+
+    // ecCodes does not pack a value that is not a number, so the bytes of a marker are replaced.
+    const MARKER: f32 = 12_345.0;
+    samples[7] = f64::from(MARKER);
+    set_humidity(&mut messages, 1, &samples);
+    let message = &mut messages[FIRST_HUMIDITY];
+    let marker = MARKER.to_be_bytes();
+    let found: Vec<usize> = (0..message.len() - 3)
+        .filter(|&start| message[start..start + 4] == marker)
+        .collect();
+    assert_eq!(found.len(), 1);
+    message[found[0]..][..4].copy_from_slice(&f32::NAN.to_be_bytes());
+    let error = decode_synthetic(&messages).expect_err("not a number");
+    let rejected =
+        matches!(error, Error::Value { message, cell: 7 } if message == FIRST_HUMIDITY + 1);
+    assert!(rejected, "{error}");
+
+    let error = rejection_of_edit(FIRST_HUMIDITY, set_long("bitmapPresent", 1));
+    assert_key(&error, FIRST_HUMIDITY, "bitmapPresent");
+}
+
+/// The rule belongs to this decoder. A canonical snapshot never holds negative humidity.
+#[test]
+fn test_prepared_flex_extract_canonical_contract_still_rejects_negative_humidity() {
+    let mut snapshot = decode_synthetic(&synthetic_messages())
+        .expect("synthetic")
+        .snapshot;
+    let mut fields = snapshot.fields.iter_mut();
+    let humidity = fields.find(|field| field.id == FieldId::SpecificHumidity);
+    humidity.expect("humidity").values[7] = -1.0e-9;
+    let error = snapshot.validate(&Requirements::real_data_native_levels());
+    assert_eq!(
+        error,
+        Err(ContractError::InvalidValueDomain(FieldId::SpecificHumidity))
+    );
 }
 
 #[test]
@@ -1163,5 +1330,104 @@ fn test_prepared_fluxes_of_all_stage_b_analyses_match_independent_decode() {
         let accepted = &receipt["members"][stamp]["sha256"]["member.f32"];
         assert_eq!(accepted, &f32_sha256(&member), "{stamp}");
         println!("{stamp} PASS");
+    }
+}
+
+/// The three Europe analyses with negative ERA5 humidity (#614), in both datasets. All fields and
+/// the changed cells equal the independent decode. The heights of the affected columns have the
+/// bits that `verttransform_ecmwf` of FLEXPART 11.2 gives for the same files.
+#[test]
+#[ignore = "needs both prepared Europe datasets: FLEXPART_GPU_812_PREPARED"]
+fn test_prepared_europe_negative_humidity_matches_independent_decode_and_original() {
+    #[derive(Deserialize)]
+    struct Digests {
+        datasets: BTreeMap<String, DatasetDigests>,
+        original_heights: BTreeMap<String, Vec<Column>>,
+    }
+    #[derive(Deserialize)]
+    struct DatasetDigests {
+        dataset_sha256: String,
+        analyses: BTreeMap<String, AnalysisDigests>,
+    }
+    #[derive(Deserialize)]
+    struct AnalysisDigests {
+        file_sha256: String,
+        zeroed_cells: Vec<Cell>,
+        f32_le_sha256: BTreeMap<String, String>,
+    }
+    #[derive(Deserialize)]
+    struct Cell {
+        level: usize,
+        x: usize,
+        y: usize,
+        source_value: f64,
+    }
+    #[derive(Deserialize)]
+    struct Column {
+        x: usize,
+        y: usize,
+        f32_le_sha256: String,
+    }
+    let folder = std::env::var_os("FLEXPART_GPU_812_PREPARED").expect("prepared folder");
+    let digests = std::fs::read(Path::new(FIXTURE).join("europe-negative-humidity.json"));
+    let digests: Digests = serde_json::from_slice(&digests.expect("digests")).expect("digests");
+    for (name, expected) in &digests.datasets {
+        let source =
+            PreparedDatasetSource::open(&Path::new(&folder).join(name).join("dataset.json"));
+        let source = source.expect("prepared dataset");
+        assert_eq!(
+            source.identity().expect("identity").dataset_sha256,
+            expected.dataset_sha256
+        );
+        for (stamp, expected) in &expected.analyses {
+            let mut analyses = source.analyses().iter();
+            let analysis = analyses.find(|a| a.declaration.sha256 == expected.file_sha256);
+            let analysis = analysis.expect("declared analysis");
+            let decoded = decode_prepared_analysis(&analysis.path, &analysis.declaration)
+                .unwrap_or_else(|error| panic!("{name} {stamp}: {error}"));
+
+            let mut actual = BTreeMap::new();
+            for field in &decoded.snapshot.fields {
+                let id = serde_json::to_value(field.id).expect("field name");
+                actual.insert(
+                    id.as_str().expect("text").to_string(),
+                    f32_sha256(&field.values),
+                );
+            }
+            actual.insert(
+                "interface_motion".to_string(),
+                f32_sha256(&decoded.interface_motion.values),
+            );
+            assert_eq!(actual, expected.f32_le_sha256, "{name} {stamp}");
+
+            let humidity = &decoded.provenance.negative_humidity;
+            assert_eq!(humidity.zeroed_cells, expected.zeroed_cells.len());
+            let listed: Vec<_> = humidity
+                .listed_cells
+                .iter()
+                .map(|cell| (cell.level, cell.x, cell.y, f64::from(cell.source_value)))
+                .collect();
+            let wanted: Vec<_> = expected
+                .zeroed_cells
+                .iter()
+                .map(|cell| (cell.level, cell.x, cell.y, cell.source_value))
+                .collect();
+            assert_eq!(listed, wanted, "{name} {stamp}");
+
+            let geometry = reconstruct_vertical_geometry(&decoded.snapshot).expect("geometry");
+            let view = geometry.runtime_view().expect("heights");
+            for column in &digests.original_heights[stamp] {
+                let cell = column.y * decoded.snapshot.horizontal_grid.nx + column.x;
+                let heights: Vec<f32> = (0..137)
+                    .map(|z| view.level_heights_agl_m(z).expect("level")[cell])
+                    .collect();
+                assert_eq!(
+                    f32_sha256(&heights),
+                    column.f32_le_sha256,
+                    "{name} {stamp} {cell}"
+                );
+            }
+            println!("{name} {stamp} PASS, {} cells", humidity.zeroed_cells);
+        }
     }
 }

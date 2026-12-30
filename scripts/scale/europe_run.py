@@ -2,8 +2,9 @@
 """Start and watch the one process of the Europe campaign over 21 days (#614).
 
 ``check`` reads the state of the machine and reports what forbids a start. ``run`` takes the measurement lock,
-verifies the weather, plans, simulates once and judges the end. Both need the qualified execution file, so
-neither can start before the hardware qualification. The evaluation belongs to ``europe_scale.py``.
+verifies the weather and its admission, plans, simulates once and judges the end. ``preflight`` does the same steps, takes one
+sample of the monitor and ends before the simulation with the state READY. All need the qualified execution file, so
+none can start before the hardware qualification. The evaluation belongs to ``europe_scale.py``.
 
 A new folder gets everything: ``workload.json``, ``plan/``, ``run/`` with the reports of the runner, ``run.log`` with
 its complete output, ``samples.csv``, ``campaign.log``, ``progress.json`` and last ``outcome.json``. Only the state
@@ -24,6 +25,7 @@ import sys
 import threading
 import time
 
+import dataset_admission
 import era5_dataset
 import europe_scale as scale
 from europe_scale import ROOT, require, sha256
@@ -104,6 +106,15 @@ def obstacles(execution, state):
         planned = resources["gpu_budget_bytes"] - resources["gpu_reserve_bytes"]
         need(gpu["free_bytes"] >= planned, f"{gpu['free_bytes']} bytes of the card are free, the plan can need {planned}")
     return found
+
+
+def admission(execution):
+    """The receipt that this program accepts every analysis of the dataset (#813). Run 1 had none."""
+    require("admission" in execution, "the execution names no admission of the dataset, see docs/dataset-admission.md")
+    declared = execution["admission"]
+    receipt = json.loads(scale.frozen(ROOT, declared["receipt"]["file"], declared["receipt"]["sha256"]))
+    dataset_admission.check_identity(receipt, declared["identity"])
+    return receipt
 
 
 @contextmanager
@@ -248,6 +259,27 @@ class Watch:
                 "brackets_done": len(self.marks), "samples": self.samples}
 
 
+def first_sample(command):
+    """One line of the monitor for this process. A run would stop without samples, but only after minutes."""
+    process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+    limit = threading.Timer(FIRST_SAMPLE_LIMIT_S, process.kill)
+    limit.start()
+    try:
+        for line in process.stdout:
+            try:
+                numbers = [float(value) for value in line.strip().split(",")]
+            except ValueError:
+                continue
+            if len(numbers) == len(scale.SAMPLES) - 2:
+                return dict(zip(scale.SAMPLES[2:], numbers, strict=True))
+        raise ValueError("the monitor gives no sample")
+    finally:
+        limit.cancel()
+        process.kill()
+        process.wait()
+        process.stdout.close()
+
+
 def judge(end, run_folder):
     """State of an ended process from its exit code and the reports of the runner (docs/dataset-simulations.md)."""
     receipt, failure = run_folder / "receipt.json", run_folder / "failure.json"
@@ -264,8 +296,12 @@ def judge(end, run_folder):
     return "COMPLETE", {"receipt_sha256": sha256(receipt.read_bytes())}
 
 
+class EndOfPreflight(Exception):
+    """Everything before the simulation has passed."""
+
+
 def campaign_run(campaign, identity, execution_file, runner, dataset, folder, lock, observe=machine, program=None,
-                 sampler=None, poll_s=1.0, verify=era5_dataset.verify_manifest):
+                 sampler=None, poll_s=1.0, verify=era5_dataset.verify_manifest, simulate=True):
     """One guarded campaign. Returns the outcome, which is also the last file of the folder.
 
     Tests replace the machine, the program, the sampler and the verification of the weather.
@@ -285,6 +321,7 @@ def campaign_run(campaign, identity, execution_file, runner, dataset, folder, lo
             outcome["step"] = "start conditions"
             scale.check(campaign)
             require(sha256(runner.read_bytes()) == execution["program"]["executable_sha256"], "another program than qualified")
+            receipt = admission(execution)
             outcome["machine"] = state = observe(folder)
             require(not (found := obstacles(execution, state)), "; ".join(found))
 
@@ -293,6 +330,7 @@ def campaign_run(campaign, identity, execution_file, runner, dataset, folder, lo
             declaration = era5_dataset.load_json(ROOT / campaign["dataset"]["declaration"])
             manifest = verify(dataset, era5_dataset.Dataset(declaration))
             require(manifest["dataset_sha256"] == campaign["dataset"]["dataset_sha256"], "another dataset than declared")
+            outcome["admission"] = dataset_admission.check(receipt, manifest, execution["admission"]["identity"])
 
             outcome["step"] = "plan"
             program = program or [str(runner)]
@@ -312,7 +350,14 @@ def campaign_run(campaign, identity, execution_file, runner, dataset, folder, lo
             say(f"plan: {outcome['plan']}")
             require(expected["model_s"][1] <= execution["stop"]["process_seconds"],
                     f"the process limit is below the upper estimate of {expected['model_s'][1]:.0f} s")
+            bound = {name: outcome["plan"][name] for name in scale.PLAN}
+            require(bound == execution["plan"], f"another plan than bound: {execution['plan']}")
             require(not (found := obstacles(execution, observe(folder))), "; ".join(found))
+            if not simulate:
+                outcome["step"] = "monitor"
+                sampler = sampler or (lambda pid: powershell(SAMPLER.replace("PID0", str(pid))))
+                outcome |= {"monitor_sample": first_sample(sampler(os.getpid())), "state": "READY"}
+                raise EndOfPreflight
 
             outcome |= {"step": "simulation", "state": "FAILED"}  # From here on it is no refused start.
             say("start the simulation")
@@ -331,6 +376,8 @@ def campaign_run(campaign, identity, execution_file, runner, dataset, folder, lo
             scale.evaluate(campaign, manifest["dataset_sha256"], receipt, files[1])
             scale.weather_costs(campaign, receipt)
             outcome["state"] = "ACCEPTED"
+    except EndOfPreflight:
+        pass
     except Exception as error:  # Whatever went wrong, the folder says so and there is no result.
         outcome["error"] = f"{type(error).__name__}: {error}"
     outcome["ended_utc"] = utc()
@@ -342,11 +389,11 @@ def campaign_run(campaign, identity, execution_file, runner, dataset, folder, lo
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="command", required=True)
-    for name in ("check", "run"):
+    for name in ("check", "preflight", "run"):
         command = commands.add_parser(name)
         command.add_argument("execution", type=Path, help="qualified execution file")
         command.add_argument("folder", type=Path, help="new folder for the evidence")
-        if name == "run":
+        if name != "check":
             command.add_argument("--runner", type=Path, required=True, help="qualified m1-scale-run")
             command.add_argument("--dataset", type=Path, required=True, help="dataset.json of #611")
     args = parser.parse_args()
@@ -354,13 +401,14 @@ def main():
     lock = era5_dataset.data_root() / "Target/gpu-measurement.lock"
     if args.command == "check":
         scale.check(campaign)
+        admission(campaign["execution"])
         state = machine(args.folder.resolve().parent)
         found = obstacles(campaign["execution"], state) + ([f"{lock} is held"] if lock.exists() else [])
         print(json.dumps({"machine": state, "obstacles": found}, indent=1))
         return 1 if found else 0
     outcome = campaign_run(campaign, identity, args.execution, args.runner.resolve(), args.dataset.resolve(),
-                           args.folder.resolve(), lock)
-    return 0 if outcome["state"] == "ACCEPTED" else 1
+                           args.folder.resolve(), lock, simulate=args.command == "run")
+    return 0 if outcome["state"] == ("ACCEPTED" if args.command == "run" else "READY") else 1
 
 
 if __name__ == "__main__":

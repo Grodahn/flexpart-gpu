@@ -1,0 +1,65 @@
+{
+ "schema": "flexpart-gpu.europe-scale-execution.v2",
+ "id": "mx150-admitted-input-v2",
+ "campaign": {
+  "file": "fixtures/scale/europe-21d-50m-614-v1.json",
+  "sha256": "911bffa3d8882c5cf44d9e140b4dbcd378bd160b0e793177f4acf4c300a192b8"
+ },
+ "program": {
+  "executable_sha256": "f30268d896983667c3e107f77fd3d10d2be6bbe3223c5ad0eb4bb723ce75f46f",
+  "source_revision": "d9c6e20a99c82829a250140b11a3a6939089460d"
+ },
+ "adapter": {
+  "name": "NVIDIA GeForce MX150",
+  "driver_info": "582.42"
+ },
+ "admission": {
+  "receipt": {
+   "file": "fixtures/scale/europe-21d-50m-614-run-2-v1/admission.json",
+   "sha256": "7eac44c89cf6da4d707ec9373dee663ae68a7c623bcaf864905ff0e17d932dee"
+  },
+  "identity": {
+   "dataset_sha256": "2fb54718feba3f3d7728735492228e866929f6a20ec695b3bef8a067ff5e5e0b",
+   "decoder_ids": [
+    "flexpart-gpu.prepared-flex-extract-decoder.v3"
+   ],
+   "negative_humidity_cells": 11,
+   "executable_sha256": "f30268d896983667c3e107f77fd3d10d2be6bbe3223c5ad0eb4bb723ce75f46f",
+   "eccodes_api_version": 23401,
+   "canonical_schema": {
+    "id": "flexpart-gpu.canonical-meteorology",
+    "version": 1
+   }
+  }
+ },
+ "plan": {
+  "batches": 23,
+  "cohort_capacity": 2269112,
+  "device_peak_bytes": 1717986900,
+  "host_peak_bytes": 10763362366
+ },
+ "resources": {
+  "host_budget_bytes": 12000000000,
+  "host_reserve_bytes": 1200000000,
+  "gpu_budget_bytes": 2147483648,
+  "gpu_reserve_bytes": 429496730,
+  "weather_cache": null,
+  "partition": null
+ },
+ "stop": {
+  "process_seconds": 36000,
+  "stalled_bracket_seconds": 600,
+  "available_host_bytes_at_start": 14000000000,
+  "available_host_bytes_min": 2000000000,
+  "free_disk_bytes_at_start": 5000000000
+ },
+ "decisions": {
+  "weather_cache": "Leave the #572 complete-analysis cache disabled. The #613 cache arm ran out of device memory, and its partial cache plans reduced the particle partition without saving preparations.",
+  "weather_lookahead": "Use the automatic HostWeatherPlan decision adopted in PR #728. The MX150 Europe plan reserves a one-analysis lookahead slot.",
+  "weather_host_cache": "Use the automatic #662 policy adopted in PR #728. The final MX150 partition leaves host budget for 29 entries reused across batches.",
+  "preparation_between_steps": "Use the canonical batch-loop resource lifetimes adopted in PR #729. The planned 50 million slots use 23 sequential batches of up to 2,269,112 particles. PR #730 admits cell-index order only for the qualified Stage B envelope, so Europe uses direct slot order.",
+  "memory_budgets": "Use the 2 GiB physical device budget and 429,496,730-byte device reserve of #613, plus the 12 GB host budget and 1.2 GB host reserve evaluated in #664. Keep all reserves and the automatic partition.",
+  "program_and_adapter": "Use the frozen locked Windows MSVC release with ecCodes 2.34.1 of main at d9c6e20a99c82829a250140b11a3a6939089460d, which contains #812 and #813, on the discrete NVIDIA GeForce MX150 (10de:1c90), Vulkan, driver 582.42, with fallback disabled. On 2026-12-30 the maintainer requested a new release for run 2 of #614 and kept the launch exception for the failed 5% Stage B process-time gate. The performance campaign of phase F was not repeated for this program. Issue #810 owns the deferred investigation.",
+  "stop_limits": "Allow 36,000 seconds for the #613-based 23-batch model estimate of 3.4 to 6.9 hours. A 600-second bracket limit bounds a stall far beyond the 9.1-second #613 maximum. Keep 2 GB of host headroom at start above the 12 GB budget, a 2 GB free-host floor during the run, and 5 GB of free disk at start."
+ }
+}

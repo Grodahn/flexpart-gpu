@@ -945,6 +945,18 @@
    "comparison": "Input declaration of a deterministic engineering run that has not run; no FLEXPART comparison."
   },
   {
+   "id": "EUROPE-CAMPAIGN-614-RUN-2",
+   "title": "Bound execution, dataset admission and device check for the second run of the Europe 21 days / 50M campaign (#614)",
+   "kind": "input_definition",
+   "basis": "project",
+   "paths": [
+    "fixtures/scale/europe-21d-50m-614-execution-v2.json",
+    "fixtures/scale/europe-21d-50m-614-run-2-v1/"
+   ],
+   "sha256": "118133f6a89be83b9ab5ee9711260a60ea8718f35243de531793f473595819f0",
+   "comparison": "Input declaration and admission of a deterministic engineering run that has not run; no FLEXPART comparison."
+  },
+  {
    "id": "DATASET-SIMULATIONS-612",
    "title": "Receipt of the declared simulations on stage B: partitions, cache, output policy and bitwise repetition of the established releases (#612)",
    "kind": "benchmark",

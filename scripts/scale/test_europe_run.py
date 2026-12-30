@@ -10,8 +10,10 @@ import threading
 import unittest
 from unittest import mock
 
+import dataset_admission
 import europe_run as guard
 import europe_scale as europe
+import test_dataset_admission
 import test_europe_scale as synthetic
 
 # Behaviour, folder with prepared reports, then the arguments of the real runner.
@@ -76,10 +78,24 @@ class GuardedRunTest(unittest.TestCase):
         self.fake.write_text(RUNNER, encoding="utf-8")
         (self.root / "ledger.json").write_bytes(self.ledger)
 
-    def run_campaign(self, behaviour="", observe=state, free=16_000_000_000, stop=None, dataset=None, name="evidence"):
+    def admit(self, execution, dataset):
+        """A receipt for the program of the execution. Returns the manifest that it admits."""
+        receipt, manifest, _ = test_dataset_admission.example()
+        receipt["program"]["executable_sha256"] = execution["program"]["executable_sha256"]
+        receipt["dataset"]["dataset_sha256"] = manifest["dataset_sha256"] = dataset
+        file = self.root / "admission.json"
+        file.write_text(json.dumps(receipt), encoding="utf-8")
+        execution["admission"] = {"receipt": {"file": str(file), "sha256": europe.sha256(file.read_bytes())},
+                                  "identity": dataset_admission.identity(receipt)}
+        return manifest
+
+    def run_campaign(self, behaviour="", observe=state, free=16_000_000_000, stop=None, dataset=None, name="evidence",
+                     change=lambda execution, manifest: None, simulate=True):
         execution = synthetic.execution()
         execution["program"]["executable_sha256"] = europe.sha256(self.runner.read_bytes())
         execution["stop"] |= stop or {}
+        manifest = self.admit(execution, synthetic.LONG["dataset"]["dataset_sha256"])
+        change(execution, manifest)
         file = self.root / "execution.json"
         file.write_text(json.dumps(execution), encoding="utf-8")
         campaign, identity = europe.load_campaign(None, file)
@@ -88,13 +104,13 @@ class GuardedRunTest(unittest.TestCase):
         if behaviour == "bad receipt":
             raw["population"]["active_by_interval"][5] -= 1
         (self.root / "receipt.json").write_text(json.dumps(raw), encoding="utf-8")
-        identity_of_weather = dataset or campaign["dataset"]["dataset_sha256"]
+        manifest["dataset_sha256"] = dataset or manifest["dataset_sha256"]
         with mock.patch("builtins.print"):
             return guard.campaign_run(
                 campaign, identity, file, self.runner, self.root / "dataset.json", self.root / name, self.lock,
                 observe=lambda _: observe(), program=[sys.executable, str(self.fake), behaviour, str(self.root)],
                 sampler=lambda _: [sys.executable, "-c", SAMPLER.format(free=free)], poll_s=0.05,
-                verify=lambda path, declared: {"dataset_sha256": identity_of_weather})
+                verify=lambda path, declared: manifest, simulate=simulate)
 
     def calls(self):
         file = self.root / "calls"
@@ -108,6 +124,7 @@ class GuardedRunTest(unittest.TestCase):
         folder = self.root / "evidence"
         self.assertEqual((outcome["state"], outcome["exit_code"], self.calls()), ("ACCEPTED", 0, ["plan", "simulate"]))
         self.assertEqual(outcome, self.saved())
+        self.assertEqual(outcome["admission"]["negative_humidity_cells"], 11)
         self.assertFalse(self.lock.exists())
         log = (folder / "run.log").read_text(encoding="utf-8")
         self.assertIn("a line of the driver", log)
@@ -178,6 +195,50 @@ class GuardedRunTest(unittest.TestCase):
                 self.assertFalse(self.lock.exists())
         self.assertIn("below the upper estimate", self.saved("long plan")["error"])
 
+    def test_preflight_does_every_step_but_the_simulation(self):
+        outcome = self.run_campaign(simulate=False)
+        self.assertEqual((outcome["state"], outcome["step"], self.calls()), ("READY", "monitor", ["plan"]))
+        self.assertEqual(outcome, self.saved())
+        self.assertEqual(outcome["monitor_sample"]["host_free_bytes"], 16e9)
+        self.assertFalse((self.root / "evidence/run").exists())
+        self.assertFalse(self.lock.exists())
+        for name, options, step in (("memory", {"observe": lambda: state(host_free_bytes=1)}, "start conditions"),
+                                    ("weather", {"dataset": "0" * 64}, "weather")):
+            outcome = self.run_campaign(name=name, simulate=False, **options)
+            self.assertEqual((outcome["state"], outcome["step"]), ("REFUSED", step))
+        with mock.patch.object(sys.modules[__name__], "SAMPLER", "pass#{free}"):
+            outcome = self.run_campaign(name="monitor", simulate=False)
+        self.assertEqual((outcome["state"], outcome["step"]), ("REFUSED", "monitor"))
+
+    def test_another_plan_than_bound_is_refused(self):
+        def other_plan(execution, _):
+            execution["plan"]["cohort_capacity"] = 2
+        outcome = self.run_campaign(change=other_plan)
+        self.assertEqual((outcome["state"], outcome["step"], self.calls()), ("REFUSED", "plan", ["plan"]))
+        self.assertIn("another plan than bound", outcome["error"])
+
+    def test_start_needs_the_admission_of_the_dataset(self):
+        def without(execution, _):
+            del execution["admission"], execution["plan"]
+            execution["schema"] = europe.EXECUTION_SCHEMA_V1
+
+        def other_count(execution, _):
+            execution["admission"]["identity"]["negative_humidity_cells"] = 12
+
+        def other_receipt(execution, _):
+            execution["admission"]["receipt"]["sha256"] = "0" * 64
+
+        def other_file(_, manifest):
+            manifest["analyses"][1]["sha256"] = "changed"
+        for change, step, text in ((without, "start conditions", "names no admission"),
+                                   (other_count, "start conditions", "another negative_humidity_cells"),
+                                   (other_receipt, "start conditions", "another identity"),
+                                   (other_file, "weather", "does not cover every analysis")):
+            with self.subTest(change.__name__):
+                outcome = self.run_campaign(name=change.__name__, change=change)
+                self.assertEqual((outcome["state"], outcome["step"], self.calls()), ("REFUSED", step, []))
+                self.assertIn(text, outcome["error"])
+
     def test_foreign_lock_and_old_folder_stay_untouched(self):
         self.lock.mkdir()
         outcome = self.run_campaign()
@@ -195,6 +256,21 @@ class GuardedRunTest(unittest.TestCase):
             outcome = guard.campaign_run(campaign, identity, file, self.runner, self.root / "d", self.root / "e", self.lock,
                                          observe=lambda _: state())
         self.assertIn("another program", outcome["error"])
+
+
+class RegisteredRun2Test(unittest.TestCase):
+    def test_files_of_run_2_belong_together(self):
+        file = europe.ROOT / "fixtures/scale/europe-21d-50m-614-execution-v2.json"
+        campaign, _ = europe.load_campaign(None, file)
+        execution = campaign["execution"]
+        receipt = guard.admission(execution)
+        self.assertEqual((receipt["analysis_count"], receipt["normalizations"]["negative_humidity_cells"]), (171, 11))
+        device = json.loads((file.parent / "europe-21d-50m-614-run-2-v1/device-check.json").read_bytes())
+        self.assertEqual((device["state"], device["executable_sha256"]), ("PASS", execution["program"]["executable_sha256"]))
+        admitted = {str(entry["valid_time_epoch_seconds"]): entry["snapshot_sha256"] for entry in receipt["analyses"]}
+        self.assertEqual({time: entry["snapshot_sha256"] for time, entry in device["analyses"].items()},
+                         {time: admitted[time] for time in ("1546149600", "1546570800", "1546592400")})
+        self.assertLess(europe.estimate(campaign, execution["plan"]["batches"])["model_s"][1], execution["stop"]["process_seconds"])
 
 
 class StartConditionTest(unittest.TestCase):

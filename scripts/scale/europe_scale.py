@@ -32,7 +32,10 @@ CAMPAIGN = ROOT / "fixtures/scale/europe-48h-50m-613-v1.json"
 CAMPAIGN_21D = ROOT / "fixtures/scale/europe-21d-50m-614-v1.json"
 SCHEMA = "flexpart-gpu.europe-scale-campaign.v1"
 SCHEMA_OPEN = "flexpart-gpu.europe-scale-campaign.v2"  # without arms and budgets
-EXECUTION_SCHEMA = "flexpart-gpu.europe-scale-execution.v1"
+# v1 is the execution of run 1. v2 also names the admission of the dataset (#813) and the plan of the device. Only v2 can start.
+EXECUTION_SCHEMA_V1 = "flexpart-gpu.europe-scale-execution.v1"
+EXECUTION_SCHEMA = "flexpart-gpu.europe-scale-execution.v2"
+PLAN = ("batches", "cohort_capacity", "device_peak_bytes", "host_peak_bytes")
 WORKLOAD_SCHEMA = "flexpart-gpu.deterministic-workload.v1"  # owned by #612
 CHECKPOINTS = ("sample", "close")
 DAY_SECONDS = 86_400
@@ -127,8 +130,9 @@ AUTOMATIC_RESOURCES = ("weather_lookahead", "weather_host_cache", "preparation_b
 def bind_execution(campaign, execution):
     """The campaign with its qualified execution. Everything open in the template must be decided."""
     require(campaign["schema"] == SCHEMA_OPEN, "this campaign owns its execution")
-    require(execution["schema"] == EXECUTION_SCHEMA, "unknown execution schema")
-    require(execution.keys() == {"schema", "id", "campaign", "program", "adapter", "resources", "stop", "decisions"},
+    require(execution["schema"] in (EXECUTION_SCHEMA_V1, EXECUTION_SCHEMA), "unknown execution schema")
+    parts = {"schema", "id", "campaign", "program", "adapter", "resources", "stop", "decisions"}
+    require(execution.keys() == parts | ({"admission", "plan"} if execution["schema"] == EXECUTION_SCHEMA else set()),
             "the execution has missing or unknown parts")
     require(isinstance(execution["id"], str) and re.fullmatch(r"[A-Za-z0-9._-]+", execution["id"]), "the execution has no name")
     require(execution["decisions"].keys() == campaign["open_until_qualification"].keys(), "other decisions than the open ones")
@@ -139,6 +143,16 @@ def bind_execution(campaign, execution):
             and re.fullmatch(r"[0-9a-f]{40}", execution["program"]["source_revision"] or ""), "the program is not identified")
     require(execution["adapter"].keys() == {"name", "driver_info"} and all(execution["adapter"].values()),
             "the adapter is not identified")
+    if execution["schema"] == EXECUTION_SCHEMA:
+        admission = execution["admission"]
+        require(admission.keys() == {"receipt", "identity"} and admission["receipt"].keys() == {"file", "sha256"},
+                "the admission of the dataset is not identified")
+        require(admission["identity"].get("executable_sha256") == execution["program"]["executable_sha256"],
+                "the admission is for another program")
+        require(admission["identity"].get("dataset_sha256") == campaign["dataset"]["dataset_sha256"],
+                "the admission is for another dataset")
+        require(execution["plan"].keys() == set(PLAN) and all(type(value) is int and value > 0 for value in execution["plan"].values()),
+                f"the plan needs {', '.join(PLAN)}")
     resources, stop = execution["resources"], execution["stop"]
     for name in campaign["excluded_resources"]:
         require(resources.get(name) is None, f"{name} is excluded: {campaign['excluded_resources'][name]}")

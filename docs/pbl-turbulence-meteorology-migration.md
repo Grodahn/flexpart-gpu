@@ -202,12 +202,12 @@ first; no status below is a completion claim.
 | `dewpoint2m` | MIGRATED on request: virtual temperature at 2 m (#667) | P7 for a runner |
 | `sensible_heat_flux`, `surface_stress_eastward`, `surface_stress_northward` into A-1 | MIGRATED on request (P4), for datasets with fluxes (#624); zero stress pairs are filled (P5) | P7 for a runner |
 | `surface_solar_radiation` | MIGRATED on request (P4); the kernel only passes it on | scientific ownership #114 |
-| `friction_velocity`, `inverse_obukhov_length`, `convective_velocity_scale` | Derived at the source times and interpolated in time on request ([P5](#p5-derive-the-diagnostics-at-source-times-and-interpolate-the-derived-quantities)); the sample at the particle is BLOCKED | [P6](#p6-sample-pbl-diagnostics-on-resident-particle-lanes) |
-| `mixing_height` | Larger of both analyses on request (P5); the sample at the particle is BLOCKED | P6 for the handoff, #63 for the derivation semantics (E-5) |
+| `friction_velocity`, `inverse_obukhov_length`, `convective_velocity_scale` | Derived at the source times and interpolated in time on request ([P5](#p5-derive-the-diagnostics-at-source-times-and-interpolate-the-derived-quantities)); sampled at the particle on request ([P6](#p6-sample-pbl-diagnostics-on-resident-particle-lanes)) | P7 for a runner |
+| `mixing_height` | Larger of both analyses on request (P5), and of the four nodes at the particle (P6) | P7 for a runner |
 | `air_density`, `density_gradient` | BLOCKED | #625; GPU producer, canonical adoption and a sampler for particle lanes (#647) exist, the handoff is open: [#625 contract](research/air-density-gradient-625.md) |
 | `tropopause_height` | NOT APPLICABLE while #62 is open | no consumer exists (F8) |
 | `temperature`, `specific_humidity` for PBL | MIGRATED on request: the Richardson mixing height reads the native columns (#667) | P7 for a runner |
-| A-2/A-3 particle-level PBL lookup | BLOCKED | P6 (E-3) |
+| A-2/A-3 particle-level PBL lookup | MIGRATED (P6): both drivers sample in every step with turbulence; with host fields from one grid at the step time | #117 for the host fields |
 | A-4 substep orchestration | NOT APPLICABLE to this migration | #500 owns the differences |
 | A-5 transport coupling | MIGRATED | — |
 | CPU PBL override | BLOCKED | [P8](#p8-retire-the-cpu-pbl-replacement-on-the-production-path), with #117/#132 |
@@ -402,11 +402,15 @@ Packages are deliberately small enough to be implemented and proven one at a tim
 - **Device result (P6a)**: on the MX150 (Vulkan, driver 582.42) all 162 queries meet the rule that was registered before the first
   device value. The run used revision `834bb771`, before a rebase that left the kernel, its host module and its tests byte-equal. The largest difference is 0.085 of its bound (w\*, case `distinct`); the mixing height has the same
   words. Invalid lanes, unusable corners and foreign resources are refused ([tests](../src/gpu/pbl_sample_tests.rs)). This is an
-  isolated device stage: no driver uses it, and it is no parity claim.
+  isolated device stage and no parity claim.
 - **Difference (P6a)**: the original clamps a position outside the grid and does not check values. The sampler refuses such a lane,
   and a lane with an unusable corner of either analysis, also if the weight of this corner is zero.
 - **Position**: the original takes the values once in each synchronization step, at its start position and start time
-  (`advance_mod.f90:190-198`, 520). The candidate looks its cell up after the advection. P6b owns this difference.
+  (`advance_mod.f90:190-198`, 520). P6b does the same. Before, the candidate looked its node up after the advection.
+- **Composition (P6b)**: [contract](canonical-timeloop-meteorology.md#boundary-layer-values-at-the-particles-113),
+  [gate tests](../src/gpu/turbulence_inputs_tests.rs), refused steps [with host winds](../src/simulation/timeloop/turbulence_tests.rs) and
+  [with canonical weather](../src/gpu/meteorology/pbl_surface_tests.rs). `PblBuffers` at the step time remain for the diagnosis tests of
+  the canonical path; no kernel reads them there. Their removal belongs to #117.
 
 ### P7 Standard-mode entry on the native weather stream
 

@@ -21,6 +21,13 @@ See [the CI contract](#7-ci-contract-and-software-wgsl-evidence).
 | `offline-decoder` | `.github/workflows/era5-etex-decoder.yml` | Native GRIB decoders with ecCodes on Linux against independent decodes. |
 | `windows-eccodes-decoder` | `.github/workflows/era5-etex-decoder.yml` | Native Windows x64 build of `m1-scale-run` with the vendored binding and the pinned ecCodes 2.34.1 package, binding tests, the genuine and synthetic #540 fixtures and the #579 dataset tests. Fails on another DLL, a missing fixture or a test that did not run; uploads `target/windows-eccodes/`. No GPU ([contract](windows-eccodes.md)). |
 
+### Research control, not a gate
+
+`Normal forcing baseline 739` ([workflow](../.github/workflows/normal-distribution-739.yml)) measures the unmodified normal numbers against the
+registered rule of [#739](research/normal-distribution-739.md). **It fails by design until #739 is decided**, because the candidate does not
+limit the numbers to 3 standard deviations. It starts only for changes of its own files. No production source depends on it, and it is not a
+required check. A pull request that starts it must name the failure and compare it with the recorded one. A new kind of failure is a finding.
+
 ### Local only (reproducible, not per-PR)
 
 | Command | Prerequisites | What it does |

@@ -37,7 +37,8 @@ Project-level entry points:
 | [scientific-verdicts.md](scientific-verdicts.md) | Registered acceptance rules and the verdict on one ensemble summary |
 | [reference-environment.md](reference-environment.md) | FLEXPART 11.2 reference, toolchain, build cache and routine probes |
 | [research/m1-acceptance-263.md](research/m1-acceptance-263.md) | Acceptance of milestone M1: decision, scope, gates and evidence |
-| [research/m3-integration-status.md](research/m3-integration-status.md) | State of the branch `feat/m3-integration`: integrated packages, hardware runs and regression |
+| [research/m3-integration-status.md](research/m3-integration-status.md) | State of the M3 integration: packages, hardware runs and regression |
+| [research/m3-integration-review.md](research/m3-integration-review.md) | Independent review of the M3 integration: findings, decisions, corrections |
 | [ci-gates.md](ci-gates.md) | CI gates, reproducible automation, and local corpus reproduction |
 | [benchmarks.md](benchmarks.md) | Performance measurement methodology and recipes |
 | [scientific-changelog.md](scientific-changelog.md) | Log of physics-affecting changes |

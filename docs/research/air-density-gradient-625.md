@@ -124,7 +124,7 @@ change between particles. One value for all particles cannot represent this.
 - **#622-#624 are not needed.** They supply surface fluxes for the PBL diagnosis. The original
   reported that these analyses have no flux data and still produced both fields. A complete
   drift needs PBL values too, but that is a dependency of the consumer, not of this producer.
-- Negative q: the original sets it to zero, the decoder rejects the analysis. The difference is
+- Negative q: the original sets it to zero, and since #812 the decoder does the same. The rule is
   documented in [`prepared_flex_extract.rs`](../../src/io/prepared_flex_extract.rs) and stays there.
 
 ## Producer contract

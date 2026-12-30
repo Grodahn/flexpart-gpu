@@ -193,18 +193,21 @@ For turbulence it runs one driver of each mode on the same weather, with 43,680 
 warm and closing step. The difference between both drivers must be exactly the lanes, the permit and the verdict. The
 next analysis is then prepared beside the driver.
 
-Result at 08a14723, in bytes. Allocated is what the device counts for one driver, its bracket not included.
+Results in bytes. Allocated is what the device counts for one driver, its bracket not included. The rows at 86e00dc9 have the
+density pair (#625). The older rows are from before it.
 
-| Adapter | Particles | Release step, plan / allocated | Resident, plan / allocated | More than without turbulence |
+| Adapter, revision | Particles | Release step, plan / allocated | Resident, plan / allocated | More than without turbulence |
 | --- | ---: | ---: | ---: | ---: |
-| MX150, Vulkan, 582.42 | 43,680 | 31,745,488 / 31,739,280 | 18,248,144 / 18,237,664 | 2,271,408 |
-| MX150, Vulkan, 582.42 | 20,000 | 15,964,192 / 15,957,984 | 9,286,688 / 9,276,208 | 1,040,048 |
-| WARP, DX12 | 43,680 | 31,745,488 / 34,144,256 | 18,248,144 / 18,743,296 | 2,490,368 |
-| WARP, DX12 | 20,000 | 15,964,192 / 18,677,760 | 9,286,688 / 9,961,472 | 1,245,184 |
+| MX150, Vulkan, 582.42, 86e00dc9 | 43,680 | 32,094,928 / 32,089,008 | 18,597,584 / 18,587,104 | 2,620,848 |
+| MX150, Vulkan, 582.42, 86e00dc9 | 20,000 | 16,124,192 / 16,118,272 | 9,446,688 / 9,436,208 | 1,200,048 |
+| MX150, Vulkan, 582.42, 08a14723 | 43,680 | 31,745,488 / 31,739,280 | 18,248,144 / 18,237,664 | 2,271,408 |
+| MX150, Vulkan, 582.42, 08a14723 | 20,000 | 15,964,192 / 15,957,984 | 9,286,688 / 9,276,208 | 1,040,048 |
+| WARP, DX12, 499943d4 | 43,680 | 31,745,488 / 34,144,256 | 18,248,144 / 18,743,296 | 2,490,368 |
+| WARP, DX12, 499943d4 | 20,000 | 15,964,192 / 18,677,760 | 9,286,688 / 9,961,472 | 1,245,184 |
 
-The last column is allocated memory. The driver requests 52 C + 16 bytes: 2,271,376 and 1,040,016. The MX150 rounds each
-buffer to 16 bytes, WARP to blocks of 64 KiB. This is why WARP allocates more than the plan, within the rounding that
-the test accounts for. The WARP rows are from 499943d4, which differs only in a host test.
+The last column is allocated memory of the resident state. The driver requests 60 C + 16 bytes: 2,620,816 and 1,200,016. Before the
+density pair it was 52 C + 16 bytes. The MX150 rounds each buffer to 16 bytes, WARP to blocks of 64 KiB. This is why WARP
+allocates more than the plan, within the rounding that the test accounts for. 499943d4 differs from 08a14723 only in a host test.
 
 It does not cover the particle readback, the host estimate or the driver memory of a hardware device.
 

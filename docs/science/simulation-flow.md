@@ -115,15 +115,22 @@ no sampled particle query or velocity is returned to the host between stages.
 The previous dual-wind/one-alpha path is retained only by explicitly named
 legacy diagnostic APIs.
 
-### 3. PBL Diagnostics — GPU (`shaders/pbl_diagnostics.wgsl`)
+### 3. Boundary-layer values — GPU
 
-Surface fields come from the host or, on request, from the
-[canonical bracket](../canonical-timeloop-meteorology.md#surface-input-of-the-pbl-diagnosis-113) on the device. A compute shader writes u\*, w\*, 1/L and the mixing height for
-each grid cell to separate buffers. With canonical fields it runs for both analyses, and the results are interpolated to the
-time of the step; host fields are blended first. The turbulence kernels read the grids. The equations, the
-FLEXPART 11.2 routines and the differences are in the header of the shader.
+u\*, w\*, 1/L and the mixing height of each grid cell have two sources. The header of each shader has the equations, the
+FLEXPART 11.2 routines and the differences.
 
-**Dispatch:** `gpu/pbl.rs`. `io/pbl_params.rs` is a CPU counterpart for tests.
+| Surface fields | Derivation | Time |
+| --- | --- | --- |
+| [Canonical bracket](../canonical-timeloop-meteorology.md#surface-input-of-the-pbl-diagnosis-113), on request | `shaders/pbl_derivation.wgsl`, once for each analysis | derive at the analyses, then interpolate, as in 11.2 |
+| Host fields, until #117 | `shaders/pbl_diagnostics.wgsl` (`gpu/pbl.rs`), in each step | interpolate the fields, then derive |
+
+The turbulence kernels do not read these grids. Before the transport, `shaders/pbl_particle_sample.wgsl` samples them at the start
+position and time of each particle, and with canonical weather `shaders/shared_height_density_sample.wgsl` samples the density pair.
+`shaders/pbl_sample_gate.wgsl` ends the run if a value is missing or invalid
+([contract](../canonical-timeloop-meteorology.md#boundary-layer-values-at-the-particles-113)).
+
+`io/pbl_params.rs` is a CPU counterpart for tests.
 
 ### 4. Advection — GPU
 
@@ -163,7 +170,7 @@ This scoped adoption does not establish full FLEXPART boundary/stochastic parity
 In **production mode**, these two stages are fused into a single dispatch
 (`langevin_fused.wgsl`). For each particle, the kernel:
 
-1. Looks up PBL fields (u\*, w\*, L, h) from the PBL grid buffers
+1. Reads the sampled values (u\*, w\*, 1/L, h and, with canonical weather, the density pair) of its particle
 2. Computes σ\_u, σ\_v, σ\_w, T\_Lu, T\_Lv, T\_Lw, dσ\_w/dz inline
    (Hanna 1982)
 3. Updates turb\_u, turb\_v (horizontal Langevin, full dt)
@@ -227,7 +234,8 @@ encoder and submission. Downstream particle stages operate on private state:
 
 ```
 encoder = device.create_command_encoder()
-encoder.dispatch(pbl_diagnostics)        // per grid cell
+encoder.dispatch(pbl_diagnostics)        // per grid cell, host surface fields only
+encoder.dispatch(samplers, gate)         // boundary-layer values and density pair of each particle
 advection = ResidentAdvectionStep::encode(...) // two U/V/W samples, predictor/corrector, eligibility
 encoder.dispatch(langevin_fused)         // inline Hanna + Langevin + PBL reflection
 encoder.dispatch(turbulence_model_top)   // placement or stop at height(nz)
@@ -244,7 +252,8 @@ command encoder:
 
 ```
 encoder = device.create_command_encoder()
-encoder.dispatch(pbl_diagnostics)
+encoder.dispatch(pbl_diagnostics)        // host surface fields only
+encoder.dispatch(samplers, gate)
 advection = ResidentAdvectionStep::encode(...)
 encoder.dispatch(hanna)
 encoder.dispatch(langevin)
@@ -264,7 +273,7 @@ The operator order of both models is in the module documentation of
 |--------|---------------|-----|
 | Met I/O | `getfields` reads new fields when needed | Canonical wind and geometry upload on source change; operational decoding pending #32 |
 | Wind interpolation | CPU, for each particle | GPU #87/#88/#89 at current and predicted positions and times |
-| PBL | `calcpar` at the source times, then interpolation | On the GPU for each step, from interpolated surface fields |
+| PBL | `calcpar` at the source times, then interpolation | Canonical weather: the same order. Host surface fields: for each step, from interpolated fields (until #117) |
 | Convection | Emanuel scheme (`convmix`) | Not in the time loop |
 | Advection and turbulence | `advance`, one particle at a time | One dispatch after the other for all particles |
 | Deposition | `wetdepo`, `drydepo_probability`, `drydepo_massloss` | Separate dry and wet dispatches |
@@ -282,7 +291,9 @@ The operator order of both models is in the module documentation of
 | PBL parameters (CPU ref.) | `src/io/pbl_params.rs` | CPU |
 | **Fused Hanna+Langevin (production)** | `src/shaders/langevin_fused.wgsl` | **GPU** |
 | **Fused H+L dispatch** | `src/gpu/langevin_fused.rs` | **CPU→GPU** |
-| GPU PBL diagnostics | `src/shaders/pbl_diagnostics.wgsl` | GPU |
+| PBL derivation, canonical weather | `src/shaders/pbl_derivation.wgsl` | GPU |
+| Values at the particles and their gate | `src/shaders/pbl_particle_sample.wgsl`, `shared_height_density_sample.wgsl`, `pbl_sample_gate.wgsl` | GPU |
+| PBL diagnostics, host surface fields | `src/shaders/pbl_diagnostics.wgsl` | GPU |
 | GPU PBL dispatch | `src/gpu/pbl.rs` | CPU→GPU |
 | Advection consumers | `src/shaders/advection_predictor_query.wgsl`, `advection_corrector.wgsl`, `advection_step_guard.wgsl`, `advection_step_commit.wgsl` | GPU |
 | Advection orchestration | `src/gpu/advection_resident.rs` | CPU encode, GPU-resident intermediates |

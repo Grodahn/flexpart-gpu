@@ -75,8 +75,8 @@ Raw residuals: [profile](../../fixtures/turbulence/hanna-gradient-648-v1/profile
 
 ## Small friction velocity (#746)
 
-**State: corrected, hardware qualification pending.** The [candidate](../../src/shaders/hanna_profiles.wgsl) now limits u\* as the original does.
-No hardware adapter ran this change; see [below](#pending-hardware-qualification-746).
+**State: corrected and qualified on one hardware adapter.** The [candidate](../../src/shaders/hanna_profiles.wgsl) now limits u\* as the original does.
+See the [hardware result](#hardware-qualification-746).
 
 `hanna` (303-304) and `hanna_short` (559-560) limit u\* to 1e-4 m/s only in the neutral branch. The candidate limited it in every branch.
 `calcpar` gives u\* down to 1e-8 m/s (`getfields_mod.f90:981`), and so does the
@@ -131,9 +131,20 @@ It keeps the bounds of #500. The fused and the separated kernels compile the one
 ([`pbl_diagnostics.wgsl`](../../src/shaders/pbl_diagnostics.wgsl)) has its own lower limit of 1e-4 m/s and ends with these fields (#117).
 The profile then never sees a smaller value there. The deterministic mode has no turbulence kernel.
 
-### Pending hardware qualification (#746)
+### Hardware qualification (#746)
 
-Do not start before the maintainer releases the workstation from #614. Prerequisites: a clean tree at the head of the pull request, a
+**Result, 2026-12-30: pass.** NVIDIA GeForce MX150, Vulkan, driver 582.42, clean trees, measurement lock.
+
+| Step below | Revision | Result |
+| --- | --- | --- |
+| 1 | `10cc1414` (head of the correction), again at `86e00dc9` | 2 of 2 tests |
+| 2 | `10cc1414` and its base `716c7ed3` | 9 of 9 tests each |
+| 3 | `86e00dc9`, equal formulas; one unused word of the structure got a name (#625) | the complete library (855 tests), forward and backward driver |
+| 4 | reports of step 2 | 7 of 7 are equal except `shader_sha256` |
+
+So the correction changes no result of the present fixtures. Prescribed states and isolated kernels; no run was compared with 11.2.
+
+**Registered procedure.** Prerequisites: a clean tree at the head of the pull request, a
 second clean worktree `<base>` at its merge base with `feat/m3-integration`, a `target/` without old reports for each worktree, a physical Vulkan
 adapter, and the [measurement lock](../benchmarks.md#hardware-campaign-coordination) for the whole run. Build before you take the lock.
 

@@ -23,7 +23,7 @@ One step of the canonical production route writes all its passes into one comman
 submission:
 
 ```
-release payload → PBL diagnostics → resident Petterssen advection
+release payload → boundary-layer values of the particles → resident Petterssen advection
   → fused Hanna + Langevin → deposition and decay when active
   → mass ledger audit → compaction when enabled → ledger publication
 ```

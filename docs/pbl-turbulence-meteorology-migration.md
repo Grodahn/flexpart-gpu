@@ -408,7 +408,7 @@ Packages are deliberately small enough to be implemented and proven one at a tim
 - **Composition (P6b)**: [contract](canonical-timeloop-meteorology.md#boundary-layer-values-at-the-particles-113),
   [gate tests](../src/gpu/turbulence_inputs_tests.rs), refused steps [with host winds](../src/simulation/timeloop/turbulence_tests.rs) and
   [with canonical weather](../src/gpu/meteorology/pbl_surface_tests.rs). `PblBuffers` at the step time remain for the diagnosis tests of
-  the canonical path; no kernel reads them there. Their removal belongs to #117.
+  the canonical path; no kernel reads them there. Production still computes them in each step. #683 owns their removal.
 
 ### P7 Standard-mode entry on the native weather stream
 

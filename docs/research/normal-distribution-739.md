@@ -284,6 +284,27 @@ tested software adapter. It leaves clipping and hardware qualification
 open. [Hosted run](https://github.com/Grodahn/flexpart-gpu/actions/runs/52767271292).
 [Paired readbacks, traces and verdicts](https://github.com/Grodahn/flexpart-gpu/actions/runs/52767271292/artifacts/18246593836).
 
+### Hardware capture on the MX150
+
+**The registered verdict fails, as it does on Lavapipe.** This is a measurement of the unmodified candidate and qualifies nothing.
+Revision `86e00dc95dcad7ad5565dadc4cd9adf2a29ef5f9`, NVIDIA GeForce MX150, Vulkan, driver 582.42, 2026-12-30.
+SHA-256 of the raw readback, equal for both routes: `6417704ff923ea1bffe45fbe51050640584e84a6358b656b14ef5696d846c003`.
+
+| Quantity | Result, equal in both routes |
+| --- | --- |
+| Range of 393,216 components | -4.504765 to 4.703403, outside of the limit of 3 |
+| Statistical tests | 12 of 66 fail: the signed endpoint counts, as expected without a limit |
+| Forced pairs with a zero or small radial word | 7 of 7 fail as predicted |
+| Forced pair `(0xffffffff, 0xffffffff)` | **fails in addition**, as on Lavapipe but in the other direction |
+| `log(1 - 2^-24)` on the device | -8.20042e-9; the exact value is -5.96046e-8 |
+| Radius | 0.000128066; the exact value is 0.000345267. The registered limit is 2e-5 |
+
+So the inaccurate logarithm near one is not special to Lavapipe: both adapters differ from the exact value, with opposite signs. The
+largest observed effect is about 2e-4 standard deviations, at the largest radial word. The registered rule is unchanged.
+
+The test-only stable logarithm passes its control on this adapter too: radius 0.000345267, 1,560 changed components, largest change
+2.2e-5. This experiment was defined after the first observation. It is no registered evidence for a production choice.
+
 ## Deferred commands
 
 Run only after the maintainer releases the workstation from #614 and

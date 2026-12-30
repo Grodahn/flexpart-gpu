@@ -1141,6 +1141,7 @@ mod tests {
         gpu::meteorology::MeteorologyCompositionError,
         meteorology::vertical::reconstruct_vertical_geometry,
         particles::ParticleInit,
+        release_injection::ReleaseInjectionError,
         simulation::{MetTimeBracket, TimeLoopError},
         wind::{SurfaceFields, WindField3D},
     };
@@ -1398,11 +1399,14 @@ mod tests {
                 time_t1_seconds: start + s.coverage_seconds,
             };
             let forcing = ForwardStepForcing::default();
+            // The stage-local X scale of this driver has no legacy step (#743).
             assert!(matches!(
                 driver
                     .run_legacy_diagnostic_timestep(&legacy, &forcing)
                     .await,
-                Err(TimeLoopError::DeterministicAdvection(_))
+                Err(TimeLoopError::ReleaseInjection(
+                    ReleaseInjectionError::InjectionEvidence(_)
+                ))
             ));
             assert_eq!(driver.current_time_seconds(), start);
 

@@ -28,8 +28,9 @@ completed 48-hour and 21-day Europe-scale benchmarks
 ([#614](https://github.com/Grodahn/flexpart-gpu/issues/614)). Its formal
 acceptance is a pending maintainer decision, because one registered performance
 gate stays failed ([#810](https://github.com/Grodahn/flexpart-gpu/issues/810)). M3 covers canonical
-turbulence and PBL transport; work in its integration branch does not count as
-accepted production support on `main`. Subsequent work covers full physics,
+turbulence and PBL transport ([#807](https://github.com/Grodahn/flexpart-gpu/issues/807)). Its
+[integrated packages](docs/research/m3-integration-status.md) are a development
+state without scientific acceptance. Subsequent work covers full physics,
 scientific outputs, release validation and full-physics production scaling.
 
 | Area | Current state |

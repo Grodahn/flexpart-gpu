@@ -63,7 +63,9 @@ convective velocity scale, and outer step/time. The ledger-only boundary
 returns no sample. Normal runs use the original entry point. The
 observer has no shader, writes to no simulation resource and adds no
 physics dispatches. A complete run must finalize before its observations
-are used. The matched test compares raw particles, ledger, production
+are used. **Removal:** the observer exists for the candidate export of #151. If #151 takes another
+route, or no qualified case uses the observer when #520 closes, remove it together with the switch
+`--observe-resolved-inputs`. The matched test compares raw particles, ledger, production
 operator order and Philox counters on admitted synthetic canonical weather.
 
 The partial readback is a diagnostic. To export the existing

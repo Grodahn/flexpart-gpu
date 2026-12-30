@@ -31,7 +31,7 @@ every branch. In an unstable column with 10 W/m2 upwards and u\* = 1e-8 m/s, the
 3830 m/s in a replay. The smallest u\* of the 11 real analyses of #667 is 0.005 m/s, so none of them changes.
 
 **Validation**: 1344 original profiles with a rule that was registered before the first device value.
-**Hardware qualification is pending** ([commands and state](research/turbulence-substep-500.md#pending-hardware-qualification-746)). Isolated kernels only; no parity claim.
+**Hardware**: passed on the MX150 ([commands and result](research/turbulence-substep-500.md#hardware-qualification-746)). Isolated kernels only; no parity claim.
 
 ## A forward run with turbulence on native weather alone (#113 P7)
 

@@ -49,18 +49,45 @@ const MODEL_LEVEL_FIELDS: u64 = 4;
 /// Prepared analyses that the host holds together: those of one bracket.
 const HOST_ANALYSES: u64 = 2;
 
-/// Parts of the turbulence of FLEXPART 11.2 that this run does not have, with their owners.
-pub(super) const MISSING: [(&str, &str); 5] = [
+/// Parts of the turbulence of FLEXPART 11.2 that this run does not have or does in another way,
+/// with their state and owners.
+pub(super) const MISSING: [(&str, &str, &str); 9] = [
     (
         "turbulence_above_the_boundary_layer_and_mesoscale_part",
+        "missing",
         "#642, #643",
     ),
-    ("tropopause_height_as_input_of_the_transport", "#651"),
-    ("turbulent_velocity_at_the_release", "#650"),
-    ("adaptive_turbulence_time_step", "#630"),
+    (
+        "particle_above_the_boundary_layer_is_moved_into_it",
+        "differs",
+        "#642, #643",
+    ),
+    (
+        "tropopause_height_as_input_of_the_transport",
+        "missing",
+        "#651",
+    ),
+    ("turbulent_velocity_at_the_release", "missing", "#650"),
+    ("adaptive_turbulence_time_step", "missing", "#630"),
     (
         "horizontal_turbulent_displacement_along_the_mean_wind",
+        "missing",
         "#757",
+    ),
+    (
+        "normal_numbers_limited_to_three_standard_deviations",
+        "missing",
+        "#739",
+    ),
+    (
+        "first_profile_uses_the_height_after_the_transport",
+        "differs",
+        "#642",
+    ),
+    (
+        "corrector_in_every_step_and_displacement_with_the_previous_turbulent_velocity",
+        "differs",
+        "#630",
     ),
 ];
 
@@ -490,7 +517,7 @@ pub(super) async fn execute(request: &Request) -> Result<()> {
 }
 
 fn missing_physics() -> Value {
-    let part = |(part, owner)| json!({"part": part, "owner": owner, "status": "missing"});
+    let part = |(part, status, owner)| json!({"part": part, "owner": owner, "status": status});
     json!({"parts": MISSING.map(part),
         "consequence": "no well-mixed claim, no comparison with FLEXPART 11.2"})
 }

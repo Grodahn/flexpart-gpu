@@ -105,7 +105,7 @@ finished grids of its two analyses. The forward and the backward driver then rea
 | Zero stress pair | filled on the complete grid before the derivation, with the in-place scan of 11.2 ([contract](research/zero-surface-stress-649.md#contract-v1)). Only the upload changes; the canonical snapshot keeps the zeros |
 | Stress still zero | a value: u\* = 1e-8 m/s, as in 11.2, and no estimate from the 10 m wind. In host fields a stress of zero still means that it is missing |
 | Interpolated | u\*, w\*, 1/L, both fluxes and the stress magnitude: linear in time. At the time of an analysis they are the values of this analysis |
-| Mixing height | the larger of both analyses at every time, also at the time of an analysis: 11.2 does not interpolate it (`interpolhmix` is `.false.`). [`pbl_mixing_height_bracket.wgsl`](../src/shaders/pbl_mixing_height_bracket.wgsl) owns the rule |
+| Mixing height | the larger of both analyses at every time, also at the time of an analysis: 11.2 does not interpolate it (`interpolhmix` is `.false.`). The value of a particle comes from [`pbl_particle_sample.wgsl`](../src/shaders/pbl_particle_sample.wgsl). [`pbl_mixing_height_bracket.wgsl`](../src/shaders/pbl_mixing_height_bracket.wgsl) applies the same rule to the grids at the step time, which only tests read (#683) |
 | Identity | hashes of the uploaded words, identity of the U/V member, algorithm and fill contract (`PblSurfaceIdentity`). `CanonicalMeteorologyIdentity::pbl_surface` names the fields |
 
 The preparation fails before it uploads the surface if an analysis

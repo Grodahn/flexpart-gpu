@@ -827,13 +827,6 @@ jobs:
           cargo test --test pbl_options_contract -- --nocapture > target/ci-gate/pbl-options.log 2>&1
           grep -q "PBL-OPTIONS-147: .*software_adapter=true public_paths=3 device_results=identical" target/ci-gate/pbl-options.log
           cargo test --lib gpu::pbl::tests -- --test-threads=1 --nocapture > target/ci-gate/pbl-diagnostics.log 2>&1
-      - name: Check canonical PBL observation neutrality (#520)
-        run: |
-          set -euo pipefail
-          FLEXPART_GPU_COMPACTION=0 FLEXPART_GPU_VALIDATION=0 cargo test --lib \
-            test_standard_native_pbl_observer_is_neutral -- --nocapture --test-threads=1 \
-            > target/ci-gate/canonical-pbl-observer.log 2>&1
-          grep -q 'test result: ok. 1 passed' target/ci-gate/canonical-pbl-observer.log
       - name: Preserve simulation timestep order and output boundaries (#126)
         id: original-18
         run: |

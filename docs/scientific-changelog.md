@@ -5,7 +5,7 @@ shaders, physics kernels, or advection logic must add an entry here.
 
 ## The turbulence step ends on invalid values instead of replacing them (#668)
 
-**Impact**: runs with invalid values in the turbulence step. Results of valid states keep their bits.
+**Impact**: runs with invalid values in the turbulence step end. Valid states change by rounding at most, see below.
 **Files**: `src/shaders/hanna_profiles.wgsl`, `src/shaders/langevin_update.wgsl`, `src/shaders/langevin_fused.wgsl`,
 `src/shaders/hanna_params.wgsl`, `src/shaders/langevin.wgsl`, `src/shaders/turbulence_lane_inputs.wgsl`, `src/gpu/hanna.rs`,
 `src/gpu/langevin.rs`, `src/simulation/timeloop/forcing.rs`, both drivers
@@ -23,8 +23,14 @@ already had this order, but limits around it turned invalid values into results:
 There is no new dispatch, and the drivers allocate no new buffer. The second separated kernel binds the existing run status.
 `src/physics/hanna.rs` and `src/physics/langevin.rs` follow the same rule. Their formulas are diagnostic code only: tests use them, no run does.
 
-**Validation**: [result and limits](research/convective-pbl-63.md#device-result-668). @@CMP@@
+**Validation**: [result and limits](research/convective-pbl-63.md#device-result-668).
 No comparison of a run with 11.2 and no parity claim.
+
+**Rounding of valid states**: `f786d987` against `1176ee50`, one seed, on WARP (DX12). Deterministic runs and their resources, the
+isolated reports of #62, #500, #630 and #635, a canonical run with three regimes and nine corpus cases have equal bits. In WIND-SHEAR-003
+215 and in WIND-UNI-002 174 of 1000 particles end at another height, by at most 0.0006 m. The only cause is the removed limit
+`max(w*, 0)`: with it alone put back, all bits return. It changes no valid value, only the arithmetic that the compiler makes of the profile.
+
 ## Stage-local X scaling with turbulence (#743)
 
 **Impact**: none on existing runs; the default is still the fixed X scale. A standard forward run with canonical sources can now select

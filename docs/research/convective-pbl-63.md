@@ -76,7 +76,7 @@ is not neutral. The first substep uses `hanna`, each later one `hanna_short` at 
 ### Device result (#668)
 
 [`hanna_profiles.wgsl`](../../src/shaders/hanna_profiles.wgsl) has the rule of the original. The [rule for the comparison](../../fixtures/turbulence/convective-pbl-63-v1/device-registration-668.json)
-was registered before the first device value. @@MX@@
+was registered before the first device value.
 
 | Claim | Check | Result |
 | --- | --- | --- |

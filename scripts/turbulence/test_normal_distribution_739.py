@@ -32,7 +32,8 @@ def limit(values):
 
 class NormalDistributionControls(unittest.TestCase):
     def test_registered_transform_passes_and_each_wrong_one_is_rejected(self):
-        self.assertTrue(judge(synthetic(expected_pair))["passed"])
+        accepted = judge(synthetic(expected_pair))
+        self.assertTrue(accepted["passed"])
 
         def unlimited(words):
             radius, angle = polar(words)
@@ -52,7 +53,6 @@ class NormalDistributionControls(unittest.TestCase):
                 row = judge(synthetic(transform))
                 self.assertFalse(row["passed"])
                 self.assertTrue(control_rejected(name, row))
-                accepted = judge(synthetic(expected_pair))
                 self.assertFalse(control_rejected(name, accepted))
 
     def test_truncated_law_fails_the_endpoint_tests(self):

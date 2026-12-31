@@ -1489,6 +1489,17 @@
    "comparison": "Bindings, case values and sample heights (scripts/corpus/original_resolved_inputs.py check). Original side only; #52 verdict INPUT_EQUIVALENCE_NOT_DEMONSTRATED."
   },
   {
+   "id": "CORPUS-REGIONAL-WEATHER-520",
+   "title": "Regional native weather of the revised PBL cases with the values of the original's synthetic files",
+   "kind": "input_definition",
+   "basis": "project",
+   "paths": [
+    "fixtures/corpus/regional-weather-520-v1/"
+   ],
+   "sha256": "7256fe1499242d47af2f04234bb6a2b20ffb3d9024000a1f139ce91016125767",
+   "comparison": "Equal binary32 words with the regenerated files of the original (scripts/corpus/pbl_regional_weather.py check). Synthetic values, prepared by flex_extract 7.1.2; no output of FLEXPART and no verdict."
+  },
+  {
    "id": "CORPUS-DEPO-007-008",
    "title": "Dry and wet deposition corpus cases (FLEXPART 11.2)",
    "kind": "full_executable",

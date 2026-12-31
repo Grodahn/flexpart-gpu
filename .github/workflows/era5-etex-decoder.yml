@@ -73,6 +73,21 @@ jobs:
           cargo test --release --locked --features eccodes --bin m1-scale-run -- dataset_run host_memory
           # Forward run with turbulence on native files (#113 P7).
           cargo test --release --locked --features eccodes --bin standard-run
+      - name: Compare the regional weather of the PBL cases with the original (#520)
+        env:
+          FLEXPART_GPU_SOFTWARE: "1"
+          WGPU_BACKEND: vulkan
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          RUST_TEST_THREADS: "1"
+        run: |
+          VK_ICD_FILENAMES=$(find /usr/share/vulkan/icd.d -name 'lvp_icd*.json' -print -quit)
+          test -n "$VK_ICD_FILENAMES"
+          export VK_ICD_FILENAMES
+          /usr/bin/python3 -I scripts/corpus/test_pbl_regional_weather.py
+          /usr/bin/python3 -I scripts/corpus/pbl_regional_weather.py check fixtures/corpus/regional-weather-520-v1 "$RUNNER_TEMP/original-520"
+          cargo test --locked --features eccodes --test corpus_regional_weather_520 -- --nocapture
+          # The registered criteria "surface" and "wind" (equal words) fail. The report keeps the state FAIL.
+          /usr/bin/python3 -I scripts/corpus/pbl_regional_weather.py compare target/ci-gate/corpus-regional-weather-520/*.json --open surface wind
       - name: Build calc_etadot from the pinned flex_extract source (#578)
         run: |
           sudo apt-get install -y --no-install-recommends gfortran libemos-dev python3-genshi

@@ -170,12 +170,12 @@ executions, and the evidence must name the executables, revision and adapter of 
 | --- | --- | --- | --- |
 | `meteorology.oracle_transformation` | demonstrated | - | - |
 | `meteorology.candidate_transformation` | open | Stored readback from `corpus-run`. The recorded values come from the isolated diagnosis kernel | #151 |
-| | | w\* of the unstable case (5.6 % lower) | #667 |
+| | | A rule for rounding of u\*, 1/L, w\*, mixing height and wind. The [canonical route](research/regional-weather-520.md#smallest-missing-contract) does not give equal values on any tested adapter | #520, #151 |
 | | | Density pair: the runner uses a constant quotient of zero | #520, #113, #625 |
 | `domain_grid` | open | Particle positions and grid of the candidate. The original side exists | #151 |
 | `vertical_coordinate` | open | Density pair in the runner | #520, #113, #625 |
 | | | Samples of the candidate at the common heights | #151 |
-| | | The [rule for the density pair](#density-pair-in-the-vertical-check-760) exists. The candidate has to store the same heights as the original | #520 |
+| | | The [rule for the density pair](#density-pair-in-the-vertical-check-760) exists. The canonical route [stores the same heights](research/regional-weather-520.md#comparison) as the original, the corpus runner does not use it yet | #520 |
 | | | Then the check needs other midpoints, and the stored exports of the original lack them: 1 (stable), 3 (neutral) and 4 (unstable) heights. The original has to be observed there | #520, #151 |
 | `representation_differences` | open | The limitations that the cases name | #667, #625, #520, #650 |
 | | | Initial turbulent state. The rule exists (#744), the candidate has no production initialization and no ensemble | #650 |

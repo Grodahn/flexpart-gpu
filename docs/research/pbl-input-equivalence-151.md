@@ -117,6 +117,12 @@ The diagnosis kernel and its host path for these fields are unchanged since then
 u*, 1/L and mixing height have the bits of the original and select the intended regime. w* of the unstable case is
 5.6 % lower (#667). CI does not run this test.
 
+**These equal bits prove no derivation.** The kernel takes u*, 1/L and mixing height as inputs, and the test gives it the values of the case, which are those of the
+original. It copies them. Only w\* is derived.
+
+The canonical route with [regional weather of the same source](regional-weather-520.md) has the stored heights of the original and
+a w\* of 2.1639938 m/s. It derives all four. There the mixing height, 1/L and w\* differ in their last digits, as do U and V on the MX150.
+
 ## Open fields of the #52 gate
 
 All other 16 fields are equivalent, before and after. Since #673 the gate accepts bound evidence for a field, and
@@ -126,9 +132,9 @@ missing](../input-field-evidence.md).
 | Field | Candidate | Original | Evidence for the revised cases | Still open |
 | --- | --- | --- | --- | --- |
 | `meteorology.oracle_transformation` | declared case values | GRIB on 37 sigma levels, then `calcpar` | decoded weather, `calcpar` values and values at the particles equal the case | nothing: demonstrated with an evidence record (#673) |
-| `meteorology.candidate_transformation` | uniform fields; provided u*, 1/L and mixing height | the same values, derived | device readback equals them bit for bit | w* of the unstable case (#667); density quotient 0 in the corpus runner |
-| `domain_grid` | 32 x 32 cells of 0.1 degrees | global 32 x 32 grid | original side exported: grid, uniform fields, all particle positions | grid, fields and particle positions of the candidate |
-| `vertical_coordinate` | 8 fixed heights | 37 sigma levels | original side exported: wind and density pair at the required heights | the same samples of the candidate |
+| `meteorology.candidate_transformation` | uniform fields; provided u*, 1/L and mixing height | the same values, derived | device readback equals them bit for bit, but as copied inputs | the [canonical route](regional-weather-520.md) in the corpus runner; its surface fields and wind differ by rounding, and the check accepts equal values only |
+| `domain_grid` | 32 x 32 cells of 0.1 degrees | global 32 x 32 grid | original side exported: grid, uniform fields, all particle positions | export of the grid and fields, which [regional weather](regional-weather-520.md) supplies, and the particle positions of the candidate |
+| `vertical_coordinate` | 8 fixed heights | 37 sigma levels | original side exported: wind and density pair at the required heights | the same samples of the candidate. Its [stored heights](regional-weather-520.md#comparison) equal those of the original; an equality rule for the wind is missing |
 | `representation_differences` | see the case file | see the case file | limitations are named with their owners | each named limitation |
 
 The original adds the density quotient to its vertical drift. The candidate has a producer for it (#625), but the

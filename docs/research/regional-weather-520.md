@@ -137,8 +137,8 @@ The gate needs samples at fixed heights, where particles are only by chance. So 
 `advection_resident.rs` is needed. The start wind of #830 cannot be read after a step either, because its gate replaces U and V. The extra pass needs an
 owner in the observer, its memory in the plan, and a test that the particles are equal with and without it.
 
-The required heights are the union of the stored heights, the release, the highest particle and all midpoints. The heights are equal now, so only a higher
-particle of the candidate and the [missing midpoints of the original](../input-field-evidence.md#state-of-the-pbl-cases) need a new observation.
+The required heights are the union of the stored heights, the release, the highest particle and all midpoints. The heights are equal now, and the original [has samples at all of them](pbl-input-equivalence-151.md#further-sample-heights).
+Only a higher particle of the candidate needs a new observation.
 
 ## Reproduce
 
@@ -158,4 +158,5 @@ python scripts/corpus/pbl_regional_weather.py compare target/ci-gate/corpus-regi
 ```
 
 `--open` only changes the exit code. It takes only `surface` and `wind`, and exit 0 needs all cases and controls, no other failure, and that both diagnoses accept
-the differences. A wrong or incomplete wind therefore still ends with exit 1. The report keeps the state `FAIL` and the failed criteria. CI runs these commands on Lavapipe.
+the differences. A wrong or incomplete wind therefore still ends with exit 1. The report keeps the state `FAIL` and the failed criteria. The exit code does not compare the revision in the
+readbacks with the checkout; the report only names it. CI runs these commands on Lavapipe.

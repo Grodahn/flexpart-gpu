@@ -1456,6 +1456,17 @@
    "comparison": "Bound from the operation counts of #625 for scripts/corpus/field_evidence.py. A rule only; no candidate value and no verdict."
   },
   {
+   "id": "CORPUS-DENSITY-PAIR-RELEASE-RULE-760",
+   "title": "Registered use of the density pair rule at the release height in the check of the candidate fields (#673)",
+   "kind": "input_definition",
+   "basis": "project",
+   "paths": [
+    "fixtures/corpus/density-pair-release-760-v1/registration.json"
+   ],
+   "sha256": "51571715c2385dc1214118ae72ff1fdd242655c7eac91c93f58d7d59b7489f77",
+   "comparison": "Extends the scope of CORPUS-DENSITY-PAIR-RULE-760 without a new number. A rule only; no candidate value and no verdict."
+  },
+  {
    "id": "CORPUS-ORIGINAL-RESOLVED-151",
    "title": "Inputs that FLEXPART 11.2 resolves in the PBL cases, in the form of the #673 evidence",
    "kind": "full_executable",

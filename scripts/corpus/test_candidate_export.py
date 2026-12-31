@@ -11,11 +11,13 @@ import sys
 import tempfile
 import unittest
 import unittest.mock
+import zipfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import candidate_export as export  # noqa: E402
 
 gate, ROOT = export.gate, export.ROOT
+EVIDENCE = export.REGISTRATION.parent
 CASES = ("PBL-STABLE-004-R2", "PBL-NEUTRAL-005-R2", "PBL-UNSTABLE-006-R2")
 EXECUTION = {"program": "corpus-run", "revision": "abc123", "executable_sha256": "a" * 64, "runtime_adapter": "test adapter"}
 
@@ -162,6 +164,45 @@ class CandidateExportTest(unittest.TestCase):
         with unittest.mock.patch.object(export, "REGISTRATION", path):
             with self.assertRaisesRegex(export.ExportError, "another rule"):
                 export.registration()
+
+    def test_a_changed_run_is_not_passive(self):
+        run = self.new("observed")
+        run.run |= {"plan": {"resources": [{"name": "particles"}, {"name": "observer_winds"}]}, "ledger_sha256": "c" * 64}
+        observed = run.write()
+        plain = self.folder / "plain"
+        plain.mkdir()
+        same = copy.deepcopy(run.run) | {"observation": None, "plan": {"resources": [{"name": "particles"}]},
+                                         "files": {"seed_000.json": run.run["files"]["seed_000.json"]}}
+
+        def compare(**changes):
+            (plain / "run.json").write_text(json.dumps(same | changes), encoding="utf-8")
+            export.require_passive(observed, plain)
+        compare()
+        for reason, changes in {"seed files differ": {"files": {"seed_000.json": "0" * 64}}, "differ in ledger_sha256": {"ledger_sha256": "0" * 64},
+                                "differ in philox_counters": {"philox_counters": []}, "the plans differ": {"plan": {"resources": []}},
+                                "with and one without": {"observation": {"steps": []}}}.items():
+            with self.subTest(reason=reason), self.assertRaisesRegex(export.ExportError, reason):
+                compare(**changes)
+
+
+class StoredEvidenceTest(unittest.TestCase):
+    """The real exports of both adapters. The reports follow from them again."""
+
+    def test_stored_exports_give_the_stored_reports(self):
+        revisions = set()
+        with tempfile.TemporaryDirectory() as folder, zipfile.ZipFile(EVIDENCE / "evidence.zip") as archive:
+            archive.extractall(folder)
+            for adapter in ("mx150", "warp"):
+                root, stored = Path(folder) / adapter, export.load(EVIDENCE / f"report-{adapter}.json")
+                self.assertEqual(stored["registration_sha256"], gate.text_sha256(export.REGISTRATION))
+                self.assertEqual([run["case_id"] for run in stored["runs"]], list(CASES))
+                for run in stored["runs"]:
+                    with self.subTest(adapter=adapter, case=run["case_id"]):
+                        self.assertEqual(export.report(root / "observed" / run["case_id"]), run)
+                        export.require_passive(*(root / kind / run["case_id"] for kind in ("observed", "plain")))
+                        self.assertFalse(run["is_input_equivalent"])
+                        revisions.add((run["execution"]["revision"], run["execution"]["executable_sha256"]))
+        self.assertEqual(len(revisions), 1, "both adapters used one executable")
 
 
 if __name__ == "__main__":

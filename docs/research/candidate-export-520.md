@@ -77,3 +77,56 @@ The tests are `test_input_observer_*` in [standard_native_tests.rs](../../src/gp
 
 **Limit:** U and V have no such check in the real run. There, W and the density pair are the witnesses for time, lanes and buffers. W comes from the same pass and the same
 bindings as U and V, but it is zero everywhere in these cases, so there it only shows that the pass ran.
+
+## Result
+
+One realization (seed index 0) of each case, with and without observation, on a GeForce MX150 (Vulkan, driver 582.42) and on WARP (DX12), with one release
+executable of revision `6de62de5`. [Stored](../../fixtures/corpus/candidate-export-520-v1/evidence.zip) are all files of the observed runs and the receipts of the runs without observation;
+`python scripts/corpus/test_candidate_export.py` gives the two reports ([MX150](../../fixtures/corpus/candidate-export-520-v1/report-mx150.json),
+[WARP](../../fixtures/corpus/candidate-export-520-v1/report-warp.json)) again from them.
+
+State of each field with all registered rules, the same on both adapters and in all 12 steps:
+
+| Field | Stable | Neutral | Unstable |
+| --- | --- | --- | --- |
+| `meteorology.oracle_transformation` | equivalent | equivalent | equivalent |
+| `meteorology.candidate_transformation` | equivalent by rounding | equivalent by rounding | equivalent by rounding |
+| `domain_grid` | equivalent | equivalent | equivalent |
+| `vertical_coordinate` | **not demonstrated** | equivalent by rounding | equivalent by rounding |
+| `representation_differences` | **not demonstrated** | **not demonstrated** | **not demonstrated** |
+
+**No case is `INPUT_EQUIVALENT`.** "By rounding" means that the values differ from the original in the last digits, inside the bounds that were registered before.
+No registered rule refused a value.
+
+- **Stable, vertical:** particles of the candidate rise to 483.90 m, those of the original to 468.12 m. The original has no sample at 483.90 m and halfway below it. This is a missing
+  observation, not a difference. It needs a new registered run of the original and stays open here. The mixing height is 484.12 m, so other realizations of the stable
+  and of the unstable case can also pass the highest height of the original, which lies below the mixing height in all three cases. Only realization 0 was judged.
+- **Representation:** the cases name open limitations. `INITIAL_TURBULENT_STATE` is real: the candidate starts at rest (#650). `DENSITY_GRADIENT_DRIFT` and
+  `CONVECTIVE_VELOCITY_SCALE` describe the default route of `corpus-run`. The canonical route has both since #625 and #667, but the case files
+  say it for the case. A change there needs new hashes of the cases and belongs to the package that makes the canonical route the default.
+
+| Value at all cells | Original | MX150 | WARP |
+| --- | --- | --- | --- |
+| u\* stable, neutral, unstable \[m/s\] | 0.25327408, 0.40563303, 0.31767586 | equal words | equal, 0.40563306, equal |
+| w\* unstable \[m/s\] | 2.1639946 | 2.1639938 | 2.1639938 |
+| Mixing height \[m\] | 484.11661, 1476.44214, 2054.84985 | 484.11694, 1476.43921, 2054.84839 | 484.11688, 1476.43921, 2054.84814 |
+
+**Passive.** In all six pairs the seed files have equal bytes. Final particles, ledger, random counters and the plan without the rows of the observer are equal.
+
+**Memory.** The observer has 36,672 to 70,944 bytes on the device (68 for each lane and 20), equal to its rows in the plan. The planned peak rises by 0.21 to 0.26 MB, with the readback.
+
+## What this does not show
+
+- U, V and W are the same constants in the three cases, at all heights and times. The export cannot show a wrong case, height, time or cell of the wind. The library tests do that with
+  synthetic weather.
+- The ledger is the same in all cases, because each releases 1 kg and loses nothing.
+- A record binds to the executable and revision of a scored pair. No scored pair of the canonical route exists: `candidate_ensemble.py` and the evaluator know only
+  the old route names. So these documents are evidence for the export, not for a score.
+- The gate does not read the route of a run. It must refuse a scored run of the diagnostic route with a record of the canonical one, before such records count.
+- `physics_profile_sha256` is version 1, which the cases name. The receipt lists what the canonical route does instead. #682 has to close this.
+- Local steps (#630), release state (#650), statistics and transport are not covered. This is no parity claim.
+
+## Removal
+
+The observer and the route `--canonical-weather` exist for the input evidence of #151. When the canonical route becomes the default of `corpus-run` (#520), the flag and the
+composition here merge into it. If no qualified case uses the export when #520 closes, remove observer, plan rows, switch and tool together.

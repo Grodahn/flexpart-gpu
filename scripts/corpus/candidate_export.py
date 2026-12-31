@@ -112,6 +112,18 @@ def check(folder):
     return run, documents
 
 
+def require_passive(observed, plain):
+    """The run with the observer and the one without it are the same run. ``plain`` needs only its receipt."""
+    a, b = (load(Path(folder) / "run.json") for folder in (observed, plain))
+    need(a["observation"] and b["observation"] is None, "one run with and one without observation are required")
+    other = {name for name in a["files"] if name.startswith("resolved_inputs/")}
+    need({name: value for name, value in a["files"].items() if name not in other} == b["files"], "the seed files differ")
+    rows = [row for row in a["plan"]["resources"] if not row["name"].startswith("observer_")]
+    need(rows == b["plan"]["resources"], "the plans differ in more than the rows of the observer")
+    for name in sorted((set(a) | set(b)) - {"observation", "files", "plan"}):
+        need(a.get(name) == b.get(name), f"the runs differ in {name}")
+
+
 def evaluate(case_id, folder, name):
     """Result of the gate for one document, with every registered rule."""
     fixtures = "fixtures/corpus"

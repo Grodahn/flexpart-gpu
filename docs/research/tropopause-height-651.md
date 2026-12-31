@@ -219,7 +219,8 @@ ICON-EU, a prescribed or constant tropopause.
 | Preregistered cases, reproducible original values | Registration before the first run, two byte-equal runs, oracle gate group `tropopause` | met |
 | Supported envelope | [Envelope](#supported-envelope) | met |
 | Producer decision, units, height reference, provenance | [Contract](#contract-for-the-producer); `PreparedTropopause::metadata` names unit, reference, algorithm, snapshot, geometry and time | met |
-| Order in time and space | Derived for each column and analysis; the reader does not interpolate. 11.2 source and 40 rows of #643 | met as a contract; the reader belongs to #643 |
+| Order in time and space | Derived for each column and analysis; the reader does not interpolate. 11.2 source and 40 rows of #643 | met as a contract |
+| Canonical sampling | [Contract](#contract-for-the-producer) only. There is no reader, so there is no device evidence | not proven here; moved to #643 |
 | Missing and invalid input | Absent or nonfinite field: the stream ends before the device. Status 0, 1 or 3: the preparation ends. Status 4: [kept for the reader](#in-the-weather-stream) | met; the refusal of a read belongs to #643, the reevaluation to #737 |
 | Comparison with real and synthetic originals on the device | [Producer](#producer) and [stream](#in-the-weather-stream) | met |
 | Negative tests | Nonfinite and inconsistent columns, foreign device, released upload, no submission, late request, too many levels | met |
@@ -234,9 +235,14 @@ This is a usable field of the weather stream, not a transport result. No particl
   analysis. Its kernel must
   1. read the column `int(x), int(y)` of the analysis at or before the start of the interval in the direction of integration, once at that
      start. The original limits the indices to the grid; the samplers here refuse a position outside the grid;
-  2. read the status of this column together with the height, only for a particle above the mixing height;
+  2. read the status of this column together with the height for a particle that is above the mixing height at the start or leaves the
+     layer inside the interval (`advance_mod.f90:198,233-234,386,634`). In both cases it is the column of the start position;
   3. set the error word of the step if the status is not 2, so that the run ends at the ordinary check of the driver. The height is
-     then not a number, and no default may replace it.
+     then not a number, and no default may replace it. The check must come before the use: with NaN both comparisons of
+     `turbulence_mod.f90:203,210` are false, and the particle would silently get the stratosphere branch.
+
+  Open question for #643: the original rounds the position to binary32 before `int()` (`advance_mod.f90:190-192`). A position just below a
+  cell edge can round up to it and read the next column. Without interpolation this changes the value. #643 must decide this knowingly.
 
   Until then nothing enforces this, because nothing reads the field. #643 also adds the two members that it needs: buffers of the
   field for its bind group, and the pair in `CanonicalMeteorologyBracket` with its identity, as for the density. They do not exist

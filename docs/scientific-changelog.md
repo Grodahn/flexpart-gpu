@@ -9,7 +9,8 @@ shaders, physics kernels, or advection logic must add an entry here.
 **Files**: `src/shaders/tropopause_height.wgsl`
 
 A compiler may assume that no float is NaN or infinite, so a comparison is no safe test. Each height, temperature and latitude value that the
-kernel reads is now tested by its bits, as in the other kernels.
+kernel reads is now tested by its bits. Six other kernels still compare: `shared_height_density.wgsl`, `shared_height_uv.wgsl`,
+`shared_height_w_remap.wgsl`, `interior_w_slope.wgsl`, `cbl.wgsl` and `pbl_diagnostics.wgsl`. They are not part of this change.
 
 **Validation**: the 222 original heights and 6 columns without a tropopause again on a GeForce MX150 (Vulkan) and on software WGSL (WARP), and
 [70 columns and 20 latitude values that are not finite](research/tropopause-height-651.md#producer). No parity claim.

@@ -233,7 +233,8 @@ impl ForwardTimeLoopDriver {
                     ustar_m_s,
                     wstar_m_s,
                     inverse_obukhov_length_m_inv,
-                    mixing_height_m,
+                    // #642 marks a particle above the layer with the sign.
+                    mixing_height_m: mixing_height_m.abs(),
                 });
             }
         }

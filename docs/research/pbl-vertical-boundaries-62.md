@@ -6,8 +6,8 @@ the ground, at the mixing height and at the uppermost model level, what the cand
 kernel and gives no parity verdict.
 
 The preparation describes the candidate before #640. What a package has adopted since then stands in
-[Sign state adopted](#sign-state-adopted-640), [Reflection adopted](#reflection-adopted-641) and
-[Model top adopted](#model-top-adopted-644).
+[Sign state adopted](#sign-state-adopted-640), [Reflection adopted](#reflection-adopted-641),
+[Model top adopted](#model-top-adopted-644) and [Exit from the layer adopted](#exit-from-the-layer-adopted-642).
 
 - **Reference.** FLEXPART 11.2, commit `d511c8cf8877a7fd1e57c48308706d0930687a62`, environment
   `resolute-eccodes-2.34.1`, built with `eta=no`.
@@ -216,6 +216,11 @@ The A rows of the original, neutral regime, `h = 800 m`, `height(nz) = 9521.8437
 
 The model-top rows reproduce the frozen #180/#198 authority from a second, independent driver.
 
+**Correction (#642).** The A rows were made with `ifine = 1`, not with the registered 4. The driver sets `ifine` for each
+call of the T rows and does not restore it, and the last group there has one substep. The classification stays: with either
+number the mean step alone carries `escape` and `escape-slow` above `h`. Only the turbulent part of the rows with a step in the layer
+belongs to one substep of 300 s. The fixture is unchanged.
+
 ## Sign state adopted (#640)
 
 Package A is in the production kernels. A reflection leaves `cbt = -1`, a substep without one leaves
@@ -270,8 +275,8 @@ small difference of large numbers.
 
 **Particles above `h`.** The original never enters this routine above `h`. The candidate has no transport
 there, so a substep can start above `h` after the wind or after a drop of `h`. One reflection at `h` would
-place a particle above `2h` below the ground. For such a start the candidate keeps its former treatment,
-up to ten reflections and a clamp, now with the ground at 0. #642 and #643 own the replacement.
+place a particle above `2h` below the ground. For such a start the candidate kept its former treatment,
+up to ten reflections and a clamp, with the ground at 0. #642 removed it.
 
 **The option.** `langevin_min_height_m` is gone from the driver configuration, and the kernels ignore its
 former uniform word. The candidate profile `candidate-forward-timeloop-v1` still contains
@@ -314,6 +319,54 @@ Software WGSL: the complete set runs in CI on Lavapipe (Vulkan), also with valid
 WARP (D3D12) ran it before the last merge of main, except for the backward run without settling.
 No concentration comparison and no parity claim.
 
+## Exit from the layer adopted (#642)
+
+Package C is in both production drivers. The mixing height is the border of a regime and no wall for the mean step.
+
+**Before.** `return_into_layer` in `langevin_update.wgsl`, called by both Langevin kernels, reflected any particle that was above
+`h` after the transport up to ten times and clamped it into `[0, h]`. On the base `6b751cbf` all 26 original exits below ended in
+the layer (`escape`: 699.332 m instead of 942.638 m), and all 110 starts above `h` were moved or changed.
+
+**Now.** The decision is made twice in a step, both times with the mixing height at the start of the step
+(`advance_mod.f90:198`):
+
+| Particle | Transport | Turbulence of the layer | `turb_u`, `turb_v`, `turb_w`, `cbt` |
+| --- | --- | --- | --- |
+| starts above `h` (`:208`) | mean wind only | none, also if it is back in the layer after the transport | keep their bits |
+| starts in the layer, above `h` after the transport (`:630-637`) | mean wind and its turbulent pair | none | keep their bits |
+| otherwise | as before | as before | as before |
+
+The gate marks the first group with a negative mixing height of the lane, so no buffer, dispatch or transfer is new.
+`is_in_layer` in `turbulence_lane_inputs.wgsl` decides in the kernels. A particle at exactly `h` is in the layer, as in the original.
+Random numbers have fixed addresses, so a particle that uses none changes no other one. A state that is not finite still ends the run.
+
+| Claim | Evidence | Result |
+| --- | --- | --- |
+| Exit and start above `h` as in the original | `pbl_exit_tests.rs`, one production step, 4 rows of #62 and 132 of [#643](above-pbl-references-643.md) with steps of 300 s, forward and backward | All 26 exits end above `h`. In the 110 rows above `h` the displacement is that of the original (at most 0.003 of the bound) and the state has its bits |
+| No turbulent displacement above `h` | the same rows with and without a velocity pair | Equal bits of the position |
+| The state waits for the return | several steps, 70 particles, both directions | Unchanged over four steps above `h`; after a return the next step in the layer changes it |
+| Nothing changes in the layer | 65 particles in the layer beside 65 above it or in it | Equal bits |
+| Reflection at `h` inside a substep | `tests/turbulence_boundaries_62.rs` | Unchanged, all 792 substeps in the registered tolerance |
+| Mass | every run above | Conserved |
+| Wrong rules | [registered controls](../../fixtures/turbulence/pbl-exit-642-v1/registration.json): reflection at `h`, clamp at `h`, start above `h` not marked, state reset, pair kept above `h` | Each one is rejected; reflection and clamp miss by more than 9,000 times the bound |
+
+**What is not the original yet.** The candidate moves with the wind first and with the turbulence after it, so a particle that leaves the
+layer has no turbulent update in that step. The original has made one before the mean step of the same pass: `escape` ends at
+942.638 m there and at 945.000 m here. The difference is this part alone: the production kernel gives -2.362 m and the `w/sigw`
+of the row for one substep of 300 s. The registration had stated four substeps, and that comparison
+[failed](../../fixtures/turbulence/pbl-exit-642-v1/amendment-1.json), see the correction above.
+
+| Depends on #630 | Does not |
+| --- | --- |
+| when a particle leaves inside an interval, and the time that is left for the step above the layer | that a particle above `h` at the start of a step has no turbulence of the layer |
+| the update and the displacement of the pass in which it leaves, and so its state and height after the exit | that the mean wind can carry it above `h` and that no substep follows there |
+| whether the height before or after the Petterssen correction decides: the original tests before it, here it is after it | that its state does not change above `h` |
+
+Above `h` a particle has only its mean displacement. The velocities of `turbulence_above_pbl` and a height at or above the tropopause
+belong to #643, as does the original ground reflection `min(h - eps2, -z)` of a step above the layer (`:447`): the wind transport ends
+such a particle at 0. On the route with host winds the pair still moves a particle above `h`, because nothing would keep it; #117
+removes that route. One GeForce MX150 and software WGSL, synthetic column, no ensemble, no parity claim.
+
 ## Interface to #630
 
 Which boundary operation runs at which cadence, and what adaptive step control changes about it:
@@ -332,8 +385,9 @@ Which boundary operation runs at which cadence, and what adaptive step control c
 | `mintime` floor (`:575`) | every iteration | The floor itself is step control (#630), but it bounds how small a boundary-limited step can become. |
 
 So: the substep boundary operations can be validated independently of #630 — the #62 evidence above
-does exactly that with prescribed `ifine` and `dt`. The escape above `h`, the above-PBL completion
-and the Petterssen route cannot. They are registered as dependent, not simplified. #630 owns the
+does exactly that with prescribed `ifine` and `dt`. The time of an escape above `h`, the above-PBL completion
+and the Petterssen route cannot. They are registered as dependent, not simplified. That a particle may leave,
+and what does not act on it above `h`, is independent ([#642](#exit-from-the-layer-adopted-642)). #630 owns the
 step rule and its `h/(2|w*sigw|)` term; #62 owns what happens once a boundary is reached.
 
 ## Interface to #63

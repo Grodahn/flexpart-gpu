@@ -162,7 +162,11 @@ read the sampled u\*, w\*, 1/L and mixing height of their lane ([owner](../src/g
 | Horizontal extent | a full circle of longitude is refused (`Unsupported`), also with host winds. So is a grid that crosses the end of its longitude range. A grid across the date line with 0-360 longitudes needs no wrap |
 | Memory | 60 bytes for each particle slot, allocated by the first step with turbulence. A deterministic run has none of it. The [cohort plan](cohort-planning.md#one-cohort-with-turbulence) counts them for one cohort |
 
-The Hanna profile still uses the height after the transport (#642).
+The mixing height is the border of a regime (#642). The gate makes the mixing height of a lane negative if its particle starts above
+it. Then the transport gets no turbulent velocity, and the kernels leave the particle alone, as they do with one that the
+transport has carried above the mixing height. Its state stays for its return. [Report](research/pbl-vertical-boundaries-62.md#exit-from-the-layer-adopted-642)
+
+The Hanna profile still uses the height after the transport (#630).
 
 ## Air density and its gradient (#625)
 

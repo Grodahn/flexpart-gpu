@@ -171,6 +171,14 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(num_workgroups) 
 
     // --- Boundary layer at the start of the step; L is formed at the particle ---
     if (!admit_lane(particle_id, params.gate_workgroups, params.fatal_word)) { return; }
+    // Also of a particle above the layer, whose state would otherwise stay invalid unseen (#668).
+    if (!are_finite(vec4<f32>(particle.pos_z, particle.turb_u, particle.turb_v, particle.turb_w))) {
+        refuse_step(params.fatal_word);
+        return;
+    }
+    // Nothing changes above the layer (#642, #643). Random numbers have fixed addresses, so no other
+    // particle gets different ones.
+    if (!is_in_layer(particle_id, particle.pos_z)) { return; }
     let sampled = pbl_samples[particle_id];
     let ust = sampled.x;
     let wst = sampled.y;

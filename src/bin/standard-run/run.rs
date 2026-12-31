@@ -55,12 +55,12 @@ pub(super) const MISSING: [(&str, &str, &str); 7] = [
     (
         "turbulence_above_the_boundary_layer_and_mesoscale_part",
         "missing",
-        "#642, #643",
+        "#643",
     ),
     (
-        "particle_above_the_boundary_layer_is_moved_into_it",
+        "particle_above_the_boundary_layer_has_only_its_mean_displacement",
         "differs",
-        "#642, #643",
+        "#643",
     ),
     (
         "tropopause_height_as_input_of_the_transport",
@@ -72,7 +72,7 @@ pub(super) const MISSING: [(&str, &str, &str); 7] = [
     (
         "first_profile_uses_the_height_after_the_transport",
         "differs",
-        "#642",
+        "#630",
     ),
     (
         "corrector_in_every_step_and_displacement_with_the_previous_turbulent_velocity",

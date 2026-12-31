@@ -19,7 +19,8 @@
 //   cubed, and a floor there would then give a sigu that is too large by the factor 1e-4/ust (#746).
 //
 // Candidate differences:
-//   - The candidate limits z to [0, h]. The original never arrives here with z > h (#642, #643).
+//   - The candidate limits z to [0, h]. That changes nothing: no kernel arrives here with a particle
+//     above h (#642), as in the original, and no transport leaves one below the ground.
 //   - The original uses every input as it is. A NaN in 1/L fails both comparisons and so selects the
 //     stable profile there. Here an input that is not finite, w* < 0 or h <= 0 never arrives: the
 //     sampler marks the lane and the gate refuses the step (`turbulence_lane_inputs.wgsl`, #668).

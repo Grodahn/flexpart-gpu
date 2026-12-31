@@ -1,0 +1,16 @@
+{
+ "schema": "flexpart-gpu.pbl-exit-amendment.v1",
+ "issue": 642,
+ "amends": "rules.order of registration.json",
+ "made": "After the first device value of this rule, and because of it. The other rules, all bounds and all controls are unchanged.",
+ "failed_as_registered": {
+  "input": "4 substeps of 75 s",
+  "adapter": "NVIDIA GeForce MX150, Vulkan",
+  "escape": {"candidate_m": 941.858337, "original_m": 942.638062, "candidate_w_over_sigw": -0.033138394, "original_w_over_sigw": -0.016302388},
+  "tolerance": "1 mm, 1e-4 absolute, 1e-4 relative"
+ },
+ "cause": "The registered number of substeps was wrong. scripts/turbulence/boundary_oracle.f90 sets ifine for each call of section T (line 86) and does not restore it before section A. The last group of section T, coarse1, has one substep, so all A rows of vertical-boundaries-62-v1 were made with ifine = 1. The configuration text of that registration says ifine 4, which holds for the start of the program only.",
+ "replacement": "The same comparison with 1 substep of 300 s and the same tolerance. The test also runs the 4 substeps and demands that they stay outside, so the failed result is kept.",
+ "effect_on_62": "The classification of B4 does not depend on it: with either number the particle ends above h, because the mean step alone carries it there. The turbulent part of the A rows is the one of ifine = 1. The fixture is not changed.",
+ "independence": "The comparison is no longer registered before its first value. The number of substeps was derived from the source of the driver; no tolerance and no kernel was changed for it."
+}

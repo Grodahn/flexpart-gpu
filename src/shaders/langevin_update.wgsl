@@ -28,9 +28,6 @@
 // `turb_w` is w/sigw and has no unit. `turb_u` and `turb_v` are velocities in m/s.
 //
 // Candidate differences, in the functions below and in the substep loops of the kernels:
-//   - The original never enters this routine above h (`advance_mod.f90:208`). The candidate has no
-//     transport above the boundary layer yet and brings such a particle back into the layer, see
-//     `return_into_layer`. Owners: #642, #643.
 //   - The mode without substeps has no displacement and therefore neither reads nor writes `cbt`.
 //     No driver uses it.
 //   - A step has a fixed number of substeps (at most 4) instead of the adaptive `idt`.
@@ -104,28 +101,9 @@ struct LayerPosition {
     sign: i32,
 }
 
-// Candidate-only treatment of a particle that starts a substep above h: up to ten reflections and a
-// clamp. The original has no such case, see the differences at the top of this file.
-fn return_into_layer(height_m: f32, h: f32) -> LayerPosition {
-    var position = LayerPosition(height_m, 1);
-    for (var bounce = 0; bounce < 10; bounce = bounce + 1) {
-        if (position.height_m < 0.0) {
-            position = LayerPosition(-position.height_m, -1);
-        } else if (position.height_m > h) {
-            position = LayerPosition(2.0 * h - position.height_m, -1);
-        } else {
-            break;
-        }
-    }
-    position.height_m = clamp(position.height_m, 0.0, h);
-    return position;
-}
-
 // One displacement in the layer between the ground and h > 0. A start in [0, h] ends in [0, h].
+// No kernel calls it for a start above h: `is_in_layer` in `turbulence_lane_inputs.wgsl` (#642).
 fn displace_in_layer(z: f32, displacement: f32, h: f32) -> LayerPosition {
-    if (z > h) {
-        return return_into_layer(z + displacement, h);
-    }
     var delz = displacement;
     if (abs(delz) > h) {
         delz = delz % h;

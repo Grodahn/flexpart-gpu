@@ -737,6 +737,58 @@ fn test_cohort_plan_turbulence_adds_exactly_its_resources() {
     }
 }
 
+/// The input observer adds its own rows and changes no other (#520). `ForwardInputObserver::device_bytes`
+/// states the same sum for the real buffers (`standard_native_tests.rs`).
+#[test]
+fn test_cohort_plan_input_observer_adds_exactly_its_resources() {
+    let (particles, heights) = (1_000, 43);
+    let base = turbulence_request(particles);
+    let observed = CohortPlanRequest {
+        features: CohortRunFeatures::STANDARD.with_input_observer(heights),
+        ..base
+    };
+    let [plan, base] = [observed, base].map(|r| CohortPlan::new(&r).expect("plan"));
+    let (added, kept): (Vec<_>, Vec<_>) = plan
+        .resources
+        .iter()
+        .copied()
+        .partition(|resource| resource.name.starts_with("observer_"));
+    assert_eq!(kept, base.resources);
+    let lanes = particles + u64::from(heights);
+    let [storage, staging] = [ResourcePlace::DeviceStorage, ResourcePlace::Staging];
+    let field = 4 * u64::from(STAGE_B.nx * STAGE_B.ny * STAGE_B.levels);
+    let rows: Vec<_> = added
+        .iter()
+        .map(|r| (r.name, r.place, r.buffers * r.bytes_per_buffer))
+        .collect();
+    assert_eq!(
+        rows,
+        [
+            ("observer_queries", storage, 32 * lanes),
+            ("observer_lane_status", storage, 4 * lanes + 4),
+            ("observer_density_samples", storage, 8 * lanes),
+            ("observer_winds", storage, 12 * lanes),
+            ("observer_wind_status", storage, 12 * lanes + 16),
+            ("observer_control", ResourcePlace::DeviceControl, 1_024),
+            ("observer_lane_readback", staging, 32 * lanes),
+            ("observer_field_readback", staging, field),
+        ]
+    );
+    let bytes = 68 * lanes + 20 + 1_024 + 32 * lanes + field;
+    assert_eq!(plan.gpu.batch_peak_bytes - base.gpu.batch_peak_bytes, bytes);
+
+    let deterministic = CohortPlanRequest {
+        features: CohortRunFeatures::DETERMINISTIC.with_input_observer(heights),
+        ..request(particles)
+    };
+    assert_eq!(
+        CohortPlan::new(&deterministic),
+        Err(CohortPlanError::UnsupportedFeature(
+            "input observer without turbulence"
+        ))
+    );
+}
+
 /// Every run with turbulence that the plan leaves out is refused by its own name (#113 P7).
 #[test]
 fn test_cohort_plan_turbulence_refuses_what_it_does_not_count() {

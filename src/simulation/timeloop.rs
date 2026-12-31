@@ -46,6 +46,7 @@ mod forward;
 #[cfg(test)]
 pub(crate) use forward::{
     LedgerFault, ALL_SUMS, EXIT_SUM, FLAGS_WORD, MASS_WORD, TEST_LEDGER_FAULT, TEST_MISSING_AUDIT,
+    TEST_WITHOUT_DENSITY,
 };
 mod meteorology;
 mod options;
@@ -65,7 +66,8 @@ pub use config::{
 pub use error::TimeLoopError;
 pub use forcing::{ForwardStepForcing, ParticleForcingField};
 pub use forward::{
-    ForwardPblLaneObservation, ForwardPblObservation, ForwardTimeLoopDriver, ProvisionalOutput,
+    FieldRange, ForwardFieldSample, ForwardInputObservation, ForwardInputObserver,
+    ForwardLaneObservation, ForwardTimeLoopDriver, ForwardWeatherObservation, ProvisionalOutput,
 };
 pub use meteorology::{
     CanonicalMeteorologyBracket, CanonicalMeteorologyIdentity, CanonicalMeteorologyResources,

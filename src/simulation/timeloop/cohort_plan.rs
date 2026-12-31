@@ -22,7 +22,9 @@ use crate::gpu::retirement_records::RetirementRecords;
 use crate::gpu::workgroups_1d;
 use crate::particle_identity::{LogicalParticleIdentityError, LogicalParticlePopulation};
 use crate::simulation::weather::WeatherMemory;
-use inventory::{resources, turbulence_resources, Resource, Space, CELL_INDEX_SLOT_ORDER};
+use inventory::{
+    observer_resources, resources, turbulence_resources, Resource, Space, CELL_INDEX_SLOT_ORDER,
+};
 use serde::Serialize;
 use std::ops::Range;
 use thiserror::Error;
@@ -192,6 +194,8 @@ pub struct CohortRunFeatures {
     pub deposition: ForwardDepositionOperators,
     /// Order of the slots in the transport sampler. The cell index order adds its buffers.
     pub sampling_order: TransportSamplingOrder,
+    /// Fixed heights of the input observer (#520), 0 without an observer. Only with turbulence.
+    pub observed_heights: u32,
 }
 
 impl CohortRunFeatures {
@@ -205,6 +209,7 @@ impl CohortRunFeatures {
         concentration_output: false,
         deposition: ForwardDepositionOperators::NONE,
         sampling_order: TransportSamplingOrder::Slot,
+        observed_heights: 0,
     };
 
     /// Transport with turbulence, without deposition and gridded output (#113 P7).
@@ -237,7 +242,16 @@ impl CohortRunFeatures {
                 ForwardTimeLoopMode::DeterministicAdvectionOnly => ForwardDepositionOperators::NONE,
             },
             sampling_order: config.transport_sampling_order,
+            observed_heights: 0,
         }
+    }
+
+    /// Count the lanes and the readback of a
+    /// [`ForwardInputObserver`](super::ForwardInputObserver) with `heights` fixed heights.
+    #[must_use]
+    pub const fn with_input_observer(mut self, heights: u32) -> Self {
+        self.observed_heights = heights;
+        self
     }
 
     /// Refuse what the cohort scheduler cannot run. A plan for turbulence is no permission to run
@@ -299,8 +313,13 @@ impl CohortRunFeatures {
             deposition,
             // Planned by the inventory.
             sampling_order: _,
+            observed_heights,
         } = self;
         for (active, name) in [
+            (
+                observed_heights > 0 && self.mode != ForwardTimeLoopMode::Standard,
+                "input observer without turbulence",
+            ),
             (compaction, "particle compaction"),
             (separated_turbulence, "separated turbulence kernels"),
             (spatial_sort, "host spatial sort"),
@@ -744,6 +763,9 @@ impl CohortPlan {
         let mut resources = resources(&request.meteorology, order)?;
         if request.features.mode == ForwardTimeLoopMode::Standard {
             resources.extend(turbulence_resources());
+            if request.features.observed_heights > 0 {
+                resources.extend(observer_resources(met, request.features.observed_heights)?);
+            }
         }
         let model = MemoryModel {
             resources,

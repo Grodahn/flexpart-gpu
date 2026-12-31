@@ -47,9 +47,15 @@ pub(super) use ledger::{BoundaryInventory, LedgerBufferBytes};
 pub(crate) use ledger::{
     LedgerFault, ALL_SUMS, EXIT_SUM, FLAGS_WORD, MASS_WORD, TEST_LEDGER_FAULT, TEST_MISSING_AUDIT,
 };
+mod input_observer;
 mod meteorology;
 mod observation;
-pub use observation::{ForwardPblLaneObservation, ForwardPblObservation};
+#[cfg(test)]
+pub(crate) use input_observer::TEST_WITHOUT_DENSITY;
+pub use input_observer::{ForwardFieldSample, ForwardInputObserver};
+pub use observation::{
+    FieldRange, ForwardInputObservation, ForwardLaneObservation, ForwardWeatherObservation,
+};
 mod operators;
 mod output;
 pub use output::ProvisionalOutput;

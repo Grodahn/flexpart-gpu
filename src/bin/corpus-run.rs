@@ -19,6 +19,10 @@
 //! `scripts/corpus/candidate_ensemble.py` can attribute one process to one
 //! ensemble member (#56). It selects an identity and never derives one.
 //!
+//! `--canonical-weather DATASET.json` runs one realization of a revised PBL case on the canonical production
+//! route instead, with the regional weather of the case (#520). With `--observe-resolved-inputs` it also
+//! exports the inputs that this route used. Both need the feature `eccodes`; see `corpus-run/canonical.rs`.
+//!
 //! Usage:
 //!   cargo run --release --bin corpus-run -- --case WIND-UNI-002 --seeds 10
 //!   cargo run --release --bin corpus-run -- --all --seeds 2 --out-dir target/corpus/candidate
@@ -48,6 +52,10 @@ use flexpart_gpu::validation::case::{
 use flexpart_gpu::wind::{SurfaceFields, WindField3D, WindFieldGrid};
 use ndarray::Array1;
 use serde::{Deserialize, Serialize};
+
+#[cfg(feature = "eccodes")]
+#[path = "corpus-run/canonical.rs"]
+mod canonical;
 
 const R_EARTH_M: f64 = 6_371_000.0;
 
@@ -174,6 +182,8 @@ struct Arguments {
     out_dir: PathBuf,
     fixtures: PathBuf,
     observe_resolved_inputs: bool,
+    /// Dataset manifest of a run on the canonical production route.
+    canonical_weather: Option<PathBuf>,
 }
 
 fn parse_args() -> Arguments {
@@ -181,6 +191,7 @@ fn parse_args() -> Arguments {
     let mut all = false;
     let mut list = false;
     let mut observe_resolved_inputs = false;
+    let mut canonical_weather = None;
     let mut seeds: Option<usize> = None;
     let mut seed_index: Option<u32> = None;
     let mut out_dir = PathBuf::from("target/corpus/candidate");
@@ -195,6 +206,10 @@ fn parse_args() -> Arguments {
             "--all" => all = true,
             "--list" => list = true,
             "--observe-resolved-inputs" => observe_resolved_inputs = true,
+            "--canonical-weather" => {
+                let value = args.next().expect("--canonical-weather needs a value");
+                canonical_weather = Some(PathBuf::from(value));
+            }
             "--seeds" => {
                 let value = args.next().expect("--seeds needs a value");
                 let parsed: usize = value.parse().expect("seeds must be a number");
@@ -238,6 +253,7 @@ fn parse_args() -> Arguments {
         out_dir,
         fixtures,
         observe_resolved_inputs,
+        canonical_weather,
     }
 }
 
@@ -1279,15 +1295,70 @@ fn resolved_input_admission(cases: &[String]) -> String {
         return format!("{case}: --observe-resolved-inputs is scoped to the revised M3 PBL cases");
     }
     format!(
-        "{case}: canonical resolved-input observation blocked (#151, #520). \
-         Needs the regional weather of the case in this command, equality rules for its surface \
-         fields and wind, export of the sampled wind and density pair (#520), and production \
-         release state (#650). Local-step coverage depends on #630."
+        "{case}: the diagnostic route has no production inputs to observe (#520). \
+         Select the canonical route with --canonical-weather and the dataset of the case."
     )
+}
+
+/// Run one realization on the canonical production route, or end the process with the reason.
+///
+/// Code 2 is a command that no build or not this build can run, code 1 a run that failed.
+fn run_canonical_case(arguments: &Arguments, weather: &Path) {
+    let refuse = |reason: &str| -> ! {
+        eprintln!("--canonical-weather {reason}");
+        std::process::exit(2);
+    };
+    let ([case_id], Some(seed_index)) = (&arguments.cases[..], arguments.seed_index) else {
+        refuse("requires exactly one --case and its --seed-index");
+    };
+    if arguments.seeds.is_some() {
+        refuse("excludes --seeds");
+    }
+    #[cfg(not(feature = "eccodes"))]
+    {
+        let _ = (case_id, seed_index, weather);
+        refuse("needs a build with the feature eccodes");
+    }
+    #[cfg(feature = "eccodes")]
+    {
+        let run = || -> anyhow::Result<PathBuf> {
+            let path = arguments.fixtures.join(format!("{case_id}.json"));
+            let text = read_text(&path).map_err(anyhow::Error::msg)?;
+            let manifest = load_case_manifest(&path, &text).map_err(anyhow::Error::msg)?;
+            anyhow::ensure!(
+                manifest.case_id == *case_id,
+                "{} declares another case",
+                path.display()
+            );
+            let request = canonical::Request {
+                case_id,
+                case_text: &text,
+                manifest: &manifest,
+                profile: &CandidatePhysicsProfile::load(&manifest.candidate_physics_profile)?,
+                seed_index,
+                weather,
+                out_dir: &arguments.out_dir,
+                is_observed: arguments.observe_resolved_inputs,
+            };
+            canonical::run(&ProcessContext::default(), &request)
+        };
+        match run() {
+            Ok(folder) => eprintln!("{case_id}: wrote {}", folder.display()),
+            Err(error) => {
+                eprintln!("{case_id}: canonical run failed: {error:#}");
+                std::process::exit(1);
+            }
+        }
+    }
 }
 
 fn main() {
     env_logger::init();
+    let arguments = parse_args();
+    if let Some(weather) = &arguments.canonical_weather {
+        run_canonical_case(&arguments, weather);
+        return;
+    }
     let Arguments {
         cases,
         seeds: cli_seeds,
@@ -1295,7 +1366,8 @@ fn main() {
         out_dir,
         fixtures,
         observe_resolved_inputs,
-    } = parse_args();
+        canonical_weather: _,
+    } = arguments;
     if observe_resolved_inputs {
         eprintln!("{}", resolved_input_admission(&cases));
         std::process::exit(2);

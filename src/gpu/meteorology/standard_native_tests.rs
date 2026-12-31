@@ -6,7 +6,10 @@
 
 #[allow(clippy::wildcard_imports)]
 use super::*;
-use crate::simulation::ForwardStepMeteorology;
+use crate::simulation::{
+    ForwardFieldSample, ForwardInputObserver, ForwardStepMeteorology, ForwardStepReport,
+    ForwardWeatherObservation,
+};
 
 /// Four steps for each bracket.
 const STEP: i64 = SPAN_SECONDS / 4;
@@ -90,6 +93,7 @@ fn run(input: Input) -> Record {
     let mut ledger = Vec::new();
     let mut previous_particles = Vec::<crate::particles::Particle>::new();
     let mut checked_analyses = 0;
+    let mut observer = None;
     while let Some(bracket) = pollster::block_on(stream.next_bracket()).unwrap() {
         let [first, last] = bracket
             .analyses()
@@ -111,11 +115,15 @@ fn run(input: Input) -> Record {
         {
             let mut observed_lanes = None;
             let report = if input == Input::Observed {
+                let observer = observer.get_or_insert_with(|| self::observer(&ctx, &owners));
+                let step = driver.run_timestep_observing_inputs(&owners, &forcing, observer);
                 let (report, observation) =
-                    pollster::block_on(driver.run_timestep_observing_pbl(&owners, &forcing))
-                        .expect("read actual production PBL inputs");
+                    pollster::block_on(step).expect("read actual production inputs");
+                pollster::block_on(driver.observe_weather(&owners)).expect("prepared weather");
                 if driver.has_remaining_steps() {
-                    let observation = observation.expect("transport PBL inputs");
+                    let observation = observation.expect("transport inputs");
+                    let heights = observation.samples.iter().map(|s| s.height_agl_m);
+                    assert!(heights.eq(OBSERVED_HEIGHTS));
                     assert_eq!(observation.step_index, record.states.len());
                     assert_eq!(
                         observation.sample_epoch_seconds,
@@ -224,7 +232,7 @@ fn run(input: Input) -> Record {
 /// value of a lane follows from the grid of the same quantity. The mixing height is the largest
 /// corner of both analyses and has at least the corners of this one.
 fn assert_lanes_match_analysis(
-    lanes: &[crate::simulation::timeloop::ForwardPblLaneObservation],
+    lanes: &[crate::simulation::ForwardLaneObservation],
     grids: &PblState,
 ) {
     let bilinear = |grid: &ndarray::Array2<f32>, [x, y]: [usize; 2], [fx, fy]: [f32; 2]| {
@@ -287,8 +295,274 @@ fn test_standard_native_run_equals_the_run_with_host_fields() {
 
 /// The observer must preserve every particle word, operator order, RNG counter and ledger boundary.
 #[test]
-fn test_standard_native_pbl_observer_is_neutral() {
+fn test_standard_native_input_observer_is_neutral() {
     assert!(run(Input::CanonicalOnly) == run(Input::Observed));
+}
+
+/// Ground, between the heights of the particles, and above the highest level.
+const OBSERVED_HEIGHTS: [f32; 5] = [0.0, 20.0, 75.0, 700.0, 90_000.0];
+
+fn observer(ctx: &GpuContext, met: &CanonicalMeteorologyResources<'_>) -> ForwardInputObserver {
+    let grid = met.bracket().horizontal_grid();
+    ForwardInputObserver::new(ctx, grid, PARTICLES, &OBSERVED_HEIGHTS).expect("observer")
+}
+
+/// Weather whose wind differs between all cells, levels and analyses.
+fn varying_snapshots() -> Vec<Snapshot> {
+    let mut snapshots = snapshots();
+    for (analysis, snapshot) in snapshots.iter_mut().enumerate() {
+        for (id, [offset, x, level]) in [
+            (FieldId::WindU, [2.0, 0.25, 0.75]),
+            (FieldId::WindV, [-1.0, -0.125, 0.5]),
+        ] {
+            for (index, value) in field_mut(snapshot, id).values.iter_mut().enumerate() {
+                let steps = [index % CELLS, index / CELLS, analysis].map(|n| n as f32);
+                *value = offset + x * steps[0] + level * steps[1] + steps[2];
+            }
+        }
+    }
+    snapshots
+}
+
+/// Both transport steps of a new run, with what an observation needs afterwards.
+struct Observed<'a> {
+    ctx: &'a Arc<GpuContext>,
+    driver: &'a ForwardTimeLoopDriver,
+    met: &'a CanonicalMeteorologyResources<'a>,
+    /// Report of the first and of the second step.
+    reports: [ForwardStepReport; 2],
+    observer: ForwardInputObserver,
+}
+
+impl Observed<'_> {
+    fn samples(
+        &self,
+        met: &CanonicalMeteorologyResources<'_>,
+        step: usize,
+    ) -> Result<Vec<ForwardFieldSample>, TimeLoopError> {
+        let report = &self.reports[step];
+        let observed = self
+            .driver
+            .observe_accepted_step(met, report, &self.observer);
+        pollster::block_on(observed).map(|found| found.expect("a transport step").samples)
+    }
+
+    fn weather(&self) -> ForwardWeatherObservation {
+        pollster::block_on(self.driver.observe_weather(self.met)).expect("prepared weather")
+    }
+}
+
+/// Run two steps on the first bracket of `snapshots`, then `check`.
+fn after_two_steps<T>(snapshots: Vec<Snapshot>, check: impl FnOnce(&Observed<'_>) -> T) -> T {
+    let ctx = device();
+    let mut driver = driver(&ctx, ForwardTimeLoopMode::Standard);
+    let stream = stream(&ctx, snapshots).with_pbl_surface().unwrap();
+    let mut stream = pollster::block_on(stream.with_air_density()).unwrap();
+    let bracket = pollster::block_on(stream.next_bracket()).unwrap().unwrap();
+    let mut slot = CanonicalMeteorologySlot::default();
+    let prepared = driver
+        .prepare_canonical_meteorology(bracket.canonical().unwrap(), &mut slot)
+        .unwrap();
+    let met = Arc::clone(prepared.resources());
+    drop(prepared);
+    let forcing = ForwardStepForcing::default();
+    let reports =
+        [0, 1].map(|_| pollster::block_on(driver.run_timestep(met.as_ref(), &forcing)).unwrap());
+    let observer = observer(&ctx, &met);
+    check(&Observed {
+        ctx: &ctx,
+        driver: &driver,
+        met: &met,
+        reports,
+        observer,
+    })
+}
+
+/// In every particle lane the pass of the observer has the U, V and W that the transport sampled first and
+/// the density pair of the turbulence. All of them differ between lanes, heights and times.
+#[test]
+fn test_input_observer_reads_the_buffers_of_the_step() {
+    after_two_steps(varying_snapshots(), |run| {
+        let samples = run.samples(run.met, 1).expect("equal words");
+        let changes = |value: fn(&ForwardFieldSample) -> f32| {
+            // Below the ground level and above the highest one the samplers clamp.
+            samples[..4]
+                .windows(2)
+                .all(|s| value(&s[0]) != value(&s[1]))
+        };
+        assert!(changes(|s| s.wind_m_s[0]) && changes(|s| s.wind_m_s[1]));
+        assert!(changes(|s| s.wind_m_s[2]) && changes(|s| s.air_density_kg_m3));
+
+        let sampling = run.driver.test_turbulence_sampling().expect("lanes");
+        let queries = sampling.observation_query_buffer(run.ctx).unwrap();
+        let at = |step: usize| {
+            let seconds = run.reports[step].simulation_time_seconds;
+            let times = run.met.bracket().resolve_step_times(seconds, STEP).unwrap();
+            let lanes = run
+                .observer
+                .sample(run.ctx, run.met, times.current, &queries);
+            pollster::block_on(lanes).expect("samples")
+        };
+        let (_, _, _, transport, _) = pollster::block_on(run.driver.test_advection_state());
+        let lanes = at(1);
+        assert_eq!(lanes.len(), PARTICLES + OBSERVED_HEIGHTS.len());
+        for (slot, lane) in lanes[..PARTICLES].iter().enumerate() {
+            let expected = [0, 1, 2].map(|k| transport[k * PARTICLES + slot].to_bits());
+            assert_eq!(lane.expect("active").wind_m_s.map(f32::to_bits), expected);
+        }
+        // Another analysis time gives other values at the same lanes.
+        assert!(at(0).iter().zip(&lanes).all(|(a, b)| a != b));
+
+        // The PBL lanes that the turbulence kernel bound lie inside the ranges of the grids.
+        let found = run
+            .driver
+            .observe_accepted_step(run.met, &run.reports[1], &run.observer);
+        let found = pollster::block_on(found)
+            .unwrap()
+            .expect("a transport step");
+        let [ustar, _, wstar, hmix] = run.weather().surface;
+        for lane in &found.lanes {
+            for (value, field) in [
+                (lane.ustar_m_s, &ustar),
+                (lane.wstar_m_s, &wstar),
+                (lane.mixing_height_m, &hmix),
+            ] {
+                assert!(field.min[0] <= value && value <= field.max[0], "{value}");
+            }
+        }
+    });
+}
+
+/// Each change of a source changes the quantities of this source in the observation and no other.
+#[test]
+fn test_input_observer_follows_each_changed_source() {
+    let observe = |snapshots| {
+        after_two_steps(snapshots, |run| {
+            (run.weather(), run.samples(run.met, 1).expect("samples"))
+        })
+    };
+    let (weather, samples) = observe(varying_snapshots());
+    assert_eq!(
+        weather.surface.each_ref().map(|field| field.cells),
+        [2 * CELLS; 4]
+    );
+    assert_eq!(
+        weather.levels.each_ref().map(|field| field.cells),
+        [2 * CELLS; 5]
+    );
+    assert_eq!(
+        weather.levels[0].min.len(),
+        weather.model_heights_agl_m.len()
+    );
+
+    // One cell of the second analysis, far from the particles: the ranges show it, the samples do not.
+    let mut changed = varying_snapshots();
+    field_mut(&mut changed[1], FieldId::WindU).values[CELLS - 1] += 500.0;
+    let (other, unchanged) = observe(changed);
+    assert_ne!(other.levels[0].max, weather.levels[0].max);
+    for k in [1, 3, 4] {
+        assert_eq!(other.levels[k], weather.levels[k]);
+    }
+    assert_eq!(unchanged, samples);
+    let mut changed = varying_snapshots();
+    field_mut(&mut changed[1], FieldId::SensibleHeatFlux).values[CELLS - 1] = -900.0;
+    let (other, _) = observe(changed);
+    assert_ne!(other.surface[1], weather.surface[1]);
+    assert_eq!(other.levels, weather.levels);
+
+    // The complete second analysis: only the time between both analyses can show it.
+    let mut changed = varying_snapshots();
+    for value in &mut field_mut(&mut changed[1], FieldId::WindV).values {
+        *value += 3.0;
+    }
+    let (_, other) = observe(changed);
+    for (a, b) in other.iter().zip(&samples).skip(1) {
+        assert_eq!(a.wind_m_s[0], b.wind_m_s[0]);
+        assert!(a.wind_m_s[1] > b.wind_m_s[1]);
+        assert_eq!(a.air_density_kg_m3, b.air_density_kg_m3);
+    }
+
+    // U and V exchanged.
+    let mut changed = varying_snapshots();
+    for snapshot in &mut changed {
+        for [east, north] in [
+            [FieldId::WindU, FieldId::WindV],
+            [FieldId::WindU10m, FieldId::WindV10m],
+        ] {
+            let values = field_mut(snapshot, east).values.clone();
+            let values = std::mem::replace(&mut field_mut(snapshot, north).values, values);
+            field_mut(snapshot, east).values = values;
+        }
+    }
+    let (other, exchanged) = observe(changed);
+    assert_eq!(
+        [&other.levels[0], &other.levels[1]],
+        [&weather.levels[1], &weather.levels[0]]
+    );
+    for (a, b) in exchanged.iter().zip(&samples) {
+        assert_eq!(a.wind_m_s[..2], [b.wind_m_s[1], b.wind_m_s[0]]);
+    }
+}
+
+/// An observation that is not the one of the step, or that misses a pass, is an error.
+#[test]
+fn test_input_observer_refuses_foreign_and_missing_samples() {
+    use crate::gpu::meteorology::shared_wind::start_wind::TEST_WIND_LANES;
+    use crate::simulation::timeloop::TEST_WITHOUT_DENSITY;
+    let refusal = |result: Result<Vec<ForwardFieldSample>, TimeLoopError>| match result {
+        Err(TimeLoopError::CanonicalMeteorology(MeteorologyCompositionError::Incompatible(
+            text,
+        ))) => text,
+        other => panic!("not refused: {other:?}"),
+    };
+    let mut warmer = varying_snapshots();
+    for value in &mut field_mut(&mut warmer[0], FieldId::Temperature).values {
+        *value += 1.0;
+    }
+    after_two_steps(varying_snapshots(), |run| {
+        run.samples(run.met, 1).expect("the observation itself");
+        TEST_WIND_LANES.set(Some(0));
+        assert!(refusal(run.samples(run.met, 1)).contains("did not complete"));
+        TEST_WITHOUT_DENSITY.set(true);
+        assert!(refusal(run.samples(run.met, 1)).contains("no valid sample"));
+        // The time of the step before.
+        assert!(refusal(run.samples(run.met, 0)).contains("other values than the step"));
+
+        // Another bracket on the same device.
+        let stream = stream(run.ctx, warmer).with_pbl_surface().unwrap();
+        let mut stream = pollster::block_on(stream.with_air_density()).unwrap();
+        let bracket = pollster::block_on(stream.next_bracket()).unwrap().unwrap();
+        let mut slot = CanonicalMeteorologySlot::default();
+        let mut foreign = driver(run.ctx, ForwardTimeLoopMode::Standard);
+        let prepared = foreign
+            .prepare_canonical_meteorology(bracket.canonical().unwrap(), &mut slot)
+            .unwrap();
+        let foreign_met = Arc::clone(prepared.resources());
+        drop(prepared);
+        pollster::block_on(
+            foreign.run_timestep(foreign_met.as_ref(), &ForwardStepForcing::default()),
+        )
+        .unwrap();
+        assert!(refusal(run.samples(&foreign_met, 1)).contains("other values than the step"));
+        run.samples(run.met, 1)
+            .expect("the refusals changed nothing");
+
+        let lanes = (PARTICLES + OBSERVED_HEIGHTS.len()) as u64;
+        assert_eq!(run.observer.device_bytes(), 68 * lanes + 20);
+        let grid = run.met.bracket().horizontal_grid();
+        for heights in [&[][..], &[-1.0], &[f32::NAN]] {
+            assert!(ForwardInputObserver::new(run.ctx, grid, PARTICLES, heights).is_err());
+        }
+        let other = ForwardInputObserver::new(run.ctx, grid, PARTICLES + 1, &[1.0]).unwrap();
+        let forcing = ForwardStepForcing::default();
+        let step = foreign.run_timestep_observing_inputs(&foreign_met, &forcing, &other);
+        assert!(pollster::block_on(step).is_err(), "another population");
+        assert_eq!(
+            foreign.current_time_seconds(),
+            START_SECONDS + STEP,
+            "refused before the step"
+        );
+    });
 }
 
 /// Nothing was released, moved or recorded.

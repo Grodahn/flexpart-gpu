@@ -291,6 +291,50 @@ pub(super) fn turbulence_resources() -> [Resource; 7] {
     .map(|(name, place, size)| cohort_resource(name, ResourceLifetime::Run, place, size))
 }
 
+/// What a run with an input observer has in addition (#520). `ForwardInputObserver` owns the lanes.
+///
+/// It has one lane for each particle slot and each fixed height. It reads its lanes and the prepared
+/// weather back one buffer after the other, so one staging buffer of each kind exists at a time.
+pub(super) fn observer_resources(
+    met: &MeteorologyResidency,
+    heights: u32,
+) -> Result<[Resource; 8], CohortPlanError> {
+    use ResourcePlace::{DeviceControl, DeviceStorage, Staging};
+
+    let query = size_of::<ResidentQueryLane>() as u64;
+    let wind = WIND_COMPONENTS * WORD;
+    // `header` words as in the lanes of the turbulence.
+    let lanes = |bytes: u64, header: u64| Size::PerParticle {
+        bytes,
+        header: u64::from(heights) * bytes + header * WORD,
+    };
+    let field = [met.columns()?, u64::from(met.levels), WORD];
+    let field = Size::Fixed(product("observer_field_readback", &field)?);
+    Ok([
+        ("observer_queries", DeviceStorage, lanes(query, 0)),
+        ("observer_lane_status", DeviceStorage, lanes(WORD, 1)),
+        (
+            "observer_density_samples",
+            DeviceStorage,
+            lanes(DENSITY_SAMPLE_BYTES, 0),
+        ),
+        ("observer_winds", DeviceStorage, lanes(wind, 0)),
+        (
+            "observer_wind_status",
+            DeviceStorage,
+            lanes(wind, WIND_COMPONENTS + 1),
+        ),
+        (
+            "observer_control",
+            DeviceControl,
+            Size::Fixed(TURBULENCE_CONTROL_ALLOWANCE),
+        ),
+        ("observer_lane_readback", Staging, lanes(query, 0)),
+        ("observer_field_readback", Staging, field),
+    ]
+    .map(|(name, place, size)| cohort_resource(name, ResourceLifetime::Run, place, size)))
+}
+
 /// Slot numbers of the cell index order. Only a plan with this order contains them.
 pub(super) const CELL_INDEX_SLOT_ORDER: &str = "cell_index_slot_order";
 

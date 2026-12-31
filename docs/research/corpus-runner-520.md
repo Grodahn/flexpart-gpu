@@ -34,17 +34,19 @@ sampled values, not their quotient.
 
 The [R2 GRIB generator](../../scripts/generate_pbl_grib.py) produces the
 original's global synthetic GRIB1 inputs. The native standard-mode particle
-PBL sampler rejects periodic grids. The corpus needs an admitted regional
-native-weather representation, with a bound derivation from the same
-synthetic source, actual source analyses and a device-prepared AGL target.
-The old local fixed-height column does not supply that contract. #760
-requires the candidate's actual stored heights to equal the original's
-stored heights to use its density bound. This slice leaves source mapping
-and target qualification open with #151/#113/#520.
+PBL sampler rejects periodic grids. [Regional datasets](regional-weather-520.md)
+now hold the same source values on the declared domain of each case. The
+unchanged loader, stream and driver adopt them, and the device target has
+the words of the original's stored heights, which the #760 density bound
+requires. The surface fields and the wind differ from the original by
+rounding, and #52 accepts equal values only. `corpus-run` does not read the
+datasets yet; its old local fixed-height column stays diagnostic.
 
 `corpus-run --case <R2-case> --observe-resolved-inputs` returns exit 2
-before opening an adapter or creating output. The refusal identifies the
-weather/target, density-export and release blockers. #630 owns local step ordering,
+before opening an adapter or creating output. The refusal names what is
+missing: the regional weather in this command, equality rules for surface
+fields and wind, the export of the sampled wind and density pair, and the
+release state. #630 owns local step ordering,
 pass count and substep identities after its registered comparison. A
 qualified observation of the current single pass can feed #151 before
 #630 finishes. It cannot certify adaptive or multi-pass coverage. If a
@@ -97,8 +99,8 @@ midpoint of the gate's union (including any new maximum and candidate
 model heights), and any additional particle coverage the original needs.
 The original observer must measure those inputs independently. Keep the
 registered originals and their receipts immutable. The older unstable w*
-measurement predates #667's canonical producer. Check the actual unstable
-R2 samples once the native route is admitted.
+measurement predates #667's canonical producer, which gives 2.1639938 m/s on
+the [native route](regional-weather-520.md#comparison), 3 steps from the original.
 
 ## Qualification
 

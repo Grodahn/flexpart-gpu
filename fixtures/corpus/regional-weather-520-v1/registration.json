@@ -1,0 +1,94 @@
+{
+ "schema": "flexpart-gpu.regional-weather-registration.v1",
+ "issues": [
+  520,
+  151
+ ],
+ "status": "Registered before the regional dataset was built and before any candidate value from it existed.",
+ "statement": "A regional native dataset holds the same weather as the global synthetic GRIB files of the original for the three revised PBL cases, and the unchanged production loader makes the stored columns of the original from it. Input evidence only. No particle, no verdict of the #52 gate, no transport statement.",
+ "reference": {
+  "version": "11.2",
+  "commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+  "environment": "resolute-eccodes-2.34.1",
+  "build": "eta=no"
+ },
+ "cases": {
+  "PBL-STABLE-004-R2": {
+   "case_sha256": "f320acf9ff0e64e0256b3ff8275180fef4a0ee662b12eee46e687818194f993b",
+   "original_weather_sha256": {
+    "EN2024010100": "0744c6ac25b0787668724fdb1b80b7bd7d59d276bb55fe1a1ad0407a836431d7",
+    "EN2024010103": "5ad45897c221356c6fb9e917d1eaeba272330cd6d2fefe312ad4c8d516f6167d"
+   },
+   "original_resolved_sha256": "68ed9e1ce3f706e16ac2c11226532d3e8faecb687f8f3b2128bce36b857d1574"
+  },
+  "PBL-NEUTRAL-005-R2": {
+   "case_sha256": "7a43a63ecdbbfa3825da8236d450836b73fb0fa7265ab6f500edd9fcf00f9cec",
+   "original_weather_sha256": {
+    "EN2024010100": "f4554975d39065fc9c8593eb73949a2c69236ea2b908ce27e63f522eb0e60719",
+    "EN2024010103": "17d76eb5d7df6dbf15475e0386d79915cbd400831088db37ad617488cf4d1590"
+   },
+   "original_resolved_sha256": "75bd38ff052c3e79907de9e91894e4a35a2b502da907818ee3cfcedc41bc0321"
+  },
+  "PBL-UNSTABLE-006-R2": {
+   "case_sha256": "20200218cdfe2588d30192a96c7de1df3d200568e30bfd33cec0fa22551d4398",
+   "original_weather_sha256": {
+    "EN2024010100": "d8b1963022438f5d40fe4b5bb9911db18a0075d77cf342d4a103a019cae3e4d9",
+    "EN2024010103": "a2db9b27bf3cf51ab93f65004c472b0cdd8282a10a126c6dbc6eb9a6b3917a7e"
+   },
+   "original_resolved_sha256": "0cbecbddb094a9c6df238dd97c686f61310b35c51817ecb8a72db3e5f804bd6d"
+  }
+ },
+ "bound_rules": {
+  "fixtures/corpus/density-pair-760-v1/registration.json": "d14decf74515720e1257c561795b00ba8f8a034e630f9b66d49e4676c387e94d",
+  "fixtures/corpus/density-pair-release-760-v1/registration.json": "28cc6ac5701b3f20acc050b3282a037db3c4b9073a7c35518948805712cfbe94",
+  "fixtures/corpus/original-resolved-151-v1/registration.json": "68638f5f233491433c6ed5ee3c08fe3630368e83e3b9066ce377a14016033e03",
+  "reference/oracle-meteorology/synthetic-grib-v2.json": "96fa5c3aba377677289cb5a62f0aa36d9ec46f98f554dac9cf6eeafecad7736b"
+ },
+ "dataset": {
+  "grid": "The domain that each case declares: 32 x 32 points, 0.1 degrees, first point 9.5 E 8.5 N. The check domain_grid of #52 requires this grid. Smallest distance of a particle of the original to the edge: 0.5 degrees in the west (release), 1.36 degrees in the south, 1.59 degrees in the north, 2.39 degrees in the east.",
+  "levels": "The 37 sigma levels of the profile. The hybrid coefficients are the numbers that ecCodes decodes from the headers of the original files, not the decimal numbers of the profile.",
+  "analyses_s": [
+   0,
+   10800
+  ],
+  "derivation": "generate_pbl_grib.py with the committed METEO_ARGS.txt of the case writes the files of the original again. Their hashes must be the registered ones. The one value of each record of these files is the only source of the regional raw fields. The pinned programs calc_etadot (qualified executable) and deacc_fluxes of flex_extract 7.1.2 then make the prepared analyses, with all checks of prepare_m1_scale.py (#466, #623). So the declared preprocessor is the one that wrote the files.",
+  "inverse_steps": "calc_etadot reads the logarithm of the surface pressure, and deacc_fluxes hourly sums. The raw value is the smallest number of its raw encoding that does not give less than the source value, because GRIB packing rounds down. No other value is adjusted.",
+  "not_genuine": "The headers have the ERA5 class that the file class needs. The manifest says that the weather is synthetic. It is no ERA5 dataset, and era5_dataset.py verify does not accept it."
+ },
+ "criteria": {
+  "source_words": "Per record and analysis: one binary32 word in all cells of the original file and of the regional file, and both words equal. Records: T, q, U, V on 37 levels, vertical motion on 37 levels (zero on both sides), surface pressure, 2 m temperature and dew point, 10 m winds, heat flux, solar radiation and both stresses. Hybrid coefficients: equal binary32 words.",
+  "route": "PreparedDatasetSource::open, WeatherStream with PBL grids and air density, CanonicalMeteorologyResources of a standard forward driver. No production file changes.",
+  "grid": "The adopted grid equals the domain of the case.",
+  "heights": "The 38 stored heights have the words of model_heights_m of the original. Without that the density rule does not apply and the case fails. Then the first other height and its cause are reported.",
+  "surface": "u*, 1/L, w* and mixing height: the word of the original in all 1,024 cells of both analyses. The production derivation has the formulas and the order of calcpar (#667), but the library functions of a device are not those of the Fortran runtime. The #52 check meteorology.candidate_transformation accepts equal words only, so another word is a failure of that adapter, not a rounding allowance.",
+  "wind": "U, V and W: the word of the original in all cells of all 38 stored heights and both analyses. The same interpolation between the levels, and the #52 checks accept equal words only.",
+  "density_levels": "Density and gradient: one word in all cells and both analyses of each stored height. The rule of #760 between the programs, applied by scripts/corpus/density_pair.py as it is, on all 38 stored heights.",
+  "density_samples": "The sampler of the production step (#647) at the release point and the time 0, at every sample height of the original export: the sample rule of #760 with 18 operations against the own stored levels. Also at the four corners of the horizontal particle extent of the original and at 1800 s and 3600 s, as in the registered spread of the original.",
+  "release_height": "The pair at 50 m under the release registration of #760."
+ },
+ "reported_without_criterion": {
+  "wind_samples": "U, V and W of the scalar query route at the same lanes. The gate requires the words of the case there. The candidate multiplies a constant by rounded weights, so another last bit is possible. The number of such lanes and the largest distance are reported for the export slice.",
+  "density_words": "How many of the stored densities and gradients have equal words."
+ },
+ "adapters": "Every criterion holds on each adapter that runs it: NVIDIA GeForce MX150 (Vulkan), WARP and Lavapipe. A missing adapter is no pass.",
+ "negative_controls": {
+  "wrong_flux_sign": "The heat flux of the decoded analyses with the opposite sign: surface fails in every case.",
+  "wrong_case": "The readback of one case against the original of each other case: heights fail.",
+  "other_column": "The decoded analyses with the temperature and humidity column of another case, but the surface fields of this one: heights or surface fail.",
+  "changed_cell": "One changed temperature in one cell: a uniformity criterion fails.",
+  "permuted_analyses": "The two files exchanged under their times: the decoder refuses the time. The two entries exchanged: the stream refuses the order.",
+  "periodic_grid": "A manifest with the global grid of the original: the source refuses it before a file is read.",
+  "changed_file": "A file with another hash than the manifest: refused."
+ },
+ "failure": "A failed criterion stays failed and is reported with its first difference. No criterion, no source value and no production file changes after a result.",
+ "knowledge_before_registration": [
+  "u*, 1/L and mixing height of the isolated diagnosis kernel equal the original on WARP (report of #151). w* differed there before #667.",
+  "The numbers of the original export.",
+  "The two rules of #760 with their controls. No stored height, density or wind of a candidate for these cases."
+ ],
+ "not_a_claim": [
+  "the resolved-inputs export of the candidate",
+  "particle positions, release state or local steps",
+  "a changed verdict of a case"
+ ]
+}

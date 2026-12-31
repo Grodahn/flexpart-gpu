@@ -143,3 +143,6 @@ scripts/windows/*.json text eol=lf
 
 # #500 hashes the original driver and its launcher in the fixture receipt.
 scripts/turbulence/** text eol=lf
+
+# #520 the regional weather of the PBL cases is bound by the hashes in its manifests.
+fixtures/corpus/regional-weather-520-v1/**/*.grib binary

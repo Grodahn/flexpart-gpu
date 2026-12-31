@@ -53,6 +53,14 @@ fn context() -> GpuContext {
     pollster::block_on(GpuContext::new()).expect("#625 requires WGSL execution")
 }
 
+/// Density without a start wind: the turbulence alone has no transport that needs a direction.
+fn lanes(density: Option<DensitySource<'_>>) -> LaneFields<'_> {
+    LaneFields {
+        density,
+        wind: None,
+    }
+}
+
 /// One pass of the original with its declared input and its registered bounds.
 #[derive(Clone)]
 struct Row {
@@ -323,7 +331,7 @@ impl<'a> Chain<'a> {
         Self {
             ctx,
             fields,
-            sampling: TurbulenceSampling::new(ctx, grid, CAPACITY, true).unwrap(),
+            sampling: TurbulenceSampling::new(ctx, grid, CAPACITY, [true, false]).unwrap(),
             shape: (case.nx, case.ny),
         }
     }
@@ -352,7 +360,14 @@ impl<'a> Chain<'a> {
         };
         let source = PblSource::StepTime(&grids);
         self.sampling
-            .encode(ctx, particles, &source, Some(&density), &run, &mut encoder)
+            .encode(
+                ctx,
+                particles,
+                &source,
+                lanes(Some(density)),
+                &run,
+                &mut encoder,
+            )
             .unwrap();
         let inputs = self.sampling.inputs(&run).unwrap();
         kernels.encode(ctx, step, particles, &inputs, &mut encoder);
@@ -700,19 +715,19 @@ fn test_density_drift_refuses_a_second_or_changed_source() {
             fields,
             time: at(time),
         };
-        let encode = |sampling: &TurbulenceSampling, density: Option<&DensitySource<'_>>| {
+        let encode = |sampling: &TurbulenceSampling, density: Option<DensitySource<'_>>| {
             let mut encoder = ctx.device.create_command_encoder(&Default::default());
             let pbl = PblSource::StepTime(&grids);
-            sampling.encode(&ctx, &particles, &pbl, density, &run, &mut encoder)
+            sampling.encode(&ctx, &particles, &pbl, lanes(density), &run, &mut encoder)
         };
-        let [without, with] =
-            [false, true].map(|d| TurbulenceSampling::new(&ctx, grid, CAPACITY, d).unwrap());
+        let [without, with] = [false, true]
+            .map(|d| TurbulenceSampling::new(&ctx, grid, CAPACITY, [d, false]).unwrap());
         encode(&without, None).unwrap();
-        encode(&with, Some(&source(900))).unwrap();
-        assert!(encode(&without, Some(&source(900))).is_err());
+        encode(&with, Some(source(900))).unwrap();
+        assert!(encode(&without, Some(source(900))).is_err());
         assert!(encode(&with, None).is_err());
         assert!(
-            encode(&with, Some(&source(case.interval + 1))).is_err(),
+            encode(&with, Some(source(case.interval + 1))).is_err(),
             "outside the bracket"
         );
 
@@ -765,14 +780,21 @@ fn test_density_drift_refuses_a_second_or_changed_source() {
     });
     let other = context();
     with_fields(&other, &case, |foreign| {
-        let sampling = TurbulenceSampling::new(&ctx, grid, CAPACITY, true).unwrap();
+        let sampling = TurbulenceSampling::new(&ctx, grid, CAPACITY, [true, false]).unwrap();
         let density = DensitySource {
             fields: foreign,
             time: at(900),
         };
         let mut encoder = ctx.device.create_command_encoder(&Default::default());
         let pbl = PblSource::StepTime(&grids);
-        let result = sampling.encode(&ctx, &particles, &pbl, Some(&density), &run, &mut encoder);
+        let result = sampling.encode(
+            &ctx,
+            &particles,
+            &pbl,
+            lanes(Some(density)),
+            &run,
+            &mut encoder,
+        );
         assert!(result.is_err(), "fields of another device");
     });
 }

@@ -23,8 +23,10 @@ const PARTICLE_BYTES: u64 = size_of::<Particle>() as u64;
 const SAMPLING_BYTES: u64 = size_of::<ReleaseSampling>() as u64;
 /// Slot index in a host list.
 const HOST_INDEX_BYTES: u64 = size_of::<usize>() as u64;
-/// U, V and W of both Petterssen stages.
-const SAMPLED_WINDS: u64 = 6;
+/// U, V and W.
+const WIND_COMPONENTS: u64 = 3;
+/// The components of both Petterssen stages.
+const SAMPLED_WINDS: u64 = 2 * WIND_COMPONENTS;
 /// Surface input of the PBL diagnosis [bytes per column], `SurfaceCellInputGpu`.
 const SURFACE_INPUT_BYTES: u64 = 12 * WORD;
 /// Fields of one `PblBuffers`. The driver owns two sets, also without a PBL operator.
@@ -245,12 +247,12 @@ fn population_resources() -> Vec<Resource> {
     .into()
 }
 
-/// What a run with turbulence has in addition: boundary-layer values and density pair at the
-/// particles, `TurbulenceSampling` (#113 P6, #625).
+/// What a run with turbulence has in addition: boundary-layer values, density pair and start wind at
+/// the particles, `TurbulenceSampling` (#113 P6, #625, #757).
 ///
 /// The first step with turbulence allocates them and the driver keeps them, so the run needs them
 /// from its start. The fused kernel owns no other buffer, and the model top of #644 has none.
-pub(super) fn turbulence_resources() -> [Resource; 5] {
+pub(super) fn turbulence_resources() -> [Resource; 7] {
     use ResourcePlace::{DeviceControl, DeviceStorage};
 
     let query = size_of::<ResidentQueryLane>() as u64;
@@ -258,6 +260,11 @@ pub(super) fn turbulence_resources() -> [Resource; 5] {
     let status = Size::PerParticle {
         bytes: WORD,
         header: WORD,
+    };
+    // The same for each wind component, then the count of the finished workgroups.
+    let wind_status = Size::PerParticle {
+        bytes: WIND_COMPONENTS * WORD,
+        header: (WIND_COMPONENTS + 1) * WORD,
     };
     let control = Size::Fixed(TURBULENCE_CONTROL_ALLOWANCE);
     [
@@ -273,6 +280,12 @@ pub(super) fn turbulence_resources() -> [Resource; 5] {
             DeviceStorage,
             per_particle(DENSITY_SAMPLE_BYTES),
         ),
+        (
+            "turbulence_start_winds",
+            DeviceStorage,
+            per_particle(WIND_COMPONENTS * WORD),
+        ),
+        ("turbulence_start_wind_status", DeviceStorage, wind_status),
         ("turbulence_control", DeviceControl, control),
     ]
     .map(|(name, place, size)| cohort_resource(name, ResourceLifetime::Run, place, size))

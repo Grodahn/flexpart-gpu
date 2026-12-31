@@ -12,8 +12,8 @@
 //
 // Bindings:
 //   @binding(0): particles (read_write)
-//   @binding(1-5): `turbulence_lane_inputs.wgsl`
-//   @binding(6): uniform FusedLangevinParams
+//   @binding(1-6): `turbulence_lane_inputs.wgsl`
+//   @binding(7): uniform FusedLangevinParams
 
 const FLAG_ACTIVE: u32 = 1u;
 
@@ -63,7 +63,7 @@ struct FusedLangevinParams {
     rho_grad_over_rho: f32,
     gate_workgroups: u32,
     fatal_word: u32,
-    _pad0: u32,
+    pair_stride: u32,
     logical_population: u32,
     _pad1: u32,
     _pad2: u32,
@@ -72,9 +72,9 @@ struct FusedLangevinParams {
 @group(0) @binding(0)
 var<storage, read_write> particles: array<Particle>;
 
-// Bindings 1 to 5 are in `turbulence_lane_inputs.wgsl`.
+// Bindings 1 to 6 are in `turbulence_lane_inputs.wgsl`.
 
-@group(0) @binding(6)
+@group(0) @binding(7)
 var<uniform> params: FusedLangevinParams;
 
 // ---------------------------------------------------------------------------
@@ -163,6 +163,7 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(num_workgroups) 
         return;
     }
 
+    restore_pair(particle_id, params.pair_stride, params.gate_workgroups);
     var particle = particles[particle_id];
     if ((particle.flags & FLAG_ACTIVE) == 0u) {
         return;

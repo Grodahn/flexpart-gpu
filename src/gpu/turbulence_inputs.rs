@@ -1,15 +1,19 @@
-//! Boundary-layer values and density pair of the turbulence step at the particles (#113 P6, #625).
+//! Boundary-layer values, density pair and start wind of the turbulence step at the particles
+//! (#113 P6, #625, #757).
 //!
 //! In each step, before the transport moves a particle, [`TurbulenceSampling::encode`] records
 //!
 //! 1. the query lanes at the start position of each particle,
 //! 2. the sampler of `pbl_sample.rs`, at the start time of the step,
 //! 3. with canonical weather, the density sampler of #647 at the same lanes and time,
-//! 4. the gate, which refuses the step if an active particle has no valid sample.
+//! 4. with canonical weather, the wind at the same lanes and time (`start_wind.rs`),
+//! 5. the gate, which refuses the step if an active particle has no valid sample. With a start wind
+//!    it also turns the turbulent velocity of each particle into that wind, for the transport only.
 //!
 //! Both samplers mark a lane as valid in the same word, so one of them would hide that the other did
 //! not run. Therefore the samples are cleared in each step, and the gate also demands the values that
-//! every accepted sample has: a positive mixing height and a positive density.
+//! every accepted sample has: a positive mixing height and a positive density. The wind has its own
+//! status, which is cleared, too.
 //!
 //! Position and time are those of the original: `advance_mod.f90:190-198, 520, 529-545` samples
 //! before the particle moves and keeps the values for the whole pass. A step is one pass (#630).
@@ -26,6 +30,7 @@ use super::meteorology::{
         ResidentQueryKernels,
     },
     shared_density_sample::{SharedDensitySampler, SharedDensitySamples},
+    shared_wind::start_wind::{StartWindLanes, StartWindSource},
     CanonicalGpuField, MeteorologyCompositionError, MeteorologyTimeSelection,
 };
 use super::pbl_sample::{PblAnalyses, PblSampler, PblSamples};
@@ -54,7 +59,7 @@ const fn invalid(reason: &'static str) -> MeteorologyCompositionError {
 
 /// What a turbulence kernel reads about its lanes, borrowed from the owner of the samples.
 ///
-/// The bindings 1 to 5 of `turbulence_lane_inputs.wgsl`.
+/// The bindings 1 to 6 of `turbulence_lane_inputs.wgsl`.
 #[derive(Clone, Copy)]
 pub struct TurbulenceInputs<'a> {
     samples: &'a wgpu::Buffer,
@@ -66,18 +71,21 @@ pub struct TurbulenceInputs<'a> {
     lanes: usize,
     gate_workgroups: u32,
     fatal_word: u32,
+    pairs: &'a wgpu::Buffer,
+    pair_stride: u32,
 }
 
 impl<'a> TurbulenceInputs<'a> {
-    /// Buffers in the order of the bindings 1 to 5.
+    /// Buffers in the order of the bindings 1 to 6.
     #[must_use]
-    pub const fn bindings(&self) -> [&'a wgpu::Buffer; 5] {
+    pub const fn bindings(&self) -> [&'a wgpu::Buffer; 6] {
         [
             self.samples,
             self.lane_status,
             self.permit,
             self.run_status,
             self.density,
+            self.pairs,
         ]
     }
 
@@ -112,6 +120,12 @@ impl<'a> TurbulenceInputs<'a> {
     pub const fn fatal_word(&self) -> u32 {
         self.fatal_word
     }
+
+    /// Words between both components of the kept velocities, or 0 if the particles hold them.
+    #[must_use]
+    pub const fn pair_stride(&self) -> u32 {
+        self.pair_stride
+    }
 }
 
 /// Declared values of each lane for a test or benchmark of a turbulence kernel alone.
@@ -126,6 +140,9 @@ pub struct PrescribedPblSamples {
     permit: wgpu::Buffer,
     run_status: wgpu::Buffer,
     lanes: usize,
+    /// One unused word, unless a test keeps the velocities of the lanes here.
+    pairs: wgpu::Buffer,
+    pair_stride: u32,
 }
 
 impl PrescribedPblSamples {
@@ -177,6 +194,29 @@ impl PrescribedPblSamples {
             permit: storage("prescribed permit", &[1, 0]),
             run_status: storage("prescribed run status", &[0]),
             lanes: lanes.len(),
+            pairs: storage("prescribed velocity pairs", &[0]),
+            pair_stride: 0,
+        }
+    }
+
+    /// Keep the velocities (along, across) \[m/s\] in the lanes, as the gate of a run does.
+    #[cfg(test)]
+    pub(crate) fn with_kept_pairs(self, ctx: &GpuContext, pairs: &[[f32; 2]]) -> Self {
+        assert_eq!(pairs.len(), self.lanes, "one velocity pair for each lane");
+        let words: Vec<f32> = [0, 1]
+            .into_iter()
+            .flat_map(|k| pairs.iter().map(move |pair| pair[k]))
+            .collect();
+        Self {
+            pairs: ctx
+                .device
+                .create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                    label: Some("prescribed velocity pairs"),
+                    contents: bytemuck::cast_slice(&words),
+                    usage: wgpu::BufferUsages::STORAGE,
+                }),
+            pair_stride: u32::try_from(pairs.len()).expect("lanes of a test"),
+            ..self
         }
     }
 
@@ -193,6 +233,8 @@ impl PrescribedPblSamples {
             lanes: self.lanes,
             gate_workgroups: 1,
             fatal_word: 0,
+            pairs: &self.pairs,
+            pair_stride: self.pair_stride,
         }
     }
 }
@@ -203,6 +245,13 @@ impl PrescribedPblSamples {
 pub(crate) struct DensitySource<'a> {
     pub(crate) fields: &'a [CanonicalGpuField<'a>; 2],
     pub(crate) time: MeteorologyTimeSelection,
+}
+
+/// Fields of a step with canonical weather. A run has the same ones in every step.
+#[derive(Clone, Copy, Default)]
+pub(crate) struct LaneFields<'a> {
+    pub(crate) density: Option<DensitySource<'a>>,
+    pub(crate) wind: Option<StartWindSource<'a>>,
 }
 
 /// Grids that the sampler reads in a step.
@@ -240,14 +289,16 @@ pub(crate) fn host_grid(domain: &GridDomain) -> HorizontalGrid {
 
 /// Query lanes, samples and permit of one driver with turbulence, kept for its life.
 ///
-/// Memory: 60 bytes for each particle slot (query lane 32, status 4, PBL samples 16, density pair 8)
-/// and a few words. Both samplers read the one query batch.
+/// Memory: 60 bytes for each particle slot (query lane 32, status 4, PBL samples 16, density pair 8),
+/// 24 more with canonical weather (start wind 12, its status 12) and a few words. All samplers read the
+/// one query batch.
 pub(crate) struct TurbulenceSampling {
     batch: ResidentQueryBatchParts,
     kernels: ResidentQueryKernelParts,
     sampler: PblSampler,
     samples: PblSamples,
     density: DensityLanes,
+    wind: StartWindLanes,
     gate: QueryPass,
     permit: wgpu::Buffer,
     capacity: u32,
@@ -322,14 +373,15 @@ impl DensityLanes {
 impl TurbulenceSampling {
     /// Allocate the lanes of `capacity` particle slots on `grid` and build the pipelines.
     ///
-    /// `has_density` decides for the life of the run whether each step samples the density pair.
+    /// `has_density` decides for the life of the run whether each step samples the density pair,
+    /// `has_wind` whether it samples the start wind.
     /// # Errors
     /// Rejects an invalid grid, sizes beyond the device limits and every device error.
     pub(crate) fn new(
         ctx: &GpuContext,
         grid: &HorizontalGrid,
         capacity: usize,
-        has_density: bool,
+        [has_density, has_wind]: [bool; 2],
     ) -> Result<Self, MeteorologyCompositionError> {
         let capacity =
             u32::try_from(capacity).map_err(|_| invalid("turbulence sampling capacity"))?;
@@ -348,11 +400,12 @@ impl TurbulenceSampling {
             sampler: PblSampler::new(ctx)?,
             samples,
             density: DensityLanes::new(ctx, capacity, has_density)?,
+            wind: StartWindLanes::new(ctx, capacity, has_wind)?,
             gate: QueryPass::new(
                 ctx,
                 "PBL sample gate",
-                PBL_SAMPLE_GATE_SHADER,
-                &[false, true, false, false, true, true],
+                &gate_source(),
+                &[false, true, false, false, true, true, false, true],
             ),
             permit: buffer(
                 "turbulence permit",
@@ -377,14 +430,14 @@ impl TurbulenceSampling {
     ///
     /// It must precede the transport of the step in the same encoder. Nothing is submitted.
     /// # Errors
-    /// Resources of another device, capacity or grid, a density source that the run did not have from
-    /// its start, and all errors of the samplers. Nothing may be submitted then.
+    /// Resources of another device, capacity or grid, a density or wind source that the run did not have
+    /// from its start, and all errors of the samplers. Nothing may be submitted then.
     pub(crate) fn encode(
         &self,
         ctx: &GpuContext,
         particles: &ParticleBuffers,
         source: &PblSource<'_>,
-        density: Option<&DensitySource<'_>>,
+        fields: LaneFields<'_>,
         run: &ResidentTransportStatus,
         encoder: &mut wgpu::CommandEncoder,
     ) -> Result<(), MeteorologyCompositionError> {
@@ -414,11 +467,29 @@ impl TurbulenceSampling {
                 }
             };
         }
-        self.density.encode(ctx, density, &batch, encoder)?;
+        self.density
+            .encode(ctx, fields.density.as_ref(), &batch, encoder)?;
+        self.wind.encode(
+            ctx,
+            fields.wind.as_ref(),
+            batch.write_target().lanes,
+            active_count,
+            encoder,
+        )?;
         encoder.clear_buffer(&self.permit, 0, None);
+        let wind_workgroups = if self.wind.is_sampled() {
+            self.workgroups()
+        } else {
+            0
+        };
         let params = uniform(
             ctx,
-            &[self.capacity, active_count, fatal_word(self.capacity), 0],
+            &[
+                self.capacity,
+                active_count,
+                fatal_word(self.capacity),
+                wind_workgroups,
+            ],
         );
         self.gate.encode(
             ctx,
@@ -429,12 +500,21 @@ impl TurbulenceSampling {
                 run.buffer(),
                 self.samples.values(),
                 self.density.values.values(),
+                self.wind.winds(),
+                self.wind.status(),
                 &params,
             ],
             self.gate_lanes(),
             encoder,
         );
         Ok(())
+    }
+
+    /// Workgroups of a complete gate or wind sample. Both have one invocation for each slot and the
+    /// same workgroup size.
+    fn workgroups(&self) -> u32 {
+        let [columns, rows] = workgroups_1d(self.capacity, GATE_WORKGROUP);
+        columns * rows
     }
 
     /// Lanes that the gate dispatches: all slots, also if only some of them are active.
@@ -464,7 +544,6 @@ impl TurbulenceSampling {
         if run.buffer().size() != run_status_bytes(self.capacity) {
             return Err(invalid("turbulence sampling of another capacity"));
         }
-        let [columns, rows] = workgroups_1d(self.capacity, GATE_WORKGROUP);
         Ok(TurbulenceInputs {
             samples: self.samples.values(),
             density: self.density.values.values(),
@@ -473,8 +552,14 @@ impl TurbulenceSampling {
             permit: &self.permit,
             run_status: run.buffer(),
             lanes: self.capacity as usize,
-            gate_workgroups: columns * rows,
+            gate_workgroups: self.workgroups(),
             fatal_word: fatal_word(self.capacity),
+            pairs: self.wind.winds(),
+            pair_stride: if self.wind.is_sampled() {
+                self.capacity
+            } else {
+                0
+            },
         })
     }
 
@@ -529,6 +614,12 @@ impl TurbulenceSampling {
         self.density.values.values()
     }
 
+    /// Start wind of each lane.
+    #[cfg(test)]
+    pub(crate) const fn test_wind(&self) -> &StartWindLanes {
+        &self.wind
+    }
+
     /// Reasons of the lanes, after the shared fatal word.
     #[cfg(test)]
     pub(crate) fn test_lane_status(&self) -> &wgpu::Buffer {
@@ -562,6 +653,22 @@ pub(crate) const INVALID_PBL_VALUES: [(usize, f32); 10] = [
 #[cfg(test)]
 thread_local! {
     pub(crate) static TEST_GATE_LANES: Cell<Option<u32>> = const { Cell::new(None) };
+}
+
+// Text of the gate that the next sampling replaces, for a run with a wrong rule: (old, new).
+#[cfg(test)]
+thread_local! {
+    pub(crate) static TEST_GATE_RULE: Cell<Option<(&'static str, &'static str)>> =
+        const { Cell::new(None) };
+}
+
+fn gate_source() -> std::borrow::Cow<'static, str> {
+    #[cfg(test)]
+    if let Some((from, to)) = TEST_GATE_RULE.take() {
+        assert_eq!(PBL_SAMPLE_GATE_SHADER.matches(from).count(), 1, "{from}");
+        return PBL_SAMPLE_GATE_SHADER.replace(from, to).into();
+    }
+    PBL_SAMPLE_GATE_SHADER.into()
 }
 
 /// A sampler whose dispatch a test leaves out.

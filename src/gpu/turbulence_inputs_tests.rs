@@ -80,10 +80,57 @@ struct Outcome {
     particles: Vec<Particle>,
 }
 
+/// The turbulence of one step, with either set of kernels.
+fn encode_turbulence(
+    ctx: &GpuContext,
+    particles: &ParticleBuffers,
+    inputs: &TurbulenceInputs<'_>,
+    path: Path,
+    encoder: &mut wgpu::CommandEncoder,
+) {
+    let langevin = LangevinStep {
+        n_substeps: 4,
+        ..LangevinStep::legacy(10.0, 0.0)
+    };
+    match path {
+        Path::Fused => {
+            let kernel = LangevinFusedDispatchKernel::new(ctx);
+            encode_langevin_fused_gpu(
+                ctx, particles, inputs, langevin, KEY, [0; 4], &kernel, encoder,
+            )
+            .unwrap();
+        }
+        Path::Separated => {
+            let hanna = HannaParamsOutputBuffer::new(ctx, CAPACITY).unwrap();
+            encode_hanna_params_gpu_with_kernel(
+                ctx,
+                particles,
+                inputs,
+                &hanna,
+                &HannaDispatchKernel::new(ctx),
+                encoder,
+            )
+            .unwrap();
+            encode_update_particles_turbulence_langevin_gpu_with_hanna_output_and_kernel(
+                ctx,
+                particles,
+                &hanna,
+                langevin,
+                KEY,
+                [0; 4],
+                &LangevinDispatchKernel::new(ctx),
+                encoder,
+            )
+            .unwrap();
+        }
+    }
+}
+
 /// Sampler, gate and turbulence for the first `active` slots.
 fn step(ctx: &GpuContext, start: &[Particle], active: usize, path: Path) -> Outcome {
-    let sampling = TurbulenceSampling::new(ctx, &host_grid(&domain(5.0, SHAPE.0)), CAPACITY, false)
-        .expect("lanes of the test");
+    let sampling =
+        TurbulenceSampling::new(ctx, &host_grid(&domain(5.0, SHAPE.0)), CAPACITY, [false; 2])
+            .expect("lanes of the test");
     let run = ResidentTransportStatus::new(ctx, CAPACITY).unwrap();
     let mut particles = ParticleBuffers::from_particles(ctx, start);
     particles.set_dispatch_count(active);
@@ -94,56 +141,17 @@ fn step(ctx: &GpuContext, start: &[Particle], active: usize, path: Path) -> Outc
             ctx,
             &particles,
             &PblSource::StepTime(&pbl),
-            None,
+            LaneFields::default(),
             &run,
             &mut encoder,
         )
         .unwrap();
     let inputs = sampling.inputs(&run).unwrap();
     assert_eq!(inputs.gate_workgroups(), GATE_WORKGROUPS);
-    let langevin = LangevinStep {
-        n_substeps: 4,
-        ..LangevinStep::legacy(10.0, 0.0)
-    };
-    match path {
-        Path::Fused => {
-            let kernel = LangevinFusedDispatchKernel::new(ctx);
-            encode_langevin_fused_gpu(
-                ctx,
-                &particles,
-                &inputs,
-                langevin,
-                KEY,
-                [0; 4],
-                &kernel,
-                &mut encoder,
-            )
-            .unwrap();
-        }
-        Path::Separated => {
-            let hanna = HannaParamsOutputBuffer::new(ctx, CAPACITY).unwrap();
-            encode_hanna_params_gpu_with_kernel(
-                ctx,
-                &particles,
-                &inputs,
-                &hanna,
-                &HannaDispatchKernel::new(ctx),
-                &mut encoder,
-            )
-            .unwrap();
-            encode_update_particles_turbulence_langevin_gpu_with_hanna_output_and_kernel(
-                ctx,
-                &particles,
-                &hanna,
-                langevin,
-                KEY,
-                [0; 4],
-                &LangevinDispatchKernel::new(ctx),
-                &mut encoder,
-            )
-            .unwrap();
-        }
-    }
+    // Without canonical winds the particles keep their pair, and no lanes exist for it (#757).
+    assert_eq!(inputs.pair_stride(), 0);
+    assert_eq!(sampling.test_wind().winds().size(), WORD_BYTES);
+    encode_turbulence(ctx, &particles, &inputs, path, &mut encoder);
     ctx.submit(encoder.finish()).unwrap();
     wait_for_submitted_work(ctx).unwrap();
     let words = |buffer: &wgpu::Buffer| -> Vec<u32> {
@@ -245,7 +253,7 @@ fn test_turbulence_kernels_refuse_without_complete_gate() {
 fn test_turbulence_verdict_stays_refused() {
     let ctx = context();
     let grid = host_grid(&domain(5.0, SHAPE.0));
-    let sampling = TurbulenceSampling::new(&ctx, &grid, CAPACITY, false).unwrap();
+    let sampling = TurbulenceSampling::new(&ctx, &grid, CAPACITY, [false; 2]).unwrap();
     let run = ResidentTransportStatus::new(&ctx, CAPACITY).unwrap();
     let pbl = grids(&ctx, SHAPE);
     let submit = |start: &[Particle]| {
@@ -253,7 +261,14 @@ fn test_turbulence_verdict_stays_refused() {
         let mut encoder = ctx.device.create_command_encoder(&Default::default());
         let source = PblSource::StepTime(&pbl);
         sampling
-            .encode(&ctx, &particles, &source, None, &run, &mut encoder)
+            .encode(
+                &ctx,
+                &particles,
+                &source,
+                LaneFields::default(),
+                &run,
+                &mut encoder,
+            )
             .unwrap();
         sampling.encode_verdict(&run, &mut encoder);
         ctx.submit(encoder.finish()).unwrap();
@@ -279,11 +294,18 @@ fn test_turbulence_host_grid_is_never_sampled_without_its_wrap() {
     let particles = ParticleBuffers::from_particles(&ctx, &[particle(1)]);
     let sample = |xlon0: f64, nx: usize| {
         let grid = host_grid(&domain(xlon0, nx));
-        let sampling = TurbulenceSampling::new(&ctx, &grid, 1, false)?;
+        let sampling = TurbulenceSampling::new(&ctx, &grid, 1, [false; 2])?;
         let mut encoder = ctx.device.create_command_encoder(&Default::default());
         let pbl = grids(&ctx, (nx, SHAPE.1));
         let source = PblSource::StepTime(&pbl);
-        sampling.encode(&ctx, &particles, &source, None, &run, &mut encoder)
+        sampling.encode(
+            &ctx,
+            &particles,
+            &source,
+            LaneFields::default(),
+            &run,
+            &mut encoder,
+        )
     };
     // The full circle in both conventions.
     for xlon0 in [0.0, -180.0] {
@@ -309,7 +331,7 @@ fn test_turbulence_host_grid_is_never_sampled_without_its_wrap() {
 fn test_turbulence_sampling_refuses_foreign_resources() {
     let (ctx, other) = (context(), context());
     let grid = host_grid(&domain(5.0, SHAPE.0));
-    let sampling = TurbulenceSampling::new(&ctx, &grid, CAPACITY, false).unwrap();
+    let sampling = TurbulenceSampling::new(&ctx, &grid, CAPACITY, [false; 2]).unwrap();
     let run = ResidentTransportStatus::new(&ctx, CAPACITY).unwrap();
     let short_run = ResidentTransportStatus::new(&ctx, CAPACITY - 1).unwrap();
     let (own, foreign) = (grids(&ctx, SHAPE), grids(&other, SHAPE));
@@ -321,7 +343,14 @@ fn test_turbulence_sampling_refuses_foreign_resources() {
     let encode = |ctx: &GpuContext, particles, grids, run| {
         let mut encoder = ctx.device.create_command_encoder(&Default::default());
         let source = PblSource::StepTime(grids);
-        sampling.encode(ctx, particles, &source, None, run, &mut encoder)
+        sampling.encode(
+            ctx,
+            particles,
+            &source,
+            LaneFields::default(),
+            run,
+            &mut encoder,
+        )
     };
     encode(&ctx, &particles, &own, &run).unwrap();
     assert!(encode(&other, &particles, &own, &run).is_err());
@@ -381,4 +410,43 @@ fn test_turbulence_kernels_do_not_hide_an_overflow() {
     assert!(others
         .filter(|(slot, _)| *slot != BAD)
         .all(|(_, p)| p.pos_z.is_finite()));
+}
+
+/// The kernels take the velocities that the gate kept, not the turned ones in the particles, and give
+/// them back to every slot of the dispatch, also to an ended particle (#757).
+#[test]
+fn test_turbulence_kernels_restore_the_kept_velocities() {
+    const ENDED: usize = 7;
+    let ctx = context();
+    let layers = vec![[0.4, 0.8, -0.01, 900.0]; CAPACITY];
+    let mut own = population();
+    for (slot, particle) in own.iter_mut().enumerate() {
+        [particle.turb_u, particle.turb_v] = [0.5 + slot as f32, -0.25 * slot as f32];
+    }
+    own[ENDED].deactivate();
+    let kept: Vec<_> = own.iter().map(|p| [p.turb_u, p.turb_v]).collect();
+    let mut turned = own.clone();
+    for particle in &mut turned {
+        [particle.turb_u, particle.turb_v] = [-particle.turb_v, 99.0];
+    }
+    for path in [Path::Fused, Path::Separated] {
+        let run = |start: &[Particle], lanes: &PrescribedPblSamples| {
+            let particles = ParticleBuffers::from_particles(&ctx, start);
+            let mut encoder = ctx.device.create_command_encoder(&Default::default());
+            encode_turbulence(&ctx, &particles, &lanes.inputs(), path, &mut encoder);
+            ctx.submit(encoder.finish()).unwrap();
+            pollster::block_on(particles.download_particles(&ctx)).unwrap()
+        };
+        let plain = PrescribedPblSamples::new(&ctx, &layers);
+        let lanes = PrescribedPblSamples::new(&ctx, &layers).with_kept_pairs(&ctx, &kept);
+        let expected = run(&own, &plain);
+        let found = run(&turned, &lanes);
+        let unrestored = run(&turned, &plain);
+        for slot in 0..CAPACITY {
+            let label = format!("{path:?}, slot {slot}");
+            assert_eq!(bytes(&expected[slot]), bytes(&found[slot]), "{label}");
+            assert_ne!(bytes(&expected[slot]), bytes(&unrestored[slot]), "{label}");
+        }
+        assert_eq!(bytes(&own[ENDED]), bytes(&found[ENDED]), "{path:?}");
+    }
 }

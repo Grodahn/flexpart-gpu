@@ -648,7 +648,12 @@ fn test_wind_qualification_without_complete_verdict_is_rejected() {
         for analysis in [0, 1] {
             let partial = SharedWindQualification::new(&ctx, fields).unwrap();
             let mut encoder = ctx.device.create_command_encoder(&Default::default());
-            kernels.encode_analysis_scan(&ctx, &partial, &partial.sources[analysis], &mut encoder);
+            partial.encode_analysis_scan(
+                &ctx,
+                &kernels.qualification,
+                &partial.sources[analysis],
+                &mut encoder,
+            );
             ctx.queue.submit(Some(encoder.finish()));
             partial.mark_submitted();
             assert_eq!(fatal(&ctx, &kernels, fields, &partial), [1; 3]);

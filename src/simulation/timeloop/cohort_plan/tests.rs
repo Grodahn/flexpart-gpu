@@ -680,7 +680,7 @@ fn turbulence_request(particles: u64) -> CohortPlanRequest {
     }
 }
 
-/// The plan with turbulence is the deterministic one of the same weather and five rows more (#113 P7, #625).
+/// The plan with turbulence is the deterministic one of the same weather and seven rows more (#113 P7, #625, #757).
 #[test]
 fn test_cohort_plan_turbulence_adds_exactly_its_resources() {
     for particles in [1, 1_000_000] {
@@ -712,11 +712,13 @@ fn test_cohort_plan_turbulence_adds_exactly_its_resources() {
                 ("turbulence_lane_status", storage, 4 * particles + 4),
                 ("turbulence_pbl_samples", storage, 16 * particles),
                 ("turbulence_density_samples", storage, 8 * particles),
+                ("turbulence_start_winds", storage, 12 * particles),
+                ("turbulence_start_wind_status", storage, 12 * particles + 16),
                 ("turbulence_control", ResourcePlace::DeviceControl, 1_024),
             ]
         );
-        // 60 bytes for each slot. They count in every phase, on the device only.
-        let bytes = 60 * particles + 4 + 1_024;
+        // 84 bytes for each slot. They count in every phase, on the device only.
+        let bytes = 84 * particles + 20 + 1_024;
         let peak = |plan: &CohortPlan| plan.gpu.batch_peak_bytes;
         assert_eq!(peak(&plan) - peak(&base), bytes);
         assert_eq!(

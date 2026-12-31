@@ -18,6 +18,7 @@ use crate::gpu::{
     advection_resident::CountedPass, shared_height::PreparedBuffer,
     shared_height_w::PreparedSharedHeightW, temporal::temporal_blend_weights, ParticleBuffers,
 };
+use crate::meteorology::temporal::TemporalBracket;
 use std::sync::{
     atomic::{AtomicBool, Ordering},
     Arc,
@@ -26,12 +27,37 @@ use std::sync::{
 #[path = "cell_index_order.rs"]
 pub(crate) mod cell_index_order;
 use cell_index_order::CellIndexOrder;
+#[path = "start_wind.rs"]
+pub(crate) mod start_wind;
 
 /// Storage bindings of `shared_height_wind_sample.wgsl`.
 const SAMPLE_STORAGE_BUFFERS: u32 = 11;
 /// Words of one #171 query lane.
 const QUERY_LANE_WORDS: u64 = 8;
 const COMPONENTS: [FieldId; 3] = [FieldId::WindU, FieldId::WindV, FieldId::VerticalVelocity];
+const SAMPLE_SHADER: &str = include_str!("../../shaders/shared_height_wind_sample.wgsl");
+const COMPLETION_SHADER: &str = include_str!("../../shaders/pass_completion.wgsl");
+
+fn qualification_pass(ctx: &GpuContext) -> QueryPass {
+    QueryPass::new(
+        ctx,
+        "shared-height wind qualification",
+        include_str!("../../shaders/shared_height_wind_qualification.wgsl"),
+        &[true, true, true, true, true, true, false],
+    )
+}
+
+/// `completion` places the counter of finished workgroups in the status buffer.
+fn sample_pass(ctx: &GpuContext, completion: &str) -> QueryPass {
+    QueryPass::new(
+        ctx,
+        "shared-height wind sample",
+        &format!("{completion}{SAMPLE_SHADER}"),
+        &[
+            true, true, true, true, true, true, true, true, true, false, false,
+        ],
+    )
+}
 
 /// Pipelines of the transport sampler, built once per driver.
 pub(crate) struct SharedWindKernels {
@@ -98,6 +124,48 @@ impl SharedWindQualification {
             || !self.sources.iter().all(|w| w.vector_is_immutable())
     }
 
+    /// Record the scan of both analyses with `pass`, unless the bracket already has its verdict.
+    fn encode(&self, ctx: &GpuContext, pass: &QueryPass, encoder: &mut wgpu::CommandEncoder) {
+        if !self.needs_scan() {
+            return;
+        }
+        encoder.clear_buffer(&self.qualified_columns, 0, None);
+        for w in &self.sources {
+            self.encode_analysis_scan(ctx, pass, w, encoder);
+        }
+    }
+
+    fn encode_analysis_scan(
+        &self,
+        ctx: &GpuContext,
+        pass: &QueryPass,
+        w: &PreparedSharedHeightW,
+        encoder: &mut wgpu::CommandEncoder,
+    ) {
+        let uv = w.source().uv();
+        let [_, target_status] = uv.target().resident().map(PreparedBuffer::read_only);
+        let [u, v, uv_status] = uv.resident().map(PreparedBuffer::read_only);
+        let [w, w_status] = w.resident().map(PreparedBuffer::read_only);
+        let columns = self.columns;
+        pass.encode(
+            ctx,
+            &[
+                target_status,
+                uv_status,
+                w_status,
+                u,
+                v,
+                w,
+                &self.qualified_columns,
+                &uniform(ctx, &[columns, uv.source_identity().levels, 0, 0]),
+            ],
+            columns,
+            encoder,
+        );
+        #[cfg(test)]
+        self.scans.fetch_add(1, Ordering::Relaxed);
+    }
+
     fn belongs_to(&self, fields: &[CanonicalGpuField<'_>; 3]) -> bool {
         fields.iter().all(|field| {
             field.members.len() == 2
@@ -156,6 +224,77 @@ impl<'a> SharedWindStep<'a> {
     }
 }
 
+/// Checked inputs of one sample of the complete vector.
+struct BoundSample<'a> {
+    /// Bindings 0 to 10 of the sampler.
+    buffers: Vec<&'a wgpu::Buffer>,
+    /// Binding 11.
+    params: wgpu::Buffer,
+    analyses: Vec<usize>,
+    bracket: TemporalBracket,
+    grid: [u32; 2],
+}
+
+/// Check the vector, its verdict and the time, and bind the buffers of `step`.
+fn bind_sample<'a>(
+    ctx: &GpuContext,
+    fields: &'a [CanonicalGpuField<'_>; 3],
+    qualification: &'a SharedWindQualification,
+    time: MeteorologyTimeSelection,
+    stage: u32,
+    step: &SharedWindStep<'a>,
+) -> Result<BoundSample<'a>, MeteorologyCompositionError> {
+    let invalid = || MeteorologyCompositionError::Incompatible("transport wind vector");
+    if fields.iter().map(|f| f.field_id).ne(COMPONENTS) || !qualification.belongs_to(fields) {
+        return Err(invalid());
+    }
+    let (analyses, bracket, _, _) = fields[0].select_sources(time)?;
+    let bracket = bracket.ok_or_else(invalid)?;
+    let [dt1, dt2, dtt] = temporal_blend_weights(&bracket)?;
+    let prepared = fields[0].members[analyses[0]]
+        .prepared_uv
+        .as_ref()
+        .ok_or_else(invalid)?;
+    let source = prepared.source_identity();
+    let dimension = |n: usize| u32::try_from(n).map_err(|_| invalid());
+    let grid = [dimension(source.grid.nx)?, dimension(source.grid.ny)?];
+    let params = uniform(
+        ctx,
+        &[
+            step.capacity,
+            step.active_count,
+            grid[0],
+            grid[1],
+            source.levels,
+            stage,
+            dt1.to_bits(),
+            dt2.to_bits(),
+            dtt.to_bits(),
+            2 * qualification.columns,
+            0,
+            0,
+        ],
+    );
+    let mut buffers = vec![step.queries, prepared.target().resident()[0].read_only()];
+    for index in &analyses {
+        for field in fields {
+            buffers.push(
+                field.members[*index]
+                    .prepared_values()
+                    .ok_or_else(invalid)?,
+            );
+        }
+    }
+    buffers.extend([&qualification.qualified_columns, step.status, step.winds]);
+    Ok(BoundSample {
+        buffers,
+        params,
+        analyses,
+        bracket,
+        grid,
+    })
+}
+
 impl SharedWindKernels {
     /// Whether the adapter can bind the complete vector in one stage.
     pub(crate) fn supported(ctx: &GpuContext) -> bool {
@@ -174,23 +313,8 @@ impl SharedWindKernels {
                 ),
                 &[true, false, false],
             ),
-            qualification: QueryPass::new(
-                ctx,
-                "shared-height wind qualification",
-                include_str!("../../shaders/shared_height_wind_qualification.wgsl"),
-                &[true, true, true, true, true, true, false],
-            ),
-            sample: QueryPass::new(
-                ctx,
-                "shared-height wind sample",
-                concat!(
-                    include_str!("../../shaders/pass_completion.wgsl"),
-                    include_str!("../../shaders/shared_height_wind_sample.wgsl")
-                ),
-                &[
-                    true, true, true, true, true, true, true, true, true, false, false,
-                ],
-            ),
+            qualification: qualification_pass(ctx),
+            sample: sample_pass(ctx, COMPLETION_SHADER),
             cell_order: None,
         }
     }
@@ -226,44 +350,7 @@ impl SharedWindKernels {
         qualification: &SharedWindQualification,
         encoder: &mut wgpu::CommandEncoder,
     ) {
-        if !qualification.needs_scan() {
-            return;
-        }
-        encoder.clear_buffer(&qualification.qualified_columns, 0, None);
-        for w in &qualification.sources {
-            self.encode_analysis_scan(ctx, qualification, w, encoder);
-        }
-    }
-
-    fn encode_analysis_scan(
-        &self,
-        ctx: &GpuContext,
-        qualification: &SharedWindQualification,
-        w: &PreparedSharedHeightW,
-        encoder: &mut wgpu::CommandEncoder,
-    ) {
-        let uv = w.source().uv();
-        let [_, target_status] = uv.target().resident().map(PreparedBuffer::read_only);
-        let [u, v, uv_status] = uv.resident().map(PreparedBuffer::read_only);
-        let [w, w_status] = w.resident().map(PreparedBuffer::read_only);
-        let columns = qualification.columns;
-        self.qualification.encode(
-            ctx,
-            &[
-                target_status,
-                uv_status,
-                w_status,
-                u,
-                v,
-                w,
-                &qualification.qualified_columns,
-                &uniform(ctx, &[columns, uv.source_identity().levels, 0, 0]),
-            ],
-            columns,
-            encoder,
-        );
-        #[cfg(test)]
-        qualification.scans.fetch_add(1, Ordering::Relaxed);
+        qualification.encode(ctx, &self.qualification, encoder);
     }
 
     /// Copy the split particle positions into the query lanes of the first stage.
@@ -306,60 +393,16 @@ impl SharedWindKernels {
         step: &SharedWindStep<'_>,
         encoder: &mut wgpu::CommandEncoder,
     ) -> Result<[ResidentSampleMetadata; 3], MeteorologyCompositionError> {
-        let invalid = || MeteorologyCompositionError::Incompatible("transport wind vector");
-        if fields.iter().map(|f| f.field_id).ne(COMPONENTS) || !qualification.belongs_to(fields) {
-            return Err(invalid());
-        }
-        let (indices, bracket, _, _) = fields[0].select_sources(time)?;
-        let bracket = bracket.ok_or_else(invalid)?;
-        let [dt1, dt2, dtt] = temporal_blend_weights(&bracket)?;
-        let prepared = fields[0].members[indices[0]]
-            .prepared_uv
-            .as_ref()
-            .ok_or_else(invalid)?;
-        let source = prepared.source_identity();
-        let dimension = |n: usize| u32::try_from(n).map_err(|_| invalid());
-        let grid = [dimension(source.grid.nx)?, dimension(source.grid.ny)?];
+        let sample = bind_sample(ctx, fields, qualification, time, stage, step)?;
+        let mut buffers = sample.buffers;
+        buffers.push(&sample.params);
         if let Some(order) = &self.cell_order {
-            if !order.belongs_to(ctx, step.capacity, grid) {
+            if !order.belongs_to(ctx, step.capacity, sample.grid) {
                 return Err(MeteorologyCompositionError::Incompatible(
                     "cell index order of another population or grid",
                 ));
             }
         }
-        let params = uniform(
-            ctx,
-            &[
-                step.capacity,
-                step.active_count,
-                grid[0],
-                grid[1],
-                source.levels,
-                stage,
-                dt1.to_bits(),
-                dt2.to_bits(),
-                dtt.to_bits(),
-                2 * qualification.columns,
-                0,
-                0,
-            ],
-        );
-        let mut buffers = vec![step.queries, prepared.target().resident()[0].read_only()];
-        for index in &indices {
-            for field in fields {
-                buffers.push(
-                    field.members[*index]
-                        .prepared_values()
-                        .ok_or_else(invalid)?,
-                );
-            }
-        }
-        buffers.extend([
-            &qualification.qualified_columns,
-            step.status,
-            step.winds,
-            &params,
-        ]);
         let counted = if stage == 0 {
             CountedPass::FirstSample
         } else {
@@ -378,8 +421,8 @@ impl SharedWindKernels {
         let metadata = |field: &CanonicalGpuField<'_>| {
             field.resident_metadata(
                 [step.capacity, step.active_count],
-                &indices,
-                Some(&bracket),
+                &sample.analyses,
+                Some(&sample.bracket),
                 time,
             )
         };

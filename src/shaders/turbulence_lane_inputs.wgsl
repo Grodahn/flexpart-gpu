@@ -1,7 +1,8 @@
-// Boundary-layer values and density pair of a particle lane, and the condition for their use
-// (#113 P6, #625).
+// Boundary-layer values, density pair and kept turbulent velocity of a particle lane, and the
+// condition for their use (#113 P6, #625, #757).
 //
-// Prepended to `langevin_fused.wgsl` and `hanna_params.wgsl`, which share these five bindings.
+// Prepended to `langevin_fused.wgsl` and `hanna_params.wgsl`, which share these six bindings and
+// declare `particles` at binding 0.
 // `pbl_particle_sample.wgsl` and `shared_height_density_sample.wgsl` own the values,
 // `pbl_sample_gate.wgsl` decides about the step.
 //
@@ -25,6 +26,9 @@
 // Air density [kg/m3] and its vertical gradient [kg/m4] of each lane, at the start of the step.
 // (1, 0) without canonical weather; the drift is then the prescribed value of the host alone.
 @group(0) @binding(5) var<storage, read> density_samples: array<vec2<f32>>;
+// Turbulent velocity (along, across) [m/s] of each lane before `pbl_sample_gate.wgsl` turned the one
+// in the particle for the transport: two regions, as long as the stride that the host gives.
+@group(0) @binding(6) var<storage, read> kept_pairs: array<f32>;
 
 const LANE_VALID: u32 = 2u;
 
@@ -39,6 +43,16 @@ fn admit_lane(lane: u32, gate_workgroups: u32, fatal_word: u32) -> bool {
         && lane_status[0] == 0u && lane_status[lane + 1u] == LANE_VALID) { return true; }
     refuse_step(fatal_word);
     return false;
+}
+
+// Give the particle its velocity along and across the wind again. The original never turns the stored
+// one (turbulence_mod.f90:67-76, 612-663). For every slot of the dispatch, also if the transport or a
+// refusal ended its particle. A stride of 0 means that the particle holds this pair already.
+fn restore_pair(lane: u32, stride: u32, gate_workgroups: u32) {
+    // An incomplete gate kept no pair of the lanes that it left out. The run has failed then.
+    if (stride == 0u || gate_permit[0] != gate_workgroups) { return; }
+    particles[lane].turb_u = kept_pairs[lane];
+    particles[lane].turb_v = kept_pairs[stride + lane];
 }
 
 // Density gradient over density [1/m] at the particle. Never formed on the weather grid.

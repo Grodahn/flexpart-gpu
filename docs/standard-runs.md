@@ -13,7 +13,6 @@ comparison with FLEXPART 11.2. These known parts of the turbulence are missing o
 | Tropopause height as input of the transport | #651 |
 | Turbulent velocity at the release. It starts at zero | #650 |
 | Adaptive turbulence time step. The number of substeps is fixed | #630 |
-| Horizontal turbulent displacement along and across the mean wind. It is added as (x, y) | #757 |
 | Height of the first Hanna profile of a step. It is the height after the transport, not the start height | #642 |
 | Conditions of the Petterssen corrector. It runs in every step, and the displacement uses the turbulent velocity of the previous step | #630 |
 
@@ -129,3 +128,7 @@ Since the limit of the normal numbers (#739) the particles have other bits, see 
 
 With the limited normal numbers (#739), two processes on 2026-12-31 at `7036d95b` on the same adapter: `particles.bin` `02bb881fc1d81e8d39da5052be5a5e5667541b03599b9934b8554992c949752a`,
 the same `ledger.json`, all 10,000 particles active and finite, the same device memory. Height 0.077 to 1924 m, median 406 m.
+
+With the turbulence along and across the wind (#757), two processes on 2026-12-31 at `93a1b59e` on the same adapter: `particles.bin` `92d61e25fca288628b2ec62ce74a399d2fcbcf6cf8d4f9e42444337c6db143e9`,
+the same `ledger.json`, all 10,000 particles active and finite. Height 0.010 to 1937 m, median 404 m. Device memory 158,023,808 of 178,679,448 planned bytes; the plan has
+240,016 bytes more for the start winds and their status.

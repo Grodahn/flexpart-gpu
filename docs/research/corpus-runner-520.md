@@ -51,8 +51,8 @@ pass count and substep identities after its registered comparison. A
 qualified observation of the current single pass can feed #151 before
 #630 finishes. It cannot certify adaptive or multi-pass coverage. If a
 run needs above-PBL transport, its domain of validity also depends on
-#642/#643. The wind frame of the release and horizontal turbulence remain
-subject to #650 and #757, respectively.
+#642/#643. The initial turbulent velocity remains
+subject to #650. The wind frame of the horizontal turbulence is implemented (#757).
 
 ## Observation and evidence
 

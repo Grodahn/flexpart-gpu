@@ -1,10 +1,10 @@
 # Direction of the horizontal turbulent displacement (#757)
 
-[#757](https://github.com/Grodahn/flexpart-gpu/issues/757), part 1: what FLEXPART 11.2 does, original rows with a comparison rule, and a design. No
-production code changed, no device ran, and there is no parity verdict.
+[#757](https://github.com/Grodahn/flexpart-gpu/issues/757): what FLEXPART 11.2 does, original rows with a comparison rule, a design (part 1) and the
+[implementation](#implementation) (part 2).
 
-**Status: the implementation (part 2) is not started.** The candidate still adds the pair as (x, y). #757 stays open. The [design](#design) is for whoever
-implements it later. The coordinator of the M3 workflow made its three [decisions](#decisions-for-the-design); the implementation can revise them.
+**Status: both drivers turn the pair, with canonical weather and one pass in each step.** Their positions agree with 105 original rows within the registered
+bounds. The section `passes` (12 rows) waits for #630. No ensemble was compared, and there is no parity verdict for a run.
 
 Original: FLEXPART 11.2 `d511c8cf8877a7fd1e57c48308706d0930687a62`, `eta=no`, `resolute-eccodes-2.34.1`.
 
@@ -12,14 +12,14 @@ Original: FLEXPART 11.2 `d511c8cf8877a7fd1e57c48308706d0930687a62`, `eta=no`, `r
 
 - The original turns the turbulent displacement once, at the end of the synchronisation step, into the direction of the **accumulated displacement of the
   mean wind** in metres. The X scaling and the sign of the run come afterwards.
-- With one pass the sum has one term: the wind at the start position, height and time of the step. This is the candidate step today, so the frame can be
-  corrected **without a decision of #630**.
+- With one pass the sum has one term: the wind at the start position, height and time of the step. This is the candidate step today, so the frame
+  was corrected **without a decision of #630**.
 - `turb_u` and `turb_v` are velocities along and across the wind, from the release to the end of the run. The stored state is never turned.
-- The change is possible **without touching a file bound to M1**. It costs one more wind sample in each step with turbulence.
+- The change touches **no file bound to M1**. It costs one more wind sample in each step with turbulence.
 
 ## Crosswalk
 
-| Question | Original | Lines | Candidate today |
+| Question | Original | Lines | Candidate before part 2 |
 | --- | --- | --- | --- |
 | Pair at release | `r1 sigu`, `r2 sigv`: along and across, not turned. The wind has no part in it | `initialise_mod.f90:779-780`, above h `847-848` | The same meaning in the rule of [#650](release-initialization-650.md) and in the state that `release_distribution.py` compares |
 | Pair between two steps | Each component is updated with its own sigma and time scale. Nothing turns the pair when the wind turns | `turbulence_mod.f90:67-76` | The same update |
@@ -56,9 +56,63 @@ device value. The [driver](../../scripts/turbulence/wind_frame_oracle.f90) calls
 gives a factor far above 1: with a wind of 1e-26 m/s the particle moves 282 000 grid intervals and is stopped (section `underflow`, 2 rows, not judged).
 Real fields hardly reach this, but it is finite behavior of the original. It is recorded on #749.
 
+## Implementation
+
+Built on `7dfb4638`. The [design](#design) below holds, with these changes:
+
+| Part | As built |
+| --- | --- |
+| Start wind | [`start_wind.rs`](../../src/gpu/meteorology/start_wind.rs): the unchanged transport sampler with a status of its own and a [prelude](../../src/shaders/start_wind_completion.wgsl) that counts its workgroups there |
+| Turn, refusal, kept pair | [`pbl_sample_gate.wgsl`](../../src/shaders/pbl_sample_gate.wgsl), 8 storage buffers |
+| Pair for the update | `restore_pair` in [`turbulence_lane_inputs.wgsl`](../../src/shaders/turbulence_lane_inputs.wgsl). The fused kernel has 7 storage buffers, `hanna_params.wgsl` 8 |
+| Separated path | `hanna_params.wgsl` puts the pair back into the particle. `langevin.wgsl` did not change, and the words `pad1`, `pad2` stay free |
+| Memory | 24 C + 16 bytes as designed, two rows in the [plan](../cohort-planning.md#one-cohort-with-turbulence) |
+
+**State.** After the update a particle holds the pair along and across the wind. Only between the gate and the update of the same step does it hold the turned pair,
+because the transport reads it there. The registration names "equal bits of `turb_u` and `turb_v` after the transport". This check is therefore made on the lanes
+that keep the pair, and on the update: equal particles have equal velocities after the step in every wind.
+
+**Evidence.** The original values are in [`device-rows.json`](../../fixtures/turbulence/wind-frame-757-v1/device-rows.json), written by `wind_frame.py device` and
+committed in `943e1274`, before the first device value. The [tests](../../src/gpu/meteorology/wind_frame_tests.rs) run the production drivers.
+
+Results at `93a1b59e` on the NVIDIA GeForce MX150 (Vulkan, driver 582.42) and on WARP (DX12, software WGSL):
+
+| Proof | Condition | Result |
+| --- | --- | --- |
+| `frame`, `oblique`, `turning`, `weak`: 66 rows, forward driver | X and Y of both stages within the registered bound | Pass, fused and separated kernels and with compaction. Largest share of the bound 0.109 (MX150), 0.099 (WARP) |
+| `backward`: 39 rows, backward driver (separated kernels) | The same | Pass, 0.109 (MX150), 0.088 (WARP) |
+| Same wind for direction and transport | Equal bits of both samples, both drivers, also in a wind that varies with place, height and time | Pass |
+| Stored pair | Equal bits of the kept pair and of the input; equal update in every wind | Pass |
+| Calm, 6 rows | Equal bits of the start position | Pass |
+| 11 wrong rules, all of the registration for these sections | More than 10 times the bound | 38 667 to 465 372 times; without turbulence in weak wind the particles do not move at all |
+| Wind sample left out or incomplete, wind below 2^-63 m/s | No particle moves, the run ends with an error, both drivers | Pass |
+| Nonfinite wind in a prepared analysis, so no valid lane | The same | Pass ([test](../../src/gpu/meteorology/turbulence_density_tests.rs)) |
+| Weakest accepted winds, 1.2e-19 m/s | Direction within rounding | Pass |
+| Existing tests | Pass | MX150: 863 library tests; 129 driver tests each with separated kernels and with compaction; 12 integration programs |
+
+**Deterministic runs against the base.** The same tests ran at `7dfb4638` and `93a1b59e` on the MX150 with a local copy of `wgpu` that logs each call: size, usage and
+content of each buffer, shader text, layouts, pipelines, bindings, dispatches, copies and the content of each readback. Of the 136 tests in both, 82 have no turbulence pass:
+
+- 79 have equal calls in the same order: 25,023 dispatches and 5,340 readbacks, among them all tests of the deterministic forward driver and of its cohorts.
+- 3 tests of the cell index order differ in readbacks only. They differ in the same way between two runs of the base, because the order inside a cell is not fixed.
+- **Not equal:** the forward driver also builds the pipeline of the turbulence in a deterministic run, as before. Its shader text and layout are the new ones. No
+  deterministic run dispatches it.
+
+**Limits**
+
+- One pass. In a step with several passes the sum of the mean displacements gives the direction (`passes`, #630).
+- **Subnormal winds** (below 1.2e-38 m/s). The sampler may flush them to zero, and the MX150 and WARP do. Such a step is then a calm one and is not refused, so the
+  refusal covers 1.2e-38 to 1.08e-19 m/s. A first version of the refusal test expected a refusal here and failed on the MX150; a test of its own now fixes this behaviour.
+- After an incomplete gate some particles can hold a turned pair. The run has ended with an error then. After a refused but complete gate each particle has its own pair again.
+- In a standard run an invalid prepared wind is now refused by this gate, not by the first sample of the transport. The six fatal words of the transport status are
+  still raised, but no lane has a reason, because the gate has already cleared the active flags.
+- In the first step of a bracket the scan of the wind runs twice.
+- Host winds keep the pair as (x, y) until #117 removes that route.
+- Not here: a rule above h (#643), a better rule for calm wind (#749), the pair of the step before (#630), the release velocities (#650).
+
 ## Design
 
-The code is that of revision `1176ee50`.
+Part 1. The code is that of revision `1176ee50`; [above](#implementation) is what was built.
 
 **Files that may not change.** Bound to M1: `advection_predictor_query.wgsl` (`9e13aef1`), `advection_corrector.wgsl` (`ba562f44`), `advection_resident.rs`
 (`d18d2754`), `forward/operators.rs`, `particles/mod.rs`. The deterministic run uses the first four. The wind that gives the direction exists only between two
@@ -112,7 +166,7 @@ Decided by the coordinator of the M3 workflow on 2026-12-30. They can be revised
 
 ### Dependencies
 
-The implementation comes after #668, #746 and #625 D. Compare this design with their merged state first.
+The implementation came after #668, #746 and #625 D and was compared with their merged state.
 
 | Issue | Relation |
 | --- | --- |
@@ -123,20 +177,10 @@ The implementation comes after #668, #746 and #625 D. Compare this design with t
 | #643 | Not needed. A step above h adds its displacement to the sum that gives the direction |
 | #749 | Owns the question of a better rule for calm wind. Reproduce the original first |
 
-### Material for the implementation
-
-- **Rows and bounds:** `wind_frame.py` has the rule, `bounds(..., device=True)` and the wrong rules. The file with the device rows does not exist yet; `device_rows` in
-  `turbulent_x.py` is the model.
-- **Forward test:** `turbulent_x_scaling_tests.rs` has the driver set-up for such rows. `test_prescribe_particles` writes position and pair between two steps.
-- **Backward test:** the backward driver has no such hook. It needs one, in test builds only.
-- **Kernel tests** use `PrescribedPblSamples`. It has to hold the pair as well.
-- **Also to change:** rows and tests of the memory plan (`cohort_plan/inventory.rs`, [cohort planning](../cohort-planning.md)), the meaning of `turb_u` and `turb_v` in
-  [#635](common-release-state-635.md) and [#650](release-initialization-650.md), the crosswalk of [#743](turbulent-x-scaling-743.md), `docs/scientific-changelog.md`.
-  The comments in `particles/mod.rs` are bound and stay.
-
 ## Reproduce
 
 ```sh
 python scripts/turbulence/test_wind_frame.py      # stored evidence, no Docker, no GPU
 python scripts/gate_oracle.py --help              # group wind-frame: fresh original
+cargo test --lib wind_frame_tests -- --nocapture --test-threads=1   # both drivers, required adapter
 ```

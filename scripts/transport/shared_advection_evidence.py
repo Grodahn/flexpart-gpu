@@ -27,9 +27,12 @@ from check_shared_height_gpu import require
 from check_shared_height_w_gpu import equivalent
 
 
-# Faults of the common heights. The density sampler of the turbulence reads the status of the target too,
-# so its gate refuses the step before the transport does (#625).
-GATE_REFUSED = {'target-unexecuted', 'target-failed'}
+# Faults that the gate of the turbulence refuses before the transport does. Its density sampler reads the
+# status of the common heights (#625), and its start wind reads the prepared vector of the transport (#757).
+# The other two faults change only the upper boundary, which the transport alone reads.
+GATE_REFUSED = {'target-unexecuted', 'target-failed',
+                'uv-pending', 'uv-invalid-status', 'w-unexecuted', 'w-remapped-only', 'w-failed', 'w-invalid-status',
+                'nonfinite-vector'}
 GATE_REFUSAL, LEDGER_REFUSAL = 1, 2
 SOURCE_FILES = {'src/gpu/meteorology/transport_boundary.rs', 'src/simulation/timeloop/forcing.rs', 'src/simulation/timeloop/forward.rs', 'src/simulation/timeloop/meteorology.rs', 'src/gpu/meteorology/shared_w.rs', 'src/gpu/meteorology/resident.rs', 'src/gpu/shared_height.rs', 'src/simulation/timeloop/backward.rs', 'src/gpu/shared_height_w.rs', 'src/gpu/meteorology.rs', 'tests/support/interior_w.rs', 'src/simulation/timeloop/forward/timestep.rs', 'src/gpu/meteorology/shared_uv.rs', 'src/gpu/advection_resident.rs', 'src/simulation/timeloop/forward/operators.rs', 'src/gpu/meteorology/advection_production_tests.rs'}
 SHADERS = {'shared_height_uv', 'shared_height_w_remap', 'interior_w_slope', 'shared_height_wind_qualification', 'pass_completion', 'transport_particle_query', 'shared_height_wind_sample', 'advection_predictor_query', 'advection_corrector', 'advection_step_guard', 'advection_step_commit'}

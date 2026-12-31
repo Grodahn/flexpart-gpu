@@ -35,7 +35,7 @@ struct HannaDispatchParams {
     particle_count: u32,
     gate_workgroups: u32,
     fatal_word: u32,
-    _pad0: u32,
+    pair_stride: u32,
 }
 
 /// Errors returned while running the GPU Hanna kernel.
@@ -149,15 +149,16 @@ impl HannaDispatchKernel {
                 .create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
                     label: Some("hanna_params_bgl"),
                     entries: &[
-                        storage(0, true),  // particles
+                        storage(0, false), // particles
                         storage(1, true),  // sampled PBL values
                         storage(2, true),  // lane status
                         storage(3, true),  // permit of the gate
                         storage(4, false), // run status
                         storage(5, true),  // density pairs
-                        storage(6, false), // profiles
+                        storage(6, true),  // kept pairs
+                        storage(7, false), // profiles
                         wgpu::BindGroupLayoutEntry {
-                            binding: 7,
+                            binding: 8,
                             visibility: wgpu::ShaderStages::COMPUTE,
                             ty: wgpu::BindingType::Buffer {
                                 ty: wgpu::BufferBindingType::Uniform,
@@ -292,7 +293,7 @@ pub fn encode_hanna_params_gpu_with_kernel(
         particle_count: usize_to_u32(particle_count, "particle_count")?,
         gate_workgroups: inputs.gate_workgroups(),
         fatal_word: inputs.fatal_word(),
-        _pad0: 0,
+        pair_stride: inputs.pair_stride(),
     };
 
     let params_buffer = ctx
@@ -303,44 +304,29 @@ pub fn encode_hanna_params_gpu_with_kernel(
             usage: wgpu::BufferUsages::UNIFORM,
         });
 
-    let [samples, lane_status, permit, run_status, density] = inputs.bindings();
+    let [samples, lane_status, permit, run_status, density, pairs] = inputs.bindings();
+    let buffers = [
+        &particles.particle_buffer,
+        samples,
+        lane_status,
+        permit,
+        run_status,
+        density,
+        pairs,
+        &output.buffer,
+        &params_buffer,
+    ];
+    let entries: Vec<_> = (0..)
+        .zip(buffers)
+        .map(|(binding, buffer)| wgpu::BindGroupEntry {
+            binding,
+            resource: buffer.as_entire_binding(),
+        })
+        .collect();
     let bind_group = ctx.device.create_bind_group(&wgpu::BindGroupDescriptor {
         label: Some("hanna_params_bg"),
         layout: &kernel.bind_group_layout,
-        entries: &[
-            wgpu::BindGroupEntry {
-                binding: 0,
-                resource: particles.particle_buffer.as_entire_binding(),
-            },
-            wgpu::BindGroupEntry {
-                binding: 1,
-                resource: samples.as_entire_binding(),
-            },
-            wgpu::BindGroupEntry {
-                binding: 2,
-                resource: lane_status.as_entire_binding(),
-            },
-            wgpu::BindGroupEntry {
-                binding: 3,
-                resource: permit.as_entire_binding(),
-            },
-            wgpu::BindGroupEntry {
-                binding: 4,
-                resource: run_status.as_entire_binding(),
-            },
-            wgpu::BindGroupEntry {
-                binding: 5,
-                resource: density.as_entire_binding(),
-            },
-            wgpu::BindGroupEntry {
-                binding: 6,
-                resource: output.buffer.as_entire_binding(),
-            },
-            wgpu::BindGroupEntry {
-                binding: 7,
-                resource: params_buffer.as_entire_binding(),
-            },
-        ],
+        entries: &entries,
     });
     {
         let mut cpass = encoder.begin_compute_pass(&wgpu::ComputePassDescriptor {

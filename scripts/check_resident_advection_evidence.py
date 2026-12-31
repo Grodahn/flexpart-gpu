@@ -29,10 +29,11 @@ REGULAR_SCENARIOS = frozenset({
     (False, False, 1, (0, 0)), (False, True, 3, (1, 1)), (False, False, 1, (2, 1)),
     (True, True, 3, (0, 0)), (True, False, 1, (1, 1)), (True, True, 3, (2, 1)),
 })
+GATE_REFUSAL = 1  # The gate of the turbulence raises this bit in the last word when it refuses a step (#757).
 LEDGER_REFUSAL = 2  # The forward mass ledger raises this bit in the last word when it refuses a step (#511).
 
 
-def audit_status(words, capacity, active_count, successful, preparation_failure=False, ledger_refused=False):
+def audit_status(words, capacity, active_count, successful, ledger_refused=False):
     """Reject incomplete/invalid lane ABI and inactive-tail writes in retained status."""
     assert len(words) == 6 * (capacity + 1) + 1
     assert type(words[-1]) is int and words[-1] == (LEDGER_REFUSAL if ledger_refused else 0)
@@ -42,7 +43,7 @@ def audit_status(words, capacity, active_count, successful, preparation_failure=
         assert type(fatal) is int and fatal in (0, 1)
         assert all(type(reason) is int and reason in (0, 2, 3, 4, 5, 6, 7, 8, 9) for reason in lanes)
         assert all(reason == 0 for reason in lanes[active_count:])
-        assert bool(fatal) == any(reason >= 3 for reason in lanes) or (preparation_failure and fatal == 1)
+        assert bool(fatal) == any(reason >= 3 for reason in lanes)
         if successful:
             assert fatal == 0 and lanes[:active_count] == [2] * active_count
 
@@ -120,14 +121,12 @@ def audit(root=Path("target/ci-gate/resident-advection-production"), exhaustive=
     assert interior["metadata"][3]["time"]["instantaneous"]["epoch_seconds"] == 1704067202
     audit_status(interior["status"], 3, 1, True)
     failed = variants["deferred-fatal"]
-    # #190 rejects every component when any source preparation fails, including
-    # finite peer components and inactive predictor queries.
-    assert failed["status"][1] >= 3
-    assert failed["status"][:24:4] == [1] * 6
+    # The gate of the turbulence reads the prepared vector before the transport and refuses the step (#757).
+    # It clears the active flags, so no lane has a reason. The transport still rejects every component when
+    # any source preparation fails (#190), also finite peers and the predictor.
+    assert failed["status"] == [1, 0, 0, 0] * 6 + [GATE_REFUSAL | LEDGER_REFUSAL]
     assert all(m["shared_height"]["preparation"] == "shared_height_uvw_190"
                and len(m["shared_height"]["corrected_w"]) == 2 for m in failed["metadata"])
-    audit_status(failed["status"], 3, 1, False, preparation_failure=True, ledger_refused=True)
-    assert variants["deferred-fatal"]["status"][0] != 0
     assert variants["deferred-fatal"]["live_particles_after_failure"] == 0
     assert variants["changing-top"]["rejected"] is False
     audit_status(variants["changing-top"]["status"], 3, 1, True)

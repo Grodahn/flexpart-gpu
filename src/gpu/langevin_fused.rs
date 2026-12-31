@@ -63,8 +63,9 @@ impl LangevinFusedDispatchKernel {
                         storage(3, true),  // permit of the gate
                         storage(4, false), // run status
                         storage(5, true),  // density pairs
+                        storage(6, true),  // kept pairs
                         wgpu::BindGroupLayoutEntry {
-                            binding: 6,
+                            binding: 7,
                             visibility: wgpu::ShaderStages::COMPUTE,
                             ty: wgpu::BindingType::Buffer {
                                 ty: wgpu::BufferBindingType::Uniform,
@@ -106,7 +107,7 @@ struct FusedLangevinParams {
     rho_grad_over_rho: f32,
     gate_workgroups: u32,
     fatal_word: u32,
-    _pad0: u32,
+    pair_stride: u32,
     logical_population: u32,
     _pad1: u32,
     _pad2: u32,
@@ -185,7 +186,7 @@ pub fn encode_langevin_fused_gpu(
         rho_grad_over_rho: step.rho_grad_over_rho,
         gate_workgroups: inputs.gate_workgroups(),
         fatal_word: inputs.fatal_word(),
-        _pad0: 0,
+        pair_stride: inputs.pair_stride(),
         logical_population: particles.logical_population_word(),
         _pad1: 0,
         _pad2: 0,
@@ -199,7 +200,7 @@ pub fn encode_langevin_fused_gpu(
             usage: wgpu::BufferUsages::UNIFORM,
         });
 
-    let [samples, lane_status, permit, run_status, density] = inputs.bindings();
+    let [samples, lane_status, permit, run_status, density, pairs] = inputs.bindings();
     let bind_group = ctx.device.create_bind_group(&wgpu::BindGroupDescriptor {
         label: Some("langevin_fused_bg"),
         layout: &kernel.bind_group_layout,
@@ -230,6 +231,10 @@ pub fn encode_langevin_fused_gpu(
             },
             wgpu::BindGroupEntry {
                 binding: 6,
+                resource: pairs.as_entire_binding(),
+            },
+            wgpu::BindGroupEntry {
+                binding: 7,
                 resource: params_buffer.as_entire_binding(),
             },
         ],

@@ -1,8 +1,9 @@
-//! Density pair of the turbulence in both production drivers (#625 D). Required adapter.
+//! Density pair and start wind of the turbulence in both production drivers (#625 D, #757). Required
+//! adapter.
 //!
 //! `density_drift_tests.rs` compares the drift with FLEXPART 11.2. Here the drivers run complete steps
 //! on synthetic canonical weather. The tests show which position and time the pair has, and that a step
-//! without a valid pair moves no particle.
+//! without a valid pair or wind moves no particle. `wind_frame_tests.rs` compares the turn.
 
 #[allow(clippy::wildcard_imports)]
 use super::*;
@@ -222,12 +223,14 @@ enum Fault {
     /// Overwrite density (0) or gradient (1) of these analyses everywhere. One analysis is enough
     /// for a value that is not finite.
     Field(&'static [usize], usize, f32),
+    /// Overwrite U (0) or V (1) of one analysis everywhere, after the scan of the bracket.
+    Wind(usize, usize, f32),
     Skipped(SkippedSampler),
 }
 
 /// A step without valid samples moves nothing and ends the run.
 #[test]
-fn test_turbulence_without_valid_density_ends_both_runs() {
+fn test_turbulence_without_valid_density_or_wind_ends_both_runs() {
     let faults = [
         Fault::Field(&[0], 0, f32::NAN),
         Fault::Field(&[0, 1], 0, 0.0),
@@ -237,6 +240,8 @@ fn test_turbulence_without_valid_density_ends_both_runs() {
         Fault::Field(&[1], 1, f32::NEG_INFINITY),
         Fault::Skipped(SkippedSampler::Pbl),
         Fault::Skipped(SkippedSampler::Density),
+        Fault::Wind(0, 0, f32::NAN),
+        Fault::Wind(1, 1, f32::INFINITY),
     ];
     let weather = Weather::new();
     for fault in faults {
@@ -244,6 +249,7 @@ fn test_turbulence_without_valid_density_ends_both_runs() {
             let label = format!("{} {fault:?}", driver.name());
             let (uv, w) = winds(driver.context(), &weather);
             let density = weather.density(driver.context(), &uv);
+            let wind_sources = uv.clone();
             let bracket = weather
                 .bracket_without_density(driver.context(), uv, w)
                 .with_air_density(density.clone())
@@ -259,6 +265,11 @@ fn test_turbulence_without_valid_density_ends_both_runs() {
                         let count = u32::try_from(buffer.size() / 4).unwrap();
                         overwrite_at(driver.context(), buffer, value.to_bits(), count, 0);
                     }
+                }
+                Fault::Wind(analysis, component, value) => {
+                    let buffer = wind_sources[analysis].resident()[component].read_only();
+                    let count = u32::try_from(buffer.size() / 4).unwrap();
+                    overwrite_at(driver.context(), buffer, value.to_bits(), count, 0);
                 }
                 Fault::Skipped(sampler) => TEST_SKIPPED_SAMPLER.set(Some(sampler)),
             }

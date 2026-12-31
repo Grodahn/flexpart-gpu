@@ -1,4 +1,5 @@
-//! Boundary-layer values and density pair of the turbulence step, for both drivers (#113 P6, #625).
+//! Boundary-layer values, density pair and start wind of the turbulence step, for both drivers
+//! (#113 P6, #625, #757).
 //!
 //! | Meteorology of the step | Grids that the sampler reads |
 //! | --- | --- |
@@ -13,14 +14,24 @@
 //! | --- | --- |
 //! | canonical | density and gradient of the bracket, sampled at each particle; no host value |
 //! | legacy bracket | the host value `rho_grad_over_rho`; package E of #625 removes it |
+//!
+//! | Meteorology of the step | Direction of the horizontal turbulent displacement |
+//! | --- | --- |
+//! | canonical | along and across the wind of the bracket at the start of the step, as in the original |
+//! | legacy bracket | the velocities are used as (x, y), a known difference until #117 removes the route |
 
 use super::error::TimeLoopError;
 use super::forcing::ForwardStepForcing;
 use super::meteorology::{CanonicalMeteorologyResources, CanonicalMeteorologyStepTimes};
 use crate::coords::GridDomain;
 use crate::gpu::advection_resident::ResidentTransportStatus;
-use crate::gpu::meteorology::{pbl_surface::CanonicalPblSurface, MeteorologyCompositionError};
-use crate::gpu::turbulence_inputs::{host_grid, DensitySource, PblSource, TurbulenceSampling};
+use crate::gpu::meteorology::{
+    pbl_surface::CanonicalPblSurface, shared_wind::start_wind::StartWindSource,
+    MeteorologyCompositionError,
+};
+use crate::gpu::turbulence_inputs::{
+    host_grid, DensitySource, LaneFields, PblSource, TurbulenceSampling,
+};
 use crate::gpu::{GpuContext, ParticleBuffers, PblBuffers};
 
 /// Meteorology of one step, as far as the turbulence needs it.
@@ -94,18 +105,28 @@ pub(super) fn encode_turbulence_sampling(
         }
         None => PblSource::StepTime(met.step_grids),
     };
-    let density = met
-        .canonical
-        .map(|canonical| {
-            let times = met.times.ok_or(MeteorologyCompositionError::Missing(
-                "step time of the canonical air density",
-            ))?;
-            Ok::<_, MeteorologyCompositionError>(DensitySource {
-                fields: canonical.density_fields()?,
-                time: times.current,
-            })
-        })
-        .transpose()?;
+    let fields = match met.canonical {
+        Some(canonical) => {
+            let time = met
+                .times
+                .ok_or(MeteorologyCompositionError::Missing(
+                    "step time of the canonical air density and wind",
+                ))?
+                .current;
+            LaneFields {
+                density: Some(DensitySource {
+                    fields: canonical.density_fields()?,
+                    time,
+                }),
+                wind: Some(StartWindSource {
+                    fields: canonical.fields(),
+                    qualification: canonical.wind_qualification()?,
+                    time,
+                }),
+            }
+        }
+        None => LaneFields::default(),
+    };
     #[cfg(test)]
     if let Some((grid, value)) = TEST_STEP_GRID_VALUE.take() {
         overwrite_step_grid(context, met.step_grids, grid, value, encoder);
@@ -121,11 +142,11 @@ pub(super) fn encode_turbulence_sampling(
                 context,
                 &grid,
                 particles.capacity(),
-                density.is_some(),
+                [fields.density.is_some(), fields.wind.is_some()],
             )?)
         }
     };
-    Ok(sampling.encode(context, particles, &source, density.as_ref(), run, encoder)?)
+    Ok(sampling.encode(context, particles, &source, fields, run, encoder)?)
 }
 
 /// Stop before a result if the device refused a step of a path without its own device audit.

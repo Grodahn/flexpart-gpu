@@ -63,6 +63,16 @@ class WindFrame(unittest.TestCase):
         registration["audit"]["wrong_rules"]["oblique"].append("direction of the mean of both winds")
         self.rejected(lambda original: None, "accept the wrong rule", registration)
 
+    def test_device_rows_are_the_registered_sections(self):
+        table = frame.device_rows(self.registration, self.original)
+        count = {name: sum(row["section"] == name for row in table["rows"]) for name in frame.DEVICE_SECTIONS}
+        self.assertEqual(count, {"frame": 27, "oblique": 20, "turning": 9, "weak": 10, "backward": 39})
+        self.assertFalse({"passes", "underflow"} & {row["section"] for row in table["rows"]})
+        for row in table["rows"]:
+            start = [cell + fraction for cell, fraction in zip(row["cell"], row["fraction"], strict=True)]
+            self.assertLessEqual(max(row["bound"]), self.registration["bound"]["ceiling"])
+            self.assertEqual(row["final"] == start, not any(row["analyses_m_s"][0]))
+
 
 if __name__ == "__main__":
     unittest.main()

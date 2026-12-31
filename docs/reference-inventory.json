@@ -956,8 +956,8 @@
     "scripts/turbulence/wind_frame_oracle.sh",
     "fixtures/turbulence/wind-frame-757-v1/"
    ],
-   "sha256": "8b9209b2a5c6beb811de7498958b62727b60b8abe34c20bdc0743d39c83e9e3c",
-   "comparison": "Registered rule and bound in registration.json. No device result. Exact raw bytes for regeneration."
+   "sha256": "38fbb86fa41be2557266906b908f66a294f961beafa02062e5d942bfa854559e",
+   "comparison": "Registered rule and bound in registration.json. device-rows.json has the original rows of the device test, no device result. Exact raw bytes for regeneration."
   },
   {
    "id": "MET-TROPOPAUSE-651",

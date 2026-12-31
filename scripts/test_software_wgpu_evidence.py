@@ -103,6 +103,22 @@ class AggregateTests(unittest.TestCase):
                 name = Path('target/ci-gate') / report
                 self.assertTrue(any(name.match(pattern.replace('**', '*')) for pattern in retained[domain]), report)
 
+    def test_density_gradient_and_tropopause_require_positive_test_counts(self):
+        domain = 'gpu-meteorology'
+        bundle = self.bundle(domain)
+        contract = ci_contract.load()['artifacts'][domain]
+        for log in ('density-gradient-gpu.log', 'tropopause-gpu.log', 'tropopause-kernel.log'):
+            path = f'target/ci-gate/{log}'
+            with self.subTest(log=log):
+                self.assertIn(path, contract)
+                self.artifacts[domain].append(path)
+                with self.assertRaisesRegex(ValueError, 'missing retained artifact'):
+                    evidence.files_for(bundle, domain)
+                (bundle / path).write_text('test result: ok. 0 passed; 0 failed; 0 ignored\n')
+                with self.assertRaisesRegex(ValueError, 'zero'):
+                    evidence.execution_summary(bundle, evidence.files_for(bundle, domain))
+                self.artifacts[domain].remove(path)
+
     def test_each_domain_failure_cancellation_skip_rejected(self):
         for domain in self.domains:
             for state in ('failure', 'cancelled', 'skipped'):

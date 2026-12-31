@@ -13,7 +13,8 @@ own, which changes about 0.27 % of them and lowers the variance of the random pa
 part of this (#650).
 
 - A radial word of 0 (1 pair in 17 million) takes the next grid point instead of a radius of 13.2. The original draws a new pair.
-- The logarithm near one no longer depends on the error that WGSL allows there. It changes numbers by about 2e-5.
+- The logarithm near one no longer depends on the error that WGSL allows there. On the MX150 it
+  changed 0.4 % of the sampled numbers by at most 2.2e-5; at the largest radial word the change is 2.2e-4.
 - Random addresses and the convective closure (#669) do not change.
 
 **Validation**: [registered rules, one step and #500 on the MX150](research/normal-distribution-739.md#implementation). No ensemble, no comparison of

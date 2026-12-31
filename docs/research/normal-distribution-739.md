@@ -323,7 +323,7 @@ copies of the former transform are gone. The rules were [registered](../../fixtu
 | Radial word 0 | takes 2^-24, the next grid point. The original draws a new pair, which fixed addresses do not allow |
 | Logarithm near one | for d = 1 - u up to 2^-8 the series `-d (1 + d (1/2 + d/3))` |
 | Random addresses | not changed: key, counters, blocks and lanes |
-| Convective closure (#669) | not changed. 11.2 uses numbers without a limit there, too |
+| Convective closure (#669) | not changed. In 11.2 only the start velocity (`init_cbl_vel`) uses numbers without a limit; the step and `reinit_particle` use limited ones. #669 decides each call |
 
 ### Result on the MX150
 
@@ -336,6 +336,7 @@ Revision `7036d95baf2ee9432c2a8ae90ff479f3d58016f6`, NVIDIA GeForce MX150, Vulka
 - **One step:** 65,536 particles in each of six regimes, both kernels. Velocity, height and reflection follow the prediction from the same words, and the
   variance does within 5e-7. No particle reached a boundary in this step, so it does not test a reflection; [#62](pbl-vertical-boundaries-62.md) does.
 - **Runs without turbulence:** the four frozen stage B workloads of M2 give the same particles, ledgers, plans and device memory as `main` `7140d99e`.
+  The receipts do not count compute passes; no code that dispatches them changed.
 - **Run on real weather:** [two equal runs](../standard-runs.md#run-with-the-density-drift) with turbulence; mass and memory as before.
 - **Substeps of #500:** 4752 comparisons, largest difference 6.1e-6 m/s. The [original ran again](../../fixtures/turbulence/normal-limit-739-v1/oracle.json)
   with the limited numbers, twice with equal bytes. The former fixture is unchanged.

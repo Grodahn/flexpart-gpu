@@ -520,6 +520,11 @@ def main(argv=None):
         failed = any(report["failures"] for report in reports)
     else:
         reports = [compare_file(path, args.datasets) for path in args.readbacks]
+        found = sorted((report["case_id"], report["control"] or "") for report in reports)
+        required = sorted((case, control) for case in CASES for control in ("", *CONTROLS))
+        require(found == required, f"readbacks of {found}, {required} are required")
+        require(len({(report["revision"], json.dumps(report["adapter"], sort_keys=True)) for report in reports}) == 1,
+                "readbacks of different revisions or adapters")
         failed = any(report["state"] == "FAIL" and (report["control"] or set(report["failed"]) - set(args.open)
                                                     or not report["diagnosis_surface_rounding_667"]["accepted"])
                      for report in reports)

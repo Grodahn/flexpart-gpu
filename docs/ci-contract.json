@@ -332,6 +332,10 @@
        "d5b296da500ea3cc34c7a8d88053749f6481fb5a1d3cb58c9430381b2e7c989c"
       ],
       [
+       "Compare the regional weather of the PBL cases with the original (#520)",
+       "aded4e208ccfb47034c6d3f2f263a7a015381d79f1a5febcf86a597d29868098"
+      ],
+      [
        "Build calc_etadot from the pinned flex_extract source (#578)",
        "1a5673b4b93ba25fea6bea899ffee49cb3b710a77dc16baa2583b50addd2207d"
       ],

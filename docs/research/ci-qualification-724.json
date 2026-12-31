@@ -1,0 +1,1696 @@
+{
+  "schema": "flexpart-gpu.ci-qualification-inventory.v1",
+  "baseline_revision": "a2d7e0c4b2ee6caf79063ec2a2ce8dcbc662cea5",
+  "status": "proposal_only_current_gates_authoritative",
+  "ownership": "Issue #724; narrower scientific obligations remain owned by their linked issues and contracts.",
+  "step_rule": "Each reviewed workflow block is listed once by workflow, job and 1-based position. Exact shell, env, fixture paths, reference/audit commands and artifact paths are normative in the pinned workflow block; nested shell coverage is retained through the pinned script and CI contract. Official setup/post steps are included in job elapsed time only.",
+  "invalidation": {
+    "strict_revision": "Every new candidate, event base or tested merge revision invalidates merge authorization. Replan complete diff. An accepted historical milestone stays bound to its own revision.",
+    "step_inputs": [
+      "step and referenced script or action bytes",
+      "checked-out source and shader trees including shared modules and includes",
+      "fixtures, registrations and tolerances",
+      "oracle revision, executable, toolchain and native inputs",
+      "candidate executable, features and flags",
+      "runner, OS, toolchain, adapter/backend/driver and ABI",
+      "evidence schema, validators and digests"
+    ],
+    "fallback": "Unknown dependencies or missing measurements preserve full selection. Dependency surfaces include the transitive consumers of the listed paths; until proven narrower, use the whole tree."
+  },
+  "hosted_jobs": [
+    {
+      "workflow": ".github/workflows/agent-navigation.yml",
+      "job": "navigation",
+      "timing_run_id": 52990681260,
+      "measured_elapsed_seconds": 11,
+      "claim": "Navigation paths, anchors and command targets; rejection controls.",
+      "owners": [
+        "#123",
+        "docs/agent-validation.md"
+      ],
+      "adapter": "none",
+      "dependency_surfaces": [
+        "docs/agent/",
+        "AGENTS.md",
+        ".agents/",
+        "scripts/check_agent_navigation.py",
+        "all referenced command and link targets"
+      ],
+      "oracle": null,
+      "evidence": [
+        "job log"
+      ],
+      "existing_frequency": "Every PR and main push plus existing manual dispatch where enabled.",
+      "proposed": "Hosted on every PR and main push.",
+      "steps": [
+        {
+          "position": 1,
+          "title": "uses: actions/checkout@v4",
+          "ref": null,
+          "sha256_lf": "a4e983baed45310c3783c9bd7a642d03ac5f8f3beb4e495762b513909634b630",
+          "elapsed_seconds": 6
+        },
+        {
+          "position": 2,
+          "title": "uses: actions/setup-python@v5",
+          "ref": null,
+          "sha256_lf": "0fe50204291cbcadc5856bd39e17bd590411dd06b07f28fb2bc51f7cfebb4d1f",
+          "elapsed_seconds": 0
+        },
+        {
+          "position": 3,
+          "title": "Reject navigation path and command-target drift",
+          "ref": null,
+          "sha256_lf": "763ea897bc1ce74bfa5d73935f7037b3ed5f67fdc35ce65bf34470bef3967cae",
+          "elapsed_seconds": 2
+        },
+        {
+          "position": 4,
+          "title": "Test fail-closed navigation checks",
+          "ref": null,
+          "sha256_lf": "893d26f960e8fd0bdf9f9a9e962e2537eb83fe818076e2d16056c1661303f6ee",
+          "elapsed_seconds": 0
+        }
+      ]
+    },
+    {
+      "workflow": ".github/workflows/era5-etex-decoder.yml",
+      "job": "offline-decoder",
+      "timing_run_id": 52990681323,
+      "measured_elapsed_seconds": 1367,
+      "claim": "Independent native decoding, genuine prepared analysis, input refusals, dataset admission, both production readers, regional PBL weather, and synthetic preparation.",
+      "owners": [
+        "#313",
+        "#540",
+        "#579",
+        "#602",
+        "#520",
+        "#578",
+        "#612",
+        "#113",
+        "#813",
+        "docs/ci-gates.md"
+      ],
+      "adapter": "Linux host and software_wgsl Vulkan Lavapipe for production and PBL comparisons",
+      "dependency_surfaces": [
+        "src/io/",
+        "src/simulation/weather/",
+        "src/meteorology/",
+        "src/bin/m1-scale-run*",
+        "src/bin/standard-run*",
+        "fixtures/meteorology/",
+        "fixtures/corpus/regional-weather-520-v1/",
+        "scripts/fixtures/",
+        "scripts/scale/",
+        "scripts/corpus/pbl_regional_weather.py",
+        "reference/flex-extract.json",
+        "Cargo.*",
+        "vendor/",
+        "docs/w-slope-attribution-313/"
+      ],
+      "oracle": "Independent Python ecCodes and pinned flex_extract 7.1.2 calc_etadot; retained #520 original with explicitly open surface and wind checks.",
+      "evidence": [
+        "job log",
+        "target/ci-gate/corpus-regional-weather-520/*.json (runner only)"
+      ],
+      "existing_frequency": "Every PR and main push plus existing manual dispatch where enabled.",
+      "proposed": "Hosted when selected and at the full integration boundary.",
+      "steps": [
+        {
+          "position": 1,
+          "title": "uses: actions/checkout@v4",
+          "ref": null,
+          "sha256_lf": "a4e983baed45310c3783c9bd7a642d03ac5f8f3beb4e495762b513909634b630",
+          "elapsed_seconds": 6
+        },
+        {
+          "position": 2,
+          "title": "uses: dtolnay/rust-toolchain@stable",
+          "ref": null,
+          "sha256_lf": "8a4695a98cd5a06057659ea5ba5a7b1979d7a2635965521cc32478f0798359aa",
+          "elapsed_seconds": 8
+        },
+        {
+          "position": 3,
+          "title": "Install native ecCodes and independent Python bindings",
+          "ref": null,
+          "sha256_lf": "225a84ff323c2d7b450f4448625b1e287700b75c48e74d5694d7923b7a8a1fda",
+          "elapsed_seconds": 724
+        },
+        {
+          "position": 4,
+          "title": "Recompute model, omega and surface-pressure digests from checked-in GRIB",
+          "ref": null,
+          "sha256_lf": "10646f510247f5b2d63bef5501026904d42a4894df50167a3d40170a4a50ceaa",
+          "elapsed_seconds": 8
+        },
+        {
+          "position": 5,
+          "title": "Replay the W slope attribution from its committed words (#313)",
+          "ref": null,
+          "sha256_lf": "c94dd2742062fd2c18dac6fd2f99a22d0c89671791d81b4f5b8e7421c7032b8b",
+          "elapsed_seconds": 0
+        },
+        {
+          "position": 6,
+          "title": "Test verified snapshots and fail-closed controls",
+          "ref": null,
+          "sha256_lf": "5da8c23d5137c2735ad5fe262bbfd060a1876d88c0f57f90f3da7e905b22cff6",
+          "elapsed_seconds": 113,
+          "cargo_selectors": [
+            "cargo test --locked --features eccodes --lib io::era5_etex",
+            "cargo test --locked --features eccodes --test era5_etex_decoder"
+          ]
+        },
+        {
+          "position": 7,
+          "title": "Test the prepared flex_extract decoder and its rejections (#540)",
+          "ref": null,
+          "sha256_lf": "8395147b7fb19a00e8cb6d1ac1e286da9770bf9e3ad70baa7192f80b31ef2d1b",
+          "elapsed_seconds": 7,
+          "cargo_selectors": [
+            "cargo test --locked --features eccodes --bin m1-scale-run prepared_decoder",
+            "cargo test --locked --features eccodes --test prepared_flex_extract -- --skip genuine_analysis"
+          ]
+        },
+        {
+          "position": 8,
+          "title": "Test the vendored ecCodes binding (#602)",
+          "ref": null,
+          "sha256_lf": "b84ac733e6c7c477f5ee17bbb3860a3a0ae6d63a9f08c29feb67e00d8f3b5741",
+          "elapsed_seconds": 0,
+          "cargo_selectors": [
+            "cargo test --locked --features eccodes --test eccodes_binding"
+          ]
+        },
+        {
+          "position": 9,
+          "title": "Compare the genuine prepared analysis with an independent decode (#540)",
+          "ref": null,
+          "sha256_lf": "cf0f818202c97bb585bd011cb7c7305ff452fbfa1568bc703ec042181f1c0823",
+          "elapsed_seconds": 2,
+          "cargo_selectors": [
+            "cargo test --locked --features eccodes --test prepared_flex_extract genuine_analysis"
+          ]
+        },
+        {
+          "position": 10,
+          "title": "Test the declarations of a native prepared dataset (#579)",
+          "ref": null,
+          "sha256_lf": "b28c3fa4c7f67a23e020d3c58ee25182467f99648c3c6260b25ae275117da44f",
+          "elapsed_seconds": 1,
+          "cargo_selectors": [
+            "cargo test --locked --features eccodes --lib simulation::weather::dataset_manifest",
+            "cargo test --locked --features eccodes --test prepared_weather_dataset"
+          ]
+        },
+        {
+          "position": 11,
+          "title": "Test the admission audit of a prepared dataset (#813)",
+          "ref": null,
+          "sha256_lf": "fe0e51d6cddabbe1afb0d139b289adcc5340e2dcc815c3ef4d55c19473f433aa",
+          "elapsed_seconds": 2,
+          "cargo_selectors": [
+            "cargo test --locked --features eccodes --test dataset_admission",
+            "cargo test --locked --features eccodes --bin m1-scale-run dataset_audit"
+          ]
+        },
+        {
+          "position": 12,
+          "title": "Compare both weather readers on the production path (#579)",
+          "ref": null,
+          "sha256_lf": "d5b296da500ea3cc34c7a8d88053749f6481fb5a1d3cb58c9430381b2e7c989c",
+          "elapsed_seconds": 315,
+          "cargo_selectors": [
+            "cargo test --locked --features eccodes --test weather_stream",
+            "cargo test --release --locked --features eccodes --bin m1-scale-run native_weather",
+            "cargo test --release --locked --features eccodes --bin m1-scale-run -- dataset_run host_memory",
+            "cargo test --release --locked --features eccodes --bin standard-run"
+          ]
+        },
+        {
+          "position": 13,
+          "title": "Compare the regional weather of the PBL cases with the original (#520)",
+          "ref": null,
+          "sha256_lf": "aded4e208ccfb47034c6d3f2f263a7a015381d79f1a5febcf86a597d29868098",
+          "elapsed_seconds": 49,
+          "cargo_selectors": [
+            "cargo test --locked --features eccodes --test corpus_regional_weather_520 -- --nocapture"
+          ]
+        },
+        {
+          "position": 14,
+          "title": "Build calc_etadot from the pinned flex_extract source (#578)",
+          "ref": null,
+          "sha256_lf": "1a5673b4b93ba25fea6bea899ffee49cb3b710a77dc16baa2583b50addd2207d",
+          "elapsed_seconds": 56
+        },
+        {
+          "position": 15,
+          "title": "Prepare a synthetic dataset with the original routines and decode it (#578)",
+          "ref": null,
+          "sha256_lf": "f42d81057ce6cca4557b36cca4cea017bfe44002d3f363367056ba99e21ad914",
+          "elapsed_seconds": 71,
+          "cargo_selectors": [
+            "cargo test --locked --features eccodes --test prepared_flex_extract -- --ignored --exact test_prepared_dataset_of_the_configurable_preparation_decodes"
+          ]
+        }
+      ]
+    },
+    {
+      "workflow": ".github/workflows/era5-etex-decoder.yml",
+      "job": "windows-eccodes-decoder",
+      "timing_run_id": 52990681323,
+      "measured_elapsed_seconds": 223,
+      "claim": "Build Windows native runner and prove decoder behavior and DLL identity.",
+      "owners": [
+        "#602",
+        "#540",
+        "#579",
+        "docs/windows-eccodes.md"
+      ],
+      "adapter": "none",
+      "dependency_surfaces": [
+        "src/io/",
+        "vendor/",
+        "Cargo.*",
+        "scripts/windows/",
+        "fixtures/meteorology/",
+        "src/bin/m1-scale-run*",
+        "src/simulation/weather/"
+      ],
+      "oracle": "Pinned ecCodes 2.34.1 distribution and native fixtures.",
+      "evidence": [
+        "target/windows-eccodes/"
+      ],
+      "existing_frequency": "Every PR and main push plus existing manual dispatch where enabled.",
+      "proposed": "Hosted when selected and at the full integration boundary.",
+      "steps": [
+        {
+          "position": 1,
+          "title": "uses: actions/checkout@v4",
+          "ref": null,
+          "sha256_lf": "a4e983baed45310c3783c9bd7a642d03ac5f8f3beb4e495762b513909634b630",
+          "elapsed_seconds": 11
+        },
+        {
+          "position": 2,
+          "title": "Install the pinned Rust toolchain",
+          "ref": null,
+          "sha256_lf": "6183535a43ae64c6544391d8a969e24a51fc5a6904868128d18abc1e8ab365f4",
+          "elapsed_seconds": 15
+        },
+        {
+          "position": 3,
+          "title": "Provision the pinned ecCodes package",
+          "ref": null,
+          "sha256_lf": "7ba84c9b4ebce07a6fbd7aa3cc4b0e8c783b5bca94118ac7d442aa7141ab906c",
+          "elapsed_seconds": 4
+        },
+        {
+          "position": 4,
+          "title": "Build the runner and prove every decoder test",
+          "ref": null,
+          "sha256_lf": "3f1fe3bf751ae17dec7cac6638b12a280a100d07ed494088296f35c8364bdc2d",
+          "elapsed_seconds": 186
+        },
+        {
+          "position": 5,
+          "title": "Retain the provenance and the test logs",
+          "ref": null,
+          "sha256_lf": "aabc14eb63e6f588f09b44fbba5cd51112e5cae01afaa630b03ddd8bfd69b079",
+          "elapsed_seconds": 1
+        }
+      ]
+    },
+    {
+      "workflow": ".github/workflows/extended-validation.yml",
+      "job": "extended-corpus",
+      "timing_run_id": 52838024761,
+      "measured_elapsed_seconds": 195,
+      "claim": "Run requested extended synthetic, ETEX or original seed profile.",
+      "owners": [
+        "#6",
+        "#48",
+        "#362",
+        "#444",
+        "docs/ci-gates.md"
+      ],
+      "adapter": "software_wgsl Vulkan Lavapipe for paired profiles; none for original-only profiles",
+      "dependency_surfaces": [
+        "scripts/compare-fortran.sh",
+        "scripts/run-etex.sh",
+        "scripts/etex/",
+        "fixtures/etex/native-mini/",
+        "reference/",
+        "docker/",
+        "Candidate and comparison sources for selected profile"
+      ],
+      "oracle": "Locked FLEXPART 11.2 original; ETEX input equivalence or #444 original campaign as selected.",
+      "evidence": [
+        "target/validation/",
+        "target/etex/"
+      ],
+      "existing_frequency": "Manual profiles synthetic-validate, etex-mini-audit, etex-mini, etex-seed-qualification.",
+      "proposed": "Retain manual profiles and run them when owning milestone requires them.",
+      "steps": [
+        {
+          "position": 1,
+          "title": "Checkout candidate",
+          "ref": null,
+          "sha256_lf": "2810480c92a6e42aa9b5bddef758191f903dbdbf9359fc22fcc772b3d06923dd",
+          "elapsed_seconds": 7
+        },
+        {
+          "position": 2,
+          "title": "Install Rust toolchain",
+          "ref": null,
+          "sha256_lf": "45681662b5238974b48e6d8eb692bb4a3ad547134fa9e3526708f488a3ec2ba0",
+          "elapsed_seconds": 11
+        },
+        {
+          "position": 3,
+          "title": "Install Lavapipe (software Vulkan)",
+          "ref": null,
+          "sha256_lf": "42db18be2b911219da25d9722bb9524168fc4bec50fb09bac5f6871399777d4b",
+          "elapsed_seconds": 16
+        },
+        {
+          "position": 4,
+          "title": "Load the locked toolchain and build the active reference",
+          "ref": null,
+          "sha256_lf": "fbdae4fb6b7b337a7d2c97ec7273e157da5ec55400abfa3e3579ce99e54bf57c",
+          "elapsed_seconds": 57
+        },
+        {
+          "position": 5,
+          "title": "Run extended corpus profile (manual only)",
+          "ref": null,
+          "sha256_lf": "1e29a60446c2abcaae78e52ae469e6f4255f2b82ddf1969d1d273880e9ece184",
+          "elapsed_seconds": 94
+        },
+        {
+          "position": 6,
+          "title": "Upload extended artifacts",
+          "ref": null,
+          "sha256_lf": "2d5b1463e16681269db4097226588b8ce7b2f37e9d8657188bc565286b1ab014",
+          "elapsed_seconds": 6
+        }
+      ]
+    },
+    {
+      "workflow": ".github/workflows/normal-distribution-739.yml",
+      "job": "limited-normals",
+      "timing_run_id": 52967285803,
+      "measured_elapsed_seconds": 116,
+      "claim": "Judge both turbulence kernel forms and compare original substeps under registered #739 rules.",
+      "owners": [
+        "#739",
+        "#500"
+      ],
+      "adapter": "software_wgsl Vulkan Lavapipe",
+      "dependency_surfaces": [
+        ".github/workflows/normal-distribution-739.yml path patterns",
+        "fixtures/turbulence/normal-limit-739-v1/",
+        "fixtures/turbulence/substep-500-v1/"
+      ],
+      "oracle": "FLEXPART 11.2 #500 substeps and registered #739 comparison.",
+      "evidence": [
+        "target/normal-distribution-739/"
+      ],
+      "existing_frequency": "Existing PR path trigger and manual dispatch.",
+      "proposed": "Keep applicable independent hosted #739 explicitly and include at relevant milestone.",
+      "steps": [
+        {
+          "position": 1,
+          "title": "uses: actions/checkout@v4",
+          "ref": null,
+          "sha256_lf": "e84f482bf3a1f3e1cd4e0e29d7269dbfc15831c2d6491021d72d9abf3b9ea20d",
+          "elapsed_seconds": 5
+        },
+        {
+          "position": 2,
+          "title": "uses: dtolnay/rust-toolchain@stable",
+          "ref": null,
+          "sha256_lf": "8a4695a98cd5a06057659ea5ba5a7b1979d7a2635965521cc32478f0798359aa",
+          "elapsed_seconds": 10
+        },
+        {
+          "position": 3,
+          "title": "Require GitHub-hosted Linux and install Lavapipe",
+          "ref": null,
+          "sha256_lf": "523e8e482f376517d27fb30f19ab3d66721c905b73953c37c38e0f57ee25f0fd",
+          "elapsed_seconds": 15
+        },
+        {
+          "position": 4,
+          "title": "Judge the limited normal numbers of both kernels",
+          "ref": null,
+          "sha256_lf": "720db0f76c4b5bdb66e6d666b17b1b1999343f22752481f7e81bdb88c0bd045d",
+          "elapsed_seconds": 52,
+          "cargo_selectors": [
+            "cargo test --locked --test normal_distribution_739 test_normal_distribution_739_capture_device_pairs -- --ignored --exact --nocapture"
+          ]
+        },
+        {
+          "position": 5,
+          "title": "Compare the step effect and the original substeps",
+          "ref": null,
+          "sha256_lf": "c3ad4abde797ee243ac10f7328ff10ac0ee5a0a864822f4ce857081854926f34",
+          "elapsed_seconds": 29,
+          "cargo_selectors": [
+            "cargo test --locked --test normal_distribution_739 --test turbulence_substep_500 -- --nocapture --test-threads=1",
+            "cargo test --locked --lib test_logical_particle_rng_survives_device_repack_and_cohorts -- --nocapture --test-threads=1"
+          ]
+        },
+        {
+          "position": 6,
+          "title": "Retain probe readbacks and comparison",
+          "ref": null,
+          "sha256_lf": "122b3c1acf4b81c9062c6301c9c8cb7a28ccbceb6149d338a8d3a5c507435c71",
+          "elapsed_seconds": 2
+        }
+      ]
+    },
+    {
+      "workflow": ".github/workflows/software-wgpu.yml",
+      "job": "gpu-meteorology",
+      "timing_run_id": 52990681288,
+      "measured_elapsed_seconds": 1134,
+      "claim": "Independent device smoke, GPU meteorology production, interpolation, accumulation, advection, bounded cohort allocations and original fixture comparisons.",
+      "owners": [
+        "docs/GPU_CONTRACT.md",
+        "docs/ci-gates.md",
+        "docs/ci-contract.json",
+        "Owner issues in workflow step titles"
+      ],
+      "adapter": "software_wgsl Vulkan Lavapipe",
+      "dependency_surfaces": [
+        "src/gpu/",
+        "src/shaders/",
+        "src/meteorology/",
+        "src/simulation/",
+        "tests/",
+        "fixtures/",
+        "reference/",
+        "scripts/",
+        "Cargo.*"
+      ],
+      "oracle": "Pinned original fixture comparisons and analytical controls per step. Fresh independent originals are owned by technical-gate.",
+      "evidence": [
+        "docs/ci-contract.json#/artifacts/gpu-meteorology",
+        "tropopause-kernel.log, tropopause-gpu.log and density-gradient-gpu.log currently missing from sealed evidence (#724 B1-05)"
+      ],
+      "existing_frequency": "Every PR and main push plus existing manual dispatch where enabled.",
+      "proposed": "Retain preflight every PR; retain full hosted evidence for affected or unknown changes and Tier 3. Eligible rows may move only after separately authorized proof of equivalence and trusted check enforcement.",
+      "steps": [
+        {
+          "position": 1,
+          "title": "uses: actions/checkout@v4",
+          "ref": null,
+          "sha256_lf": "a4e983baed45310c3783c9bd7a642d03ac5f8f3beb4e495762b513909634b630",
+          "elapsed_seconds": 7
+        },
+        {
+          "position": 2,
+          "title": "Install Rust toolchain",
+          "ref": "original-0",
+          "sha256_lf": "97988d726d5e50cf2c3492f6222527bb55a0d88767b45c4bf168d7b8f6edbd14",
+          "elapsed_seconds": 9
+        },
+        {
+          "position": 3,
+          "title": "Identify runner image for Cargo cache",
+          "ref": "cache-environment",
+          "sha256_lf": "45fa9875321ccd19153e7dca769bafa4100484bdff25ce2908b79f83debf1c5c",
+          "elapsed_seconds": 0
+        },
+        {
+          "position": 4,
+          "title": "Restore trusted Cargo compilation cache",
+          "ref": "cargo-cache",
+          "sha256_lf": "402cbd2992e80b62efec80ae4dfff7204b0929c8d786569545b0bea82aca337f",
+          "elapsed_seconds": 8
+        },
+        {
+          "position": 5,
+          "title": "Verify restored Cargo compilation bytes",
+          "ref": "original-3",
+          "sha256_lf": "fb297de8c1321edb1ba827589b63838117f4b7a19ca3a26e0b2240aba7c8277d",
+          "elapsed_seconds": 3
+        },
+        {
+          "position": 6,
+          "title": "Audit CI test coverage and fail-closed checks",
+          "ref": "original-4",
+          "sha256_lf": "ccaef0e6a443772a2466334b7f9315d6e19f5640f54f21f055634a0b0401aa49",
+          "elapsed_seconds": 0
+        },
+        {
+          "position": 7,
+          "title": "Install Lavapipe",
+          "ref": "original-6",
+          "sha256_lf": "7b83bdc4ffa0e420a03618aecfb062838557aa502756a4a510e46bff7c040418",
+          "elapsed_seconds": 18
+        },
+        {
+          "position": 8,
+          "title": "Prove H2D, WGSL arithmetic, D2H, and adapter provenance",
+          "ref": "original-7",
+          "sha256_lf": "d0a60f954c9aff076542b08cc958b401958f0f747b3438f6337982f2799d65cb",
+          "elapsed_seconds": 17
+        },
+        {
+          "position": 9,
+          "title": "Prove shared-height U/V preparation against the pinned fixture",
+          "ref": "original-26",
+          "sha256_lf": "2931cb0d43170eaa11945b3af71ee219fc92d9ba731b9d8f0a4059e833198341",
+          "elapsed_seconds": 27,
+          "cargo_selectors": [
+            "cargo test --test shared_height_gpu -- --test-threads=1 --nocapture"
+          ]
+        },
+        {
+          "position": 10,
+          "title": "Prove shared-height U/V canonical query adoption",
+          "ref": "shared-height-query-185",
+          "sha256_lf": "44baa6bd9468033d845622a440fece21089c1884a65893ab23c2475bf7cda0a8",
+          "elapsed_seconds": 3,
+          "cargo_selectors": [
+            "cargo test --test shared_height_query -- --nocapture --test-threads=1"
+          ]
+        },
+        {
+          "position": 11,
+          "title": "Prove normalized interface W preparation and independent slopes (#188)",
+          "ref": "original-27",
+          "sha256_lf": "0e9aa709c8efaf201d637c78d760adc73075ee888cb8858e3aa3a9a2e80fa2ce",
+          "elapsed_seconds": 3,
+          "cargo_selectors": [
+            "cargo test --test shared_height_w_gpu -- --test-threads=1 --nocapture"
+          ]
+        },
+        {
+          "position": 12,
+          "title": "Prove complete shared-height U/V/W canonical queries (#190)",
+          "ref": "shared-height-vector-190",
+          "sha256_lf": "bcfb2fe721a74f769b31678e64521f38897f138222da1bf08b7aefa8a000b765",
+          "elapsed_seconds": 8,
+          "cargo_selectors": [
+            "cargo test --test shared_height_vector -- --nocapture --test-threads=1"
+          ]
+        },
+        {
+          "position": 13,
+          "title": "Prove air density and its vertical gradient against the pinned originals (#625)",
+          "ref": "density-gradient-625",
+          "sha256_lf": "dd519346eec7de5e9889804fd1580576a38b5de7aecd21b0afc645b6d5aa70ce",
+          "elapsed_seconds": 7,
+          "cargo_selectors": [
+            "cargo test --test density_gradient_625 -- --nocapture --test-threads=1"
+          ]
+        },
+        {
+          "position": 14,
+          "title": "Prove the tropopause height against the pinned originals (#651)",
+          "ref": "tropopause-651",
+          "sha256_lf": "da1883e28e80af52425e8b04982c075a46abfcf7dfaa5f39ddc257ef8b18632e",
+          "elapsed_seconds": 33,
+          "cargo_selectors": [
+            "cargo test --lib gpu::tropopause::tests -- --nocapture --test-threads=1",
+            "cargo test --test tropopause_651 -- --nocapture --test-threads=1"
+          ]
+        },
+        {
+          "position": 15,
+          "title": "Prove that bracket adoption copies no analysis (#541)",
+          "ref": "bracket-adoption-memory-541",
+          "sha256_lf": "55d5f14bc8b02b2cffda53eee45ed1623fd16527c70dd46724f2f4e39225514a",
+          "elapsed_seconds": 2,
+          "cargo_selectors": [
+            "cargo test --test bracket_adoption_memory -- --nocapture"
+          ]
+        },
+        {
+          "position": 16,
+          "title": "Prove that the cohort plan covers the memory of resident drivers (#575)",
+          "ref": "cohort-plan-575",
+          "sha256_lf": "36e16db3129a39654f6bc93491c3f470e559d35b99c5d7437222d09127c6c020",
+          "elapsed_seconds": 172,
+          "cargo_selectors": [
+            "cargo test --test cohort_plan_gpu -- --nocapture"
+          ]
+        },
+        {
+          "position": 17,
+          "title": "Prove approved instantaneous surface-flux time sampling (#120)",
+          "ref": "surface-flux-temporal-120",
+          "sha256_lf": "2c3ac6382500909c8d170b82bd1a6eef30af195bc723a4b40172a707072f7916",
+          "elapsed_seconds": 2,
+          "cargo_selectors": [
+            "cargo test --test surface_flux_temporal_gpu -- --test-threads=1 --nocapture"
+          ]
+        },
+        {
+          "position": 18,
+          "title": "Prove reconstructed precipitation temporal sampling (#119)",
+          "ref": "precipitation-temporal-119",
+          "sha256_lf": "be46650a24773c54c93365361e4daaf9cb1512bca6a0529ab997335dfdb9a3e5",
+          "elapsed_seconds": 8,
+          "cargo_selectors": [
+            "cargo test --lib precipitation_temporal -- --test-threads=1",
+            "cargo test --test precipitation_temporal_gpu -- --test-threads=1"
+          ]
+        },
+        {
+          "position": 19,
+          "title": "Prove pair-shared resident precipitation sampling (#227)",
+          "ref": "precipitation-resident-227",
+          "sha256_lf": "f99189d5fcb4587e6c7cd88b0f728a7e832386cb41a1f06b90fdcf118df4f5d8",
+          "elapsed_seconds": 8,
+          "cargo_selectors": [
+            "cargo test --lib precipitation_resident -- --test-threads=1",
+            "cargo test --test precipitation_resident_gpu -- --test-threads=1"
+          ]
+        },
+        {
+          "position": 20,
+          "title": "Prove accumulated-field GPU oracle parity",
+          "ref": "original-9",
+          "sha256_lf": "cf1a160b753548931889a488722f9735209fef7eca27f4bd29b9e784a96acb9e",
+          "elapsed_seconds": 3,
+          "cargo_selectors": [
+            "cargo test --test accumulation_gpu -- --nocapture"
+          ]
+        },
+        {
+          "position": 21,
+          "title": "Prove numpf=1 precipitation member reconstruction against pinned darain (#207)",
+          "ref": "precipitation-members-207",
+          "sha256_lf": "da3767769a8b234d47879fbf1b6e3c33b5a855e6e8c5fb409ddbb464d9fe90fd",
+          "elapsed_seconds": 3,
+          "cargo_selectors": [
+            "cargo test --lib precipitation_members",
+            "cargo test --test precipitation_members_gpu -- --test-threads=1 --nocapture"
+          ]
+        },
+        {
+          "position": 22,
+          "title": "Prove temporal interpolation against the pinned FLEXPART oracle",
+          "ref": "original-10",
+          "sha256_lf": "a86ec57d65a90ae8e885049c13860c081e2001e6346264f08b4db7cda92ace72",
+          "elapsed_seconds": 1,
+          "cargo_selectors": [
+            "cargo test --test temporal_gpu test_gpu_vs_oracle_parity -- --exact --nocapture"
+          ]
+        },
+        {
+          "position": 23,
+          "title": "Prove canonical vertical GPU sampling against the pinned oracles",
+          "ref": "original-11",
+          "sha256_lf": "fd5137470a47e59a51886959e3d7d708223e78807e6dee88f001102d21778761",
+          "elapsed_seconds": 2,
+          "cargo_selectors": [
+            "cargo test --test vertical_gpu -- --nocapture --test-threads=1"
+          ]
+        },
+        {
+          "position": 24,
+          "title": "Prove horizontal interpolation against the pinned FLEXPART oracle",
+          "ref": "original-12",
+          "sha256_lf": "99017fcc7fcb4c8f3342414ac7affc9ac60594469ea854c03ec8ecf1958493ac",
+          "elapsed_seconds": 2,
+          "cargo_selectors": [
+            "cargo test --test horizontal_gpu -- --nocapture"
+          ]
+        },
+        {
+          "position": 25,
+          "title": "Prove resident particle meteorology queries and fatal-batch gating",
+          "ref": "original-14",
+          "sha256_lf": "b7938082831dd8eec6815be6b72f2f3ceee3e45fade075bc68d9d59debc46236",
+          "elapsed_seconds": 1,
+          "cargo_selectors": [
+            "cargo test --test meteorology_resident -- --nocapture --test-threads=1",
+            "cargo test --lib gpu::meteorology::resident::tests -- --nocapture --test-threads=1"
+          ]
+        },
+        {
+          "position": 26,
+          "title": "Prove field-specific canonical meteorology composition",
+          "ref": "original-15",
+          "sha256_lf": "795b2806c2b070d0abdcbf23266af740ceef890f0c80c93d4a5f86327193033b",
+          "elapsed_seconds": 3,
+          "cargo_selectors": [
+            "cargo test --test meteorology_composition -- --test-threads=1"
+          ]
+        },
+        {
+          "position": 27,
+          "title": "Prove canonical driver input and resident resource readiness (#173)",
+          "ref": "original-17",
+          "sha256_lf": "22b1689305cc809d0787f296b22fe6c766e85382de91eb24a105cc80cc12132d",
+          "elapsed_seconds": 7,
+          "cargo_selectors": [
+            "cargo test --test canonical_timeloop_meteorology -- --nocapture --test-threads=1"
+          ]
+        },
+        {
+          "position": 28,
+          "title": "Prove canonical forward and backward production advection",
+          "ref": "production-advection-112",
+          "sha256_lf": "5f086f0198890a7f1a2f38b65f13bddaf2f4d6a28e2d2595ea3c470d5ca7f590",
+          "elapsed_seconds": 736,
+          "cargo_selectors": [
+            "cargo test --lib gpu::meteorology::advection_production_tests -- --nocapture --test-threads=1"
+          ]
+        },
+        {
+          "position": 29,
+          "title": "Audit prepared-vector production drivers in the normal configuration (#197)",
+          "ref": "production-shared-advection-197",
+          "sha256_lf": "78c13e1497329c4f97cda9e060698be30fe294744f0367301369eee175c66ae4",
+          "elapsed_seconds": 1
+        },
+        {
+          "position": 30,
+          "title": "Audit original transport-top action in the normal configuration (#198)",
+          "ref": "production-transport-top-198",
+          "sha256_lf": "bd126a64fed4e09096ba7032fff855003a9eaed93055e9510b8383e05ebd0e1a",
+          "elapsed_seconds": 24
+        },
+        {
+          "position": 31,
+          "title": "Record dependency cache checksums",
+          "ref": "original-24",
+          "sha256_lf": "62c4da869cde9c3377f755628613a22c6953646810962819f87dc0c3452355d9",
+          "elapsed_seconds": 1
+        },
+        {
+          "position": 32,
+          "title": "Seal current-run domain evidence",
+          "ref": null,
+          "sha256_lf": "b017b4c33d41b58d50eccbdb436a70bbb607e459880ddf7516ca9daf18b574f7",
+          "elapsed_seconds": 4
+        },
+        {
+          "position": 33,
+          "title": "Upload gpu-meteorology evidence",
+          "ref": null,
+          "sha256_lf": "86853205c2ea9b1a3f83446cd9f9945ba432f3d4bf118039ea4899831d871d45",
+          "elapsed_seconds": 2
+        }
+      ]
+    },
+    {
+      "workflow": ".github/workflows/software-wgpu.yml",
+      "job": "gpu-transport-physics",
+      "timing_run_id": 52990681288,
+      "measured_elapsed_seconds": 873,
+      "claim": "Independent smoke, driver matrix, turbulence, resident advection alternate modes, deposition, and deterministic corpus checks.",
+      "owners": [
+        "docs/GPU_CONTRACT.md",
+        "docs/ci-gates.md",
+        "docs/ci-contract.json",
+        "Owner issues in workflow step titles"
+      ],
+      "adapter": "software_wgsl Vulkan Lavapipe",
+      "dependency_surfaces": [
+        "src/gpu/",
+        "src/shaders/",
+        "src/simulation/",
+        "tests/",
+        "fixtures/",
+        "reference/",
+        "scripts/",
+        "Cargo.*"
+      ],
+      "oracle": "Pinned routines, replay fixtures, and analytical checks by step; #259 release injection includes fresh original execution.",
+      "evidence": [
+        "docs/ci-contract.json#/artifacts/gpu-transport-physics"
+      ],
+      "existing_frequency": "Every PR and main push plus existing manual dispatch where enabled.",
+      "proposed": "Retain hosted software advection smoke every PR; retain full hosted evidence for affected or unknown changes and Tier 3. Any hardware replacement needs its own row and approval.",
+      "steps": [
+        {
+          "position": 1,
+          "title": "uses: actions/checkout@v4",
+          "ref": null,
+          "sha256_lf": "a4e983baed45310c3783c9bd7a642d03ac5f8f3beb4e495762b513909634b630",
+          "elapsed_seconds": 5
+        },
+        {
+          "position": 2,
+          "title": "Install Rust toolchain",
+          "ref": "original-0",
+          "sha256_lf": "97988d726d5e50cf2c3492f6222527bb55a0d88767b45c4bf168d7b8f6edbd14",
+          "elapsed_seconds": 8
+        },
+        {
+          "position": 3,
+          "title": "Identify runner image for Cargo cache",
+          "ref": "cache-environment",
+          "sha256_lf": "45fa9875321ccd19153e7dca769bafa4100484bdff25ce2908b79f83debf1c5c",
+          "elapsed_seconds": 0
+        },
+        {
+          "position": 4,
+          "title": "Restore trusted Cargo compilation cache",
+          "ref": "cargo-cache",
+          "sha256_lf": "402cbd2992e80b62efec80ae4dfff7204b0929c8d786569545b0bea82aca337f",
+          "elapsed_seconds": 7
+        },
+        {
+          "position": 5,
+          "title": "Verify restored Cargo compilation bytes",
+          "ref": "original-3",
+          "sha256_lf": "fb297de8c1321edb1ba827589b63838117f4b7a19ca3a26e0b2240aba7c8277d",
+          "elapsed_seconds": 2
+        },
+        {
+          "position": 6,
+          "title": "Install Lavapipe",
+          "ref": "original-6",
+          "sha256_lf": "7b83bdc4ffa0e420a03618aecfb062838557aa502756a4a510e46bff7c040418",
+          "elapsed_seconds": 26
+        },
+        {
+          "position": 7,
+          "title": "Prove H2D, WGSL arithmetic, D2H, and adapter provenance",
+          "ref": "original-7",
+          "sha256_lf": "d0a60f954c9aff076542b08cc958b401958f0f747b3438f6337982f2799d65cb",
+          "elapsed_seconds": 12
+        },
+        {
+          "position": 8,
+          "title": "Run required software WGSL advection smoke test",
+          "ref": "original-8",
+          "sha256_lf": "02ca68fb960eff8d1c6a0d9eec7c7cd941ef9982d192133d362db32189d6c122",
+          "elapsed_seconds": 20,
+          "cargo_selectors": [
+            "cargo test --test integration software_advection::test_sw_wgpu_advection_001_constant_wind_displacement -- --exact --nocapture"
+          ]
+        },
+        {
+          "position": 9,
+          "title": "Prove settling against the pinned FLEXPART routines",
+          "ref": "original-13",
+          "sha256_lf": "87250bb1b476b4a5e3673eef80b98bc06f812598aed3e8fa65203fe6902c7491",
+          "elapsed_seconds": 2,
+          "cargo_selectors": [
+            "cargo test --test settling_gpu -- --nocapture"
+          ]
+        },
+        {
+          "position": 10,
+          "title": "Preserve shared PBL options and GPU diagnostics (#147)",
+          "ref": "original-16",
+          "sha256_lf": "b12e50316510354b2869907bf1abf810fcb5348d27fd0f90e79afd8326f3ccb2",
+          "elapsed_seconds": 22,
+          "cargo_selectors": [
+            "cargo test --test pbl_options_contract -- --nocapture",
+            "cargo test --lib gpu::pbl::tests -- --test-threads=1 --nocapture"
+          ]
+        },
+        {
+          "position": 11,
+          "title": "Preserve simulation timestep order and output boundaries (#126)",
+          "ref": "original-18",
+          "sha256_lf": "779f18833b428e2efa538ff0c8717b43c7f7a23f456d1e677062c337b6298401",
+          "elapsed_seconds": 41,
+          "cargo_selectors": [
+            "cargo test --test forward_timeloop --test backward_timeloop -- --nocapture",
+            "cargo test --test forward_timeloop -- --nocapture"
+          ]
+        },
+        {
+          "position": 12,
+          "title": "Prove dry-deposition capacity/prefix handoff (#135)",
+          "ref": "original-19",
+          "sha256_lf": "586aa6551ffcd633bc0cf407e6d62cf5c6af598f2ccd7d3e716342851b3755f7",
+          "elapsed_seconds": 0,
+          "cargo_selectors": [
+            "cargo test --lib gpu::deposition::tests -- --test-threads=1 --nocapture"
+          ]
+        },
+        {
+          "position": 13,
+          "title": "Prove wet-deposition capacity/prefix handoff (#138)",
+          "ref": "original-20",
+          "sha256_lf": "3b2db82a11c7ce13c6f0b1067bd12293272f06ad93b4f52eee922e4238105189",
+          "elapsed_seconds": 0,
+          "cargo_selectors": [
+            "cargo test --lib gpu::wet_deposition::tests -- --test-threads=1 --nocapture"
+          ]
+        },
+        {
+          "position": 14,
+          "title": "Prove separated Hanna-Langevin capacity/prefix handoff (#139)",
+          "ref": "original-21",
+          "sha256_lf": "157b42c37420434ada35def8e2b94e6844b849984ec5b0de0cfa58f72f04c4e1",
+          "elapsed_seconds": 38,
+          "cargo_selectors": [
+            "cargo test --lib gpu::hanna::tests -- --test-threads=1 --nocapture",
+            "cargo test --lib gpu::langevin::tests -- --test-threads=1 --nocapture",
+            "cargo test --test forward_timeloop -- --nocapture --skip test_forward_timeloop_operator_call_order_is_preserved"
+          ]
+        },
+        {
+          "position": 15,
+          "title": "Compare the Hanna profiles for small friction velocities with the original (#746)",
+          "ref": "ustar-floor-746",
+          "sha256_lf": "965c8e21f136b06f50c543e87b15238d319b5734dbee1cacbcf05b882f42304d",
+          "elapsed_seconds": 1,
+          "cargo_selectors": [
+            "cargo test --test turbulence_ustar_floor_746 -- --nocapture --test-threads=1"
+          ]
+        },
+        {
+          "position": 16,
+          "title": "Run corpus deterministic subset (Issue #6, point 2)",
+          "ref": "original-22",
+          "sha256_lf": "923fb11cfcf187b9841fb39a30b954837368d160be92611075b4e3368ceaeb77",
+          "elapsed_seconds": null,
+          "cargo_selectors": [
+            "cargo test --test integration corpus_ -- --nocapture"
+          ]
+        },
+        {
+          "position": 17,
+          "title": "Prove canonical production advection with validation and compaction",
+          "ref": "original-23",
+          "sha256_lf": "f9c75ee0271a6d97d0f5d8d5f12d3fb38c66becd54500eac4d483e0555856cc3",
+          "elapsed_seconds": 660,
+          "cargo_selectors": [
+            "cargo test --lib gpu::meteorology::advection_production_tests -- --nocapture --test-threads=1"
+          ]
+        },
+        {
+          "position": 18,
+          "title": "Audit complete prepared-vector production drivers (#197)",
+          "ref": "shared-advection-197",
+          "sha256_lf": "4b42bbfcaee65a0c828d7952072ac435a91b053d2a1be841bc042f4acd24c41e",
+          "elapsed_seconds": 1
+        },
+        {
+          "position": 19,
+          "title": "Audit original transport-top action in production drivers (#198)",
+          "ref": "transport-top-198",
+          "sha256_lf": "963ef0a2a7ed8961c4f98438b49369a1ffb98b0e616b92ffb649634f84537819",
+          "elapsed_seconds": 1,
+          "cargo_selectors": [
+            "cargo test --lib simulation::timeloop::settling::tests -- --test-threads=1"
+          ]
+        },
+        {
+          "position": 20,
+          "title": "Prove canonical deposition consumer boundary (#114)",
+          "ref": "deposition-meteorology-114",
+          "sha256_lf": "8c66e6e34ca05443d12a780f7714bff47809d203b2a0e0296e79d6a0e4a7ccda",
+          "elapsed_seconds": 4,
+          "cargo_selectors": [
+            "cargo test --test deposition_meteorology_inventory",
+            "cargo test --lib gpu::meteorology::deposition_production_tests -- --nocapture --test-threads=1"
+          ]
+        },
+        {
+          "position": 21,
+          "title": "Record dependency cache checksums",
+          "ref": "original-24",
+          "sha256_lf": "62c4da869cde9c3377f755628613a22c6953646810962819f87dc0c3452355d9",
+          "elapsed_seconds": 1
+        },
+        {
+          "position": 22,
+          "title": "Seal current-run domain evidence",
+          "ref": null,
+          "sha256_lf": "26b765fc20df7d152edb26fe0dddf083f969b400e552eaccff42a295c2967227",
+          "elapsed_seconds": 2
+        },
+        {
+          "position": 23,
+          "title": "Upload gpu-transport-physics evidence",
+          "ref": null,
+          "sha256_lf": "c096d9172a4466aefed6f2cbfe75eebaf6c16ef2bca9e853ac6a8123e344eacc",
+          "elapsed_seconds": 2
+        }
+      ]
+    },
+    {
+      "workflow": ".github/workflows/software-wgpu.yml",
+      "job": "software-wgpu",
+      "timing_run_id": 52990681288,
+      "measured_elapsed_seconds": 31,
+      "claim": "Aggregate both job results, seal identity, positive execution, payload validators and artifact digests.",
+      "owners": [
+        "#91",
+        "#724",
+        "docs/ci-gates.md",
+        "docs/ci-contract.json"
+      ],
+      "adapter": "Validates independent software_wgsl Vulkan producer evidence",
+      "dependency_surfaces": [
+        "scripts/software_wgpu_evidence.py",
+        "scripts/check_ci_test_coverage.py",
+        "docs/ci-contract.json",
+        ".github/workflows/software-wgpu.yml",
+        "all downloaded domain evidence"
+      ],
+      "oracle": "Original comparison verdicts per payload validator.",
+      "evidence": [
+        "target/software-wgpu-aggregate.json",
+        "both same-run/attempt domain manifests"
+      ],
+      "existing_frequency": "Every PR and main push plus existing manual dispatch where enabled.",
+      "proposed": "Keep the check name. Always evaluate the trusted plan and required verdicts; omissions have a separate applicability result.",
+      "steps": [
+        {
+          "position": 1,
+          "title": "uses: actions/checkout@v4",
+          "ref": null,
+          "sha256_lf": "a4e983baed45310c3783c9bd7a642d03ac5f8f3beb4e495762b513909634b630",
+          "elapsed_seconds": 13
+        },
+        {
+          "position": 2,
+          "title": "Download current-run isolated evidence",
+          "ref": null,
+          "sha256_lf": "702958f73ccf28cf8640e4724436259ab03a99bb327cf48ec7f9acddfba68619",
+          "elapsed_seconds": 2
+        },
+        {
+          "position": 3,
+          "title": "Validate all required results and evidence",
+          "ref": null,
+          "sha256_lf": "e88b60ad99aeb4fc5bd13160cce7c22fc35a607d46ebfa982b4ec8daa228d7e1",
+          "elapsed_seconds": 7
+        },
+        {
+          "position": 4,
+          "title": "Upload aggregate report",
+          "ref": null,
+          "sha256_lf": "1072a98fb6883311851f2f0847c2677a64f6bf9ec535d3bd91fcf5ae18118c01",
+          "elapsed_seconds": 5
+        }
+      ]
+    },
+    {
+      "workflow": ".github/workflows/validation-gate.yml",
+      "job": "technical-gate",
+      "timing_run_id": 52990681341,
+      "measured_elapsed_seconds": 541,
+      "claim": "Host/static suites, Rust library and contracts, explicit backends, committed evidence integrity, fresh originals, software smoke and matched original replays.",
+      "owners": [
+        "#6",
+        "#70",
+        "#73",
+        "#80",
+        "#327",
+        "#427",
+        "#197",
+        "#119",
+        "#227",
+        "docs/ci-gates.md",
+        "docs/ci-contract.json"
+      ],
+      "adapter": "Linux host plus software_wgsl Vulkan Lavapipe; explicit backend refusal controls",
+      "dependency_surfaces": [
+        "scripts/ci-gate.sh",
+        "scripts/run_offline_tests.py",
+        "scripts/gate_oracle.py",
+        "scripts/oracle_ci_images.py",
+        "docker/",
+        "reference/",
+        "fixtures/",
+        "src/",
+        "tests/",
+        "scripts/",
+        "Cargo.*"
+      ],
+      "oracle": "Clean FLEXPART 11.2 pinned original, locked build, fresh routine reproductions, ADV-ANA-001, and original calc_etadot; #119/#197/#227 perform genuine matched replays.",
+      "evidence": [
+        "target/ci-gate/",
+        "ci-gate-report.json",
+        "run-manifest.json",
+        "raw originals and replay logs"
+      ],
+      "existing_frequency": "Every PR and main push plus existing manual dispatch where enabled.",
+      "proposed": "Keep the check name. Host and reference provenance always; all existing technical comparisons for affected or unknown changes and Tier 3.",
+      "steps": [
+        {
+          "position": 1,
+          "title": "Checkout candidate",
+          "ref": null,
+          "sha256_lf": "2810480c92a6e42aa9b5bddef758191f903dbdbf9359fc22fcc772b3d06923dd",
+          "elapsed_seconds": 5
+        },
+        {
+          "position": 2,
+          "title": "Install Rust toolchain",
+          "ref": null,
+          "sha256_lf": "89844028e9db42fc8bb7c24d89f716604974e5050c54986e923fb38a4c7e6a09",
+          "elapsed_seconds": 9
+        },
+        {
+          "position": 3,
+          "title": "Identify runner image for Cargo cache",
+          "ref": "cache-environment",
+          "sha256_lf": "45fa9875321ccd19153e7dca769bafa4100484bdff25ce2908b79f83debf1c5c",
+          "elapsed_seconds": 0
+        },
+        {
+          "position": 4,
+          "title": "Restore trusted Cargo compilation cache",
+          "ref": "cargo-cache",
+          "sha256_lf": "b05c2a2795acceb6d58d8cf4d339ce70a2c77d9c6179d5af35986966aa98b7e2",
+          "elapsed_seconds": 8
+        },
+        {
+          "position": 5,
+          "title": "Verify restored Cargo compilation bytes",
+          "ref": null,
+          "sha256_lf": "a4be9c2b4143650463724c46e3221a02802586c21355839e032b130316186c8c",
+          "elapsed_seconds": 4
+        },
+        {
+          "position": 6,
+          "title": "Run the offline Python suites",
+          "ref": null,
+          "sha256_lf": "2a1f19a8a4f2511264762667787030fb28ec79158585e89d942c7ba67e6377c6",
+          "elapsed_seconds": 71
+        },
+        {
+          "position": 7,
+          "title": "Check Rust formatting",
+          "ref": null,
+          "sha256_lf": "5c744a97c48359c21a5c3d00a682b47e141356c8fbbc161242021e7fca91d951",
+          "elapsed_seconds": 2
+        },
+        {
+          "position": 8,
+          "title": "Install Lavapipe (software Vulkan)",
+          "ref": null,
+          "sha256_lf": "42db18be2b911219da25d9722bb9524168fc4bec50fb09bac5f6871399777d4b",
+          "elapsed_seconds": 17
+        },
+        {
+          "position": 9,
+          "title": "Run full Rust library test suite",
+          "ref": null,
+          "sha256_lf": "d27d66de4b53fa57a8541ce2028dd95b5751cfbc8c38224f4c5328a2ea089a1e",
+          "elapsed_seconds": 153,
+          "cargo_selectors": [
+            "cargo test --lib -- --skip gpu::meteorology::advection_production_tests"
+          ]
+        },
+        {
+          "position": 10,
+          "title": "Prove explicit backend selection (#427)",
+          "ref": null,
+          "sha256_lf": "d5cbee3debb5a0dc5bab41b67dfe735a8e3b8ae65f592492ff153dfa2b2c17ce",
+          "elapsed_seconds": 23,
+          "cargo_selectors": [
+            "cargo test --test backend_selection -- --nocapture --test-threads=1"
+          ]
+        },
+        {
+          "position": 11,
+          "title": "Preserve validation case serialized contract",
+          "ref": null,
+          "sha256_lf": "a22200e8fff7f66f145ce3002ad8e84752bd8faa5adda6e596d400c9e3820f7d",
+          "elapsed_seconds": 4,
+          "cargo_selectors": [
+            "cargo test --test validation_case_contract"
+          ]
+        },
+        {
+          "position": 12,
+          "title": "Preserve configuration facade and parser behavior",
+          "ref": null,
+          "sha256_lf": "d07c6eb157506f40b34d0f60c4b509930db4a78164cc1dc53343e32c71d26249",
+          "elapsed_seconds": 1,
+          "cargo_selectors": [
+            "cargo test --test config_contract"
+          ]
+        },
+        {
+          "position": 13,
+          "title": "Prove cohort-independent release allocation contract (#169)",
+          "ref": null,
+          "sha256_lf": "13fc584739bbbd7d581e7069245274bc0550cff26c5b45b35901f73115ae4de3",
+          "elapsed_seconds": 1,
+          "cargo_selectors": [
+            "cargo test --test release_allocation"
+          ]
+        },
+        {
+          "position": 14,
+          "title": "Run canonical meteorology contract tests",
+          "ref": null,
+          "sha256_lf": "45ce5decd9f9dd15ee1433bd6e56819771d419c4d2e9ac18175599dadaee3d97",
+          "elapsed_seconds": 7,
+          "cargo_selectors": [
+            "cargo test --test vertical_geometry_contract",
+            "cargo test --test integration vertical_runtime",
+            "cargo test --test meteorology_contract"
+          ]
+        },
+        {
+          "position": 15,
+          "title": "Fetch the pinned original of the active reference",
+          "ref": null,
+          "sha256_lf": "75c768eaabca426884aca838fb5b745d52247f0db7b28c281f736e29098e4270",
+          "elapsed_seconds": 8
+        },
+        {
+          "position": 16,
+          "title": "Audit the committed reference evidence",
+          "ref": null,
+          "sha256_lf": "90e5a6a39d81bb17b3ae48944b296708eb30f8e74efddbd5387dd8a37b88fb69",
+          "elapsed_seconds": 1
+        },
+        {
+          "position": 17,
+          "title": "Clone pinned flex_extract 7.1.2 oracle",
+          "ref": null,
+          "sha256_lf": "7716c71fb807ec5b77fb8fa2cb9ccb24d441a036383753f32b9e9b103608ed0e",
+          "elapsed_seconds": 9
+        },
+        {
+          "position": 18,
+          "title": "Load the locked toolchains and compile the original",
+          "ref": null,
+          "sha256_lf": "d1781bf8a3ce8b7b8f7493155285574ed4a8586704cd023706cc2712531d196f",
+          "elapsed_seconds": 47
+        },
+        {
+          "position": 19,
+          "title": "Run small deterministic technical gate",
+          "ref": null,
+          "sha256_lf": "298c16084d054c18d15d80ab2f0961d3a2d99c459842070f6c54b67886e5204e",
+          "elapsed_seconds": 111
+        },
+        {
+          "position": 20,
+          "title": "Replay real production-driver samples through genuine #186 routines (#197)",
+          "ref": null,
+          "sha256_lf": "7038936a370b8ee62cabff1236686e27240c6b46d1d7ef51e4773a1d3a4d976b",
+          "elapsed_seconds": null,
+          "cargo_selectors": [
+            "cargo test --lib gpu::meteorology::advection_production_tests::test_shared_vector -- --nocapture --test-threads=1"
+          ]
+        },
+        {
+          "position": 21,
+          "title": "Compare precipitation temporal sampling with fresh original inputs (#119)",
+          "ref": null,
+          "sha256_lf": "6a1da10e65d6b1a1daa36ca4b7324ee05eea0f60420f695b9347b9d3223011c0",
+          "elapsed_seconds": 10,
+          "cargo_selectors": [
+            "cargo test --test precipitation_temporal_gpu -- --test-threads=1"
+          ]
+        },
+        {
+          "position": 22,
+          "title": "Compare resident precipitation sampling with fresh original inputs (#227)",
+          "ref": null,
+          "sha256_lf": "9c21a3b6c271a6d953358dab856c5fd6825f7ea40bf2ab4e19c64d8addb3c4ce",
+          "elapsed_seconds": 8,
+          "cargo_selectors": [
+            "cargo test --test precipitation_resident_gpu -- --test-threads=1"
+          ]
+        },
+        {
+          "position": 23,
+          "title": "Record dependency cache checksums",
+          "ref": null,
+          "sha256_lf": "d2d0e0e03fa387e3beec02e120796d07aa2d17b14788e5528e8608bc2a4eccab",
+          "elapsed_seconds": 2
+        },
+        {
+          "position": 24,
+          "title": "Upload gate artifacts (reports, logs, manifests)",
+          "ref": null,
+          "sha256_lf": "2dbc688cd399c224ff8488c12220935ce663ba00f174a4503b2c65bf0b567b33",
+          "elapsed_seconds": 8
+        }
+      ]
+    }
+  ],
+  "nested_gate": {
+    "source": "scripts/ci-gate.sh",
+    "sha256_lf": "ec6fb1e970bf1f63431e7c6cf4181bc538f6dd1a4e6e059ddd89335acab951b5",
+    "substeps": [
+      "environment and candidate identity",
+      "1 pinned clean reference-check",
+      "2 locked executable build reuse / provenance",
+      "2b environment and fresh originals: original vertical and interpolation, W, MET-A/B/C, settling, transport-top, turbulence substep, density, original-only corpus ADV-ANA-001",
+      "2c mandatory fresh flex_extract 7.1.2 calc_etadot replays",
+      "2d/2e candidate interpolation_contract and w_production_oracle",
+      "2f public vertical sampling and report checks",
+      "3 explicit software preflight",
+      "4 required analytical software advection",
+      "5 synthetic fortran-validation candidate and output audit",
+      "6 reports, provenance, independent comparison state"
+    ],
+    "selector_source": "docs/ci-gates.md §§2,4,7; all literal commands in scripts/ci-gate.sh.",
+    "freshness": "No cached gate results. Cache compiled bytes only with existing content and provenance checks."
+  },
+  "local_obligations": [
+    {
+      "claim": "Formatting, Clippy, and affected Cargo tests outside complete hosted coverage.",
+      "owners": [
+        "AGENTS.md",
+        "docs/agent-validation.md",
+        "M3 integration review C-1"
+      ],
+      "adapter": "host and owning test adapter",
+      "dependency_surfaces": [
+        "src/",
+        "tests/",
+        "examples/",
+        "Cargo.*",
+        "scripts/check_ci_test_coverage.py"
+      ],
+      "oracle": "Issue-specific.",
+      "evidence": [
+        "full command logs and exit status; adapter and any test-owned report"
+      ],
+      "existing_frequency": "Before push on affected code; owning scientific obligations still apply.",
+      "proposed": "Retain all existing local proof obligations at their existing triggers and relevant Tier 3 boundaries.",
+      "commands": [
+        "cargo fmt --all -- --check",
+        "cargo clippy",
+        "python scripts/check_ci_test_coverage.py --local-commands",
+        "cargo test --bins --examples --test accumulation_contract --test cell_index_order_admission --test convection_chain --test corpus_pbl_inputs_151 --test corpus_regional_weather_520 --test cpu_gpu_comparison --test dataset_admission --test device_wait_timeout --test eccodes_binding --test era5_etex_decoder --test grib2_cp_units --test grib_packing_decision --test horizontal_interpolation --test icon_eu_cdo_302_decision --test icon_eu_flux_decision --test icon_eu_flux_points_decision --test icon_eu_interface_pressure_decision --test icon_eu_precipitation_decision --test icon_eu_provider_contract --test icon_eu_vertical_geometry --test ifs_open_provider_contract --test integration --test interpolation_contract --test m1_v_remap_attribution_312 --test m1_w_slope_attribution --test mass_ledger --test normal_distribution_739 --test output_accumulation --test output_accumulation_hardening --test precipitation_member_mapping --test prepared_flex_extract --test prepared_weather_dataset --test readback_timeout --test scientific_output --test shared_height_era5_gpu --test temporal_gpu --test temporal_interpolation --test turbulence_boundaries_62 --test turbulence_regime_668 --test turbulence_release_state_635 --test turbulence_substep_500 --test turbulence_timestep_630 --test validation_etex --test w_production_oracle --test weather_stream",
+        "cargo test --doc",
+        "cargo test --bin bench-canonical",
+        "cargo test --features eccodes --bin m1-scale-run",
+        "cargo test --features eccodes --bin standard-run"
+      ],
+      "measured_elapsed_seconds": null
+    },
+    {
+      "claim": "Offline Python suites omitted from bare CI and shared-data reference validation.",
+      "owners": [
+        "docs/ci-gates.md",
+        "docs/agent-validation.md",
+        "scripts/run_offline_tests.py"
+      ],
+      "adapter": "none unless named by owning suite",
+      "dependency_surfaces": [
+        "scripts/run_offline_tests.py:ELSEWHERE",
+        "scripts/",
+        "fixtures/",
+        "reference/",
+        "FLEXPART_DATA_ROOT",
+        "historical pinned v1 checkout"
+      ],
+      "oracle": "Pinned FLEXPART 11.2 raw, shared-data identities and prepared outputs where required.",
+      "evidence": [
+        "suite logs, native artifact and receipt digests"
+      ],
+      "existing_frequency": "Run affected local suites under the owner environment.",
+      "proposed": "Retain all existing local proof obligations at their existing triggers and relevant Tier 3 boundaries.",
+      "commands": [
+        "python scripts/run_offline_tests.py",
+        "python scripts/check_corpus_reference_11_2.py",
+        "python scripts/check_corpus_stochastic_11_2.py",
+        "python scripts/etex/test_release_mass.py",
+        "python scripts/agent_validation.py --check comparison --case <supported-case>"
+      ],
+      "measured_elapsed_seconds": null
+    },
+    {
+      "claim": "Explicit physical device, correct shader path, no skip, and exhaustive transport scenario coverage when required.",
+      "owners": [
+        "#91",
+        "#112",
+        "#197",
+        "#198",
+        "#577",
+        "#724",
+        "#725",
+        "docs/GPU_CONTRACT.md",
+        "docs/benchmarks.md",
+        "docs/ci-gates.md"
+      ],
+      "adapter": "hardware_gpu Vulkan by default when allowed; independent software when explicitly required",
+      "dependency_surfaces": [
+        "src/gpu/",
+        "src/shaders/",
+        "src/simulation/timeloop/",
+        "tests/",
+        "fixtures/",
+        "driver and flags"
+      ],
+      "oracle": "Retained pinned fixtures, fresh original when owning issue requires it.",
+      "evidence": [
+        "gpu-preflight JSON, libtest log, exact scope and per-mode original validators and evidence"
+      ],
+      "existing_frequency": "Affected checks before push. Exhaustive for scientific qualification or changes to wgpu, advection kernels, or either driver.",
+      "proposed": "Retain all existing local proof obligations at their existing triggers and relevant Tier 3 boundaries.",
+      "commands": [
+        "cargo run --bin gpu-preflight -- --backend vulkan",
+        "FLEXPART_GPU_EXHAUSTIVE_TESTS=1 cargo test --lib gpu::meteorology::advection_production_tests -- --nocapture --test-threads=1",
+        "python scripts/check_resident_advection_evidence.py --exhaustive (once for each Production, Validation and Compaction configuration)"
+      ],
+      "measured_elapsed_seconds": null
+    },
+    {
+      "claim": "M1 eight gates: original source, release, vertical science, real GPU, trajectory, mass, reproducibility and scoped verdict.",
+      "owners": [
+        "#263",
+        "#292",
+        "#320",
+        "#424",
+        "#446",
+        "docs/research/m1-acceptance-263.md"
+      ],
+      "adapter": "registered physical Vulkan",
+      "dependency_surfaces": [
+        "fixtures/etex/m1-acceptance-263-v1/",
+        "registered source binding and historical runs",
+        "native ERA5 inputs",
+        "docs/research/m1-trajectory-registration-292.md"
+      ],
+      "oracle": "FLEXPART 11.2 d511c8cf8877a7fd1e57c48308706d0930687a62 in resolute-eccodes-2.34.1.",
+      "evidence": [
+        "acceptance.json",
+        "registered trajectory verdicts and native original outputs",
+        "#53 provenance and producer manifests"
+      ],
+      "existing_frequency": "Historical verdict frozen; affected digest bindings or milestone requalification follow owner contract.",
+      "proposed": "Retain all existing local proof obligations at their existing triggers and relevant Tier 3 boundaries.",
+      "commands": [
+        "python scripts/corpus/m1_acceptance.py verify --history",
+        "python scripts/corpus/m1_registered_run.py verify"
+      ],
+      "measured_elapsed_seconds": null
+    },
+    {
+      "claim": "M2 canonical deterministic preservation, bounded plan/ledger and scale workloads; preserve Phase F performance FAIL.",
+      "owners": [
+        "#154",
+        "#613",
+        "#614",
+        "#810",
+        "docs/benchmarks/m2-acceptance-verdict.md",
+        "docs/benchmarks/m2-phase-f-integration-v1.md"
+      ],
+      "adapter": "registered physical Vulkan",
+      "dependency_surfaces": [
+        "fixtures/scale/",
+        "fixtures/benchmarks/",
+        "src/bin/m1-scale-run*",
+        "src/simulation/weather/",
+        "src/simulation/timeloop/",
+        "M2 frozen plans and weather identities"
+      ],
+      "oracle": "Frozen canonical deterministic comparison arms and original-linked M1 evidence.",
+      "evidence": [
+        "byte-identical particle and ledger files, plan/resource identity, measured receipts, historical budgets and #614 receipts"
+      ],
+      "existing_frequency": "Retain existing evidence; repeat affected owner checks, and require maintenance of deterministic preservation on integration candidates.",
+      "proposed": "Retain all existing local proof obligations at their existing triggers and relevant Tier 3 boundaries.",
+      "commands": [
+        "Registered stage B spread, batches, device-budget and point against accepted baseline; #613 and #614 only when their owning scope calls for it."
+      ],
+      "measured_elapsed_seconds": null
+    },
+    {
+      "claim": "M3 native Gaussian Hanna forward path and stable/neutral/unstable ensembles, with deterministic preservation and unsupported inputs failing closed.",
+      "owners": [
+        "#807",
+        "#7",
+        "#52",
+        "#64",
+        "#151",
+        "#520",
+        "#625",
+        "#647",
+        "#667",
+        "docs/research/m3-integration-status.md"
+      ],
+      "adapter": "Physical Vulkan plus independent software WGSL where owned; original-only comparison has no adapter.",
+      "dependency_surfaces": [
+        "fixtures/corpus/",
+        "fixtures/turbulence/",
+        "src/gpu/",
+        "src/simulation/",
+        "src/shaders/",
+        "scripts/corpus/",
+        "scripts/evaluate/",
+        "scripts/turbulence/",
+        "registered weather, seed, release and operator identities"
+      ],
+      "oracle": "FLEXPART 11.2 d511c8cf8877a7fd1e57c48308706d0930687a62, locked modern environment and owner-registered original runs.",
+      "evidence": [
+        "raw seeds/member outputs, #52 evidence, registered #7 and #64 comparison verdicts, device and deterministic workload receipts"
+      ],
+      "existing_frequency": "Owning package gates before their adoption, full #807 acceptance at milestone. M3 remains unaccepted.",
+      "proposed": "Retain all existing local proof obligations at their existing triggers and relevant Tier 3 boundaries.",
+      "commands": [
+        "#807 acceptance and dependent commands; registered standard-run stage B repeat and deterministic M2 comparison; local controls and original-only replays from the test map."
+      ],
+      "measured_elapsed_seconds": null
+    },
+    {
+      "claim": "Extended synthetic and ETEX corpus including audit-only and original-only profiles.",
+      "owners": [
+        "#6",
+        "#48",
+        "#362",
+        "#444",
+        "docs/ci-gates.md"
+      ],
+      "adapter": "owning GPU adapter for paired candidates",
+      "dependency_surfaces": [
+        "scripts/run-etex.sh",
+        "scripts/compare-fortran.sh",
+        "fixtures/etex/",
+        "reference/",
+        "docker/",
+        "external registered inputs for full ETEX"
+      ],
+      "oracle": "Pinned original native ETEX and seed qualification.",
+      "evidence": [
+        "run manifest, raw reference and candidate artifacts, program-specific reports"
+      ],
+      "existing_frequency": "Manual or explicitly required by the owning issue.",
+      "proposed": "Retain all existing local proof obligations at their existing triggers and relevant Tier 3 boundaries.",
+      "commands": [
+        "scripts/compare-fortran.sh compose validate",
+        "scripts/run-etex.sh mini",
+        "ETEX_PROFILE=mini scripts/run-etex.sh audit",
+        "scripts/run-etex.sh all"
+      ],
+      "measured_elapsed_seconds": null
+    }
+  ],
+  "local_execution_samples": {
+    "validation_level": "timing-diagnostic baseline, no parity or trusted hardware admission",
+    "adapter_name": "NVIDIA GeForce MX150",
+    "toolchain": "rustc 1.98.1 x86_64-pc-windows-msvc",
+    "cold_library_test_build_seconds": 167,
+    "incremental_cohort_test_build_seconds": 58.7,
+    "runs": [
+      {
+        "name": "local-preflight",
+        "candidate": "a2d7e0c4b2ee6caf79063ec2a2ce8dcbc662cea5",
+        "adapter": "hardware_gpu",
+        "backend": "vulkan",
+        "driver": "582.42",
+        "executable_sha256": "bb5a0be15d0c90c46619f03a639a7138360bb0fa7bf37c047b5e181f421f721c",
+        "selector": [
+          "--backend",
+          "vulkan",
+          "--json-output",
+          "C:\\dev\\flexpart-gpu\\.worktrees\\724\\target\\ci-724\\local-preflight-evidence.json"
+        ],
+        "configuration": {
+          "WGPU_BACKEND": "vulkan",
+          "FLEXPART_GPU_SOFTWARE": "0",
+          "FLEXPART_GPU_VALIDATION": "0",
+          "FLEXPART_GPU_COMPACTION": "0",
+          "FLEXPART_GPU_EXHAUSTIVE_TESTS": "0"
+        },
+        "elapsed_seconds": 0.453,
+        "exit_code": 0,
+        "libtest": null,
+        "log_sha256": "99504d6fba1b055f22407c450738a71eb9b84a7e0d14c51f1c611e1a6fc1d3e9"
+      },
+      {
+        "name": "hardware-production",
+        "candidate": "a2d7e0c4b2ee6caf79063ec2a2ce8dcbc662cea5",
+        "adapter": "hardware_gpu",
+        "backend": "vulkan",
+        "driver": "582.42",
+        "executable_sha256": "fea697d4c9208e6aedfbbadaa9bb579948c82cb033e5d4ff0f47aca43a3cb755",
+        "selector": [
+          "gpu::meteorology::advection_production_tests",
+          "--nocapture",
+          "--test-threads=1"
+        ],
+        "configuration": {
+          "WGPU_BACKEND": "vulkan",
+          "FLEXPART_GPU_SOFTWARE": "0",
+          "FLEXPART_GPU_VALIDATION": "0",
+          "FLEXPART_GPU_COMPACTION": "0",
+          "FLEXPART_GPU_EXHAUSTIVE_TESTS": "0"
+        },
+        "elapsed_seconds": 220.125,
+        "exit_code": 1,
+        "libtest": null,
+        "log_sha256": "c9403032ce8991bcdc110c5d02cc8e63370c2fdfaf1c75d37aaab52bd8308eb9"
+      },
+      {
+        "name": "hardware-production-retry",
+        "candidate": "a2d7e0c4b2ee6caf79063ec2a2ce8dcbc662cea5",
+        "adapter": "hardware_gpu",
+        "backend": "vulkan",
+        "driver": "582.42",
+        "executable_sha256": "fea697d4c9208e6aedfbbadaa9bb579948c82cb033e5d4ff0f47aca43a3cb755",
+        "selector": [
+          "gpu::meteorology::advection_production_tests",
+          "--nocapture",
+          "--test-threads=1"
+        ],
+        "configuration": {
+          "WGPU_BACKEND": "vulkan",
+          "FLEXPART_GPU_SOFTWARE": "0",
+          "FLEXPART_GPU_VALIDATION": "0",
+          "FLEXPART_GPU_COMPACTION": "0",
+          "FLEXPART_GPU_EXHAUSTIVE_TESTS": "0"
+        },
+        "elapsed_seconds": 286.843,
+        "exit_code": 0,
+        "libtest": "test result: ok. 131 passed; 0 failed; 0 ignored; 0 measured; 736 filtered out; finished in 286.70s",
+        "log_sha256": "0f86f5922a1725132eb607ff311c4aa63bcb0618b09455bae2e36c3766b65c96"
+      },
+      {
+        "name": "hardware-cohort",
+        "candidate": "a2d7e0c4b2ee6caf79063ec2a2ce8dcbc662cea5",
+        "adapter": "hardware_gpu",
+        "backend": "vulkan",
+        "driver": "582.42",
+        "executable_sha256": "c0a6ebdc24f02c93cc70b262c4f6ec477916095a074a1c1a7396c368b113ba88",
+        "selector": [
+          "--nocapture",
+          "--test-threads=1"
+        ],
+        "configuration": {
+          "WGPU_BACKEND": "vulkan",
+          "FLEXPART_GPU_SOFTWARE": "0",
+          "FLEXPART_GPU_VALIDATION": "0",
+          "FLEXPART_GPU_COMPACTION": "0",
+          "FLEXPART_GPU_EXHAUSTIVE_TESTS": "0"
+        },
+        "elapsed_seconds": 51.125,
+        "exit_code": 0,
+        "libtest": "test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 50.98s",
+        "log_sha256": "f182376f62cba03271524014242930b7111d25e88bbbb23a46d74ec1d70233d5"
+      }
+    ]
+  }
+}

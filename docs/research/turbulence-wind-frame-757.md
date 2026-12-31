@@ -81,7 +81,7 @@ Results at `93a1b59e` on the NVIDIA GeForce MX150 (Vulkan, driver 582.42) and on
 | --- | --- | --- |
 | `frame`, `oblique`, `turning`, `weak`: 66 rows, forward driver | X and Y of both stages within the registered bound | Pass, fused and separated kernels and with compaction. Largest share of the bound 0.109 (MX150), 0.099 (WARP) |
 | `backward`: 39 rows, backward driver (separated kernels) | The same | Pass, 0.109 (MX150), 0.088 (WARP) |
-| Same wind for direction and transport | Equal bits of both samples | Pass |
+| Same wind for direction and transport | Equal bits of both samples, both drivers, also in a wind that varies with place, height and time | Pass |
 | Stored pair | Equal bits of the kept pair and of the input; equal update in every wind | Pass |
 | Calm, 6 rows | Equal bits of the start position | Pass |
 | 11 wrong rules, all of the registration for these sections | More than 10 times the bound | 38 667 to 465 372 times; without turbulence in weak wind the particles do not move at all |
@@ -103,7 +103,9 @@ content of each buffer, shader text, layouts, pipelines, bindings, dispatches, c
 - One pass. In a step with several passes the sum of the mean displacements gives the direction (`passes`, #630).
 - **Subnormal winds** (below 1.2e-38 m/s). The sampler may flush them to zero, and the MX150 and WARP do. Such a step is then a calm one and is not refused, so the
   refusal covers 1.2e-38 to 1.08e-19 m/s. A first version of the refusal test expected a refusal here and failed on the MX150; a test of its own now fixes this behaviour.
-- After a refused or incomplete gate some particles can hold a turned pair. The run has ended with an error then.
+- After an incomplete gate some particles can hold a turned pair. The run has ended with an error then. After a refused but complete gate each particle has its own pair again.
+- In a standard run an invalid prepared wind is now refused by this gate, not by the first sample of the transport. The six fatal words of the transport status are
+  still raised, but no lane has a reason, because the gate has already cleared the active flags.
 - In the first step of a bracket the scan of the wind runs twice.
 - Host winds keep the pair as (x, y) until #117 removes that route.
 - Not here: a rule above h (#643), a better rule for calm wind (#749), the pair of the step before (#630), the release velocities (#650).

@@ -510,6 +510,72 @@ fn test_wind_frame_matches_original_backward_rows() {
     check_sections(Direction::Backward, &[("backward", 39)]);
 }
 
+/// The rows have a wind that is constant in space, and backward also in time. Here it varies with place,
+/// height and time, so a direction from another start or another time has other words.
+fn check_varying_weather(direction: Direction) {
+    const LANES: usize = 130;
+    let ctx = Arc::new(pollster::block_on(GpuContext::new()).expect("required WGSL adapter"));
+    let table = FrameTable::read();
+    let weather = Weather::new(&table.grid(), 0.0, |analysis, k, i, j| {
+        let [t, z, x, y] = [analysis, k, i, j].map(|index| index as f32);
+        [
+            6.0 * (0.9 * x + 0.3 * y + 0.7 * z + 1.3 * t).sin(),
+            7.0 * (0.5 * x - 0.4 * y + 0.9 * z - 1.9 * t).cos(),
+        ]
+    });
+    let mut driver = Driver::new(&ctx, &table, direction, LANES);
+    let mut slot = CanonicalMeteorologySlot::default();
+    let canonical = driver.adopt(&weather, &mut slot);
+    driver.step(&weather, &canonical).unwrap();
+    driver.prescribe(|lane, particle| {
+        [particle.cell_x, particle.cell_y] =
+            [3 + (lane % 9) as i32, 100 + ((7 * lane) % 60) as i32];
+        [particle.pos_x, particle.pos_y] = [0.007 * lane as f32, 0.9 - 0.006 * lane as f32];
+        particle.pos_z = 20.0 + 6.0 * lane as f32;
+        [particle.turb_u, particle.turb_v] = [3.0 - 0.02 * lane as f32, 1.0 + 0.01 * lane as f32];
+    });
+    let before = driver.particles();
+    driver.step(&weather, &canonical).unwrap();
+    let observed = driver.observe(LANES);
+
+    let transport: Vec<u32> = observed.winds[..3 * LANES]
+        .iter()
+        .map(|wind| wind.to_bits())
+        .collect();
+    let several: std::collections::BTreeSet<_> = transport[..LANES].iter().collect();
+    assert!(several.len() > 100, "{direction:?}: {}", several.len());
+    assert_eq!(observed.start_winds, transport, "{direction:?}");
+    let mut worst = 0.0_f64;
+    for (lane, (before, corrected)) in before.iter().zip(&observed.corrected).enumerate() {
+        let pair = [before.turb_u, before.turb_v];
+        let kept = [observed.kept[lane], observed.kept[LANES + lane]];
+        assert_eq!(kept, pair.map(f32::to_bits), "{direction:?} lane {lane}");
+        let [along, across] = pair.map(f64::from);
+        let [u, v] = [0, 1].map(|k| f64::from(observed.winds[k * LANES + lane]));
+        let expected = [u * along - v * across, v * along + u * across].map(|x| x / u.hypot(v));
+        let found = [corrected.turb_u, corrected.turb_v].map(f64::from);
+        for (found, expected) in found.iter().zip(expected) {
+            worst = worst.max((found - expected).abs() / along.hypot(across));
+        }
+    }
+    println!("WIND-FRAME-757 varying weather {direction:?}: turn error {worst:.1e}");
+    // As for the weakest winds: six operations, relative to the speed of the pair.
+    assert!(
+        worst <= 32.0 * f64::from(f32::EPSILON),
+        "{direction:?}: {worst}"
+    );
+}
+
+#[test]
+fn test_wind_frame_takes_the_wind_of_the_start_forward() {
+    check_varying_weather(Direction::Forward);
+}
+
+#[test]
+fn test_wind_frame_takes_the_wind_of_the_start_backward() {
+    check_varying_weather(Direction::Backward);
+}
+
 /// Line of the gate that a wrong rule replaces.
 const RULE: &str = "let move_m_s = turned(wind, pair);";
 

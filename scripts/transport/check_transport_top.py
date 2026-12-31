@@ -277,6 +277,22 @@ def particle_field(data, lane, offset, fmt):
     return struct.unpack_from('<'+fmt, data, lane*96+offset)[0]
 
 
+TURBULENT_PAIR = slice(52, 60)
+
+
+def require_zero_turbulent_pair(data, lane, name):
+    """These runs have no turbulent velocity. Its turn by the wind can only change the sign of a zero (#757)."""
+    require(all(particle_field(data, lane, offset, 'f') == 0 for offset in (52, 56)), 'turbulent pair of the '+name+' state')
+
+
+def stopped_particle(initial, corrected, lane):
+    """The corrected record without its active flag, and with the pair of the state in place of the turned one."""
+    expected = bytearray(corrected[lane*96:(lane+1)*96])
+    struct.pack_into('<I', expected, 20, particle_field(corrected, lane, 20, 'I') & ~1)
+    expected[TURBULENT_PAIR] = initial[lane*96:(lane+1)*96][TURBULENT_PAIR]
+    return bytes(expected)
+
+
 def check_flagged(path, report, software, hardware, fixture, baseline):
     """Audit genuine #213 rows without adding a trajectory comparison tolerance."""
     require(report['flagged_oracle_fixture_sha256'] == digest(fixture.read_bytes()), 'flagged oracle hash')
@@ -332,12 +348,13 @@ def check_flagged(path, report, software, hardware, fixture, baseline):
                 require(particle_field(corrected,lane,8,'f')==f32(ref['returned_z_m']), 'flagged exact corrected height')
             require(initial[lane*96+24:lane*96+40]==corrected[lane*96+24:lane*96+40]==published[lane*96+24:lane*96+40], 'stop changed mass')
             # Only movement and mean-velocity words belong to advection.
-            for offset in (52,56,60,64,68,72,76,80,84,88,92):
+            require_zero_turbulent_pair(initial,lane,'initial')
+            require_zero_turbulent_pair(corrected,lane,'corrected')
+            for offset in (60,64,68,72,76,80,84,88,92):
                 require(initial[lane*96+offset:lane*96+offset+4]==corrected[lane*96+offset:lane*96+offset+4], 'unrelated particle word changed')
             require(bool(particle_field(published,lane,20,'I')&1) == (bits==0), 'scientific termination flag')
             if bits:
-                expected=bytearray(corrected[lane*96:(lane+1)*96]); struct.pack_into('<I',expected,20,particle_field(corrected,lane,20,'I')&~1)
-                require(bytes(expected)==published[lane*96:(lane+1)*96], 'stopped lane received downstream physics')
+                require(stopped_particle(initial,corrected,lane)==published[lane*96:(lane+1)*96], 'stopped lane received downstream physics')
         if ref['direction']==-1 and ref['scenario']==4:
             second=device['second_step']
             require(second is not None and bytes(second['published_bytes'])==published and second['stop_words']==[0]*131 and second['source_hits']==0, 'incomplete two-step termination')
@@ -370,14 +387,15 @@ def check_lifecycle(report, software, hardware):
                 if lane>=129 or stops[lane]:
                     require(published[lane*96:(lane+1)*96]==after[lane*96:(lane+1)*96] and second['stop_words'][lane]==0, 'stopped lane changed next timestep')
                 if lane<129:
+                    require_zero_turbulent_pair(initial,lane,'initial')
+                    require_zero_turbulent_pair(corrected,lane,'corrected')
                     if stops[lane]:
                         require(initial[lane*96+24:lane*96+40]==published[lane*96+24:lane*96+40], 'mixed stopped mass loss')
                     else:
                         require(0<particle_field(published,lane,24,'f')<particle_field(initial,lane,24,'f'), 'active downstream physics not executed')
                     require(bool(particle_field(published,lane,20,'I')&1)==(stops[lane]==0), 'mixed active flag')
                     if stops[lane]:
-                        expected=bytearray(corrected[lane*96:(lane+1)*96]);struct.pack_into('<I',expected,20,particle_field(corrected,lane,20,'I')&~1)
-                        require(bytes(expected)==published[lane*96:(lane+1)*96], 'mixed stopped physics mutation')
+                        require(stopped_particle(initial,corrected,lane)==published[lane*96:(lane+1)*96], 'mixed stopped physics mutation')
     return {'success':'PASS','fatal_atomicity':'PASS','two_step':'PASS','inactive_tail':'PASS'}
 
 

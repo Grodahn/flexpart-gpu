@@ -75,11 +75,6 @@ pub(super) const MISSING: [(&str, &str, &str); 9] = [
         "#757",
     ),
     (
-        "normal_numbers_limited_to_three_standard_deviations",
-        "missing",
-        "#739",
-    ),
-    (
         "first_profile_uses_the_height_after_the_transport",
         "differs",
         "#642",

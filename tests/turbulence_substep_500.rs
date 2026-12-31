@@ -4,6 +4,9 @@
 //! tolerance registered there. Diagnostic sources change only the production text they name; they
 //! return a profile, or read prescribed random numbers from the unused mass lanes.
 //!
+//! The kernels limit their normal numbers since #739. Their own numbers are therefore compared with the
+//! original rows of `fixtures/turbulence/normal-limit-739-v1`; prescribed numbers keep the first fixture.
+//!
 //! The 16 variants that attributed the former differences are in the revision `b7bba46e`.
 //!
 //! The rows and the negative control with the former exponents 1/3 and 2/3 are registered in
@@ -36,6 +39,8 @@ const PRODUCTION: &str = concat!(
     include_str!("../src/shaders/langevin_fused.wgsl"),
 );
 const FIXTURE: &str = "fixtures/turbulence/substep-500-v1";
+/// The same cases with the numbers that the kernels draw since #739, limited to -3 and 3.
+const LIMITED_FIXTURE: &str = "fixtures/turbulence/normal-limit-739-v1";
 const PHILOX_KEY: [u32; 2] = [3_737_180_555, 305_419_896];
 /// Registered tolerance: absolute [m/s] and relative.
 const TOLERANCE: f64 = 1.0e-4;
@@ -68,9 +73,9 @@ struct Cases {
     groups: Vec<Group>,
 }
 
-fn fixture(name: &str) -> String {
+fn fixture(directory: &str, name: &str) -> String {
     let path = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join(FIXTURE)
+        .join(directory)
         .join(name);
     std::fs::read_to_string(&path).unwrap_or_else(|error| panic!("{}: {error}", path.display()))
 }
@@ -81,8 +86,8 @@ fn floats(line: &str) -> Vec<f32> {
         .collect()
 }
 
-fn read_cases() -> Cases {
-    let input = fixture("input.txt");
+fn read_cases(directory: &str) -> Cases {
+    let input = fixture(directory, "input.txt");
     let mut lines = input.lines();
     let mut next = || lines.next().expect("complete input");
     let counts: Vec<usize> = next().split(' ').map(|v| v.parse().unwrap()).collect();
@@ -124,8 +129,8 @@ fn read_cases() -> Cases {
 }
 
 /// Original rows by their text key without the values, for example `T short 1 5 4`.
-fn read_original() -> HashMap<String, Vec<f64>> {
-    fixture("output.txt")
+fn read_original(directory: &str) -> HashMap<String, Vec<f64>> {
+    fixture(directory, "output.txt")
         .lines()
         .map(|line| {
             let fields: Vec<&str> = line.split_whitespace().collect();
@@ -262,7 +267,7 @@ fn write_report(ctx: &GpuContext, name: &str, mut report: Value) {
     report["schema"] = json!(format!("flexpart-gpu.hanna-gradient-{name}.v1"));
     report["adapter"] = json!(GpuAdapterEvidence::from_context(ctx));
     report["shader_sha256"] = json!(sha256_hex(PRODUCTION.replace("\r\n", "\n").as_bytes()));
-    report["original_sha256"] = json!(sha256_hex(fixture("output.txt").as_bytes()));
+    report["original_sha256"] = json!(sha256_hex(fixture(FIXTURE, "output.txt").as_bytes()));
     let directory = Path::new(env!("CARGO_MANIFEST_DIR")).join(REPORTS);
     std::fs::create_dir_all(&directory).expect("report directory");
     let mut bytes = serde_json::to_vec_pretty(&report).expect("report");
@@ -471,8 +476,8 @@ fn compare_full_profile(
 #[test]
 fn test_turbulence_hanna_profiles_match_original() {
     let ctx = gpu_context::open().expect("device execution required");
-    let cases = read_cases();
-    let original = read_original();
+    let cases = read_cases(FIXTURE);
+    let original = read_original(FIXTURE);
     let pbl = boundary_layer(&cases);
     let ProfileRows { hanna, hanna_short } = profile_rows(&cases, &original);
     let former = former_exponents();
@@ -632,6 +637,7 @@ const VELOCITIES: [&str; 2] = ["displacement velocity", "velocity memory"];
 /// One compared step: candidate and original of both `VELOCITIES` [m/s].
 struct VelocityRow {
     context: String,
+    lane: String,
     regime: usize,
     pairs: [(f64, f64); 2],
 }
@@ -669,6 +675,7 @@ fn velocity_rows(
             let origin = f64::from(start.start_m);
             rows.push(VelocityRow {
                 context,
+                lane: lane_context(group, lane),
                 regime: start.regime,
                 pairs: [
                     (
@@ -707,13 +714,58 @@ fn velocity_summary(rows: &[VelocityRow]) -> Value {
     summary
 }
 
+/// The production source without the limit of the normal numbers.
+fn unlimited_source() -> String {
+    replace(
+        &PRODUCTION.replace("\r\n", "\n"),
+        1,
+        "return clamp(normals, vec2<f32>(-NORMAL_LIMIT), vec2<f32>(NORMAL_LIMIT));",
+        "return normals;",
+    )
+}
+
+/// Without the limit the comparison must fail, and only in lanes whose numbers were limited (#739).
+fn check_unlimited_control(cases: &Cases, rows: &[VelocityRow]) {
+    let limited: Vec<String> = cases
+        .groups
+        .iter()
+        .flat_map(|group| {
+            (0..group.lanes.len())
+                .filter(|&lane| {
+                    group
+                        .noise
+                        .iter()
+                        .any(|step| step[lane].iter().any(|eta| eta.abs() >= 3.0))
+                })
+                .map(|lane| lane_context(group, lane))
+        })
+        .collect();
+    let outside: Vec<&VelocityRow> = rows
+        .iter()
+        .filter(|row| {
+            row.pairs
+                .iter()
+                .any(|(value, expected)| !within(*value, *expected, TOLERANCE))
+        })
+        .collect();
+    assert!(!outside.is_empty(), "the control without the limit passed");
+    for row in outside {
+        assert!(limited.contains(&row.lane), "other lane: {}", row.context);
+    }
+}
+
+fn lane_context(group: &Group, lane: usize) -> String {
+    format!("{} lane {}", group.id, lane + 1)
+}
+
 #[test]
 fn test_turbulence_substep_production_matches_original() {
     let ctx = gpu_context::open().expect("device execution required");
-    let cases = read_cases();
-    let original = read_original();
-    let pbl = boundary_layer(&cases);
+    let prescribed_side = (read_cases(FIXTURE), read_original(FIXTURE));
+    let limited_side = (read_cases(LIMITED_FIXTURE), read_original(LIMITED_FIXTURE));
+    let pbl = boundary_layer(&prescribed_side.0);
     let production = LangevinFusedDispatchKernel::new(&ctx);
+    let unlimited = diagnostic_kernel(&ctx, &unlimited_source());
     let prescribed = diagnostic_kernel(&ctx, &prescribed_source(PRODUCTION));
     let former = diagnostic_kernel(&ctx, &prescribed_source(&former_exponents()));
 
@@ -723,23 +775,32 @@ fn test_turbulence_substep_production_matches_original() {
         ("fused", RunPath::Fused(&production), 1488),
         ("separated", RunPath::Separated, 1488),
         ("prescribed_former", RunPath::Prescribed(&former), 1776),
+        ("fused_unlimited", RunPath::Fused(&unlimited), 1488),
     ];
     let mut summaries = serde_json::Map::new();
     let (mut compared, mut largest) = (0, 0.0_f64);
     let mut failures = Vec::new();
     for (name, path, steps) in &paths {
         let mut rows = Vec::new();
+        let (cases, original) = match path {
+            RunPath::Prescribed(_) => &prescribed_side,
+            RunPath::Fused(_) | RunPath::Separated => &limited_side,
+        };
         for (index, group) in cases.groups.iter().enumerate() {
             // The drift group uses two-level numbers that the generator of the kernels cannot draw.
             if group.id == "drift" && !matches!(path, RunPath::Prescribed(_)) {
                 continue;
             }
-            let result = run_group(&ctx, &pbl, &cases, index, path);
-            rows.extend(velocity_rows(&cases, group, &original, &result));
+            let result = run_group(&ctx, &pbl, cases, index, path);
+            rows.extend(velocity_rows(cases, group, original, &result));
         }
         assert_eq!(rows.len(), *steps, "{name}");
         summaries.insert((*name).to_string(), velocity_summary(&rows));
         if *name == "prescribed_former" {
+            continue;
+        }
+        if *name == "fused_unlimited" {
+            check_unlimited_control(cases, &rows);
             continue;
         }
         compared += rows.len();

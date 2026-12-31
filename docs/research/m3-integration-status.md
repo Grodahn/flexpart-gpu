@@ -93,7 +93,7 @@ CI passed on both revisions in the technical gate, software WGSL, native decoder
 [navigation](https://github.com/Grodahn/flexpart-gpu/actions/runs/52838016909),
 [extended](https://github.com/Grodahn/flexpart-gpu/actions/runs/52838024761).
 The [research control of #739](https://github.com/Grodahn/flexpart-gpu/actions/runs/52838020843)
-[fails as recorded](../ci-gates.md#research-control-not-a-gate); this is no pass.
+[fails as recorded](https://github.com/Grodahn/flexpart-gpu/blob/7140d99ef6bd6d99eaade57ee6a6ffb5042a46e0/docs/ci-gates.md#research-control-not-a-gate); this is no pass.
 
 ## Effect on the deterministic mode, M1 and M2
 
@@ -121,5 +121,6 @@ Twice, `main` and the branch ran the same frozen M2 workloads of stage B, each w
   lists all such tests.
 - `scripts/windows/test_decoder_checks.py` fails with the Git setting `core.autocrlf=true`, also on `main`. It passes with `false`, but in a
   working tree with CRLF files that setting makes `scripts/test_check_original_fixtures.py` fail. CI runs both without this conflict.
-- A particle above the mixing height is moved into the boundary layer (#642, #643). The normal numbers have no limit (#739).
+- A particle above the mixing height is moved into the boundary layer (#642, #643). The normal numbers of this
+  revision have no limit; the [limit of #739](normal-distribution-739.md) came later.
 - The backward driver still needs the legacy weather bracket, and a run in several cohorts refuses turbulence.

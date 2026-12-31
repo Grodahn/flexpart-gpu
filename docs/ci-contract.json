@@ -403,10 +403,10 @@
    }
   },
   ".github/workflows/normal-distribution-739.yml": {
-   "preamble": "492aef5c5eeafa4980a249be58747f62913ef503dd4711b766d2bb47852dbac2",
+   "preamble": "9a09ee9d1f6956270b203b40e9e50dc6f6a39e5514897933d5be994992e91b7f",
    "jobs": {
-    "unbounded-baseline": {
-     "header": "2e190c52175a1f08c87763ec85281f7df8c729cd02ea64f71c6671688708dfb2",
+    "limited-normals": {
+     "header": "fc9356bd4d1fa6eb9dfdd77c227ed30fd320aa18789f882e8662f9fd3e80ffa9",
      "steps": [
       [
        "uses: actions/checkout@v4",
@@ -421,16 +421,12 @@
        "523e8e482f376517d27fb30f19ab3d66721c905b73953c37c38e0f57ee25f0fd"
       ],
       [
-       "Capture baseline and stable-log normal readbacks",
-       "dea1643d60b7585c3a1c2b8a1925370b9ff384eabdc4efe78704f203bb7d5952"
+       "Judge the limited normal numbers of both kernels",
+       "720db0f76c4b5bdb66e6d666b17b1b1999343f22752481f7e81bdb88c0bd045d"
       ],
       [
-       "Check the stable-log upper grid and distribution",
-       "6e7dc07f10f9d0ea358800c9ef9687ac7ec911f3f69949bc108d0e2b9b8ba805"
-      ],
-      [
-       "Record the unbounded baseline comparison",
-       "5a705e77637ed51ac98c1d880c92cba91d5bfc8353ee942f391f16a1b1e78031"
+       "Compare the step effect and the original substeps",
+       "185d37c233e0735b20fec8f8454c90dcc37668ea2d4983e453a29234b6fdb884"
       ],
       [
        "Retain probe readbacks and comparison",

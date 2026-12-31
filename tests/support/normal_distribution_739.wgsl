@@ -3,7 +3,7 @@
 @group(0) @binding(1) var<storage, read_write> output: array<vec2<f32>>;
 
 fn normals(words: vec2<u32>) -> vec2<f32> {
-    return box_muller_normals(u32_to_uniform01(words.x), u32_to_uniform01(words.y));
+    return limited_normals(u32_to_uniform01(words.x), u32_to_uniform01(words.y));
 }
 
 @compute @workgroup_size(64)

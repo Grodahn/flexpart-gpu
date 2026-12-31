@@ -26,7 +26,7 @@ CPU modules `src/physics/hanna.rs` and `src/physics/langevin.rs` are diagnostic 
 Each turbulent velocity component keeps a memory that decays with its Lagrangian time scale
 T\_L and receives Gaussian forcing. For `dt / T_L < 0.5` a first-order form is used, otherwise
 the exact Ornstein–Uhlenbeck solution. The Gaussian numbers come from Philox4x32-10 and a
-Box–Muller transform.
+Box–Muller transform. Each number is limited to -3 and 3, as in the original (#739).
 
 The vertical component also has a **drift correction** (Thomson, 1987; density term after Stohl
 and Thomson, 1999). Without it, particles would collect where σ\_w is small, and a well-mixed

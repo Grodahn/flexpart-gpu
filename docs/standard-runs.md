@@ -14,7 +14,6 @@ comparison with FLEXPART 11.2. These known parts of the turbulence are missing o
 | Turbulent velocity at the release. It starts at zero | #650 |
 | Adaptive turbulence time step. The number of substeps is fixed | #630 |
 | Horizontal turbulent displacement along and across the mean wind. It is added as (x, y) | #757 |
-| Limit of the normal numbers to 3 standard deviations | #739 |
 | Height of the first Hanna profile of a step. It is the height after the transport, not the start height | #642 |
 | Conditions of the Petterssen corrector. It runs in every step, and the displacement uses the turbulent velocity of the previous step | #630 |
 

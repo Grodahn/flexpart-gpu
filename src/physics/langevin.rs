@@ -24,6 +24,10 @@ use crate::physics::PhiloxRng;
 
 const BOX_MULLER_U_MIN: f32 = f32::MIN_POSITIVE;
 const BOX_MULLER_U_MAX: f32 = 1.0 - f32::EPSILON;
+/// Largest magnitude of a normal number in the original [standard deviations].
+const NORMAL_LIMIT: f32 = 3.0;
+/// Smallest uniform number above 0: 2^-24.
+const UNIFORM_STEP: f32 = 1.0 / 16_777_216.0;
 
 /// Integration settings for one Langevin turbulence update.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -135,7 +139,8 @@ fn update_vertical_component(
 
 /// Convert two uniforms in `[0, 1)` to two standard normals using Box-Muller.
 ///
-/// The clamping keeps behavior stable for edge values near 0.
+/// Without a limit, for the convective closure (`physics::cbl`, #669). The Gaussian branch uses
+/// [`limited_normals`].
 #[must_use]
 pub fn box_muller_normals(u0: f32, u1: f32) -> (f32, f32) {
     let radius_uniform = u0.clamp(BOX_MULLER_U_MIN, BOX_MULLER_U_MAX);
@@ -145,6 +150,18 @@ pub fn box_muller_normals(u0: f32, u1: f32) -> (f32, f32) {
     (radius * theta.cos(), radius * theta.sin())
 }
 
+/// Two normal numbers with the limit of `random_mod::gasdev1`.
+///
+/// Counterpart of `limited_normals` in `src/shaders/langevin_update.wgsl`, which owns the
+/// FLEXPART 11.2 origin and the differences (#739).
+#[must_use]
+pub fn limited_normals(u0: f32, u1: f32) -> (f32, f32) {
+    let radius = (-2.0 * u0.max(UNIFORM_STEP).ln()).sqrt();
+    let theta = 2.0 * PI * u1;
+    let limited = |normal: f32| normal.clamp(-NORMAL_LIMIT, NORMAL_LIMIT);
+    (limited(radius * theta.cos()), limited(radius * theta.sin()))
+}
+
 /// Sample one deterministic `LangevinNoise` tuple from Philox uniforms.
 ///
 /// This consumes one Philox block (`next_uniform4`) and transforms it into
@@ -152,8 +169,8 @@ pub fn box_muller_normals(u0: f32, u1: f32) -> (f32, f32) {
 #[must_use]
 pub fn sample_langevin_noise(rng: &mut PhiloxRng) -> LangevinNoise {
     let [u0, u1, u2, u3] = rng.next_uniform4();
-    let (eta_u, eta_v) = box_muller_normals(u0, u1);
-    let (eta_w, _) = box_muller_normals(u2, u3);
+    let (eta_u, eta_v) = limited_normals(u0, u1);
+    let (eta_w, _) = limited_normals(u2, u3);
     LangevinNoise {
         eta_u,
         eta_v,
@@ -291,6 +308,22 @@ mod tests {
         assert!((updated.u - 1.6).abs() < 1.0e-6);
         assert!((updated.v + 0.8).abs() < 1.0e-6);
         assert!((updated.w - 0.4).abs() < 1.0e-6);
+    }
+
+    #[test]
+    fn test_limited_normals_edges_follow_the_registered_transform() {
+        // The radius of the smallest uniform number is 5.77, so both numbers of a diagonal reach 3.
+        assert_eq!(limited_normals(0.0, 0.125), (3.0, 3.0));
+        assert_eq!(limited_normals(0.0, 0.5).0, -3.0);
+        assert_eq!(
+            limited_normals(0.0, 1.0 / 64.0),
+            limited_normals(UNIFORM_STEP, 1.0 / 64.0)
+        );
+        let largest = 1.0 - UNIFORM_STEP;
+        let (first, second) = limited_normals(largest, largest);
+        assert!((first - 3.452_67e-4).abs() < 1.0e-9 && second.abs() < 1.0e-9);
+        // Inside the limit nothing changes.
+        assert_eq!(limited_normals(0.5, 0.3), box_muller_normals(0.5, 0.3));
     }
 
     #[test]

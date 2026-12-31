@@ -65,7 +65,7 @@ fn route_draw(slot: u32, stream: u32, local_index: u32, draw: u32) -> RouteDraw 
     let counter = counter_add(base, stream * ((draws + 3u) / 4u) + draw / 4u);
     let block = philox4x32_10(counter, vec2<u32>(params.key0, params.key1));
     let words = select(block.xy, block.zw, (draw & 2u) != 0u);
-    let normals = box_muller_normals(u32_to_uniform01(words.x), u32_to_uniform01(words.y));
+    let normals = limited_normals(u32_to_uniform01(words.x), u32_to_uniform01(words.y));
     return RouteDraw(select(normals.x, normals.y, (draw & 1u) != 0u), draw & 1u, counter, words);
 }
 

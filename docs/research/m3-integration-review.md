@@ -60,7 +60,7 @@ rate one subject differently, the higher severity counts.
 | A2-5 | LOW | Finite test by comparison in `tropopause_height.wgsl` | Deferred to #651, before a consumer reads the height |
 | B1-01, B1-03, B2-3 | LOW | Status report older than the candidate, list of tests outside CI incomplete | **Corrected** |
 | B1-02 | LOW | Two documents disagreed about the hardware runs of #746 | **Corrected** after the registered procedure ran |
-| B1-04 | LOW | The red #739 job was not explained beside the gates | **Corrected** in [ci-gates](../ci-gates.md#research-control-not-a-gate) |
+| B1-04 | LOW | The red #739 job was not explained beside the gates | **Corrected** in [ci-gates](https://github.com/Grodahn/flexpart-gpu/blob/7140d99ef6bd6d99eaade57ee6a6ffb5042a46e0/docs/ci-gates.md#research-control-not-a-gate) |
 | B1-05 | LOW | Three logs of CI steps are not in the checked artifact list | Deferred to #724. The steps ran and passed |
 | B2-5 | LOW | New owners were missing in the navigation | **Corrected** |
 | B2-6 | LOW | The #520 observer had no removal condition | **Corrected** in the [#520 report](corpus-runner-520.md) |

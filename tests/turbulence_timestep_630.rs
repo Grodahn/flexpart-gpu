@@ -566,17 +566,17 @@ fn close(value: f32, expected: f64) -> bool {
     error <= VELOCITY_M_S || error <= RELATIVE * expected.abs().max(f64::from(value).abs())
 }
 
-/// Standard normal of the reference words, with the limits of the production Box-Muller step.
+/// Normal number of the reference words, with the registered zero and limit of #739.
 fn reference_normal(words: [u32; 2], component: u32) -> f64 {
-    let radius = f64::from(u32_to_uniform01(words[0])).clamp(f64::from(f32::MIN_POSITIVE), 1.0);
+    let radius = f64::from(u32_to_uniform01(words[0])).max(2.0_f64.powi(-24));
     let angle = std::f64::consts::TAU * f64::from(u32_to_uniform01(words[1]));
     let radius = (-2.0 * radius.ln()).sqrt();
-    radius
-        * if component == 0 {
-            angle.cos()
-        } else {
-            angle.sin()
-        }
+    let direction = if component == 0 {
+        angle.cos()
+    } else {
+        angle.sin()
+    };
+    (radius * direction).clamp(-3.0, 3.0)
 }
 
 /// The random numbers that were already used, by address and by value.

@@ -50,7 +50,7 @@ independent links and runs gave equal bytes ([receipt](../../fixtures/turbulence
 What follows for a candidate:
 
 1. **The distribution is a normal one that is limited to 3 standard deviations.** Its second moment is 0.9950. The normal numbers of the candidate
-   have no limit. The registered rule follows the original, so the initial draw needs a clamp to -3 and 3.
+   had no limit at that time (now they have, #739). The registered rule follows the original, so the initial draw needs a clamp to -3 and 3.
 2. **Particles of the original share numbers.** The table has 6,000,000 entries. The 983,040 releases use only 904,970 different start positions.
    For many more particles than table entries, the mean of the original does not converge to 0 but to the mean of the table. This limits every
    comparison with very large original ensembles (#64).
@@ -147,8 +147,8 @@ The two suspected defects of the original are recorded in [#740](https://github.
   undefined sign (`turbulence_mod.f90:90-151`). The candidate has no restart of particles. Nothing was corrected.
 - **Suspected defect of the original (source, not run).** The restart file is written after the release of the same time (`timemanager_mod.f90:353,414-415`). The restarted
   run calls `releaseparticles` for this time again (`initialise_mod.f90:152-225`). No guard was found, so particles of a running release could be released twice.
-- **Transport of the candidate (source, not run).** The transport numbers have no limit of 3. If the first uniform number is 0 (probability 2^-24 for each pair), the
-  clamp to 1.2e-38 gives a radius of 13.2 standard deviations; the next largest is 5.8.
+- **Transport of the candidate, corrected in #739.** The transport numbers had no limit of 3. If the first uniform number is 0 (probability 2^-24 for each pair), the
+  clamp to 1.2e-38 gave a radius of 13.2 standard deviations; the next largest is 5.8.
 
 ## Repeat
 

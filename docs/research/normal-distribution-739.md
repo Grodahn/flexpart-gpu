@@ -4,8 +4,11 @@ Decision preparation for [#739](https://github.com/Grodahn/flexpart-gpu/issues/7
 the production release work of [#650](https://github.com/Grodahn/flexpart-gpu/issues/650).
 Reference revision `d511c8cf8877a7fd1e57c48308706d0930687a62`, environment
 `resolute-eccodes-2.34.1`. Scope is the M3 Gaussian PBL branch with CTL ≥ 0.1 and
-CBL off. The maintainer decision is pending. The unmodified
-candidate was measured on Lavapipe and on the MX150.
+CBL off.
+
+**Decided and implemented.** The maintainer decided to [follow 11.2](https://github.com/Grodahn/flexpart-gpu/issues/739#issuecomment-8238598329).
+The kernels now limit each number to -3 and 3; see [Implementation](#implementation). The sections before it are the research on the
+candidate without a limit, up to revision `7140d99e`. Their tools and modes are in that revision.
 
 ## What the original samples
 
@@ -101,6 +104,8 @@ present zero guard alone adds about `4.21e-6` to a component's second
 moment. These are analytical predictions.
 
 ## Decision proposed
+
+Accepted for the transport as written here. The release belongs to #650.
 
 Apply the component clamp to the output of the fixed-cost polar-angle
 transform in the Gaussian PBL release and transport consumers. In the
@@ -306,69 +311,75 @@ largest observed effect is about 2e-4 standard deviations, at the largest radial
 The test-only stable logarithm passes its control on this adapter too: radius 0.000345267, 1,560 changed components, largest change
 2.2e-5. This experiment was defined after the first observation. It is no registered evidence for a production choice.
 
-## Deferred commands
+## Implementation
 
-Run only after the maintainer releases the workstation from #614 and
-under the repository hardware coordination policy. For software, use a
-separate Linux GitHub-hosted runner with Lavapipe provisioned by
-[Software WGSL smoke](../../.github/workflows/software-wgpu.yml), or an
-independently provisioned equivalent outside the measurement workstation.
-Use unique output directories for each revision and adapter, from the
-root of the checkout. The current unbounded revision is expected to
-produce a capture and then fail the compatibility comparator. Retain
-that failing verdict as the baseline control. On the proposed revision
-the same comparator must exit zero.
+`limited_normals` in [`langevin_update.wgsl`](../../src/shaders/langevin_update.wgsl) is the only device source. Both kernels compile it; their two
+copies of the former transform are gone. The rules were [registered](../../fixtures/turbulence/normal-limit-739-v1/registration.json) in commit
+`6e56dc6c`, before the first device run of the new transform.
+
+| Item | Rule |
+| --- | --- |
+| Limit | Each number on its own, -3 to 3, before it is multiplied with the coefficient of the step |
+| Radial word 0 | takes 2^-24, the next grid point. The original draws a new pair, which fixed addresses do not allow |
+| Logarithm near one | for d = 1 - u up to 2^-8 the series `-d (1 + d (1/2 + d/3))` |
+| Random addresses | not changed: key, counters, blocks and lanes |
+| Convective closure (#669) | not changed. In 11.2 only the start velocity (`init_cbl_vel`) uses numbers without a limit; the step and `reinit_particle` use limited ones. #669 decides each call |
+
+### Result on the MX150
+
+Revision `7036d95baf2ee9432c2a8ae90ff479f3d58016f6`, NVIDIA GeForce MX150, Vulkan, driver 582.42, 2026-12-31. **All registered rules pass.**
+
+- **Numbers:** 393,216 for each kernel, equal bits in both, 540 at exactly +3 and 515 at -3, none outside. All 66 tests of each kernel and all 12 forced
+  pairs pass. Second moment 0.99962; without the limit it was 1.00448 for the same words. The expected value is 0.99501; the difference is within the
+  registered test.
+- **Largest radial word:** radius 0.000345267, the exact value. The logarithm of the device alone gives 0.000128066 and still fails.
+- **One step:** 65,536 particles in each of six regimes, both kernels. Velocity, height and reflection follow the prediction from the same words, and the
+  variance does within 5e-7. No particle reached a boundary in this step, so it does not test a reflection; [#62](pbl-vertical-boundaries-62.md) does.
+- **Runs without turbulence:** the four frozen stage B workloads of M2 give the same particles, ledgers, plans and device memory as `main` `7140d99e`.
+  The receipts do not count compute passes; no code that dispatches them changed.
+- **Run on real weather:** [two equal runs](../standard-runs.md#run-with-the-density-drift) with turbulence; mass and memory as before.
+- **Substeps of #500:** 4752 comparisons, largest difference 6.1e-6 m/s. The [original ran again](../../fixtures/turbulence/normal-limit-739-v1/oracle.json)
+  with the limited numbers, twice with equal bytes. The former fixture is unchanged.
+
+| Negative control | Rejected by |
+| --- | --- |
+| No limit | support, the 12 counts at the ends, 7 forced pairs; in #500 only lanes with a limited number leave the rule |
+| Former smallest radius | the forced pair of word 0 at an angle of 1/64 |
+| Limit of the radius | 18 tests and 3 forced pairs |
+| Redraw outside of the limit | the counts at the ends (computed, not on the device) |
+
+### Effect on one step
+
+w'/sigw after one step of 20 s from rest at half the mixing height, for the same random words:
+
+| Regime of #500 | Variance, before and now | 0.999 quantile, before and now | Largest, before and now |
+| --- | --- | --- | --- |
+| 0 | 0.2476, 0.2464 | 1.6360, 1.4965 | 2.1342, 1.4965 |
+| 1 | 0.1346, 0.1340 | 1.2009, 1.1052 | 1.7387, 1.1052 |
+| 2 | 0.3561, 0.3545 | 1.9786, 1.8118 | 2.3553, 1.8118 |
+| 3 | 0.3748, 0.3734 | 1.9682, 1.8550 | 2.6027, 1.8550 |
+| 4 | 0.1489, 0.1480 | 1.2951, 1.1608 | 1.7351, 1.1608 |
+| 5 | 0.2276, 0.2264 | 1.5813, 1.4363 | 2.3350, 1.4363 |
+
+The 0.99 quantile does not change. This is one step. It says nothing about concentrations or the well-mixed state of a run (#64), and it is no
+comparison of a run with 11.2.
+
+## Commands
+
+On Windows with a hardware adapter:
 
 ```powershell
 $env:WGPU_BACKEND = 'vulkan'
 $env:FLEXPART_GPU_SOFTWARE = '0'
 $env:FLEXPART_GPU_CANDIDATE_REVISION = git rev-parse HEAD
 $env:FLEXPART_GPU_739_OUTPUT = "target/739-hardware-$env:FLEXPART_GPU_CANDIDATE_REVISION"
-New-Item -ItemType Directory -Force target | Out-Null
 cargo test --locked --test normal_distribution_739 test_normal_distribution_739_capture_device_pairs -- --ignored --exact --nocapture
 python scripts/turbulence/normal_distribution_739.py $env:FLEXPART_GPU_739_OUTPUT --adapter-class hardware_gpu --revision $env:FLEXPART_GPU_CANDIDATE_REVISION
-cargo test --locked --lib physics::rng::tests -- --nocapture
-cargo test --locked --lib test_logical_particle_rng_survives_device_repack_and_cohorts -- --nocapture --test-threads=1
-cargo test --locked --test turbulence_substep_500 -- --nocapture --test-threads=1
-cargo test --locked --test forward_timeloop test_forward_timeloop_synthetic_uniform_wind_is_deterministic -- --exact --nocapture
-python scripts/turbulence/substep_attribution.py check
-python scripts/turbulence/test_release_ensemble.py
-python scripts/turbulence/test_normal_distribution_739.py
+cargo test --locked --test normal_distribution_739 --test turbulence_substep_500 -- --nocapture --test-threads=1
 ```
 
-```bash
-export WGPU_BACKEND=vulkan FLEXPART_GPU_SOFTWARE=1
-export FLEXPART_GPU_CANDIDATE_REVISION="$(git rev-parse HEAD)"
-export FLEXPART_GPU_739_OUTPUT="target/739-lavapipe-$FLEXPART_GPU_CANDIDATE_REVISION"
-mkdir -p target
-cargo test --locked --test normal_distribution_739 test_normal_distribution_739_capture_device_pairs -- --ignored --exact --nocapture
-python3 scripts/turbulence/normal_distribution_739.py "$FLEXPART_GPU_739_OUTPUT" --adapter-class software_wgsl --revision "$FLEXPART_GPU_CANDIDATE_REVISION"
-cargo test --locked --lib test_logical_particle_rng_survives_device_repack_and_cohorts -- --nocapture --test-threads=1
-cargo test --locked --test turbulence_substep_500 -- --nocapture --test-threads=1
-cargo test --locked --test forward_timeloop test_forward_timeloop_synthetic_uniform_wind_is_deterministic -- --exact --nocapture
-python3 scripts/turbulence/test_normal_distribution_739.py
-```
+The output folder must not exist. For Lavapipe the [workflow](../../.github/workflows/normal-distribution-739.yml) has the commands.
 
-In each future deterministic comparison worktree, set `PREPARED_B` to the
-same verified stage-B dataset directory and use the registered declarations
-as in [the runner instructions](../dataset-simulations.md#commands).
-Compare `particles.bin`, `ledger.json` and the scientific/resource fields
-of the receipts across the two output roots.
-
-```powershell
-cargo build --locked --release --features eccodes --bin m1-scale-run
-$env:WGPU_BACKEND = 'vulkan'
-'PROFILE','PBL_CPU','VALIDATION','COMPACTION','SOFTWARE' | ForEach-Object { Set-Item "env:FLEXPART_GPU_$_" 0 }
-$revision = git rev-parse HEAD
-foreach ($case in 'spread','spread-batches','spread-device-budget','point') {
-    target/release/m1-scale-run.exe simulate "fixtures/scale/deterministic-stage-b-$case-v1.json" "$env:PREPARED_B/dataset.json" "target/739-stage-b-$revision-$case"
-    if ($LASTEXITCODE -ne 0) { throw "Stage B failed for $case" }
-}
-```
-
-The step-effect capture and production release runner still need the authorized
-implementation and their revision-bound invocation. The original #650
-observations are reused directly. The optional pristine replay commands
-are in [#650](release-initialization-650.md#repeat).
-Neither release adoption nor the M3 physics profile is decided by this
-registration. Keep #739 open for the maintainer.
+Stored evidence, no device: `python scripts/turbulence/test_normal_distribution_739.py`, `python scripts/turbulence/test_normal_limit.py` and
+`python scripts/turbulence/normal_limit.py check`. The original runs again in the group `normal-limit` of
+[`gate_oracle.py`](../../scripts/gate_oracle.py).

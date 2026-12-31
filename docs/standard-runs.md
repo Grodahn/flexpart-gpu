@@ -14,7 +14,6 @@ comparison with FLEXPART 11.2. These known parts of the turbulence are missing o
 | Turbulent velocity at the release. It starts at zero | #650 |
 | Adaptive turbulence time step. The number of substeps is fixed | #630 |
 | Horizontal turbulent displacement along and across the mean wind. It is added as (x, y) | #757 |
-| Limit of the normal numbers to 3 standard deviations | #739 |
 | Height of the first Hanna profile of a step. It is the height after the transport, not the start height | #642 |
 | Conditions of the Petterssen corrector. It runs in every step, and the displacement uses the turbulent velocity of the previous step | #630 |
 
@@ -117,7 +116,8 @@ The same revision passed on this adapter: 28 PBL and native-step tests, 12 deter
 ## Run with the density drift
 
 The [workload of #625](../fixtures/scale/standard-stage-b-625-v1/workload.json) differs from the registered one only in `density_drift`. It was a
-composition check without a registration of its own. Two processes on 2026-12-30, NVIDIA GeForce MX150, Vulkan, driver 582.42, revision `2d507dd1`:
+composition check without a registration of its own. Two processes on 2026-12-30, NVIDIA GeForce MX150, Vulkan, driver 582.42, revision `2d507dd1`.
+Since the limit of the normal numbers (#739) the particles have other bits, see below the table.
 
 | Item | Result in both runs |
 | --- | --- |
@@ -126,3 +126,6 @@ composition check without a registration of its own. Two processes on 2026-12-30
 | Repeatability | `particles.bin` `435853ee0e2f3e70a3e1e30e325d7106f88f4015913ef7c0c854bebb170a12be` |
 | Height above ground | 0.003 to 2106 m, median 406 m (414 m without the density drift). This says nothing about agreement with 11.2 |
 | Device memory | 157,783,792 of 178,439,432 planned bytes. The plan has 32,697,728 bytes more: 80,000 for the lanes, the rest for density and gradient of three analyses |
+
+With the limited normal numbers (#739), two processes on 2026-12-31 at `7036d95b` on the same adapter: `particles.bin` `02bb881fc1d81e8d39da5052be5a5e5667541b03599b9934b8554992c949752a`,
+the same `ledger.json`, all 10,000 particles active and finite, the same device memory. Height 0.077 to 1924 m, median 406 m.

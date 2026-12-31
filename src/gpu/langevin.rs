@@ -7,7 +7,7 @@
 //! `Particle::turb_w` in-place for active particles, using:
 //! - per-particle [`HannaParams`] (from H-02/H-01)
 //! - deterministic Philox RNG (A-05), one block per particle slot
-//! - Box-Muller Gaussian forcing
+//! - normal numbers with the limit of the original (`limited_normals`)
 //!
 //! MVP assumption: CBL-specific turbulence branching remains out of scope here
 //! and matches current H-03 CPU behavior.

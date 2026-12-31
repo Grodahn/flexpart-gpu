@@ -746,6 +746,18 @@
    "comparison": "Exact raw bytes for regeneration. Tolerances and classes in registration.json; no acceptance rule and no parity verdict."
   },
   {
+   "id": "PHYS-NORMAL-LIMIT-739",
+   "title": "Vertical turbulence substep: the cases of #500 with normal numbers limited to -3 and 3 (#739)",
+   "kind": "direct_routine_oracle",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "scripts/turbulence/normal_limit_oracle.sh",
+    "fixtures/turbulence/normal-limit-739-v1/"
+   ],
+   "sha256": "b9a2a8bf9cc4a2f656666c08994ea375b49b52ae5c9939eb4b55ad25276cc44c",
+   "comparison": "Exact raw bytes for regeneration. Device rules in registration.json; the tests are normal_distribution_739 and turbulence_substep_500."
+  },
+  {
    "id": "PHYS-HANNA-GRADIENT-648",
    "title": "Device residuals of the unstable Hanna profile and of the vertical substep against the original values of #500 (#648)",
    "kind": "paired_candidate_evidence",

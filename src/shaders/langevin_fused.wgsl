@@ -24,9 +24,6 @@ const PHILOX_W0: u32 = 0x9E3779B9u;
 const PHILOX_W1: u32 = 0xBB67AE85u;
 const PHILOX_ROUNDS: u32 = 10u;
 const U32_TO_UNIT_SCALE_24BIT: f32 = 1.0 / 16777216.0;
-const BOX_MULLER_U_MIN: f32 = 1.1754944e-38;
-const BOX_MULLER_U_MAX: f32 = 0.99999994;
-const TWO_PI: f32 = 6.2831855;
 const MAX_SUBSTEPS: u32 = 4u;
 
 struct Particle {
@@ -144,14 +141,6 @@ fn u32_to_uniform01(value: u32) -> f32 {
     return f32(value >> 8u) * U32_TO_UNIT_SCALE_24BIT;
 }
 
-fn box_muller_normals(u0: f32, u1: f32) -> vec2<f32> {
-    let radius_uniform = clamp(u0, BOX_MULLER_U_MIN, BOX_MULLER_U_MAX);
-    let angle_uniform = clamp(u1, 0.0, BOX_MULLER_U_MAX);
-    let radius = sqrt(-2.0 * log(radius_uniform));
-    let theta = TWO_PI * angle_uniform;
-    return vec2<f32>(radius * cos(theta), radius * sin(theta));
-}
-
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
@@ -210,11 +199,11 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(num_workgroups) 
             counter_add(base_counter, stream_index * blocks_needed + 1u), key);
     }
 
-    let eta_uv = box_muller_normals(
+    let eta_uv = limited_normals(
         u32_to_uniform01(block0.x), u32_to_uniform01(block0.y));
-    let eta_w01 = box_muller_normals(
+    let eta_w01 = limited_normals(
         u32_to_uniform01(block0.z), u32_to_uniform01(block0.w));
-    let eta_w23 = box_muller_normals(
+    let eta_w23 = limited_normals(
         u32_to_uniform01(block1.x), u32_to_uniform01(block1.y));
 
     // --- Horizontal turbulence: one full-dt update ---

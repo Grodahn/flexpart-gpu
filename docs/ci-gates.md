@@ -21,14 +21,11 @@ See [the CI contract](#7-ci-contract-and-software-wgsl-evidence).
 | `offline-decoder` | `.github/workflows/era5-etex-decoder.yml` | Native GRIB decoders with ecCodes on Linux against independent decodes. |
 | `windows-eccodes-decoder` | `.github/workflows/era5-etex-decoder.yml` | Native Windows x64 build of `m1-scale-run` with the vendored binding and the pinned ecCodes 2.34.1 package, binding tests, the genuine and synthetic #540 fixtures and the #579 dataset tests. Fails on another DLL, a missing fixture or a test that did not run; uploads `target/windows-eccodes/`. No GPU ([contract](windows-eccodes.md)). |
 
-### Research control, not a gate
+### Started only by changes of the turbulence kernels
 
-`Normal forcing baseline 739` ([workflow](../.github/workflows/normal-distribution-739.yml)) measures the unmodified normal numbers against the
-registered rule of [#739](research/normal-distribution-739.md). The candidate does not limit the numbers to 3 standard deviations. The job
-expects that and requires it as the baseline. **It is red for another reason:** one additional control fails, the pair at index 7, because the
-WGSL logarithm of Lavapipe is inaccurate near one. This limit is not relaxed, so the job stays red until #739 decides what follows.
-It starts only for changes of its own files. No production source depends on it, and it is not a required check. A pull request that starts it
-must name the failure and compare it with this one. Any other failure is a finding.
+`Normal numbers 739` ([workflow](../.github/workflows/normal-distribution-739.yml)) judges the normal numbers of both kernels on Lavapipe with the
+[registered rule](../fixtures/turbulence/normal-limit-739-v1/registration.json), and compares the substeps with the original (#500). It must be green.
+It is no required check of the branch protection. Until #739 it measured the former numbers without a limit and was red.
 
 ### Local only (reproducible, not per-PR)
 

@@ -3,6 +3,23 @@
 Track physics-affecting changes to flexpart-gpu. Every PR that modifies
 shaders, physics kernels, or advection logic must add an entry here.
 
+## The normal numbers of the turbulence are limited to 3 (#739)
+
+**Impact**: every run with turbulence, forward and backward. Runs without turbulence keep their bits.
+**Files**: `src/shaders/{langevin_update,langevin_fused,langevin}.wgsl`, `src/physics/langevin.rs`, `src/bin/standard-run/run.rs`
+
+`gasdev1` (`random_mod.f90:115-135`) limits each normal number to -3 and 3. The candidate had no limit. Now both kernels limit each number on its
+own, which changes about 0.27 % of them and lowers the variance of the random part by 0.5 %. The start velocities at release are not
+part of this (#650).
+
+- A radial word of 0 (1 pair in 17 million) takes the next grid point instead of a radius of 13.2. The original draws a new pair.
+- The logarithm near one no longer depends on the error that WGSL allows there. On the MX150 it
+  changed 0.4 % of the sampled numbers by at most 2.2e-5; at the largest radial word the change is 2.2e-4.
+- Random addresses and the convective closure (#669) do not change.
+
+**Validation**: [registered rules, one step and #500 on the MX150](research/normal-distribution-739.md#implementation). No ensemble, no comparison of
+a run with 11.2 and no parity claim.
+
 ## Each particle has its own density term in the vertical drift (#625 D)
 
 **Impact**: every run with turbulence on canonical weather, forward and backward. Runs with host winds and deterministic runs keep their bits.

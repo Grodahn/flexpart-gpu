@@ -22,7 +22,8 @@ Particle layout, bindings, dispatches and random-number addresses did not change
 reads `turb_w`: `cbl.wgsl` only declares it, and no code stores particles for a restart.
 
 [`turbulence_substep_500.rs`](../../tests/turbulence_substep_500.rs) now compares the unchanged
-production and separated kernels directly with the original values:
+production and separated kernels directly with the original values. This table is the result of that time. Since #739 the kernels limit their
+normal numbers, and their own numbers are compared with [new original rows](normal-distribution-739.md#implementation):
 
 | Adapter | Compared steps | Outside the tolerance | Largest difference |
 | --- | --- | --- | --- |

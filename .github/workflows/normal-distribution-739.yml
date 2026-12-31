@@ -1,4 +1,4 @@
-name: Normal forcing baseline 739
+name: Normal numbers 739
 
 on:
   pull_request:
@@ -8,8 +8,15 @@ on:
       - scripts/turbulence/test_normal_distribution_739.py
       - tests/normal_distribution_739.rs
       - tests/support/normal_distribution_739.wgsl
-      - tests/support/normal_trace_739.wgsl
-      - tests/support/normal_stable_log_739.wgsl
+      - tests/support/prescribed_pbl.rs
+      - tests/turbulence_substep_500.rs
+      - fixtures/turbulence/normal-limit-739-v1/**
+      - fixtures/turbulence/substep-500-v1/**
+      - scripts/turbulence/release_ensemble.py
+      - src/gpu/langevin*.rs
+      - src/shaders/turbulence_lane_inputs.wgsl
+      - src/shaders/hanna_profiles.wgsl
+      - src/shaders/langevin*.wgsl
   workflow_dispatch:
 
 permissions:
@@ -20,9 +27,9 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  unbounded-baseline:
+  limited-normals:
     runs-on: ubuntu-22.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     env:
       FLEXPART_GPU_SOFTWARE: "1"
       FLEXPART_GPU_CANDIDATE_REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
@@ -53,27 +60,27 @@ jobs:
             printf 'revision=%s\nicd=%s\n' "$FLEXPART_GPU_CANDIDATE_REVISION" "$icd"
             dpkg-query -W mesa-vulkan-drivers
           } > target/normal-distribution-739/runner.txt
-      - name: Capture baseline and stable-log normal readbacks
-        id: capture
+      - name: Judge the limited normal numbers of both kernels
         run: |
           set -euo pipefail
           python3 scripts/turbulence/test_normal_distribution_739.py
           cargo test --locked --test normal_distribution_739 test_normal_distribution_739_capture_device_pairs \
             -- --ignored --exact --nocapture 2>&1 | tee target/normal-distribution-739/device.log
           grep -q '1 passed; 0 failed; 0 ignored' target/normal-distribution-739/device.log
-      - name: Check the stable-log upper grid and distribution
-        run: |
-          set -euo pipefail
           python3 scripts/turbulence/normal_distribution_739.py "$FLEXPART_GPU_739_OUTPUT" \
             --adapter-class software_wgsl --revision "$FLEXPART_GPU_CANDIDATE_REVISION" \
-            --expect-stable-near-one 2>&1 | tee target/normal-distribution-739/stable-comparison.log
-      - name: Record the unbounded baseline comparison
-        if: ${{ !cancelled() && steps.capture.outcome == 'success' }}
+            2>&1 | tee target/normal-distribution-739/verdict.log
+      - name: Compare the step effect and the original substeps
         run: |
           set -euo pipefail
-          python3 scripts/turbulence/normal_distribution_739.py "$FLEXPART_GPU_739_OUTPUT" \
-            --adapter-class software_wgsl --revision "$FLEXPART_GPU_CANDIDATE_REVISION" \
-            --expect-unbounded-baseline 2>&1 | tee target/normal-distribution-739/comparison.log
+          cargo test --locked --test normal_distribution_739 --test turbulence_substep_500 \
+            -- --nocapture --test-threads=1 2>&1 | tee target/normal-distribution-739/steps.log
+          grep -q 'NORMAL-LIMIT-739: .*software_adapter=true' target/normal-distribution-739/steps.log
+          grep -q 'TURBULENCE-SUBSTEP-500: .*software_adapter=true' target/normal-distribution-739/steps.log
+          cargo test --locked --lib test_logical_particle_rng_survives_device_repack_and_cohorts \
+            -- --nocapture --test-threads=1 2>&1 | tee target/normal-distribution-739/identity.log
+          grep -q '1 passed; 0 failed; 0 ignored' target/normal-distribution-739/identity.log
+          cp -r target/ci-gate/normal-limit-739 target/ci-gate/hanna-gradient-648 target/normal-distribution-739/
       - name: Retain probe readbacks and comparison
         if: always()
         uses: actions/upload-artifact@v4

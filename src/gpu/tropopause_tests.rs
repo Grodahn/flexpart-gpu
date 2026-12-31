@@ -213,7 +213,7 @@ fn test_nonfinite_inputs_of_every_kind_are_refused() {
         fields[*field][*level][changes.len() + index] = f32::MAX;
     }
     let [heights, temperatures] = &fields;
-    let (height, status) = run(&ctx, [columns as f32, 50.0, 1.0], heights, temperatures);
+    let (height, status) = run(&ctx, [1.0, 50.0, 0.0], heights, temperatures);
     for (column, (place, bits)) in changes.iter().enumerate() {
         let name = format!("{place:?} {bits:08x}: {}", height[column]);
         assert_eq!(status[column], 3, "{name}");

@@ -6,7 +6,7 @@ what the production route makes from it with the stored columns of FLEXPART 11.2
 
 **Result:** the stored heights have the words of the original, and the density pair meets the rule of #760. The registered
 criteria for equal words of the **surface fields and the wind fail** on both local adapters. The differences are rounding (below), but the
-#52 gate accepts equal values only. The verdict of every case stays `INPUT_EQUIVALENCE_NOT_DEMONSTRATED`.
+#52 gate accepted equal values only. Since 2026-12-31 it has [rules for this rounding](#smallest-missing-contract). The verdict of every case stays `INPUT_EQUIVALENCE_NOT_DEMONSTRATED`.
 
 Level of evidence: production loading, preparation and adoption with device readback. No step, no particle, no export of `corpus-run`.
 
@@ -111,15 +111,15 @@ a relative 1e-4. In the [stored exports](../../fixtures/corpus/original-resolved
 (neutral, V = -3.0000002 at 149.6 m) and in 1 of 23, 11 of 45 and 4 of 51 samples (stable, neutral, unstable). So a candidate with every word of
 the original would fail, and WARP, which has -3.0000002 there, too, does.
 
-#760 solved the same question for the density pair. A decision of the maintainer is needed for:
+#760 solved the same question for the density pair. A decision of the maintainer was needed for:
 
 1. **Surface fields:** the rule of #667 for the column of the case instead of equal values, with both programs on the same path.
 2. **Wind:** a bound against the value of the original, not of the case. It can follow from the operation counts of the vertical preparation and of the sampler, as in
    #625 and #760, or be the policy of #80. W = 0 as a number.
 
-This slice decides neither.
-
-Until then both fields cannot be demonstrated, even with a complete export. `domain_grid` needs neither.
+**Decided on 2026-12-31** (#151): the way that is closest to FLEXPART 11.2. That is 1. as written, and for 2. the operation counts. The
+[registered rules](../input-field-evidence.md#surface-values-and-wind-of-the-candidate-151) replace no result here: the criteria `surface` and `wind` of this
+registration failed and stay failed. Both fields still need the export below. `domain_grid` needs neither rule.
 
 ## Next slice: export of the candidate
 
@@ -129,7 +129,7 @@ Until then both fields cannot be demonstrated, even with a complete export. `dom
 | `model_heights_m` | `ForwardPblObservation::wind_model_heights_agl_m`, or `WeatherStream::heights()` |
 | `surface` | `WeatherBracket::analyses()[i].pbl_surface()` → `read_grids`: `ustar`, `oli`, `wstar`, `hmix` |
 | `levels` | `uv().read_winds`, `w().read_wind`, `density().read_fields`, each with `read_status` equal to 2. x runs fastest, one plane per height |
-| `samples`: U, V, W | One more pass of the transport sampler at prescribed query lanes, with its own status and output: `SharedWindKernels::encode_sample` with a `SharedWindStep` (`shared_wind.rs`, not bound), or `StartWindLanes::encode` when #830 is merged |
+| `samples`: U, V, W | One more pass of the transport sampler at prescribed query lanes, with its own status and output: `SharedWindKernels::encode_sample` with a `SharedWindStep` (`shared_wind.rs`, not bound), or `StartWindLanes::encode` (#830, merged) |
 | `samples`: density and gradient | `SharedDensitySampler::encode` at the same lanes |
 | `particles`, `release_state` | Lanes of the observer in all steps; release state after #650 |
 

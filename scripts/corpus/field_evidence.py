@@ -11,6 +11,8 @@ for each named field on the artifacts themselves. Requirements: docs/input-field
   #151 registered it: values of the original against the case. This module defines none.
 * The density pair may differ by the rounding that #760 registered (``density_pair.py``), if the record names that
   rule. At the release height the record also has to name its registration for this height.
+* The surface values and the wind of the candidate may differ from those of the original by the rounding that #151
+  registered (``surface_wind_rule.py``), each if the record names its rule.
 * Only the initial turbulent velocities may be equal in distribution instead, by the rule of #650
   (``release_distribution.py``, #744).
 
@@ -31,6 +33,7 @@ import oracle_reference  # noqa: E402
 import pbl_case_inputs as inputs  # noqa: E402
 import release_distribution as distribution  # noqa: E402
 import run_provenance as provenance  # noqa: E402
+import surface_wind_rule  # noqa: E402
 import validation_case_schema as schemas  # noqa: E402
 
 VERSION = 1
@@ -59,14 +62,15 @@ ARTIFACTS = {
     VERTICAL: ("comparison_rule", "original_run", *RESOLVED_ARTIFACTS),
     REPRESENTATION: ORIGINAL_ARTIFACTS + RESOLVED_ARTIFACTS,
 }
-# Used instead of equal bits: the rule for the density pair, its use at the release height (needs the rule too), and the
-# artifacts for the initial velocities. A record that names one of the last needs all of them.
-OPTIONAL = {VERTICAL: (density_pair.RULE,), CANDIDATE: tuple(density_pair.FIXED_PATHS),
-            REPRESENTATION: (*density_pair.FIXED_PATHS, *distribution.ARTIFACTS)}
+# Used instead of equal bits: the rounding rules (that for the density pair at the release height needs the first one
+# too), and the artifacts for the initial velocities. A record that names one of the last needs all of them.
+ROUNDING_RULES = {**density_pair.FIXED_PATHS, **surface_wind_rule.FIXED_PATHS}
+OPTIONAL = {VERTICAL: (density_pair.RULE, surface_wind_rule.WIND), CANDIDATE: tuple(ROUNDING_RULES),
+            REPRESENTATION: (*ROUNDING_RULES, *distribution.ARTIFACTS)}
 # The checks of #151 read their rules from these files, so a record cannot bring other ones.
 FIXED_PATHS = {"registration": inputs.FIXTURE / "registration.json",
                "comparison_rule": inputs.pbl.FIXTURE / "registration.json",
-               **density_pair.FIXED_PATHS, **distribution.FIXED_PATHS}
+               **ROUNDING_RULES, **distribution.FIXED_PATHS}
 
 # What advection and turbulence read. SURFACE maps the case name to the name in the #151 observation.
 SURFACE = {name: key for key, name in inputs.DERIVED.items()}
@@ -256,6 +260,9 @@ class Evidence:
              "no evidence contract covers the operators of this case")
         for name in ARTIFACTS[field]:
             self.artifact(name)
+        for name in OPTIONAL.get(field, ()):  # A named rule is verified, even if the values do not need it.
+            if name in ROUNDING_RULES and name in self.record["artifacts"]:
+                self.artifact(name)
         return {ORACLE: self.oracle_transformation, CANDIDATE: self.candidate_transformation, DOMAIN: self.domain_grid,
                 VERTICAL: self.vertical_coordinate, REPRESENTATION: self.representation}[field]()
 
@@ -285,29 +292,59 @@ class Evidence:
                 f"the declared u* {values['ustar']}, 1/L {values['oli']}, w* {values['wstar']} and mixing height {values['h']}; density is judged by vertical_coordinate")
 
     def candidate_transformation(self):
-        for name in density_pair.FIXED_PATHS:  # A named rule is verified, even if the values below do not need it.
-            if name in self.record["artifacts"]:
-                self.artifact(name)
-        original, candidate = self.original_values(), self.resolved("candidate")
-        for name, key in SURFACE.items():
-            field = candidate["surface"][name]
-            show(same(field["min"][0], original[key]) and same(field["max"][0], original[key]),
-                 f"the candidate resolves {name} {field['min'][0]} to {field['max'][0]}, the original {original[key]}")
-        for name in WIND:
-            field = candidate["levels"][name]
-            show(all(same(value, self.case["wind"][name]) for value in field["min"] + field["max"]),
-                 f"the candidate resolves another {name} than the case")
+        original, candidate, named = self.original_values(), self.resolved("candidate"), self.record["artifacts"]
+        details = []
+        if surface_wind_rule.SURFACE in named:
+            stored = self.resolved("original")
+            self.equal_surface(stored, original)
+            details.append(surface_wind_rule.check_surface(
+                self.artifact(surface_wind_rule.SURFACE), self.artifact(surface_wind_rule.LIMIT), self.case_id, stored, candidate, show))
+        else:
+            self.equal_surface(candidate, original)
+        if surface_wind_rule.WIND not in named:
+            for name in WIND:
+                field = candidate["levels"][name]
+                show(all(same(value, self.case["wind"][name]) for value in field["min"] + field["max"]),
+                     f"the candidate resolves another {name} than the case")
         height = inputs.pbl.f32(self.case["release"]["geometry"]["z_m"])
         pair = [self.samples(document).get(height) for document in (candidate, self.resolved("original"))]
         show(None not in pair, "no sample at the release height")
-        if density_pair.RELEASE in self.record["artifacts"]:
+        if surface_wind_rule.WIND in named:
+            details.append(self.wind_by_rounding())
+        equal = [text for rule, text in ((surface_wind_rule.SURFACE, "u*, 1/L, w*, mixing height"), (surface_wind_rule.WIND, "wind"))
+                 if rule not in named]
+        if density_pair.RELEASE in named:
             detail = density_pair.check(self.artifact(density_pair.RULE), self.resolved("original"), candidate,
                                         [{height: sample} for sample in reversed(pair)], height, show)
-            return f"the device resolves u*, 1/L, w*, mixing height and wind as the original does; at the release height {detail}"
-        for name in DENSITY:
-            show(same(pair[0][name], pair[1][name]),
-                 f"at the release height the candidate reads {name} {pair[0][name]}, the original {pair[1][name]}")
-        return "the device resolves u*, 1/L, w*, mixing height, wind and the density pair at the release height as the original does"
+            details.append(f"at the release height {detail}")
+            equal = " and ".join(equal)
+        else:
+            for name in DENSITY:
+                show(same(pair[0][name], pair[1][name]),
+                     f"at the release height the candidate reads {name} {pair[0][name]}, the original {pair[1][name]}")
+            equal = " and ".join([", ".join(equal), "the density pair at the release height"] if equal
+                                 else ["the density pair at the release height"])
+        return "; ".join(([f"the device resolves {equal} as the original does"] if equal else []) + details)
+
+    @staticmethod
+    def equal_surface(document, original):
+        """Equal words of the values that ``calcpar`` gave in the #151 observation."""
+        for name, key in SURFACE.items():
+            field = document["surface"][name]
+            show(same(field["min"][0], original[key]) and same(field["max"][0], original[key]),
+                 f"the {document['side']} resolves {name} {field['min'][0]} to {field['max'][0]}, the original {original[key]}")
+
+    def wind_by_rounding(self):
+        """The registered rule for all levels and all samples. The original itself keeps the rule of #63 against the case."""
+        original, candidate, rule = self.resolved("original"), self.resolved("candidate"), self.artifact("comparison_rule")
+        samples = [self.samples(document) for document in (original, candidate)]
+        for name in WIND:
+            field = original["levels"][name]
+            show(all(inputs.equal(rule, name[0], value, self.case["wind"][name]) for value in field["min"] + field["max"]),
+                 f"the original stores another {name} than the case")
+            show(all(inputs.equal(rule, name[0], sample[name], self.case["wind"][name]) for sample in samples[0].values()),
+                 f"the original samples another {name} than the case")
+        return surface_wind_rule.check_wind(self.artifact(surface_wind_rule.WIND), original, candidate, samples, show)
 
     def domain_grid(self):
         original, candidate, case = self.resolved("original"), self.resolved("candidate"), self.case
@@ -352,19 +389,25 @@ class Evidence:
         sampled = [self.samples(document) for document in (original, candidate)]
         for side, values in zip(("original", "candidate"), sampled):
             show(heights <= set(values), f"{side}: no sample at {len(heights - set(values))} of {len(heights)} required heights")
-        by_rounding = density_pair.RULE in self.record["artifacts"]
+        by_rounding, wind_rounding = (name in self.record["artifacts"] for name in (density_pair.RULE, surface_wind_rule.WIND))
         for z in sorted(heights):
             a, b = (values[z] for values in sampled)
             for name in WIND:
                 show(inputs.equal(rule, name[0], a[name], case["wind"][name]), f"the original samples another {name} at {z} m")
-                show(same(b[name], case["wind"][name]), f"the candidate samples another {name} at {z} m")
+                show(wind_rounding or same(b[name], case["wind"][name]), f"the candidate samples another {name} at {z} m")
             for name in DENSITY if not by_rounding else ():
                 show(same(a[name], b[name]), f"{name} at {z} m: original {a[name]}, candidate {b[name]}")
+        required = [{z: values[z] for z in heights} for values in sampled]
+        details = [self.wind_by_rounding()] if wind_rounding else []
         if by_rounding:
-            pair = density_pair.check(self.artifact(density_pair.RULE), original, candidate,
-                                      [{z: values[z] for z in heights} for values in sampled], top, show)
-            return f"wind agrees at {len(heights)} heights from the ground to {top} m above ground; {pair}"
-        return f"wind, density and density gradient agree at {len(heights)} heights from the ground to {top} m above ground"
+            details.append(density_pair.check(self.artifact(density_pair.RULE), original, candidate, required, top, show))
+        equal = [] if wind_rounding else ["wind"]
+        equal += [] if by_rounding else ["density", "density gradient"]
+        place = f"at {len(heights)} heights from the ground to {top} m above ground"
+        if not equal:
+            return "; ".join([f"both programs have samples {place}", *details])
+        words = equal[0] + " agrees" if len(equal) == 1 else ", ".join(equal[:-1]) + f" and {equal[-1]} agree"
+        return "; ".join([f"{words} {place}", *details])
 
     def representation(self):
         case = self.case

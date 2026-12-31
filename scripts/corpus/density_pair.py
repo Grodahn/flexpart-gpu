@@ -54,12 +54,12 @@ def compare_levels(rule, original, candidate, last, show):
                                       f"candidate {float(b)}, registered rounding {float(bound):.3g}")
 
 
-def compare_samples(rule, document, samples, last, show):
-    """Samples of one program against its own stored levels."""
+def compare_samples(rule, document, samples, last, show, quantities=QUANTITIES):
+    """Samples of one program against its own stored levels. ``surface_wind_rule.py`` uses it for the wind."""
     side = document["side"]
     operations = Fraction(str(rule["samples"]["operations"][side]))
     heights = [Fraction(z) for z in document["model_heights_m"][:last + 1]]
-    for name in QUANTITIES:
+    for name in quantities:
         stored = levels(document, name, last + 1, show)
         for z, sample in sorted(samples.items()):
             show(math.isfinite(sample[name]), f"{side}: {name} at {z} m is not finite")

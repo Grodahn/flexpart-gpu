@@ -1,0 +1,89 @@
+{
+ "schema": "flexpart-gpu.wind-rule.v1",
+ "issue": 151,
+ "status": "Registered before a candidate export of the corpus runner exists and before the code of this rule was applied to any value. The readbacks of PR #831 were known, see knowledge_before_registration.",
+ "decision": "Maintainer decision of 2026-12-31 on issue #151: for the surface values of the R2 cases, use the way that is closest to the original FLEXPART 11.2. The answer names the surface only. The same principle is the standing rule of #807, so the wind follows it. The maintainer can still object to this part. It is therefore a file of its own.",
+ "statement": "The candidate stores and samples the wind on the same levels with the same operations as 11.2, and each difference stays inside the rounding of these operations. It is compared with the stored value of the original, not with the value of the case. No scientific tolerance.",
+ "scope": "Only u_m_s, v_m_s and w_m_s in the checks meteorology.candidate_transformation and vertical_coordinate of scripts/corpus/field_evidence.py, for cases with uniform wind, and only for a record that names this file as wind_rule. Without it, the candidate needs the value of the case in equal words.",
+ "basis": {
+  "fixtures/turbulence/density-gradient-625-v1/device-registration.json": "df59dc09fe715555f0d523e42c0335709a3e0290d93cb9c302a82a803130379b",
+  "fixtures/turbulence/density-gradient-625-v1/sampling-registration.json": "011f484438bf10f3ec04fe2edf6240eb21a670e61ff7cc18e605235a36e5bfdb",
+  "fixtures/corpus/density-pair-760-v1/registration.json": "d14decf74515720e1257c561795b00ba8f8a034e630f9b66d49e4676c387e94d",
+  "fixtures/corpus/original-resolved-151-v2/registration.json": "53ddebb8a17b6996aca657c3942c7885e176b97422b7e2ae7ae40cf31aeed7b9",
+  "fixtures/corpus/original-resolved-151-v2/observation.json": "252bc0b291798c71510748b9f40f5bc30257328f80a3401ceb005420ef51e846"
+ },
+ "unit": "epsilon = 2^-23, as in the basis",
+ "levels": {
+  "heights": "The stored heights of both programs are equal words, all of them.",
+  "uniform": "Each program has one finite value in all cells and both analyses for each level.",
+  "compared": "Every stored level, in both checks.",
+  "end_levels": "The lowest and the highest level are copies of the source wind in both programs, so they are the same number.",
+  "rule": "Between them abs(candidate - original) <= (7.5 + 3.5) epsilon * abs(original), for U and V.",
+  "operations": {
+   "candidate": 7.5,
+   "original": 3.5
+  },
+  "origin": "remap_device and remap_original of device-registration.json",
+  "same_operations": {
+   "original": "verttransform_mod.f90:587-599. One block forms dz1, dz2 and dz once and then evaluates uu, vv and rho by the same expression (lower*dz2 + upper*dz1)/dz. The end levels are assignments (526-529).",
+   "candidate": "src/shaders/shared_height_uv.wgsl:63-76 has the expression of src/shaders/shared_height_density.wgsl:111: (lower*dz2 + upper*dz1)/(dz1+dz2), with dz1 and dz2 formed in the same way. The end levels are copies.",
+   "count": "Device: dz1 or dz2, product and sum 3, dz and its sum 2, quotient 2.5. The source values have no error of their own: #520 showed equal binary32 words. For the density #625 adds the errors of the density of a model level (7.6 and 3.1). The wind has no such part."
+  },
+  "why_the_value_of_the_original_is_the_scale": "The errors are relative to the weighted sum of the two source values. With uniform wind both have the same value, and the stored value is this sum. With a change of sign between two levels the bound would need the source values, so a case with another profile is not covered."
+ },
+ "samples": {
+  "rule": "For both programs, U and V: abs(sample - sum of w * v) <= operations * epsilon * sum of w * abs(v). v are the two values that the SAME program stores around the height, w the exact linear weights. It is the sample rule of #760 with the same code.",
+  "operations": {
+   "candidate": 18,
+   "original": 10
+  },
+  "origin": "sampling-registration.json and density-pair-760-v1/registration.json",
+  "same_operations": {
+   "original": "interpol_mod.f90: interpol_pbl (775-801) calls hor_interpol and temporal_interpolation for uu, vv, ww, rho and drhodz in one loop with the same weights. interpol_pbl_short (909-924) calls vert_interpol for all five with the same dz1 and dz2. log_interpol is false. So the 18 operations of #625 (7 horizontal, 6 vertical, 5 temporal, 0.5 epsilon each) hold for the wind. The observer of #151 samples with these two routines.",
+   "candidate": "src/shaders/shared_height_wind_sample.wgsl owns the operations: stencil, horizontal, spatial and the blend in time. src/shaders/shared_height_density_sample.wgsl repeats them term by term, and #625 counted this form: 7 horizontal, 6.5 vertical, 4 temporal. The conversion of the wind to grid units comes later and is not part of the sample.",
+   "test": "A test compares these functions of both shaders as text."
+  },
+  "consequence": "Both rules together bound the difference between the samples of the two programs by (11 + 28) epsilon, for U and V."
+ },
+ "vertical_wind": "W is zero as a number in every level and every sample of both programs. The sign of zero is free. The source motion and all slopes are zero, and products and sums of zeros have no rounding.",
+ "original_against_the_case": "The stored levels and the samples of the original keep the registered rule of #63 against the value of the case, as registered in #151.",
+ "incomplete": "A missing level, height or sample, a value that is not finite, two values in one level, or other stored heights do not demonstrate the field.",
+ "proof": {
+  "original_against_itself": "The samples of the original at 5 positions, 3 times and all heights of original-resolved-151-v2, from the archived traces that its receipt binds, meet the sample rule of the original. original-wind-samples.json of this folder will store them.",
+  "stored_readbacks": "The readbacks of PR #831 on MX150 and WARP. They were known before this file, and no number here comes from them. They have no sample at the 1, 3 and 4 heights that PR #833 added.",
+  "negative_controls": {
+   "refused_in_every_case": [
+    "U and V exchanged, in levels, in samples and in both",
+    "the other sign of U or V",
+    "U or V times 1 + 2e-6 at the levels, or times 1 + 3e-6 in the samples only",
+    "the smallest binary32 number above zero as W, in one level or one sample",
+    "another word in an end level",
+    "a missing level or sample",
+    "NaN and infinity in a level or a sample",
+    "other stored heights"
+   ],
+   "not_separated": [
+    "the wind of another case: all three cases have U = 5 and V = -3 m/s",
+    "the wind of another height, time or cell, and wrong weights whose sum is one: the wind is uniform and constant"
+   ],
+   "failure": "A control that behaves in another way is reported. No number of this file changes."
+  }
+ },
+ "not_visible": [
+  "Every error that only another height, time or cell would show. That proof stays with #118, #184, #188 and #471.",
+  "Relative errors below 1.4e-6 at the levels and 2.2e-6 in a sample."
+ ],
+ "history": "The criterion 'wind' of regional-weather-520-v1/registration.json (equal words) failed and stays failed. The policy of #80 stays the diagnosis of that comparison. This file changes neither.",
+ "knowledge_before_registration": [
+  "The report docs/research/regional-weather-520.md and the review of PR #831: the readbacks of these cases on MX150, WARP and Lavapipe, the failed criteria of equal words, and the shares of the bounds of #667 (at most 4.2 %). The rule was proposed there AFTER these values were known.",
+  "The exports of the original in original-resolved-151-v1 and -v2 with their spread over position and time.",
+  "The original has another number than the case at one stored level (neutral, V = -3.0000002 at 149.6 m) and in some samples.",
+  "The numbers of the readbacks lie at most one step of binary32 from the original at the levels and at most 9.6e-7 m/s from the case in the samples.",
+  "None of these numbers is used. Every bound is a sum of operation errors that #625 registered for another purpose."
+ ],
+ "not_a_claim": [
+  "a candidate export",
+  "a verdict for a case",
+  "transport parity"
+ ]
+}

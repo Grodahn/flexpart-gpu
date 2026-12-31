@@ -16,6 +16,7 @@ import contextlib
 import hashlib
 import json
 from pathlib import Path
+import re
 import subprocess
 import sys
 
@@ -91,6 +92,18 @@ def observe(folder, args):
     path.write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8", newline="\n")
 
 
+def require_identity(receipt):
+    """The run names its revision and its files. These values have no counterpart in the first export."""
+    def is_hex(value, digits):
+        return isinstance(value, str) and re.fullmatch(f"[0-9a-f]{{{digits}}}", value) is not None
+
+    require(is_hex(receipt.get("revision"), 40), "the run names no complete revision")
+    require(is_hex(receipt.get("registration_sha256"), 64), "the run names no hash of its registration")
+    for case in CASES:
+        for name in ("trace_sha256", "trace_without_added_samples_sha256"):
+            require(is_hex(receipt["cases"][case].get(name), 64), f"{case}: the run names no {name}")
+
+
 def check(folder, documents=None, observation=None):
     """The criteria of the first export for all heights, and that nothing else than the added samples is new."""
     registration = load(folder / "registration.json")
@@ -102,13 +115,14 @@ def check(folder, documents=None, observation=None):
         first_check(documents, observation)
 
     earlier, receipt = load(FIRST / "observation.json"), observation["receipt"]
+    require_identity(receipt)
     require(receipt["registration_sha256"] == gate.text_sha256(folder / "registration.json"), "the run used another registration")
     require(all(receipt[key] == value for key, value in earlier["receipt"].items() if key != "cases"),
             "other original, build or observer than the first export")
     for case in CASES:
         run, before = dict(receipt["cases"][case]), dict(earlier["receipt"]["cases"][case])
         require(run.pop("trace_without_added_samples_sha256") == before.pop("trace_sha256"), f"{case}: the earlier trace is not reproduced")
-        run.pop("trace_sha256")
+        run.pop("trace_sha256")  # Of the complete trace. Only the archive can confirm it.
         require(run == before, f"{case}: other run or particle state than the first export")
         rest = lambda values, name: {key: value for key, value in values.items() if key != name}  # noqa: E731
         require(rest(observation["cases"][case], "sample_spread") == rest(earlier["cases"][case], "sample_spread"),

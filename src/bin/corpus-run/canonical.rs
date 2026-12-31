@@ -84,6 +84,34 @@ const LEVELS: [&str; 5] = [
     "density_gradient_kg_m4",
 ];
 
+/// Text of the files that decide what the export reads, as compiled into this program.
+const COMPILED: [(&str, &str); 6] = [
+    (
+        "src/bin/corpus-run/canonical.rs",
+        include_str!("canonical.rs"),
+    ),
+    (
+        "src/simulation/timeloop/forward/input_observer.rs",
+        include_str!("../../simulation/timeloop/forward/input_observer.rs"),
+    ),
+    (
+        "src/simulation/timeloop/forward/observation.rs",
+        include_str!("../../simulation/timeloop/forward/observation.rs"),
+    ),
+    (
+        "src/gpu/meteorology/start_wind.rs",
+        include_str!("../../gpu/meteorology/start_wind.rs"),
+    ),
+    (
+        "src/gpu/meteorology/shared_density_sample.rs",
+        include_str!("../../gpu/meteorology/shared_density_sample.rs"),
+    ),
+    (
+        "src/shaders/shared_height_wind_sample.wgsl",
+        include_str!("../../shaders/shared_height_wind_sample.wgsl"),
+    ),
+];
+
 /// Selection of one realization.
 pub(super) struct Request<'a> {
     pub(super) case_id: &'a str,
@@ -133,6 +161,20 @@ fn clean_revision() -> Result<String> {
     git(&["rev-parse", "HEAD"])
 }
 
+/// Refuse a program that was built before the checkout got its present version of the export.
+///
+/// The program knows no revision of its build. The build has to follow the checkout for all other files.
+fn require_current_build(root: &Path, compiled: &[(&str, &str)]) -> Result<()> {
+    for (path, text) in compiled {
+        let present = fs::read_to_string(root.join(path)).with_context(|| (*path).to_string())?;
+        ensure!(
+            text_sha256(&present) == text_sha256(text),
+            "this program was built from another version of {path}"
+        );
+    }
+    Ok(())
+}
+
 /// The dataset has exactly the declared grid of the case, as binary32 numbers.
 #[allow(clippy::cast_possible_truncation)] // the case declares binary32 numbers
 fn is_grid_of_case(grid: &HorizontalGrid, domain: &DomainSpec) -> bool {
@@ -159,7 +201,9 @@ struct Admission {
 
 impl Admission {
     fn of(request: &Request<'_>) -> Result<Self> {
-        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join(REGISTRATION);
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+        require_current_build(root, &COMPILED)?;
+        let path = root.join(REGISTRATION);
         let text = fs::read_to_string(&path).with_context(|| path.display().to_string())?;
         let mut registration: Registration = serde_json::from_str(&text).context(REGISTRATION)?;
         let case_id = request.case_id;
@@ -684,6 +728,18 @@ mod tests {
         assert_eq!(degrees(8.5, 0.1, 14, 1.0 - f32::EPSILON / 2.0), 10.0);
         assert!(degrees(8.5, 0.1, 14, 0.999) < 10.0);
         assert_eq!(extent([3.0_f32, -1.5, 2.0].into_iter()), [-1.5, 3.0]);
+    }
+
+    #[test]
+    fn test_program_of_another_source_is_refused() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+        require_current_build(root, &COMPILED).expect("fresh build");
+        for (path, text) in COMPILED {
+            let changed = format!("{text}\n");
+            let error = require_current_build(root, &[(path, &changed)]).expect_err("stale");
+            assert!(error.to_string().contains(path), "{error}");
+        }
+        assert!(require_current_build(root, &[("src/missing.rs", "")]).is_err());
     }
 
     /// Every binary32 number survives the way through the document.

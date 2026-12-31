@@ -19,3 +19,61 @@ So this slice adds an explicit route for one case and one realization. The defau
 
 The [registration](../../fixtures/corpus/candidate-export-520-v1/registration.json) was committed before the code. It names
 quantities, heights, times, the wind sample that is read, the controls and what makes the export fail.
+
+## How to run
+
+```text
+corpus-run --case PBL-STABLE-004-R2 --seed-index 0 --canonical-weather fixtures/corpus/regional-weather-520-v1/PBL-STABLE-004-R2/dataset.json --observe-resolved-inputs --out-dir <folder>
+python scripts/corpus/candidate_export.py <folder>/PBL-STABLE-004-R2
+```
+
+The case folder holds `seed_000.json` (the usual form, with the route `canonical-forward-timestep`), one document of
+[resolved-inputs-v1](../../schemas/resolved-inputs-v1.schema.json) for each step, and `run.json`. The receipt is written last. It has what the
+schema has no place for: route, dataset, memory plan, observed steps, hash of every file, digests of the final particles and of the ledger, the
+counters of the random stream, and the entries of the physics profile that this route does not use. Without `--observe-resolved-inputs` the run
+is the same, without documents.
+
+A run needs a checkout without changed tracked files, whose revision it records together with the hash of the executable. The program does not
+know the revision of its own build. It compares the six files that decide what is read with the text that was compiled in, and refuses a
+difference. For all other files the build has to follow the checkout, as for every other candidate evidence.
+
+The Python tool refuses a folder that is not one complete run bound to the registration. Then it gives each step to
+[`field_evidence.py`](../input-field-evidence.md) with all registered rules. It has no rule of its own.
+
+## What is read
+
+[`ForwardInputObserver`](../../src/simulation/timeloop/forward/input_observer.rs) works after the ledger has accepted the step.
+
+| Quantity | Source |
+| --- | --- |
+| u\*, 1/L, w\*, mixing height | The two derived PBL grids of the bracket, which the sampler of the turbulence binds. Smallest and largest value of all cells |
+| U, V, W, density, gradient on the stored heights | The prepared fields of the bracket, which transport and turbulence bind. The same reduction |
+| The same five at the registered heights | A **fourth** wind pass and a second density pass with the production samplers, on the same buffers and at the same time as the step |
+| Positions | The query lanes of every step, and the final particles |
+
+**Which wind sample.** Since #757 a step samples the wind three times: once for the frame of the turbulence and once for each stage of the
+transport. None of them can serve. They have only the heights of the particles, the gate of the turbulence replaces U and V of the first one, and the other two
+belong to a file that M1 binds. The fourth pass uses the owner, shader and inputs of the first one.
+
+**One path for all heights.** The release height is one lane of the same pass, as [the rule for the density pair](../input-field-evidence.md#density-pair-at-the-release-height-760) needs it.
+
+**One bracket.** The observation reads the weather once. A case that needs a second bracket is refused.
+
+## Why these are device values
+
+The gate cannot tell a measured value from a copy of the original. The evidence is here:
+
+| Claim | Proof |
+| --- | --- |
+| No value comes from the case or from the original | The observer has two inputs: the resources of the step and heights. The program takes only the heights from the registration |
+| The pass reads what the step read | The pass also covers every particle lane, copied on the device. There the density pair must have the words that the turbulence bound, and W the words of the start wind. This is checked **in every step of every export**, and a difference ends the run |
+| The same for U and V | The words of the first transport stage in every particle lane, with wind that changes in space, height and time. A library test, because the run has no access to them |
+| The ranges are those of the used fields | One changed cell far from all particles changes the range of its field and no other. The values that the turbulence bound lie inside the ranges |
+| A changed source changes the export | The complete second analysis, another time, exchanged U and V. The three datasets give three different exports |
+| A missing or foreign readback fails | Wind pass not dispatched, density pass not dispatched, time of another step, weather of another bracket |
+
+The tests are `test_input_observer_*` in [standard_native_tests.rs](../../src/gpu/meteorology/standard_native_tests.rs) and
+[corpus_candidate_export_520.rs](../../tests/corpus_candidate_export_520.rs).
+
+**Limit:** U and V have no such check in the real run. There, W and the density pair are the witnesses for time, lanes and buffers. W comes from the same pass and the same
+bindings as U and V, but it is zero everywhere in these cases, so there it only shows that the pass ran.

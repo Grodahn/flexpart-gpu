@@ -2,8 +2,8 @@
   "schema": "flexpart-gpu.ci-qualification-inventory.v1",
   "baseline_revision": "a2d7e0c4b2ee6caf79063ec2a2ce8dcbc662cea5",
   "status": "proposal_only_current_gates_authoritative",
-  "ownership": "Issue #724; narrower scientific obligations remain owned by their linked issues and contracts.",
-  "step_rule": "Each reviewed workflow block is listed once by workflow, job and 1-based position. Exact shell, env, fixture paths, reference/audit commands and artifact paths are normative in the pinned workflow block; nested shell coverage is retained through the pinned script and CI contract. Official setup/post steps are included in job elapsed time only.",
+  "ownership": "Issue #724. Narrower scientific obligations remain owned by their linked issues and contracts.",
+  "step_rule": "Each reviewed workflow block is listed once by workflow, job and 1-based position. Exact shell, env, fixture paths, reference/audit commands and artifact paths are normative in the pinned workflow block. Nested shell coverage is retained through the pinned script and CI contract. Official setup/post steps are included in job elapsed time only.",
   "invalidation": {
     "strict_revision": "Every new candidate, event base or tested merge revision invalidates merge authorization. Replan complete diff. An accepted historical milestone stays bound to its own revision.",
     "step_inputs": [
@@ -15,7 +15,7 @@
       "runner, OS, toolchain, adapter/backend/driver and ABI",
       "evidence schema, validators and digests"
     ],
-    "fallback": "Unknown dependencies or missing measurements preserve full selection. Dependency surfaces include the transitive consumers of the listed paths; until proven narrower, use the whole tree."
+    "fallback": "Unknown dependencies or missing measurements preserve full selection. Dependency surfaces include the transitive consumers of the listed paths. Until proven narrower, use the whole tree."
   },
   "hosted_jobs": [
     {
@@ -23,7 +23,7 @@
       "job": "navigation",
       "timing_run_id": 52990681260,
       "measured_elapsed_seconds": 11,
-      "claim": "Navigation paths, anchors and command targets; rejection controls.",
+      "claim": "Navigation paths, anchors and command targets. Rejection controls.",
       "owners": [
         "#123",
         "docs/agent-validation.md"
@@ -108,7 +108,7 @@
         "vendor/",
         "docs/w-slope-attribution-313/"
       ],
-      "oracle": "Independent Python ecCodes and pinned flex_extract 7.1.2 calc_etadot; retained #520 original with explicitly open surface and wind checks.",
+      "oracle": "Independent Python ecCodes and pinned flex_extract 7.1.2 calc_etadot. Retained #520 original with explicitly open surface and wind checks.",
       "evidence": [
         "job log",
         "target/ci-gate/corpus-regional-weather-520/*.json (runner only)"
@@ -336,7 +336,7 @@
         "#444",
         "docs/ci-gates.md"
       ],
-      "adapter": "software_wgsl Vulkan Lavapipe for paired profiles; none for original-only profiles",
+      "adapter": "software_wgsl Vulkan Lavapipe for paired profiles. None for original-only profiles",
       "dependency_surfaces": [
         "scripts/compare-fortran.sh",
         "scripts/run-etex.sh",
@@ -346,7 +346,7 @@
         "docker/",
         "Candidate and comparison sources for selected profile"
       ],
-      "oracle": "Locked FLEXPART 11.2 original; ETEX input equivalence or #444 original campaign as selected.",
+      "oracle": "Locked FLEXPART 11.2 original. ETEX input equivalence or #444 original campaign as selected.",
       "evidence": [
         "target/validation/",
         "target/etex/"
@@ -502,7 +502,7 @@
         "tropopause-kernel.log, tropopause-gpu.log and density-gradient-gpu.log currently missing from sealed evidence (#724 B1-05)"
       ],
       "existing_frequency": "Every PR and main push plus existing manual dispatch where enabled.",
-      "proposed": "Retain preflight every PR; retain full hosted evidence for affected or unknown changes and Tier 3. Eligible rows may move only after separately authorized proof of equivalence and trusted check enforcement.",
+      "proposed": "Retain preflight every PR. Retain full hosted evidence for affected or unknown changes and Tier 3. Eligible rows may move only after separately authorized proof of equivalence and trusted check enforcement.",
       "steps": [
         {
           "position": 1,
@@ -825,12 +825,12 @@
         "scripts/",
         "Cargo.*"
       ],
-      "oracle": "Pinned routines, replay fixtures, and analytical checks by step; #259 release injection includes fresh original execution.",
+      "oracle": "Pinned routines, replay fixtures, and analytical checks by step. #259 release injection includes fresh original execution.",
       "evidence": [
         "docs/ci-contract.json#/artifacts/gpu-transport-physics"
       ],
       "existing_frequency": "Every PR and main push plus existing manual dispatch where enabled.",
-      "proposed": "Retain hosted software advection smoke every PR; retain full hosted evidence for affected or unknown changes and Tier 3. Any hardware replacement needs its own row and approval.",
+      "proposed": "Retain hosted software advection smoke every PR. Retain full hosted evidence for affected or unknown changes and Tier 3. Any hardware replacement needs its own row and approval.",
       "steps": [
         {
           "position": 1,
@@ -1062,7 +1062,7 @@
         "both same-run/attempt domain manifests"
       ],
       "existing_frequency": "Every PR and main push plus existing manual dispatch where enabled.",
-      "proposed": "Keep the check name. Always evaluate the trusted plan and required verdicts; omissions have a separate applicability result.",
+      "proposed": "Keep the check name. Always evaluate the trusted plan and required verdicts. Omissions have a separate applicability result.",
       "steps": [
         {
           "position": 1,
@@ -1113,7 +1113,7 @@
         "docs/ci-gates.md",
         "docs/ci-contract.json"
       ],
-      "adapter": "Linux host plus software_wgsl Vulkan Lavapipe; explicit backend refusal controls",
+      "adapter": "Linux host plus software_wgsl Vulkan Lavapipe. Explicit backend refusal controls",
       "dependency_surfaces": [
         "scripts/ci-gate.sh",
         "scripts/run_offline_tests.py",
@@ -1127,7 +1127,7 @@
         "scripts/",
         "Cargo.*"
       ],
-      "oracle": "Clean FLEXPART 11.2 pinned original, locked build, fresh routine reproductions, ADV-ANA-001, and original calc_etadot; #119/#197/#227 perform genuine matched replays.",
+      "oracle": "Clean FLEXPART 11.2 pinned original, locked build, fresh routine reproductions, ADV-ANA-001, and original calc_etadot. #119/#197/#227 perform genuine matched replays.",
       "evidence": [
         "target/ci-gate/",
         "ci-gate-report.json",
@@ -1135,7 +1135,7 @@
         "raw originals and replay logs"
       ],
       "existing_frequency": "Every PR and main push plus existing manual dispatch where enabled.",
-      "proposed": "Keep the check name. Host and reference provenance always; all existing technical comparisons for affected or unknown changes and Tier 3.",
+      "proposed": "Keep the check name. Host and reference provenance always. All existing technical comparisons for affected or unknown changes and Tier 3.",
       "steps": [
         {
           "position": 1,
@@ -1353,7 +1353,7 @@
       "5 synthetic fortran-validation candidate and output audit",
       "6 reports, provenance, independent comparison state"
     ],
-    "selector_source": "docs/ci-gates.md §§2,4,7; all literal commands in scripts/ci-gate.sh.",
+    "selector_source": "docs/ci-gates.md §§2,4,7. All literal commands in scripts/ci-gate.sh.",
     "freshness": "No cached gate results. Cache compiled bytes only with existing content and provenance checks."
   },
   "local_obligations": [
@@ -1374,9 +1374,9 @@
       ],
       "oracle": "Issue-specific.",
       "evidence": [
-        "full command logs and exit status; adapter and any test-owned report"
+        "full command logs and exit status. Adapter and any test-owned report"
       ],
-      "existing_frequency": "Before push on affected code; owning scientific obligations still apply.",
+      "existing_frequency": "Before push on affected code. Owning scientific obligations still apply.",
       "proposed": "Retain all existing local proof obligations at their existing triggers and relevant Tier 3 boundaries.",
       "commands": [
         "cargo fmt --all -- --check",
@@ -1435,7 +1435,7 @@
         "docs/benchmarks.md",
         "docs/ci-gates.md"
       ],
-      "adapter": "hardware_gpu Vulkan by default when allowed; independent software when explicitly required",
+      "adapter": "hardware_gpu Vulkan by default when allowed. Independent software when explicitly required",
       "dependency_surfaces": [
         "src/gpu/",
         "src/shaders/",
@@ -1480,7 +1480,7 @@
         "registered trajectory verdicts and native original outputs",
         "#53 provenance and producer manifests"
       ],
-      "existing_frequency": "Historical verdict frozen; affected digest bindings or milestone requalification follow owner contract.",
+      "existing_frequency": "Historical verdict frozen. Affected digest bindings or milestone requalification follow owner contract.",
       "proposed": "Retain all existing local proof obligations at their existing triggers and relevant Tier 3 boundaries.",
       "commands": [
         "python scripts/corpus/m1_acceptance.py verify --history",
@@ -1489,7 +1489,7 @@
       "measured_elapsed_seconds": null
     },
     {
-      "claim": "M2 canonical deterministic preservation, bounded plan/ledger and scale workloads; preserve Phase F performance FAIL.",
+      "claim": "M2 canonical deterministic preservation, bounded plan/ledger and scale workloads. Preserve Phase F performance FAIL.",
       "owners": [
         "#154",
         "#613",
@@ -1511,10 +1511,10 @@
       "evidence": [
         "byte-identical particle and ledger files, plan/resource identity, measured receipts, historical budgets and #614 receipts"
       ],
-      "existing_frequency": "Retain existing evidence; repeat affected owner checks, and require maintenance of deterministic preservation on integration candidates.",
+      "existing_frequency": "Retain existing evidence. Repeat affected owner checks, and require maintenance of deterministic preservation on integration candidates.",
       "proposed": "Retain all existing local proof obligations at their existing triggers and relevant Tier 3 boundaries.",
       "commands": [
-        "Registered stage B spread, batches, device-budget and point against accepted baseline; #613 and #614 only when their owning scope calls for it."
+        "Registered stage B spread, batches, device-budget and point against accepted baseline. #613 and #614 only when their owning scope calls for it."
       ],
       "measured_elapsed_seconds": null
     },
@@ -1532,7 +1532,7 @@
         "#667",
         "docs/research/m3-integration-status.md"
       ],
-      "adapter": "Physical Vulkan plus independent software WGSL where owned; original-only comparison has no adapter.",
+      "adapter": "Physical Vulkan plus independent software WGSL where owned. Original-only comparison has no adapter.",
       "dependency_surfaces": [
         "fixtures/corpus/",
         "fixtures/turbulence/",
@@ -1551,7 +1551,7 @@
       "existing_frequency": "Owning package gates before their adoption, full #807 acceptance at milestone. M3 remains unaccepted.",
       "proposed": "Retain all existing local proof obligations at their existing triggers and relevant Tier 3 boundaries.",
       "commands": [
-        "#807 acceptance and dependent commands; registered standard-run stage B repeat and deterministic M2 comparison; local controls and original-only replays from the test map."
+        "#807 acceptance and dependent commands. Registered standard-run stage B repeat and deterministic M2 comparison; local controls and original-only replays from the test map."
       ],
       "measured_elapsed_seconds": null
     },
@@ -1690,6 +1690,164 @@
         "exit_code": 0,
         "libtest": "test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 50.98s",
         "log_sha256": "f182376f62cba03271524014242930b7111d25e88bbbb23a46d74ec1d70233d5"
+      }
+    ]
+  },
+  "transport_top_timing": {
+    "phase_profiles": [
+      {
+        "candidate": "a2d7e0c4b2ee6caf79063ec2a2ce8dcbc662cea5",
+        "adapter": {
+          "adapter_class": "hardware_gpu",
+          "backend": "vulkan",
+          "device_id": 7312,
+          "device_type": "discrete_gpu",
+          "driver": "NVIDIA",
+          "driver_info": "582.42",
+          "name": "NVIDIA GeForce MX150",
+          "software_fallback_requested": false,
+          "vendor_id": 4318
+        },
+        "executable_sha256": "05dcad79a9da403b7db7ee86f2de089688a0ad8e2eff41c81f74a8e13d46b49d",
+        "libtest": "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 866 filtered out; finished in 62.41s",
+        "log_sha256": "637aea443be275e243faaa324161b529357a65e07ccbb77befecbe2f15ddf1be",
+        "phase_samples": {
+          "CI724_GPU.adapter": {
+            "count": 138,
+            "elapsed_seconds": 1.943714
+          },
+          "CI724_GPU.device": {
+            "count": 138,
+            "elapsed_seconds": 5.422006
+          },
+          "CI724_GPU.shader": {
+            "count": 5022,
+            "elapsed_seconds": 23.056388
+          },
+          "CI724_GPU.pipeline": {
+            "count": 4470,
+            "elapsed_seconds": 11.031051
+          },
+          "CI724_ROW.lifecycle": {
+            "count": 1,
+            "elapsed_seconds": 0.940114
+          },
+          "CI724_ROW.host_fixture": {
+            "count": 136,
+            "elapsed_seconds": 0.828004
+          },
+          "CI724_ROW.driver": {
+            "count": 136,
+            "elapsed_seconds": 29.356853
+          },
+          "CI724_ROW.weather": {
+            "count": 136,
+            "elapsed_seconds": 6.082043
+          },
+          "CI724_ROW.steps_readback_audit": {
+            "count": 136,
+            "elapsed_seconds": 17.076679
+          },
+          "CI724_ROW.report": {
+            "count": 1,
+            "elapsed_seconds": 3.413704
+          }
+        }
+      },
+      {
+        "candidate": "a2d7e0c4b2ee6caf79063ec2a2ce8dcbc662cea5",
+        "adapter": {
+          "adapter_class": "software_wgsl",
+          "backend": "vulkan",
+          "device_id": 0,
+          "device_type": "cpu",
+          "driver": "llvmpipe",
+          "driver_info": "Mesa 25.0.7-2+deb13u1 (LLVM 19.1.7)",
+          "name": "llvmpipe (LLVM 19.1.7, 256 bits)",
+          "software_fallback_requested": true,
+          "vendor_id": 65541
+        },
+        "executable_sha256": "ceba4ce7e3a193ea5a2af73e05eeac46c927b93ff6416abd91462fd23ad0d3f2",
+        "libtest": "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 866 filtered out; finished in 128.88s",
+        "log_sha256": "2c39aea4a0516c38ad8c67af85ac47ae8e3af8b70ce4d1f35b2a93db738c76b8",
+        "phase_samples": {
+          "CI724_GPU.adapter": {
+            "count": 138,
+            "elapsed_seconds": 1.263219
+          },
+          "CI724_GPU.device": {
+            "count": 138,
+            "elapsed_seconds": 2.896318
+          },
+          "CI724_GPU.shader": {
+            "count": 5022,
+            "elapsed_seconds": 24.369346
+          },
+          "CI724_GPU.pipeline": {
+            "count": 4470,
+            "elapsed_seconds": 54.888137
+          },
+          "CI724_ROW.lifecycle": {
+            "count": 1,
+            "elapsed_seconds": 7.127939
+          },
+          "CI724_ROW.host_fixture": {
+            "count": 136,
+            "elapsed_seconds": 2.400676
+          },
+          "CI724_ROW.driver": {
+            "count": 136,
+            "elapsed_seconds": 64.051192
+          },
+          "CI724_ROW.weather": {
+            "count": 136,
+            "elapsed_seconds": 8.627974
+          },
+          "CI724_ROW.steps_readback_audit": {
+            "count": 136,
+            "elapsed_seconds": 30.35786
+          },
+          "CI724_ROW.report": {
+            "count": 1,
+            "elapsed_seconds": 15.232467
+          }
+        }
+      }
+    ],
+    "same_file_executable_digest_samples": [
+      {
+        "platform": "Windows",
+        "input_bytes": 40033792,
+        "verified_sha256": "fea697d4c9208e6aedfbbadaa9bb579948c82cb033e5d4ff0f47aca43a3cb755",
+        "elapsed_seconds": {
+          "existing-content-helper": [
+            0.098542,
+            0.100044,
+            0.096385
+          ],
+          "existing-test-code": [
+            3.225085,
+            3.136715,
+            3.087978
+          ]
+        }
+      },
+      {
+        "platform": "Linux container",
+        "input_bytes": 249539848,
+        "verified_sha256": "ceba4ce7e3a193ea5a2af73e05eeac46c927b93ff6416abd91462fd23ad0d3f2",
+        "elapsed_seconds": {
+          "existing-content-helper": [
+            1.618264,
+            1.576894,
+            1.573735
+          ],
+          "existing-test-code": [
+            13.297822,
+            13.410608,
+            13.444267
+          ]
+        }
       }
     ]
   }

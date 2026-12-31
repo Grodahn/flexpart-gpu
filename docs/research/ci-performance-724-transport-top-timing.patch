@@ -1,0 +1,65 @@
+diff --git a/src/gpu/meteorology/transport_top_tests.rs b/src/gpu/meteorology/transport_top_tests.rs
+index b7040814..1bd272b7 100644
+--- a/src/gpu/meteorology/transport_top_tests.rs
++++ b/src/gpu/meteorology/transport_top_tests.rs
+@@ -168,0 +169 @@ fn test_transport_top_pinned_production_driver_matrix() {
++    let timer = std::time::Instant::now();
+@@ -169,0 +171 @@ fn test_transport_top_pinned_production_driver_matrix() {
++    eprintln!("CI724_ROW lifecycle {:.9}", timer.elapsed().as_secs_f64());
+@@ -184,0 +187 @@ fn test_transport_top_pinned_production_driver_matrix() {
++        let timer = std::time::Instant::now();
+@@ -225,0 +229,2 @@ fn test_transport_top_pinned_production_driver_matrix() {
++        eprintln!("CI724_ROW host_fixture {:.9}", timer.elapsed().as_secs_f64());
++        let timer = std::time::Instant::now();
+@@ -274,0 +280,2 @@ fn test_transport_top_pinned_production_driver_matrix() {
++        eprintln!("CI724_ROW driver {:.9}", timer.elapsed().as_secs_f64());
++        let timer = std::time::Instant::now();
+@@ -301,0 +309,2 @@ fn test_transport_top_pinned_production_driver_matrix() {
++        eprintln!("CI724_ROW weather {:.9}", timer.elapsed().as_secs_f64());
++        let timer = std::time::Instant::now();
+@@ -373,0 +383 @@ fn test_transport_top_pinned_production_driver_matrix() {
++            eprintln!("CI724_ROW steps_readback_audit {:.9}", timer.elapsed().as_secs_f64());
+@@ -509,0 +520 @@ fn test_transport_top_pinned_production_driver_matrix() {
++        eprintln!("CI724_ROW steps_readback_audit {:.9}", timer.elapsed().as_secs_f64());
+@@ -510,0 +522 @@ fn test_transport_top_pinned_production_driver_matrix() {
++    let timer = std::time::Instant::now();
+@@ -568,0 +581 @@ fn test_transport_top_pinned_production_driver_matrix() {
++    eprintln!("CI724_ROW report {:.9}", timer.elapsed().as_secs_f64());
+diff --git a/src/gpu/mod.rs b/src/gpu/mod.rs
+index c9f67ccf..e8a49944 100644
+--- a/src/gpu/mod.rs
++++ b/src/gpu/mod.rs
+@@ -320,0 +321,2 @@ impl GpuContext {
++        #[cfg(test)]
++        let measure = std::time::Instant::now();
+@@ -336,0 +339,2 @@ impl GpuContext {
++        #[cfg(test)]
++        eprintln!("CI724_GPU adapter {:.9}", measure.elapsed().as_secs_f64());
+@@ -367,0 +372,2 @@ impl GpuContext {
++        #[cfg(test)]
++        let measure = std::time::Instant::now();
+@@ -376,0 +383,2 @@ impl GpuContext {
++        #[cfg(test)]
++        eprintln!("CI724_GPU device {:.9}", measure.elapsed().as_secs_f64());
+@@ -438 +446,3 @@ impl GpuContext {
+-        self.device
++        #[cfg(test)]
++        let measure = std::time::Instant::now();
++        let module = self.device
+@@ -442 +452,4 @@ impl GpuContext {
+-            })
++            });
++        #[cfg(test)]
++        eprintln!("CI724_GPU shader {:.9}", measure.elapsed().as_secs_f64());
++        module
+@@ -480 +493,3 @@ impl GpuContext {
+-        self.device
++        #[cfg(test)]
++        let measure = std::time::Instant::now();
++        let pipeline = self.device
+@@ -488 +503,4 @@ impl GpuContext {
+-            })
++            });
++        #[cfg(test)]
++        eprintln!("CI724_GPU pipeline {:.9}", measure.elapsed().as_secs_f64());
++        pipeline

@@ -1,0 +1,55 @@
+{
+ "schema": "flexpart-gpu.pbl-exit-registration.v1",
+ "issue": 642,
+ "statement": "Declared before the first new device value. Comparison rules for the regime decision at the mixing height in both production drivers. No new original run: all original values are stored rows of #62 and #643. No parity verdict.",
+ "reference": {
+  "version": "11.2",
+  "commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+  "environment": "resolute-eccodes-2.34.1",
+  "build": "eta=no",
+  "routines": ["advance_mod.f90:197-234 (mixing height and regime at the start of the interval)", "advance_mod.f90:623-637 (mean vertical step and exit)", "advance_mod.f90:338-450 (step above the layer with local velocities)", "turbulence_mod.f90:24-185, 187-227"]
+ },
+ "original_rows": {
+  "one-pass-62": {
+   "file": "fixtures/turbulence/vertical-boundaries-62-v1/output.txt",
+   "rows": {"exit": ["escape 1", "escape-slow 1"], "above": ["above-start 1", "reentry 1"]},
+   "input": "h = 800 m, interval 300 s, turb_u = turb_v = w/sigw = 0, sign 1. Start and wind: 795 m and 0.5, 795 m and 0.05, 850 m and 0, 900 m and -0.5 m/s, the wind as the binary32 number of chain-input.txt.",
+   "note": "The first proposal of these cases is 300 s, so the whole interval is one local step. Nothing of it runs above the layer after the exit."
+  },
+  "one-pass-643": {
+   "file": "fixtures/turbulence/above-pbl-643-v1/output.txt",
+   "arm": "F300",
+   "cases": ["collapse-troposphere", "collapse-transition", "wind-exit", "wind-exit-backward", "wind-through-tropopause", "above-only-forward", "above-only-backward"],
+   "selection": "Intervals with h = 800 m. above: the start is above h and below the tropopause, so wp = 0. exit: the start is in the layer and the end is above h. The start of an interval is the end of the one before, or the start state of the lane.",
+   "counts": {"above": 108, "exit": 24},
+   "left_out": "above-only-900 has another interval. above-ground ends below the ground, which the wind transport owns (its kernel is bound to M1) and #643 lists. Starts at or above the tropopause belong to #643."
+  }
+ },
+ "rules": {
+  "displacement": {"absolute_m": 0.001, "relative": 1e-4, "basis": "Unchanged displacement rule of above-pbl-643-v1, which is the #62 height rule: equal if |c-o| <= absolute or |c-o| / max(|c|,|o|) <= relative."},
+  "above": "Displacement of the candidate against the displacement of the original row. turb_u, turb_v, w/sigw and the sign have the same bits as in the original row and as at the start.",
+  "exit": "The height is above h, as in the original row. The displacement is the one of the mean wind, w times the interval, inside the displacement rule. turb_u, turb_v, w/sigw and the sign keep the bits of the start. The difference to the original height is reported and has no verdict: it is the turbulent displacement that the original makes before the mean step of the same pass. The candidate moves with the wind first. #630 owns that order.",
+  "horizontal": "Every row runs on two lanes, one with the velocity pair of the row and one with the pair zero. An above row must give equal bits of cell and fraction on both: no horizontal turbulence above the layer until #643. The horizontal position of the original contains the turbulence of #643 and is not compared.",
+  "in_layer": "Lanes that start and end in the layer run in the same step. Their velocity state changes, and all their bits are the same whether the other lanes are above the layer or not. Random addresses do not depend on the regime.",
+  "several_steps": "Forward and backward. (1) Start 795 m, 0.5 m/s upwards in the direction of the run, four steps: each height is start + n * 150 m inside the displacement rule and the state keeps its bits. (2) Start 900 m, 0.5 m/s downwards: the first step only moves to 750 m; the second and third step change the state and stay in [0, h]. The mass is conserved within MASS_LEDGER_RELATIVE_TOLERANCE.",
+  "order": "Fused production kernel with prescribed random numbers of zero, neutral regime of #62, start 795 m, 4 substeps of 75 s: end height plus w * 300 s against the rows escape 1 and escape-slow 1, and w/sigw against the row, both with the #62 tolerance (1 mm, 1e-4 absolute, 1e-4 relative). This proves what the reported difference of the exit rows consists of.",
+  "in_substep": "tests/turbulence_boundaries_62.rs with its registered tolerance, unchanged.",
+  "invalid": "A nonfinite velocity of a particle above the layer ends the run, as in the layer.",
+  "deterministic": "Equal particles, ledger, buffers, plan and dispatches against 6b751cbf, by the call log used for #757. The text of the turbulence pipelines, which the driver builds but does not dispatch, may differ."
+ },
+ "controls": {
+  "note": "Wrong rules on the device. Each must violate the named rule by more than ten times its bound, or change bits where equal bits are demanded.",
+  "reflection-at-h": "The kernels treat a particle above h as one in the layer: exit fails.",
+  "clamp-at-h": "The mean step ends at h: exit fails.",
+  "start-in-layer": "The gate does not mark a particle that starts above h: state of the row reentry 1 fails, because a Langevin substep runs.",
+  "state-reset": "The kernels set w/sigw to zero and the sign to 1 above h: above fails.",
+  "pair-above": "The gate leaves the turned pair for a particle above h: horizontal fails."
+ },
+ "candidate_order": "One step is one pass. Wind transport with correction first, then the turbulence. The mixing height is the value at the start of the step for both decisions, as in the original (one interpolation, advance_mod.f90:198).",
+ "adapters": "NVIDIA GeForce MX150 (Vulkan) and WARP (DX12, software WGSL) locally, Lavapipe in CI. Fused and separated kernels in the forward driver, separated kernels in the backward driver.",
+ "dependence_on_630": {
+  "independent": "That a particle above h at the start of a step gets no in-layer turbulence and keeps its state; that the mean wind may carry a particle above h; that a particle above h after the mean step gets no Langevin substep.",
+  "dependent": "When a particle leaves inside an interval, how much time is left for the step above the layer, the turbulent update and displacement of the pass in which it leaves, and its state after that pass."
+ },
+ "non_scope": "Turbulence above h, tropopause, stratosphere (#643); step rule, several passes, order of update and displacement (#630); ground action of the wind transport; model top (#644); CBLFLAG 1; release state (#650)."
+}

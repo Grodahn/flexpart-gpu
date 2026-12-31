@@ -18,6 +18,14 @@
 // keeps it in the place of the sampled U and V, and `turbulence_lane_inputs.wgsl` puts it back before
 // the next update.
 //
+// Above the layer: `advance` compares the height at the start of the interval with the mixing height
+// once and gives a particle above it to another routine (advance_mod.f90:197-234). That one takes no
+// stored turbulent velocity; it makes its own ones for the step (338-447). So the transport gets no
+// turbulent velocity here for such a particle, and the negative mixing height tells the turbulence
+// kernels where it started, because it may be back in the layer after the transport. The velocities
+// above the layer are not ported: the particle has only its mean displacement until #643. On the route
+// with host winds the pair still acts, because nothing would keep it there; #117 removes that route.
+//
 // Difference: below 2^-63 m/s, but not zero, the square of the wind is no normal binary32 number. A
 // device may take it as zero, so the step is refused. The original gives a direction down to there
 // and a wrong length far below (`docs/research/turbulence-wind-frame-757.md`). A subnormal wind may
@@ -44,8 +52,9 @@ struct Params { capacity: u32, active_count: u32, fatal_word: u32, wind_workgrou
 // Finished workgroups, then the refusal. The host clears both in the encoder of the step.
 @group(0) @binding(2) var<storage, read_write> gate_permit: array<atomic<u32>, 2>;
 @group(0) @binding(3) var<storage, read_write> run_status: array<atomic<u32>>;
-// u*, w*, 1/L and mixing height, then density and gradient of each lane.
-@group(0) @binding(4) var<storage, read> pbl_samples: array<vec4<f32>>;
+// u*, w*, 1/L and mixing height, then density and gradient of each lane. The gate makes the mixing
+// height of a lane negative if its particle starts above it.
+@group(0) @binding(4) var<storage, read_write> pbl_samples: array<vec4<f32>>;
 @group(0) @binding(5) var<storage, read> density_samples: array<vec2<f32>>;
 // Regions of `capacity` words: U and V [m/s] at the start, replaced by the kept pair, then W.
 @group(0) @binding(6) var<storage, read_write> winds: array<f32>;
@@ -104,10 +113,12 @@ fn gate(lane: u32) {
     if (lane_status[0] == 0u && lane_status[lane + 1u] == LANE_VALID
         && pbl_samples[lane].w > 0.0 && density_samples[lane].x > 0.0
         && (!is_turned || has_wind(lane, wind))) {
+        let starts_above = particles[lane].pos_z > pbl_samples[lane].w;
+        if (starts_above) { pbl_samples[lane].w = -pbl_samples[lane].w; }
         if (is_turned) {
             let move_m_s = turned(wind, pair);
-            particles[lane].turb_u = move_m_s.x;
-            particles[lane].turb_v = move_m_s.y;
+            particles[lane].turb_u = select(move_m_s.x, 0.0, starts_above);
+            particles[lane].turb_v = select(move_m_s.y, 0.0, starts_above);
         }
         return;
     }

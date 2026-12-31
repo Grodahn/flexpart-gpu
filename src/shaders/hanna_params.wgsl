@@ -1,9 +1,10 @@
 // WGSL Hanna turbulence parameter kernel (H-02).
 //
 // First stage of the separated turbulence path (validation mode and backward runs): stores the
-// Hanna profile of each active particle for `langevin.wgsl`. A refused lane gets zeros, and the
-// mixing height zero tells the second stage to leave its particle alone. The state of the particle is
-// checked here, too, so that an invalid one is not changed by the second stage (#668).
+// Hanna profile of each active particle for `langevin.wgsl`. A refused lane and a particle above the
+// layer (#642) get zeros, and the mixing height zero tells the second stage to leave the particle
+// alone. The state of the particle is checked here, too, so that an invalid one is not changed by the
+// second stage (#668).
 // The second stage reads the turbulent velocity from the particle, so it is put back here (#757).
 // The quotient of the density pair goes to the second stage in the word `density_quotient` (#625).
 // The profile, its FLEXPART origin and the differences are in `hanna_profiles.wgsl`.
@@ -86,14 +87,22 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(num_workgroups) 
         outputs[particle_id] = zero_hanna_params();
         return;
     }
+    if (!are_finite(vec4<f32>(particle.pos_z, particle.turb_u, particle.turb_v, particle.turb_w))) {
+        refuse_step(params.fatal_word);
+        outputs[particle_id] = zero_hanna_params();
+        return;
+    }
+    if (!is_in_layer(particle_id, particle.pos_z)) {
+        outputs[particle_id] = zero_hanna_params();
+        return;
+    }
     // u*, w*, 1/L and mixing height at the start of the step; L is formed at the particle.
     let sampled = pbl_samples[particle_id];
     let ol = obukhov_length_from_inverse(sampled.z);
 
     var hanna = compute_hanna(sampled.x, sampled.y, ol, sampled.w, particle.pos_z);
     hanna.density_quotient = density_quotient(particle_id);
-    if (!are_finite(vec4<f32>(particle.pos_z, particle.turb_u, particle.turb_v, particle.turb_w))
-        || !are_finite(vec4<f32>(hanna.sigu, hanna.sigv, hanna.sigw, hanna.dsigwdz))
+    if (!are_finite(vec4<f32>(hanna.sigu, hanna.sigv, hanna.sigw, hanna.dsigwdz))
         || !are_finite(vec4<f32>(hanna.tlu, hanna.tlv, hanna.tlw, hanna.zeta))
         || !are_finite(vec4<f32>(hanna.density_quotient))) {
         refuse_step(params.fatal_word);

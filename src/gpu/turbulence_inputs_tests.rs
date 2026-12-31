@@ -362,23 +362,28 @@ fn test_turbulence_sampling_refuses_foreign_resources() {
     assert!(sampling.inputs(&short_run).is_err());
 }
 
-/// A turbulent velocity that is not finite fails the run and is never replaced by zero (#668).
+/// A turbulent velocity that is not finite fails the run and is never replaced by zero (#668). Above
+/// the mixing height, too, where the kernels would not use it (#642).
 #[test]
 fn test_turbulence_kernels_refuse_a_nonfinite_velocity() {
     const BAD: usize = 7;
     let ctx = context();
-    for path in [Path::Fused, Path::Separated] {
+    let cases = [Path::Fused, Path::Separated]
+        .into_iter()
+        .flat_map(|path| [100.0, 1_000.0].map(|height_m| (path, height_m)));
+    for (path, height_m) in cases {
         for component in 0..3 {
             for value in [f32::NAN, f32::INFINITY, f32::NEG_INFINITY] {
                 let mut start = population();
                 let particle = &mut start[BAD];
+                particle.pos_z = height_m;
                 *[
                     &mut particle.turb_u,
                     &mut particle.turb_v,
                     &mut particle.turb_w,
                 ][component] = value;
                 let done = step(&ctx, &start, CAPACITY, path);
-                let label = format!("{path:?}, velocity {component} = {value}");
+                let label = format!("{path:?}, {height_m} m, velocity {component} = {value}");
                 // The boundary-layer values are valid, so the kernel itself raises the error.
                 assert_eq!(done.permit, [GATE_WORKGROUPS, 0], "{label}");
                 assert_eq!(done.fatal, 1, "{label}");

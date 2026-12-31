@@ -18,6 +18,7 @@ use wgpu::util::DeviceExt;
 
 use crate::pbl::HannaParams;
 
+use super::turbulence_inputs::lane_kernel_source;
 use super::{
     download_buffer_typed, render_shader_with_workgroup_size, runtime_workgroup_size,
     GpuBufferError, GpuContext, ParticleBuffers, TurbulenceInputs, WorkgroupKernel,
@@ -132,7 +133,10 @@ impl HannaDispatchKernel {
     #[must_use]
     pub fn new(ctx: &GpuContext) -> Self {
         let workgroup_size_x = runtime_workgroup_size(ctx, WorkgroupKernel::HannaParams);
-        let shader_source = render_shader_with_workgroup_size(SHADER_TEMPLATE, workgroup_size_x);
+        let shader_source = render_shader_with_workgroup_size(
+            &lane_kernel_source(SHADER_TEMPLATE),
+            workgroup_size_x,
+        );
         let shader = ctx.load_shader("hanna_params_shader", &shader_source);
         let storage = |binding: u32, read_only: bool| wgpu::BindGroupLayoutEntry {
             binding,

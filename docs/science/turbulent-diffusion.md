@@ -60,8 +60,9 @@ length L.
 
 ## 3. Scope
 
-- There is no turbulence scheme above the mixing height. Particles are kept inside it. The
-  original changes to `turbulence_above_pbl` there; #62 owns this difference.
+- There is no turbulence scheme above the mixing height. The mean wind may carry a particle there
+  (#642), and then it has only its mean displacement until it returns. The original changes to
+  `turbulence_above_pbl`; #643 owns this difference.
 - Mesoscale velocity fluctuations and the skewed convective closure are not composed; #63 owns
   the convective closure.
 

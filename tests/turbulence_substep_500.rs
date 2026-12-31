@@ -554,7 +554,7 @@ fn prescribed_source(source: &str) -> String {
         "let eta = select_eta_w(sub,\n                particle.mass[0], particle.mass[1], particle.mass[2], particle.mass[3]);",
     );
     // Every reflection of the shared source writes the sign -1 into its result.
-    let source = replace(&source, 4, ", -1);", ", counted_reflection());");
+    let source = replace(&source, 2, ", -1);", ", counted_reflection());");
     let source = replace(
         &source,
         1,

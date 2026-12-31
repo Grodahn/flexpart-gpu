@@ -226,10 +226,10 @@ fn test_standard_run_completes_and_repeats_on_native_files() {
     assert_eq!(receipt["weather"]["pbl_derivations"], STAMPS.len());
     assert_eq!(receipt["final_state"]["particles"], PARTICLES);
     assert_eq!(receipt["missing_physics"], missing_physics());
-    let moved = json!({"part": "particle_above_the_boundary_layer_is_moved_into_it",
-        "owner": "#642, #643", "status": "differs"});
+    let mean = json!({"part": "particle_above_the_boundary_layer_has_only_its_mean_displacement",
+        "owner": "#643", "status": "differs"});
     let parts = receipt["missing_physics"]["parts"].as_array();
-    assert!(parts.expect("list").contains(&moved), "the receipt says it");
+    assert!(parts.expect("list").contains(&mean), "the receipt says it");
     for name in ["particles.bin", "ledger.json"] {
         assert_eq!(receipt[name], repeated[name], "{name}");
         let bytes = fs::read(runs[0].path(name)).expect(name);

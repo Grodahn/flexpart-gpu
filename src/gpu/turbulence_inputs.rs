@@ -17,7 +17,11 @@
 //!
 //! Position and time are those of the original: `advance_mod.f90:190-198, 520, 529-545` samples
 //! before the particle moves and keeps the values for the whole pass. A step is one pass (#630).
-//! Only the height that the Hanna profile uses still is the height after the resident transport (#642).
+//! Only the height that the Hanna profile uses still is the height after the resident transport (#630).
+//!
+//! The mixing height is the border of a regime and no wall (#642). The gate marks a particle that starts
+//! above it, and the kernels leave such a particle alone, as well as one that the wind has carried
+//! above it. The rule is in `turbulence_lane_inputs.wgsl`. Turbulence above the layer: #643.
 //!
 //! The kernels read [`TurbulenceInputs`]. Two owners exist: this sampling, and
 //! [`PrescribedPblSamples`] for a test of a kernel alone. Neither exists in a run without
@@ -405,7 +409,7 @@ impl TurbulenceSampling {
                 ctx,
                 "PBL sample gate",
                 &gate_source(),
-                &[false, true, false, false, true, true, false, true],
+                &[false, true, false, false, false, true, false, true],
             ),
             permit: buffer(
                 "turbulence permit",
@@ -620,6 +624,12 @@ impl TurbulenceSampling {
         &self.wind
     }
 
+    /// u\*, w\*, 1/L and mixing height of each lane, as the gate left them.
+    #[cfg(test)]
+    pub(crate) const fn test_pbl_values(&self) -> &wgpu::Buffer {
+        self.samples.values()
+    }
+
     /// Reasons of the lanes, after the shared fatal word.
     #[cfg(test)]
     pub(crate) fn test_lane_status(&self) -> &wgpu::Buffer {
@@ -669,6 +679,24 @@ fn gate_source() -> std::borrow::Cow<'static, str> {
         return PBL_SAMPLE_GATE_SHADER.replace(from, to).into();
     }
     PBL_SAMPLE_GATE_SHADER.into()
+}
+
+// Text of `turbulence_lane_inputs.wgsl` that the next kernels replace, for a run with a wrong rule at
+// the mixing height: (old, new). A driver may build several kernels, so the test clears it.
+#[cfg(test)]
+thread_local! {
+    pub(crate) static TEST_LANE_RULE: Cell<Option<(&'static str, &'static str)>> =
+        const { Cell::new(None) };
+}
+
+/// Source of a kernel that reads [`TurbulenceInputs`].
+pub(super) fn lane_kernel_source(template: &'static str) -> std::borrow::Cow<'static, str> {
+    #[cfg(test)]
+    if let Some((from, to)) = TEST_LANE_RULE.get() {
+        assert_eq!(template.matches(from).count(), 1, "{from}");
+        return template.replace(from, to).into();
+    }
+    template.into()
 }
 
 /// A sampler whose dispatch a test leaves out.

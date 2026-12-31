@@ -8,12 +8,12 @@ comparison with FLEXPART 11.2. These known parts of the turbulence are missing o
 
 | Missing part or difference | Owner |
 | --- | --- |
-| Turbulence above the boundary layer and the way there, mesoscale part | #642, #643 |
-| **A particle above the mixing height is moved into the boundary layer** in its first substep, also right after a release. In 11.2 the turbulence does not do that | #642, #643 |
+| Turbulence above the boundary layer, mesoscale part | #643 |
+| **A particle above the mixing height has only its mean displacement**, also right after a release. 11.2 gives it turbulent velocities of its own there. A particle that the wind carries above the mixing height gets no turbulent update in that step | #643 |
 | Tropopause height as input of the transport | #651 |
 | Turbulent velocity at the release. It starts at zero | #650 |
 | Adaptive turbulence time step. The number of substeps is fixed | #630 |
-| Height of the first Hanna profile of a step. It is the height after the transport, not the start height | #642 |
+| Height of the first Hanna profile of a step. It is the height after the transport, not the start height | #630 |
 | Conditions of the Petterssen corrector. It runs in every step, and the displacement uses the turbulent velocity of the previous step | #630 |
 
 ## Parts
@@ -132,3 +132,7 @@ the same `ledger.json`, all 10,000 particles active and finite, the same device 
 With the turbulence along and across the wind (#757), two processes on 2026-12-31 at `93a1b59e` on the same adapter: `particles.bin` `92d61e25fca288628b2ec62ce74a399d2fcbcf6cf8d4f9e42444337c6db143e9`,
 the same `ledger.json`, all 10,000 particles active and finite. Height 0.010 to 1937 m, median 404 m. Device memory 158,023,808 of 178,679,448 planned bytes; the plan has
 240,016 bytes more for the start winds and their status.
+
+With the exit from the boundary layer (#642), two processes on 2026-12-31 at `71fe13f5` on the same adapter: `particles.bin` `9d5d3ef3c0bcdacf3ba2031b9b213e182c5d9801358e1615f7972a75e373e202`,
+the same `ledger.json`, all 10,000 particles active and finite, the same plan. Height 0.010 to 3412 m, median 526 m: particles above the mixing height are no longer moved into
+the layer and have only their mean displacement there. 25 particles have no turbulent velocity yet. This says nothing about agreement with 11.2.

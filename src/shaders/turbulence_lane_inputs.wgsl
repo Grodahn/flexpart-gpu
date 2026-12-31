@@ -15,7 +15,17 @@
 // `rhograd/rhoa` once before the substeps (turbulence_mod.f90:82). A step here is one pass, so one
 // sample at the start of the step is the same rule. Several passes in a step belong to #630.
 
-// u*, w*, 1/L and mixing height of each lane, at the start of the step.
+// Regime: the original runs `turbulence_pbl` only for a particle in the layer. One that starts the
+// interval above h, or that its mean wind carries above h, gets no further substep, and its velocity
+// and sign stay as they are (advance_mod.f90:208-234, 630-637). h is the value at the start of the
+// step in both decisions (198). See `is_in_layer`.
+// Differences: the wind moves a particle here before its turbulence. So one that leaves the layer gets
+// no turbulent update in this step, while the original has made that of the pass already. The original
+// tests the height before the correction of the wind step, here it is the one after it. #630 owns the
+// order and the time that is left. What happens above h is not ported: #643.
+
+// u*, w*, 1/L and mixing height of each lane, at the start of the step. The mixing height is negative
+// if the particle started above it (`pbl_sample_gate.wgsl`).
 @group(0) @binding(1) var<storage, read> pbl_samples: array<vec4<f32>>;
 // #171 status of the lanes: shared fatal word, then one reason per lane.
 @group(0) @binding(2) var<storage, read> lane_status: array<u32>;
@@ -53,6 +63,12 @@ fn restore_pair(lane: u32, stride: u32, gate_workgroups: u32) {
     if (stride == 0u || gate_permit[0] != gate_workgroups) { return; }
     particles[lane].turb_u = kept_pairs[lane];
     particles[lane].turb_v = kept_pairs[stride + lane];
+}
+
+// Whether the turbulence of the layer acts on a particle at this height after the transport. Never for
+// one that started above the layer. The height must be finite.
+fn is_in_layer(lane: u32, height_m: f32) -> bool {
+    return height_m <= pbl_samples[lane].w;
 }
 
 // Density gradient over density [1/m] at the particle. Never formed on the weather grid.

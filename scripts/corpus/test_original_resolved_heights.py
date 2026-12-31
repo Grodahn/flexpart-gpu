@@ -111,6 +111,20 @@ class StoredExports(unittest.TestCase):
                 change(documents, observation)
                 further.check(further.FIXTURE, documents, observation)
 
+    def test_the_receipt_names_a_complete_revision_and_complete_hashes(self):
+        receipt = lambda observation: observation["receipt"]  # noqa: E731
+        run = lambda observation: receipt(observation)["cases"][CASE]  # noqa: E731
+        fields = [("complete revision", receipt, "revision", 40), ("hash of its registration", receipt, "registration_sha256", 64)]
+        fields += [(f"names no {name}", run, name, 64) for name in ("trace_sha256", "trace_without_added_samples_sha256")]
+        for reason, place, name, digits in fields:
+            value = place(self.observation)[name]
+            self.assertEqual(len(value), digits)
+            for wrong in (None, value[:-1], value + "0", value + "\n", value.upper().replace("0", "A"), "g" * digits, int("1" * digits)):
+                with self.subTest(name=name, wrong=wrong), self.assertRaisesRegex(ValueError, reason):
+                    observation = copy.deepcopy(self.observation)
+                    place(observation).pop(name) if wrong is None else place(observation).update({name: wrong})
+                    further.check(further.FIXTURE, copy.deepcopy(self.documents), observation)
+
     def test_the_gate_reads_the_complete_original_side(self):
         """With equal bits and with the rounding rule of #760, which also tests the new samples against the original's own levels."""
         for case_id, (_, required) in MISSING.items():

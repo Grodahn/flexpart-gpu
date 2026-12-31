@@ -1489,6 +1489,61 @@
    "comparison": "Reduced from the traces of CORPUS-ORIGINAL-RESOLVED-151, bound by their hashes. scripts/corpus/test_density_pair.py applies the registered rule to the original itself. No candidate value."
   },
   {
+   "id": "CORPUS-SURFACE-RULE-151",
+   "title": "Registered rounding rule for the surface values of the R2 cases in the #673 evidence",
+   "kind": "input_definition",
+   "basis": "project",
+   "paths": [
+    "fixtures/corpus/surface-wind-rules-151-v1/surface-registration.json"
+   ],
+   "sha256": "d84e42936f8c39f4ea27cca083dc587624f548db024f96bc4fbe4a8046a25281",
+   "comparison": "The rule of #667 without a new number for scripts/corpus/field_evidence.py, with both programs on the same path of calcpar. A rule only; no candidate value and no verdict."
+  },
+  {
+   "id": "CORPUS-SURFACE-LIMIT-RULE-151",
+   "title": "Registered rounding of 1/L at the limit of the Obukhov length, for the surface rule of the R2 cases",
+   "kind": "input_definition",
+   "basis": "project",
+   "paths": [
+    "fixtures/corpus/surface-wind-rules-151-v1/surface-limit-registration.json"
+   ],
+   "sha256": "d90cbb16249329ab6a010b261bd00098049a5fa84df07d001b7179c0eef472e3",
+   "comparison": "Narrows CORPUS-SURFACE-RULE-151 where L is certainly limited to 9999 m. A rule only; no candidate value and no verdict."
+  },
+  {
+   "id": "CORPUS-WIND-RULE-151",
+   "title": "Registered rounding rule for the wind of the R2 cases in the #673 evidence",
+   "kind": "input_definition",
+   "basis": "project",
+   "paths": [
+    "fixtures/corpus/surface-wind-rules-151-v1/wind-registration.json"
+   ],
+   "sha256": "35190bb62a230b944335fb17d00566418220d496b30b8bb7152da05b01afdf48",
+   "comparison": "Bound from the operation counts of #625 and #760 for scripts/corpus/field_evidence.py. A rule only; no candidate value and no verdict."
+  },
+  {
+   "id": "CORPUS-ORIGINAL-WIND-SAMPLES-151",
+   "title": "Wind of FLEXPART 11.2 at all sampled heights for 5 positions and 3 times in the PBL cases",
+   "kind": "full_executable",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "fixtures/corpus/surface-wind-rules-151-v1/original-wind-samples.json"
+   ],
+   "sha256": "9b53a385ef9548a3452dccce4e16c8242964d1dbfefdf2f95789820db2724756",
+   "comparison": "Reduced from the traces of CORPUS-ORIGINAL-RESOLVED-HEIGHTS-151, bound by their hashes. scripts/corpus/test_surface_wind_rule.py applies the registered rule to the original itself. No candidate value."
+  },
+  {
+   "id": "CORPUS-READBACKS-831",
+   "title": "Surface values and wind that the canonical weather route gave on the MX150 and WARP for the PBL cases (#520)",
+   "kind": "paired_candidate_evidence",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "fixtures/corpus/surface-wind-rules-151-v1/readbacks-831.json"
+   ],
+   "sha256": "0506842df447574cf4d72d7814bd8ebeda0c6a814eeae2aae0c82550a687c0d8",
+   "comparison": "Reduced from the readbacks of PR #831 at revision af30fcbd, with their hashes. They were known before the rules of #151 and come from a device test, not from a scored run. No verdict."
+  },
+  {
    "id": "CORPUS-ORIGINAL-RESOLVED-151",
    "title": "Inputs that FLEXPART 11.2 resolves in the PBL cases, in the form of the #673 evidence",
    "kind": "full_executable",

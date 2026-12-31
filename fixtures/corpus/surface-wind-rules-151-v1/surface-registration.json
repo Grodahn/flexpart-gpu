@@ -1,0 +1,105 @@
+{
+ "schema": "flexpart-gpu.surface-rule.v1",
+ "issue": 151,
+ "status": "Registered before a candidate export of the corpus runner exists and before the code of this rule was applied to any value. The readbacks of PR #831 were known, see knowledge_before_registration.",
+ "decision": "Maintainer decision of 2026-12-31 on issue #151: for the surface values of the R2 cases, use the way that is closest to the original FLEXPART 11.2.",
+ "statement": "The candidate derives u*, 1/L, w* and mixing height by the formulas and on the path of calcpar, and each difference stays inside the rounding that #667 registered for this derivation. No new number per operation and no scientific tolerance.",
+ "scope": "Only the four surface values in the check meteorology.candidate_transformation of scripts/corpus/field_evidence.py, for the three cases below, and only for a record that names this file as surface_rule. Without it, equal words stay required. The wind has its own file.",
+ "basis": {
+  "fixtures/turbulence/convective-pbl-63-v1/device-registration-667.json": "5b4645317b1d677c47299355e30b66128b606ebe5be28805220641b762bff2e2",
+  "fixtures/turbulence/calcpar-real-667-v1/registration.json": "4fbf0141a7271b340c7a70d4bd2f3a629bd2125130a860167e3548c10d17b5fa",
+  "fixtures/corpus/pbl-inputs-151-v1/observation.json": "16695b477f30ca79ba97642845115619b34a22aab5c8e980b5e546bcb7899d07",
+  "fixtures/corpus/regional-weather-520-v1/PBL-STABLE-004-R2/dataset.json": "2a0701235ec6dc7c64c2d171dd5500bf39cd93bd7defdd925ffb5c213ada2e6e",
+  "fixtures/corpus/regional-weather-520-v1/PBL-NEUTRAL-005-R2/dataset.json": "ce8a925429c18b0dd52c329abd8b13bf172a264e7eed36eb71180b835a50097c",
+  "fixtures/corpus/regional-weather-520-v1/PBL-UNSTABLE-006-R2/dataset.json": "cbba68f84a1908c54f17b301528367aac126a2c60c0c57742de3ac7cb03397b8"
+ },
+ "order": [
+  "friction_velocity_m_s",
+  "inv_obukhov_length_per_m",
+  "convective_velocity_scale_m_s",
+  "mixing_height_m"
+ ],
+ "original": {
+  "value": "The value that calcpar gave in all cells of both analyses, as the #151 observation stores it. The resolved export of the original holds the same words.",
+  "reference": "FLEXPART 11.2 d511c8cf8877a7fd1e57c48308706d0930687a62, getfields_mod.f90: calcpar 879-1151, scalev 1703-1736, obukhov 1391-1457, richardson 1459-1701"
+ },
+ "rule": {
+  "complete": "Each program has one finite value for each quantity in all cells and both analyses. A bound of 0 demands the same number.",
+  "path": "A program is on a path if its four values lie inside the bounds around the four values of this path. Exactly one path has to fit. No path and more than one path both fail.",
+  "same_path": "Both programs are on the same path. Another level, sublevel or number of passes fails, also if both heights are admissible.",
+  "same_regime": "Both programs have the same regime of turbulence_mod::hanna: neutral for h/abs(L) < 1, else the sign of L.",
+  "difference": "abs(candidate - original) <= bound of this path, for each of the four quantities.",
+  "origin": "criteria 'original', 'device' and 'direct' of calcpar-real-667-v1/registration.json. That file asks for 'direct' only in a column with one path, because the path of the original is not known otherwise. Here the path of both programs has to be known and equal, so 'direct' holds in all three cases."
+ },
+ "how_the_path_is_known": {
+  "not_measured": "The original does not write its level or sublevel (richardson, k and i are local), and the resolved-inputs form has no field for it. So the path of BOTH programs follows from the exported values.",
+  "from_the_height": "richardson gives h = z(k-1) + i/20 * (z(k) - z(k-1)), i = 1 to 20 (1639-1660). So h can take only one value for each level k and sublevel i. In these columns the next possible height is rung_distance_m away, which is more than 20 times the bound of the height. Two paths can therefore not fit one height, and a height between two of them fits none.",
+  "limits": "calcpar limits h to 100 m and 4500 m. A height at a limit would not show its level. No path of these cases is there, so such a height fits no path.",
+  "passes": "Three passes for upward heat flux, one otherwise (1679-1687). This follows from the sign of the flux, which 1/L < 0 and w* > 0 show. A program that stops after two passes with the same result is not seen.",
+  "wrong_level": "A candidate on a level or sublevel that rounding does not admit fits no path. One on the other admissible sublevel of the stable case is not on the path of the original."
+ },
+ "paths": {
+  "origin": "scripts/turbulence/calcpar_real.py:admissible, unchanged: the replay of calcpar in binary64 with the epsilons of the basis. It follows both outcomes of each comparison that rounding can change. Input: the decoded words of the original's weather in the #151 observation and the hybrid coefficients of the prepared datasets of #520. No surface value of either program is an input.",
+  "columns": [
+   "level (1 is the first model level)",
+   "sublevel",
+   "passes",
+   "value of u*",
+   "value of 1/L",
+   "value of w*",
+   "value of h",
+   "bound of u*",
+   "bound of 1/L",
+   "bound of w*",
+   "bound of h",
+   "rung_distance_m"
+  ],
+  "rung_distance_m": "Distance of h to the height of the nearest other level and sublevel of the same column, rounded down to four digits.",
+  "cases": {
+   "PBL-STABLE-004-R2": [
+    [9, 4, 1, 0.2532740951, 0.0137235757, 0.0, 484.1169644, 4.42e-07, 1.359e-07, 0.0, 0.08866, 4.331],
+    [9, 3, 1, 0.2532740951, 0.0137235757, 0.0, 479.7855368, 4.42e-07, 1.359e-07, 0.0, 0.082, 4.331]
+   ],
+   "PBL-NEUTRAL-005-R2": [
+    [18, 3, 1, 0.4056330547, 0.000100010001, 0.0, 1476.439011, 7.13e-07, 5.754e-08, 0.0, 0.1872, 9.719]
+   ],
+   "PBL-UNSTABLE-006-R2": [
+    [20, 17, 3, 0.3176758689, -0.05229644688, 2.163993885, 2054.848402, 5.632e-07, 5.252e-07, 0.0001632, 0.4514, 10.29]
+   ]
+  }
+ },
+ "export_has_to_deliver": [
+  "The four quantities as smallest and largest value over all cells and both analyses, read back from the weather that the run of the same executable adopted. Values that a program copies from its input prove nothing.",
+  "Binary32 values without further rounding.",
+  "The level, sublevel and passes are not needed. pbl_derivation.wgsl writes them to its selection plane, so the export may add them for a diagnosis, but the original has nothing to compare them with."
+ ],
+ "proof": {
+  "original_against_itself": "The stored values of the original fit exactly one path in each case. They are the same in all 2,112 cells of both analyses.",
+  "stored_readbacks": "The readbacks of PR #831 on MX150 and WARP. They were known before this file, and no number here comes from them.",
+  "negative_controls": {
+   "other_sublevel": "The height of the next sublevel above and below: refused in every case. In the stable case the lower one is the other admissible path.",
+   "wrong_flux_sign": "All four values from the binary32 replay with the opposite heat flux, 1/L alone with the other sign, and w* above zero in the stable and neutral case: refused in every case.",
+   "wrong_regime": "1/L of a case with another regime: refused in every case.",
+   "other_case": "Each value alone from each other case: refused, except w* between the stable and the neutral case, which is 0 in both.",
+   "scale_error": "Each value alone times 1.001: refused in every case, except w* = 0.",
+   "wrong_rules_of_63": "The wrong rules of #63 in the binary32 replay. Refused in every case: no_friction_in_shear. Refused in the unstable case only: no_excess_temperature, wstar_with_density. Not separated by these columns: layer_may_be_unstable, wstar_from_limited_height. The columns of #63 separate those.",
+   "incomplete": "NaN, infinity, a missing quantity, and two values in one field are refused.",
+   "failure": "A control that behaves in another way is reported. No number of this file changes."
+  }
+ },
+ "not_visible": [
+  "Errors below the bounds: 1.8e-6 of u*, 1.0e-5 of 1/L (5.8e-4 in the neutral case, where L is at its limit of 9999 m), 7.6e-5 of w* and 2.2e-4 of the height.",
+  "A wrong cell or analysis, because the weather is uniform and constant."
+ ],
+ "history": "The criterion 'surface' of regional-weather-520-v1/registration.json (equal words) failed and stays failed. This file does not change it.",
+ "knowledge_before_registration": [
+  "The report docs/research/regional-weather-520.md and the review of PR #831: the readbacks of these cases on MX150, WARP and Lavapipe, the failed criteria of equal words, and the shares of the bounds of #667 (at most 4.2 %). The rule was proposed there AFTER these values were known.",
+  "The exports of the original in original-resolved-151-v1 and -v2 with their spread over position and time.",
+  "The replay for the table above, and that review's list of the wrong rules that these columns separate."
+ ],
+ "not_a_claim": [
+  "a candidate export",
+  "a verdict for a case",
+  "transport parity"
+ ]
+}

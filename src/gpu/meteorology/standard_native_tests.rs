@@ -388,7 +388,7 @@ fn test_input_observer_reads_the_buffers_of_the_step() {
             // Below the ground level and above the highest one the samplers clamp.
             samples[..4]
                 .windows(2)
-                .all(|s| value(&s[0]) != value(&s[1]))
+                .all(|s| value(&s[0]).to_bits() != value(&s[1]).to_bits())
         };
         assert!(changes(|s| s.wind_m_s[0]) && changes(|s| s.wind_m_s[1]));
         assert!(changes(|s| s.wind_m_s[2]) && changes(|s| s.air_density_kg_m3));
@@ -477,9 +477,9 @@ fn test_input_observer_follows_each_changed_source() {
     }
     let (_, other) = observe(changed);
     for (a, b) in other.iter().zip(&samples).skip(1) {
-        assert_eq!(a.wind_m_s[0], b.wind_m_s[0]);
+        assert_eq!(a.wind_m_s[0].to_bits(), b.wind_m_s[0].to_bits());
         assert!(a.wind_m_s[1] > b.wind_m_s[1]);
-        assert_eq!(a.air_density_kg_m3, b.air_density_kg_m3);
+        assert_eq!(a.air_density_kg_m3.to_bits(), b.air_density_kg_m3.to_bits());
     }
 
     // U and V exchanged.

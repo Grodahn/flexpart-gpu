@@ -106,6 +106,8 @@ of the gate itself, from the first export and the release height only. No candid
   3 times.
 - With these files the gate finds a sample of the original at every required height. This was tested with a **synthetic candidate** made from the
   original, which says nothing about the program. The gate refuses a removed height, the file of another case and a stale hash.
+- `check` demands a revision of 40 digits and hashes of 64 digits in the receipt. This tests the form only. The receipt names the tool by its revision
+  `9eccda09`, which still has the version that made the run, and not by a hash. So this later check of the tool changes no statement of the receipt.
 
 A record names the file of this folder as `original_resolved`. The first export stays for the evidence that is bound to it. This is one side only,
 and all three cases stay `INPUT_EQUIVALENCE_NOT_DEMONSTRATED`.
@@ -166,9 +168,9 @@ missing](../input-field-evidence.md).
 | Field | Candidate | Original | Evidence for the revised cases | Still open |
 | --- | --- | --- | --- | --- |
 | `meteorology.oracle_transformation` | declared case values | GRIB on 37 sigma levels, then `calcpar` | decoded weather, `calcpar` values and values at the particles equal the case | nothing: demonstrated with an evidence record (#673) |
-| `meteorology.candidate_transformation` | uniform fields; provided u*, 1/L and mixing height | the same values, derived | device readback equals them bit for bit, but as copied inputs | the [canonical route](regional-weather-520.md) in the corpus runner; its surface fields and wind differ by rounding, and the check accepts equal values only |
+| `meteorology.candidate_transformation` | uniform fields; provided u*, 1/L and mixing height | the same values, derived | device readback equals them bit for bit, but as copied inputs | the [canonical route](regional-weather-520.md) in the corpus runner. Its surface fields and wind differ by rounding, for which [rules](../input-field-evidence.md#surface-values-and-wind-of-the-candidate-151) exist now |
 | `domain_grid` | 32 x 32 cells of 0.1 degrees | global 32 x 32 grid | original side exported: grid, uniform fields, all particle positions | export of the grid and fields, which [regional weather](regional-weather-520.md) supplies, and the particle positions of the candidate |
-| `vertical_coordinate` | 8 fixed heights | 37 sigma levels | original side exported: wind and density pair at [all required heights](#further-sample-heights) | the same samples of the candidate. Its [stored heights](regional-weather-520.md#comparison) equal those of the original; an equality rule for the wind is missing |
+| `vertical_coordinate` | 8 fixed heights | 37 sigma levels | original side exported: wind and density pair at [all required heights](#further-sample-heights) | the same samples of the candidate. Its [stored heights](regional-weather-520.md#comparison) equal those of the original, and the [rule for the wind](../input-field-evidence.md#surface-values-and-wind-of-the-candidate-151) exists |
 | `representation_differences` | see the case file | see the case file | limitations are named with their owners | each named limitation |
 
 The original adds the density quotient to its vertical drift. The candidate has a producer for it (#625), but the

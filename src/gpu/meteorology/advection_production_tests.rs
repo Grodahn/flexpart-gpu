@@ -1279,7 +1279,7 @@ fn test_shared_vector_real_drivers_oracle_replay_and_reuse() {
         .args(["rev-parse", "HEAD"])
         .output()
         .unwrap();
-    std::fs::write(root.join("report.json"),serde_json::to_vec_pretty(&json!({"schema":"flexpart-gpu.shared-advection.v1","candidate_revision":String::from_utf8(revision.stdout).unwrap().trim(),"candidate_executable_sha256":format!("{:x}",Sha256::digest(std::fs::read(std::env::current_exe().unwrap()).unwrap())),"source_hashes":source_hashes,"shader_hashes":shader_hashes,"input_sha256":format!("{:x}",Sha256::digest(&input)),"validation_configuration":std::env::var("FLEXPART_GPU_VALIDATION").unwrap_or_else(|_|"0".into()),"compaction_configuration":std::env::var("FLEXPART_GPU_COMPACTION").unwrap_or_else(|_|"0".into()),"rows":rows,"execution":"wgsl_device","scientific_verdict":"AWAITING_PINNED_QUERY_REPLAY"})).unwrap()).unwrap();
+    std::fs::write(root.join("report.json"),serde_json::to_vec_pretty(&json!({"schema":"flexpart-gpu.shared-advection.v1","candidate_revision":String::from_utf8(revision.stdout).unwrap().trim(),"candidate_executable_sha256":crate::content_digest::sha256_hex(&std::fs::read(std::env::current_exe().unwrap()).unwrap()),"source_hashes":source_hashes,"shader_hashes":shader_hashes,"input_sha256":format!("{:x}",Sha256::digest(&input)),"validation_configuration":std::env::var("FLEXPART_GPU_VALIDATION").unwrap_or_else(|_|"0".into()),"compaction_configuration":std::env::var("FLEXPART_GPU_COMPACTION").unwrap_or_else(|_|"0".into()),"rows":rows,"execution":"wgsl_device","scientific_verdict":"AWAITING_PINNED_QUERY_REPLAY"})).unwrap()).unwrap();
     eprintln!("SHARED-ADVECTION-197: actual forward/backward prepared-vector queries retained for genuine #186 replay");
 }
 
@@ -2034,7 +2034,7 @@ fn test_forward_mass_ledger_production() {
     assert!(revision.status.success());
     let report = json!({"schema": "flexpart-gpu.forward-mass-ledger-device-test.v1",
         "candidate_revision": String::from_utf8(revision.stdout).unwrap().trim(),
-        "candidate_executable_sha256": format!("{:x}", Sha256::digest(std::fs::read(std::env::current_exe().unwrap()).unwrap())),
+        "candidate_executable_sha256": crate::content_digest::sha256_hex(&std::fs::read(std::env::current_exe().unwrap()).unwrap()),
         "reference_revision": reference["revision"],
         "reference_sha256": format!("{:x}", Sha256::digest(reference_bytes)),
         "relative_tolerance": 1e-4, "shader_sha256": shaders, "cases": observations});

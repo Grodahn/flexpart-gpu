@@ -11,7 +11,7 @@ use flexpart_gpu::{
             NativeVerticalMotion, NativeVerticalMotionKind, NativeVerticalMotionProvenance,
             NativeVerticalMotionSign, NativeVerticalMotionUnit,
         },
-        FieldId, Snapshot, VerticalStaggering, FIELD_SPECS,
+        Field, FieldId, Snapshot, VerticalStaggering, FIELD_SPECS,
     },
     simulation::{
         cohort_plan::MeteorologyResidency,
@@ -368,7 +368,7 @@ fn test_density_pbl_and_tropopause_share_one_upload() {
 }
 
 #[test]
-fn test_stream_rejects_a_late_request_and_an_absent_field() {
+fn test_stream_rejects_a_late_request_and_absent_or_nonfinite_fields() {
     let ctx = context();
     let analyses = vec![snapshot(&etex()); 2];
     let mut late = stream(&ctx, analyses.clone());
@@ -377,14 +377,24 @@ fn test_stream_rejects_a_late_request_and_an_absent_field() {
     assert!(matches!(error, Some(WeatherError::LateTropopauseRequest)));
 
     // The geometry of every run needs the same fields already.
-    let mut incomplete = analyses;
-    let fields = &mut incomplete[1].fields;
-    fields.retain(|field| field.id != FieldId::Temperature);
-    let mut stream = stream(&ctx, incomplete).with_tropopause().unwrap();
-    let error = block_on(stream.next_bracket()).err().unwrap();
-    assert!(matches!(error, WeatherError::Geometry { .. }), "{error}");
-    assert!(matches!(
-        block_on(stream.next_bracket()),
-        Err(WeatherError::Failed)
-    ));
+    let refused = |change: &dyn Fn(&mut Vec<Field>)| {
+        let mut analyses = analyses.clone();
+        change(&mut analyses[1].fields);
+        let mut stream = stream(&ctx, analyses).with_tropopause().unwrap();
+        let error = block_on(stream.next_bracket()).err().unwrap();
+        assert!(matches!(error, WeatherError::Geometry { .. }), "{error}");
+        assert!(matches!(
+            block_on(stream.next_bracket()),
+            Err(WeatherError::Failed)
+        ));
+    };
+    refused(&|fields| fields.retain(|field| field.id != FieldId::Temperature));
+    for value in [f32::NAN, f32::INFINITY, f32::NEG_INFINITY] {
+        for id in [FieldId::Temperature, FieldId::SurfacePressure] {
+            refused(&|fields| {
+                let mut fields = fields.iter_mut();
+                fields.find(|field| field.id == id).unwrap().values[0] = value;
+            });
+        }
+    }
 }

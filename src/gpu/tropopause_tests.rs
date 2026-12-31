@@ -170,6 +170,90 @@ fn test_invalid_columns_have_no_tropopause() {
     assert_eq!(height[4], 3000.0);
 }
 
+/// Both infinities, and quiet and signalling NaN of both signs with the smallest and largest payloads.
+const NOT_FINITE: [u32; 10] = [
+    0x7f80_0000,
+    0xff80_0000,
+    0x7f80_0001,
+    0xff80_0001,
+    0x7fbf_ffff,
+    0xffbf_ffff,
+    0x7fc0_0000,
+    0xffc0_0000,
+    0x7fff_ffff,
+    0xffff_ffff,
+];
+
+/// Every value that the kernel reads is refused if it is not finite. The largest finite number is not.
+///
+/// Rule, written before the first device value: status 3 and no number in each changed column, and equal
+/// bits in all others. The last column has no change, so a refusal of the whole field also fails.
+#[test]
+fn test_nonfinite_inputs_of_every_kind_are_refused() {
+    // Without a change the level at 3000 m is the tropopause. The top level decides nothing.
+    const HEIGHTS: [f32; 4] = [0.0, 3000.0, 6000.0, 9000.0];
+    const TEMPERATURE: f32 = 250.0;
+    let ctx = context();
+    // [field, level] with field 0 = height and 1 = temperature. The ground temperature is not read.
+    let places = [[0, 0], [0, 1], [0, 2], [0, 3], [1, 1], [1, 2], [1, 3]];
+    let changes: Vec<_> = places
+        .iter()
+        .flat_map(|place| NOT_FINITE.map(|bits| (*place, bits)))
+        .collect();
+    let finite = [([0, 3], 3000.0), ([1, 1], 6000.0), ([1, 3], 3000.0)];
+    let columns = changes.len() + finite.len() + 1;
+    let mut fields = [
+        HEIGHTS.map(|z| vec![z; columns]).to_vec(),
+        vec![vec![TEMPERATURE; columns]; HEIGHTS.len()],
+    ];
+    for (column, ([field, level], bits)) in changes.iter().enumerate() {
+        fields[*field][*level][column] = f32::from_bits(*bits);
+    }
+    for (index, ([field, level], _)) in finite.iter().enumerate() {
+        fields[*field][*level][changes.len() + index] = f32::MAX;
+    }
+    let [heights, temperatures] = &fields;
+    let (height, status) = run(&ctx, [columns as f32, 50.0, 1.0], heights, temperatures);
+    for (column, (place, bits)) in changes.iter().enumerate() {
+        let name = format!("{place:?} {bits:08x}: {}", height[column]);
+        assert_eq!(status[column], 3, "{name}");
+        assert!(height[column].is_nan(), "{name}");
+    }
+    for (index, (place, expected)) in finite.iter().enumerate() {
+        let column = changes.len() + index;
+        let name = format!("{place:?} largest finite number");
+        assert_result(&name, Some(*expected), height[column], status[column]);
+    }
+    assert_result("no change", Some(3000.0), height[columns - 1], 2);
+    assert!(missing_columns(&status).is_err(), "the preparation fails");
+    assert_eq!(missing_columns(&status[changes.len()..]).unwrap(), 0);
+
+    let [heights, temperatures] =
+        [HEIGHTS, [TEMPERATURE; 4]].map(|field| field.map(|v| vec![v; 2]));
+    for value in NOT_FINITE.map(f32::from_bits) {
+        for grid in [[1.0, value, 1.0], [1.0, 50.0, value]] {
+            let (height, status) = run(&ctx, grid, &heights, &temperatures);
+            assert_eq!(status, [3, 3], "latitude {grid:?}");
+            assert!(height.iter().all(|value| value.is_nan()));
+        }
+    }
+    println!(
+        "TROPOPAUSE-651 nonfinite: {} columns, {} latitudes adapter={}",
+        changes.len(),
+        2 * NOT_FINITE.len(),
+        ctx.device_name()
+    );
+}
+
+/// Only complete and missing columns pass. Not executed, started and invalid ones end the preparation.
+#[test]
+fn test_unfinished_and_invalid_columns_end_the_preparation() {
+    assert_eq!(missing_columns(&[2, 4, 2, 4]).unwrap(), 2);
+    for refused in [0, 1, 3, 5] {
+        assert!(missing_columns(&[2, refused, 4]).is_err(), "{refused}");
+    }
+}
+
 /// Largest number of levels, ground included, that the kernel accepts.
 const MOST_LEVELS: u32 = 489;
 

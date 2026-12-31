@@ -70,6 +70,10 @@ The three advection test reports now use the repository's existing content-diges
 
 ## Qualification plan
 
+### Current evidence obligations after #836
+
+The historical inventory and timings remain pinned to their recorded revisions. Since [#836](https://github.com/Grodahn/flexpart-gpu/pull/836) merged at `3adeaf99729f7921efdcd0b65790584a347694c5`, the live `gpu-meteorology` contract also requires `target/ci-gate/density-gradient-gpu.log`, `target/ci-gate/tropopause-gpu.log`, and `target/ci-gate/tropopause-kernel.log`. The domain sealer and the `software-wgpu` aggregate require positive successful libtest counts in all three transcripts and bind their hashes to the run, attempt, source, and candidate. Any future applicability map must account for these three obligations. The historical B1-05 entry in the JSON describes the pinned baseline.
+
 ### Tier and trigger rules for a future activation
 
 | Boundary | Exact trigger and identity | Planned duties | Failure handling |
@@ -136,7 +140,7 @@ Measure every arm on the same revision and selected actual target. Capture queue
 | Conditional docs/research path | Pending approval | Run classification alongside the live checks on real representative revisions. Verify software smoke, diagnostic replay, missing-check mutations and effective required checks on latest head/base/tree. |
 | In-suite test optimization | Test-report digest path measured and adopted in the study draft | Compare whole-suite timing on the corrected candidate and isolate the remaining pipeline setup cost. Any shared pipeline change needs the same scenario and control matrix on both adapter classes. |
 | Revision-bound hardware acceptance | Blocked | Provision trusted isolation, upload and verifier/App control. Demonstrate rejection mutations and exact-revision enforcement before making a single hosted obligation replaceable. |
-| Evidence gaps from #724 | Three log controls in a separate draft | Seal `tropopause-kernel.log`, `tropopause-gpu.log` and `density-gradient-gpu.log` with positive libtest counts. Shadow the proposed six-test `bench-canonical` arm and verify the C-1 control before making it mandatory. [Evidence draft #836](https://github.com/Grodahn/flexpart-gpu/pull/836) |
+| Evidence gaps from #724 | B1-05 resolved by #836. C-1 remains open. | Evaluate the proposed six-test `bench-canonical` arm and verify the C-1 control before making that arm mandatory in hosted CI. |
 | Full cutover | Pending explicit maintainer approval | Sign off the bijective obligation map, exact triggers, shadow before/after elapsed and runner evidence, absence of false passes, independent software/original controls, and a rollback to the current full workflows. Keep #724 open. |
 
 ### Reproduction
@@ -150,4 +154,4 @@ python -I docs/research/stochastic-integrators-826/diagnose.py
 
 For hosted history use `gh api repos/Grodahn/flexpart-gpu/actions/runs/<RUN>/jobs` and `gh run download <RUN> --pattern 'software-wgpu-*'`. The domain ZIPs contain libtest summaries and adapter reports. On Windows, build with `cargo test --locked --offline --lib --no-run` and `cargo test --locked --offline --test cohort_plan_gpu --no-run` before acquiring the hardware lock. Under the lock, run preflight and the compiled test executables using `WGPU_BACKEND=vulkan`, `FLEXPART_GPU_SOFTWARE=0`, `WGPU_FORCE_FALLBACK_ADAPTER=0`, explicit mode flags and serial libtest. Audit each resident report against its own flags before another run overwrites it.
 
-For phase attribution, apply the timing patch with `git apply --unidiff-zero <PATCH>` in a disposable checkout of the pinned baseline. Build baseline and patched test binaries and run the exact selector `gpu::meteorology::advection_production_tests::transport_top_tests::test_transport_top_pinned_production_driver_matrix` with `--exact --nocapture --test-threads=1`. Set `FLEXPART_GPU_TRANSPORT_TOP_EVIDENCE` to a separate empty directory for each arm. Sum matching `CI724_GPU` and `CI724_ROW` records separately from Cargo build time and retained libtest wall time. The instrumentation changes the test executable and source hashes. Its reports serve timing analysis.
+For phase attribution, use a disposable checkout of the pinned baseline with LF line endings. In a POSIX shell, run `git show <STUDY-REVISION>:docs/research/ci-performance-724-transport-top-timing.patch | git apply --unidiff-zero -` to apply the stored patch bytes even when another checkout uses CRLF. Build baseline and patched test binaries and run the exact selector `gpu::meteorology::advection_production_tests::transport_top_tests::test_transport_top_pinned_production_driver_matrix` with `--exact --nocapture --test-threads=1`. Set `FLEXPART_GPU_TRANSPORT_TOP_EVIDENCE` to a separate empty directory for each arm. Sum each phase label independently and retain Cargo build time and libtest wall time separately. The instrumentation changes the test executable and source hashes. Its reports serve timing analysis.

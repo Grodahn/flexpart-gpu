@@ -130,7 +130,7 @@ def plan(root, base, head, merge=None):
         ancestor = ancestors[0]
         result["merge_base"] = ancestor
         pr_changes = changes(root, ancestor, head)
-        if merge:
+        if merge is not None:
             object_id(root, merge)
             parents = git(root, "show", "-s", "--format=%P", merge).decode("ascii").split()
             if parents != [base, head]:

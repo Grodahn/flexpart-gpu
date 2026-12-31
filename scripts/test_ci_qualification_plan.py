@@ -137,6 +137,13 @@ class QualificationPlanTest(unittest.TestCase):
         self.assert_full(plan(self.root, self.base, head, merge))
         self.assertEqual(plan(self.root, target, head, merge)["plan_scope"], "isolated")
 
+    def test_explicit_empty_merge_cannot_produce_a_reduced_plan(self):
+        self.write("docs/agent/test-map.md", "revised navigation\n")
+        head = self.commit("Update navigation")
+        result = plan(self.root, self.base, head, "")
+        self.assert_full(result)
+        self.assertIn("input_error", result)
+
     def test_integration_delta_catches_changes_absent_from_candidate_diff(self):
         self.write("docs/agent/test-map.md", "revised navigation\n")
         head = self.commit("Update navigation")

@@ -127,8 +127,9 @@ FLEXPART 11.2 routines and the differences.
 | Host fields, until #117 | `shaders/pbl_diagnostics.wgsl` (`gpu/pbl.rs`), in each step | interpolate the fields, then derive |
 
 The turbulence kernels do not read these grids. Before the transport, `shaders/pbl_particle_sample.wgsl` samples them at the start
-position and time of each particle, and with canonical weather `shaders/shared_height_density_sample.wgsl` samples the density pair.
-`shaders/pbl_sample_gate.wgsl` ends the run if a value is missing or invalid
+position and time of each particle. With canonical weather `shaders/shared_height_density_sample.wgsl` samples the density pair and
+`shaders/shared_height_wind_sample.wgsl` the wind there. `shaders/pbl_sample_gate.wgsl` ends the run if a value is missing or invalid,
+and turns the horizontal turbulent velocity from along and across the wind into (x, y) for the transport of this step
 ([contract](../canonical-timeloop-meteorology.md#boundary-layer-values-at-the-particles-113)).
 
 `io/pbl_params.rs` is a CPU counterpart for tests.
@@ -236,7 +237,7 @@ encoder and submission. Downstream particle stages operate on private state:
 ```
 encoder = device.create_command_encoder()
 encoder.dispatch(pbl_diagnostics)        // per grid cell, host surface fields only
-encoder.dispatch(samplers, gate)         // boundary-layer values and density pair of each particle
+encoder.dispatch(samplers, gate)         // boundary-layer values, density pair and start wind of each particle
 advection = ResidentAdvectionStep::encode(...) // two U/V/W samples, predictor/corrector, eligibility
 encoder.dispatch(langevin_fused)         // inline Hanna + Langevin + PBL reflection
 encoder.dispatch(turbulence_model_top)   // placement or stop at height(nz)
@@ -293,7 +294,7 @@ The operator order of both models is in the module documentation of
 | **Fused Hanna+Langevin (production)** | `src/shaders/langevin_fused.wgsl` | **GPU** |
 | **Fused H+L dispatch** | `src/gpu/langevin_fused.rs` | **CPU→GPU** |
 | PBL derivation, canonical weather | `src/shaders/pbl_derivation.wgsl` | GPU |
-| Values at the particles and their gate | `src/shaders/pbl_particle_sample.wgsl`, `shared_height_density_sample.wgsl`, `pbl_sample_gate.wgsl` | GPU |
+| Values at the particles and their gate | `src/shaders/pbl_particle_sample.wgsl`, `shared_height_density_sample.wgsl`, `shared_height_wind_sample.wgsl`, `pbl_sample_gate.wgsl` | GPU |
 | PBL diagnostics, host surface fields | `src/shaders/pbl_diagnostics.wgsl` | GPU |
 | GPU PBL dispatch | `src/gpu/pbl.rs` | CPU→GPU |
 | Advection consumers | `src/shaders/advection_predictor_query.wgsl`, `advection_corrector.wgsl`, `advection_step_guard.wgsl`, `advection_step_commit.wgsl` | GPU |

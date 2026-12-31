@@ -141,6 +141,18 @@ class ResidentAdvectionEvidenceTests(unittest.TestCase):
         with self.assertRaises(AssertionError), contextlib.redirect_stdout(io.StringIO()):
             audit(self.root)
 
+    def test_deferred_fatal_needs_every_refusal(self):
+        # The six fatal words, then the bits of the turbulence gate and of the forward ledger.
+        for word, value in [(index, 0) for index in range(0, 24, 4)] + [(24, 0), (24, 1), (24, 2)]:
+            with self.subTest(word=word, value=value):
+                supplemental = copy.deepcopy(self.supplement)
+                failed = next(r for r in supplemental["rows"] if r["variant"] == "deferred-fatal")
+                self.assertNotEqual(failed["status"][word], value)
+                failed["status"][word] = value
+                (self.root / "interior-deferred-boundary.json").write_text(json.dumps(supplemental), encoding="utf-8")
+                with self.assertRaises(AssertionError), contextlib.redirect_stdout(io.StringIO()):
+                    audit(self.root)
+
     def test_missing_deferred_evidence_rejected(self):
         (self.root / "interior-deferred-boundary.json").unlink()
         with self.assertRaises(FileNotFoundError), contextlib.redirect_stdout(io.StringIO()):

@@ -74,7 +74,7 @@ Each particle carries (96 bytes, C-layout):
 | `flags` | u32 | bit 0 = active |
 | `mass[4]` | f32 | mass per species [kg] |
 | `vel_u`, `vel_v`, `vel_w` | f32 | mean wind from last step [m/s] |
-| `turb_u`, `turb_v` | f32 | turbulent velocity [m/s] |
+| `turb_u`, `turb_v` | f32 | turbulent velocity along and across (to the left of) the mean wind [m/s]; with host winds used as (x, y) |
 | `turb_w` | f32 | turbulent vertical velocity divided by σ\_w [-] |
 | `time` | i32 | simulation time [s] |
 | `timestep` | i32 | integration timestep [s] |

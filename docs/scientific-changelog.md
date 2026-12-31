@@ -3,6 +3,24 @@
 Track physics-affecting changes to flexpart-gpu. Every PR that modifies
 shaders, physics kernels, or advection logic must add an entry here.
 
+## The horizontal turbulence acts along and across the wind (#757)
+
+**Impact**: every run with turbulence on canonical weather, forward and backward. Runs with host winds and deterministic runs keep their bits.
+**Files**: `src/gpu/meteorology/{start_wind,shared_wind}.rs`, `src/gpu/turbulence_inputs.rs`, `src/simulation/timeloop/turbulence.rs`,
+`src/shaders/{pbl_sample_gate,start_wind_completion,turbulence_lane_inputs,langevin_fused,hanna_params}.wgsl`, `src/bin/standard-run/run.rs`
+
+`windalign` (`turbulence_mod.f90:612-663`, called at `advance_mod.f90:273`) turns the horizontal turbulent displacement into the direction of the mean
+wind. The candidate added it as (x, y), so spread along the wind and across it were mixed up for any wind that does not blow to +x. Now each step with
+turbulence samples the wind at the start position, height and time and turns the velocities for the transport. The stored `turb_u` and `turb_v` stay along
+and across the wind.
+
+- Without wind there is no horizontal turbulent displacement. This is the behaviour of the original (#749 owns the question of a better rule).
+- A wind below 2^-63 m/s that is not zero ends the run, unless the sampler already flushed a subnormal one to zero. So does a start wind that was not sampled completely.
+- One pass in each step. Several passes belong to #630. The deviation for host winds stays until #117.
+
+**Validation**: [105 original rows in both production drivers](research/turbulence-wind-frame-757.md#implementation). No ensemble, no comparison of a run with 11.2
+and no parity claim.
+
 ## The tropopause kernel tests the exponent bits of its inputs (#651)
 
 **Impact**: none on results. Finite columns keep their bits, and no run reads the field yet.

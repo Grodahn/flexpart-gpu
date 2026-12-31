@@ -144,7 +144,7 @@ other U/V owners and grids whose status nobody has read. So no particle uses a r
 ## Boundary-layer values at the particles (#113)
 
 A step with turbulence records, before the transport moves a particle: the query lanes at the start positions, the
-[sampler](../src/gpu/pbl_sample.rs) at the start time, with canonical weather the density sampler at the same lanes and time, and a [gate](../src/shaders/pbl_sample_gate.wgsl). The Hanna and Langevin kernels
+[sampler](../src/gpu/pbl_sample.rs) at the start time, with canonical weather the density and the wind sampler at the same lanes and time, and a [gate](../src/shaders/pbl_sample_gate.wgsl). The Hanna and Langevin kernels
 read the sampled u\*, w\*, 1/L and mixing height of their lane ([owner](../src/gpu/turbulence_inputs.rs)). No kernel looks up a grid node.
 
 | Item | Rule |
@@ -153,6 +153,7 @@ read the sampled u\*, w\*, 1/L and mixing height of their lane ([owner](../src/g
 | Canonical PBL grids | sampled from both analyses: linear in space, then in time; mixing height is the largest of the eight nodes |
 | Host surface fields | the one grid that was derived at the step time stands for both analyses. Known difference from 11.2; ends with #117. `CanonicalMeteorologyIdentity::pbl_surface` is present only in the first case |
 | Density pair (#625) | canonical weather needs [air density](#air-density-and-its-gradient-625); without it the step is refused. The kernel forms `gradient/density` of its lane. Host winds have no density: their lanes hold (1, 0), and `rho_grad_over_rho` of the forcing applies. A value of the forcing beside sampled pairs is refused |
+| Start wind (#757) | canonical weather: the gate turns `turb_u`, `turb_v` from along and across the wind into (x, y) for the transport and keeps the pair, which the kernels put back before their update. Without wind there is no horizontal turbulent displacement, as in the original. A wind below 2^-63 m/s that is not zero is refused, unless the sampler already flushed a subnormal one to zero. Host winds: no turn, a known difference that ends with #117. [Report](research/turbulence-wind-frame-757.md#implementation) |
 | Refused lane | an unusable node, or a position outside the grid. The whole run ends; no particle moves in that step. No transport leaves an active particle outside: the diagnostic one with host winds stops it at the edge node, the canonical one ends it |
 | Particles without a part | ended particles and slots before their release refuse nothing, also in a step without any active particle |
 | Permit | cleared in each step, like both sample buffers. So a sampler that did not run cannot hide behind the other one; each gate workgroup adds one. A kernel that finds no complete permit moves nothing and ends the run |

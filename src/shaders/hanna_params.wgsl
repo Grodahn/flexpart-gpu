@@ -4,14 +4,15 @@
 // Hanna profile of each active particle for `langevin.wgsl`. A refused lane gets zeros, and the
 // mixing height zero tells the second stage to leave its particle alone. The state of the particle is
 // checked here, too, so that an invalid one is not changed by the second stage (#668).
+// The second stage reads the turbulent velocity from the particle, so it is put back here (#757).
 // The quotient of the density pair goes to the second stage in the word `density_quotient` (#625).
 // The profile, its FLEXPART origin and the differences are in `hanna_profiles.wgsl`.
 //
 // Inputs:
-//   binding(0): particles storage buffer (Particle[particle_count])
-//   binding(1-5): `turbulence_lane_inputs.wgsl`
-//   binding(6): output HannaParams storage buffer (HannaParams[particle_count])
-//   binding(7): uniform params (particle_count, gate_workgroups, fatal_word, pad)
+//   binding(0): particles storage buffer (Particle[particle_count]); only the kept pair is written
+//   binding(1-6): `turbulence_lane_inputs.wgsl`
+//   binding(7): output HannaParams storage buffer (HannaParams[particle_count])
+//   binding(8): uniform params (particle_count, gate_workgroups, fatal_word, pair_stride)
 
 const FLAG_ACTIVE: u32 = 1u;
 
@@ -44,18 +45,18 @@ struct HannaDispatchParams {
     particle_count: u32,
     gate_workgroups: u32,
     fatal_word: u32,
-    _pad0: u32,
+    pair_stride: u32,
 };
 
 @group(0) @binding(0)
-var<storage, read> particles: array<Particle>;
+var<storage, read_write> particles: array<Particle>;
 
-// Bindings 1 to 5 are in `turbulence_lane_inputs.wgsl`.
-
-@group(0) @binding(6)
-var<storage, read_write> outputs: array<HannaParams>;
+// Bindings 1 to 6 are in `turbulence_lane_inputs.wgsl`.
 
 @group(0) @binding(7)
+var<storage, read_write> outputs: array<HannaParams>;
+
+@group(0) @binding(8)
 var<uniform> params: HannaDispatchParams;
 
 fn zero_hanna_params() -> HannaParams {
@@ -74,6 +75,7 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(num_workgroups) 
         return;
     }
 
+    restore_pair(particle_id, params.pair_stride, params.gate_workgroups);
     let particle = particles[particle_id];
     if ((particle.flags & FLAG_ACTIVE) == 0u) {
         outputs[particle_id] = zero_hanna_params();

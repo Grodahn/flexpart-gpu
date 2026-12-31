@@ -150,7 +150,7 @@ struct KernelParams {
     rho_grad_over_rho: f32,
     gate_workgroups: u32,
     fatal_word: u32,
-    pad0: u32,
+    pair_stride: u32,
     logical_population: u32,
     pad: [u32; 2],
 }
@@ -260,9 +260,9 @@ impl TimestepRoute {
         let read = wgpu::BufferBindingType::Storage { read_only: true };
         let write = wgpu::BufferBindingType::Storage { read_only: false };
         let uniform = wgpu::BufferBindingType::Uniform;
-        // Nine storage buffers. The production samplers need more, so the context already asks for them.
+        // Ten storage buffers. The production samplers need more, so the context already asks for them.
         let types = [
-            write, read, read, read, write, read, uniform, uniform, read, write, write,
+            write, read, read, read, write, read, read, uniform, uniform, read, write, write,
         ];
         let entries: Vec<_> = (0..).zip(types).map(entry).collect();
         let layout = ctx
@@ -331,7 +331,7 @@ impl TimestepRoute {
             rho_grad_over_rho: 0.0,
             gate_workgroups: pbl.gate_workgroups(),
             fatal_word: pbl.fatal_word(),
-            pad0: 0,
+            pair_stride: pbl.pair_stride(),
             logical_population: 1,
             pad: [0; 2],
         };

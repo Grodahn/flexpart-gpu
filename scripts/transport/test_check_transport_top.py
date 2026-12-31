@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import struct
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -122,6 +123,47 @@ class TransportTopEvidence(unittest.TestCase):
 
     def test_flagged_mass_loss(self):
         self.flagged_mutation(lambda d:d['published_bytes'].__setitem__(24,d['published_bytes'][24]^1))
+
+    @staticmethod
+    def with_pair(record, lane, pair):
+        data = bytearray(record)
+        struct.pack_into('<2f', data, lane*96+52, *pair)
+        return list(data)
+
+    def reject_pair(self, run, record, pair, message):
+        """Change the turbulent pair of one stopped particle in a flagged row or in the mixed run."""
+        report = copy.deepcopy(self.report)
+        if run == 'mixed':
+            row = report['lifecycle'][0]
+            self.assertTrue(row['stop_words'][2])
+            row[record] = self.with_pair(row[record], 2, pair)
+            if record == 'published_bytes':
+                row['second_step'][record] = self.with_pair(row['second_step'][record], 2, pair)
+        else:
+            row = report['flagged_rows'][3]
+            path = self.root/row['device_file']
+            device = json.loads(path.read_text())
+            self.assertTrue(device['stop_words'][0])
+            device[record] = self.with_pair(device[record], 0, pair)
+            raw = json.dumps(device).encode()
+            path.write_bytes(raw)
+            row['device_sha256'] = digest(raw)
+        self.path.write_text(json.dumps(report))
+        with self.assertRaisesRegex(ValueError, message):
+            check(self.path)
+
+    def test_published_turned_pair_of_a_stopped_particle(self):
+        # The turn of a zero pair by a wind to the west.
+        self.reject_pair('flagged', 'published_bytes', (-0.0, 0.0), 'stopped lane received downstream physics')
+
+    def test_published_turned_pair_in_the_mixed_run(self):
+        self.reject_pair('mixed', 'published_bytes', (-0.0, 0.0), 'mixed stopped physics mutation')
+
+    def test_nonzero_corrected_pair(self):
+        self.reject_pair('flagged', 'corrected_bytes', (0.0, 1e-30), 'turbulent pair of the corrected state')
+
+    def test_nonzero_corrected_pair_in_the_mixed_run(self):
+        self.reject_pair('mixed', 'corrected_bytes', (1e-30, 0.0), 'turbulent pair of the corrected state')
 
     def test_partial_fatal_termination(self):
         self.mutate(lambda r:r['lifecycle'][1]['published_bytes'].__setitem__(66*96+20,0))

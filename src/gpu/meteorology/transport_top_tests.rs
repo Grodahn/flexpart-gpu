@@ -430,6 +430,9 @@ fn test_transport_top_pinned_production_driver_matrix() {
             if expected_stop != 0 {
                 let mut expected = corrected[lane];
                 expected.flags &= !crate::particles::FLAG_ACTIVE;
+                // Released with zero velocities. The transport read the turned ones, which have
+                // zeros of either sign, and the state keeps its own (#757).
+                [expected.turb_u, expected.turb_v] = [0.0; 2];
                 assert_eq!(
                     bytemuck::bytes_of(&expected),
                     bytemuck::bytes_of(&published[lane])
@@ -695,6 +698,9 @@ fn mixed_lifecycle(
                 if expected != 0 {
                     let mut expected_particle = corrected[i];
                     expected_particle.flags &= !1;
+                    // The transport read the turned velocities, the state keeps its own (#757).
+                    expected_particle.turb_u = initial[i].turb_u;
+                    expected_particle.turb_v = initial[i].turb_v;
                     assert_eq!(
                         bytemuck::bytes_of(&expected_particle),
                         bytemuck::bytes_of(&published[i])

@@ -58,7 +58,7 @@ capacity, N the number of columns, L the number of common heights including the 
 | `mass_partial_sums` | 628 per node of a tree with fan-in 256, about 2.46 C | run |
 | `transport_queries`, `transport_winds`, `transport_predictor_state` | 32 C, 24 C, 48 C | run, from the first transport step |
 | `cell_index_slot_order`, `cell_index_cursors`, `cell_index_control` | 4 C + 8, 4 (N + 258), 16 | run, only with the [cell index order](resident-advection.md#cell-index-order-618) |
-| `turbulence_queries`, `turbulence_lane_status`, `turbulence_pbl_samples`, `turbulence_density_samples` | 32 C, 4 C + 4, 16 C, 8 C | run, from the first transport step, only [with turbulence](#one-cohort-with-turbulence) |
+| `turbulence_queries`, `turbulence_lane_status`, `turbulence_pbl_samples`, `turbulence_density_samples`, `turbulence_start_winds`, `turbulence_start_wind_status` | 32 C, 4 C + 4, 16 C, 8 C, 12 C, 12 C + 16 | run, from the first transport step, only [with turbulence](#one-cohort-with-turbulence) |
 | `turbulence_control` | constant allowance | run, only with turbulence |
 | `release_templates` | 96 C | run: the driver keeps the payload of the latest step |
 | `pbl_surface_input`, 14 `pbl_fields` | 48 N, 4 N each | run, also without a PBL operator |
@@ -128,8 +128,8 @@ admit the run.
 
 ### One cohort with turbulence
 
-The plan of a run with turbulence (#113 P7) has all rows of the deterministic plan for the same weather and the five
-`turbulence_*` rows: 60 C + 4 bytes for the lanes and an allowance of 1,024 bytes. The first step allocates them. The plan
+The plan of a run with turbulence (#113 P7) has all rows of the deterministic plan for the same weather and the seven
+`turbulence_*` rows: 84 C + 20 bytes for the lanes and an allowance of 1,024 bytes. The first step allocates them. The plan
 counts them from the start, so a run that fits cannot fail there.
 
 | Request | Answer |
@@ -193,11 +193,15 @@ For turbulence it runs one driver of each mode on the same weather, with 43,680 
 warm and closing step. The difference between both drivers must be exactly the lanes, the permit and the verdict. The
 next analysis is then prepared beside the driver.
 
-Results in bytes. Allocated is what the device counts for one driver, its bracket not included. The rows at 86e00dc9 have the
-density pair (#625). The older rows are from before it.
+Results in bytes. Allocated is what the device counts for one driver, its bracket not included. The rows at 93a1b59e have the
+start wind (#757) and the density pair (#625), those at 86e00dc9 only the density pair, the older ones neither.
 
 | Adapter, revision | Particles | Release step, plan / allocated | Resident, plan / allocated | More than without turbulence |
 | --- | ---: | ---: | ---: | ---: |
+| MX150, Vulkan, 582.42, 93a1b59e | 43,680 | 33,143,264 / 33,137,648 | 19,645,920 / 19,635,440 | 3,669,184 |
+| MX150, Vulkan, 582.42, 93a1b59e | 20,000 | 16,604,208 / 16,598,592 | 9,926,704 / 9,916,224 | 1,680,064 |
+| WARP, DX12, 93a1b59e | 43,680 | 33,143,264 / 35,848,192 | 19,645,920 / 20,185,088 | 3,932,160 |
+| WARP, DX12, 93a1b59e | 20,000 | 16,604,208 / 19,660,800 | 9,926,704 / 10,682,368 | 1,966,080 |
 | MX150, Vulkan, 582.42, 86e00dc9 | 43,680 | 32,094,928 / 32,089,008 | 18,597,584 / 18,587,104 | 2,620,848 |
 | MX150, Vulkan, 582.42, 86e00dc9 | 20,000 | 16,124,192 / 16,118,272 | 9,446,688 / 9,436,208 | 1,200,048 |
 | MX150, Vulkan, 582.42, 08a14723 | 43,680 | 31,745,488 / 31,739,280 | 18,248,144 / 18,237,664 | 2,271,408 |
@@ -205,8 +209,8 @@ density pair (#625). The older rows are from before it.
 | WARP, DX12, 499943d4 | 43,680 | 31,745,488 / 34,144,256 | 18,248,144 / 18,743,296 | 2,490,368 |
 | WARP, DX12, 499943d4 | 20,000 | 15,964,192 / 18,677,760 | 9,286,688 / 9,961,472 | 1,245,184 |
 
-The last column is allocated memory of the resident state. The driver requests 60 C + 16 bytes: 2,620,816 and 1,200,016. Before the
-density pair it was 52 C + 16 bytes. The MX150 rounds each buffer to 16 bytes, WARP to blocks of 64 KiB. This is why WARP
+The last column is allocated memory of the resident state. The driver requests 84 C + 32 bytes: 3,669,152 and 1,680,032. Before the
+start wind it was 60 C + 16 bytes, before the density pair 52 C + 16 bytes. The MX150 rounds each buffer to 16 bytes, WARP to blocks of 64 KiB. This is why WARP
 allocates more than the plan, within the rounding that the test accounts for. 499943d4 differs from 08a14723 only in a host test.
 
 It does not cover the particle readback, the host estimate or the driver memory of a hardware device.

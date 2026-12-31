@@ -28,18 +28,18 @@ struct RouteParams {
     flags: u32,
 };
 
-@group(0) @binding(7)
+@group(0) @binding(8)
 var<uniform> route: RouteParams;
 
 // Random numbers of a control: [slot][local step][u, v, substep 0, ...].
-@group(0) @binding(8)
+@group(0) @binding(9)
 var<storage, read> route_prescribed: array<f32>;
 
 // ID, outer interval, elapsed time [s], local steps, substeps, vertical numbers, status, 0.
-@group(0) @binding(9)
+@group(0) @binding(10)
 var<storage, read_write> route_ledger: array<u32>;
 
-@group(0) @binding(10)
+@group(0) @binding(11)
 var<storage, read_write> route_events: array<u32>;
 
 struct RouteDraw {

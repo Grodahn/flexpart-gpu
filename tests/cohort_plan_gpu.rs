@@ -93,8 +93,9 @@ const LOADING_UNIFORMS: &[u64] = &[16, 16, 48, 16, 48];
 /// What the turbulence keeps beside its lanes: permit and verdict (`turbulence_inputs.rs`).
 const TURBULENCE_KEPT: &[Small] = &[(STORAGE_COPIED, &[8]), (READBACK, &[4])];
 /// Uniforms of a turbulence step, each with its upload: reset and particle queries, weights and mixing
-/// height of the PBL grids at the step time, both samplers, gate and fused kernel.
-const TURBULENCE_UNIFORMS: &[u64] = &[16, 16, 16, 16, 32, 32, 16, 64];
+/// height of the PBL grids at the step time, the three samplers, gate and fused kernel. The transport of
+/// the other driver scanned the bracket before, so the start wind adds no scan here.
+const TURBULENCE_UNIFORMS: &[u64] = &[16, 16, 16, 16, 32, 32, 48, 16, 64];
 /// Uniform of the PBL derivation of one analysis.
 const DERIVATION_UNIFORMS: &[u64] = &[16];
 /// Largest share of the estimate that the device may stay below it [percent].
@@ -457,6 +458,8 @@ fn usage_of(resource: &ResourceEstimate) -> BufferUse {
             | "turbulence_lane_status"
             | "turbulence_pbl_samples"
             | "turbulence_density_samples"
+            | "turbulence_start_winds"
+            | "turbulence_start_wind_status"
             | "derived_pbl_grids"
             | "loading_pbl_grids",
         ) => STORAGE_COPIED,
@@ -968,7 +971,7 @@ fn test_cohort_plan_covers_device_memory_of_a_run_with_turbulence() {
             "TURBULENCE-PLAN-113 {particles} particles: {} bytes more, {lanes} in lanes",
             with - without
         );
-        assert_eq!(rows.len(), 5);
+        assert_eq!(rows.len(), 7);
         assert_eq!(with - without, lanes + allocated.sum(TURBULENCE_KEPT));
 
         // The next analysis is prepared while the driver with turbulence exists.

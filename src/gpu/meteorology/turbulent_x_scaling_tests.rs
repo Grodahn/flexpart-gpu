@@ -447,28 +447,56 @@ fn digest(bytes: &[u8]) -> String {
     format!("{:x}", Sha256::digest(bytes))
 }
 
-/// Deviations in multiples of the bound of each row, so the tolerance is one and the oracle zero.
+/// What a paired result says about its candidate and its original.
+struct EvidenceIdentity<'a> {
+    case_id: &'a str,
+    implementation: &'a str,
+    shaders: &'a str,
+    table: &'a str,
+    oracle: &'a str,
+    oracle_output: &'a [u8],
+}
+
 fn evidence(ctx: &GpuContext, deviations: &Deviations) -> GpuCalculationEvidence {
+    paired_evidence(
+        ctx,
+        deviations,
+        &EvidenceIdentity {
+            case_id: "TURBULENT-X-743",
+            implementation: "ForwardTimeLoopDriver Standard StageLocalLatitude",
+            shaders: concat!(
+                include_str!("../../shaders/advection_predictor_query.wgsl"),
+                include_str!("../../shaders/advection_corrector.wgsl")
+            ),
+            table: TABLE,
+            oracle: ORACLE,
+            oracle_output: ORACLE_OUTPUT,
+        },
+    )
+}
+
+/// Deviations in multiples of the bound of each row, so the tolerance is one and the oracle zero.
+fn paired_evidence(
+    ctx: &GpuContext,
+    deviations: &Deviations,
+    identity: &EvidenceIdentity<'_>,
+) -> GpuCalculationEvidence {
     let revision = std::process::Command::new("git")
         .args(["rev-parse", "HEAD"])
         .output()
         .expect("candidate revision");
-    let shaders = concat!(
-        include_str!("../../shaders/advection_predictor_query.wgsl"),
-        include_str!("../../shaders/advection_corrector.wgsl")
-    )
-    .replace("\r\n", "\n");
-    let oracle: serde_json::Value = serde_json::from_str(ORACLE).unwrap();
+    let shaders = identity.shaders.replace("\r\n", "\n");
+    let oracle: serde_json::Value = serde_json::from_str(identity.oracle).unwrap();
     let text = |value: &serde_json::Value| value.as_str().expect("oracle identity").to_owned();
     let values: Vec<f64> = deviations.iter().flatten().flatten().copied().collect();
     GpuCalculationEvidence {
         schema: GpuEvidenceSchema::default(),
-        case_id: "TURBULENT-X-743".into(),
+        case_id: identity.case_id.into(),
         candidate: GpuCandidateEvidence {
-            implementation_id: "ForwardTimeLoopDriver Standard StageLocalLatitude".into(),
+            implementation_id: identity.implementation.into(),
             revision: String::from_utf8(revision.stdout).unwrap().trim().into(),
             shader_sha256: digest(shaders.as_bytes()),
-            input_sha256: digest(TABLE.as_bytes()),
+            input_sha256: digest(identity.table.as_bytes()),
         },
         execution: GpuExecutionEvidence {
             status: GpuExecutionStatus::Passed,
@@ -482,7 +510,7 @@ fn evidence(ctx: &GpuContext, deviations: &Deviations) -> GpuCalculationEvidence
                 .into(),
             revision: text(&oracle["view"]["reference"]["pinned_commit"]),
             executable_sha256: text(&oracle["driver_executable_sha256"][0]),
-            output_sha256: digest(ORACLE_OUTPUT),
+            output_sha256: digest(identity.oracle_output),
         }),
         comparison: compare_finite_values(
             &vec![0.0; values.len()],
@@ -845,3 +873,6 @@ fn test_turbulent_x_scaling_has_no_legacy_diagnostic_step() {
         assert_eq!(driver.test_operator_trace().is_empty(), !accepted);
     }
 }
+
+#[path = "wind_frame_tests.rs"]
+mod wind_frame_tests;

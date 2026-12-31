@@ -60,6 +60,16 @@ pub const TROPOPAUSE_STATUS_COMPLETE: u32 = 2;
 /// No level meets the criterion. There is no height for this column.
 pub const TROPOPAUSE_STATUS_MISSING: u32 = 4;
 
+/// Number of columns without a tropopause, or an error if a column was not executed or has invalid input.
+fn missing_columns(status: &[u32]) -> Result<usize, Error> {
+    let count = |wanted| status.iter().filter(|word| **word == wanted).count();
+    let missing = count(TROPOPAUSE_STATUS_MISSING);
+    if count(TROPOPAUSE_STATUS_COMPLETE) + missing != status.len() {
+        return Err(Error::IncompletePreparation("tropopause height"));
+    }
+    Ok(missing)
+}
+
 /// Heights \[m above ground\] and status of one analysis, x fastest `[y,x]`.
 pub struct PreparedTropopause {
     source: SharedHeightDensitySource,
@@ -267,12 +277,7 @@ impl PreparedTropopause {
     /// # Errors
     /// The preparation was not submitted, an input was invalid, or the device or the readback failed.
     pub async fn confirm(&self, ctx: &GpuContext) -> Result<usize, Error> {
-        let status = self.read_status(ctx).await?;
-        let count = |wanted| status.iter().filter(|word| **word == wanted).count();
-        let missing = count(TROPOPAUSE_STATUS_MISSING);
-        if count(TROPOPAUSE_STATUS_COMPLETE) + missing != status.len() {
-            return Err(Error::IncompletePreparation("tropopause height"));
-        }
+        let missing = missing_columns(&self.read_status(ctx).await?)?;
         Ok(*self.missing.get_or_init(|| missing))
     }
 

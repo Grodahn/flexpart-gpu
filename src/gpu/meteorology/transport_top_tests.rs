@@ -557,7 +557,7 @@ fn test_transport_top_pinned_production_driver_matrix() {
     })
     .into();
     let report = json!({"schema":"flexpart-gpu.transport-top.v1","execution":"wgsl_device","candidate_revision":shared_fixture::revision(),
-        "candidate_executable_sha256":format!("{:x}",Sha256::digest(std::fs::read(std::env::current_exe().unwrap()).unwrap())),
+        "candidate_executable_sha256":crate::content_digest::sha256_hex(&std::fs::read(std::env::current_exe().unwrap()).unwrap()),
         "lifecycle":lifecycle,"flagged_rows":flagged_rows,"flagged_oracle_fixture_sha256":format!("{:x}",Sha256::digest(&flagged_bytes)),"source_hashes":hashes,"shader_hashes":shaders,"oracle_fixture_sha256":format!("{:x}",Sha256::digest(&oracle_bytes)),"rows":rows,
         "precision_scope":"f32 state; exact f32 projection is not f64 trajectory equivalence; f64-only predicate probes excluded",
         "scientific_verdict":"AWAITING_FRESH_PINNED_AUDIT"});

@@ -341,9 +341,10 @@ const BYTES_PER_PARTICLE: [u64; 9] = [
     3,  // partial sums
 ];
 /// Further buffers of a run with turbulence. A deterministic run has none of them.
-const STANDARD_BYTES_PER_PARTICLE: [u64; 8] = [
+const STANDARD_BYTES_PER_PARTICLE: [u64; 11] = [
     16, 16, 16, 16, 4, // deposition rates, probabilities and fraction (#546)
     32, 4, 16, // query lanes, their status and the boundary-layer samples (#113)
+    8, 12, 12, // density pairs (#625), start winds and their status (#757)
 ];
 
 #[test]

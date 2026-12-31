@@ -305,47 +305,28 @@ pub fn encode_hanna_params_gpu_with_kernel(
         });
 
     let [samples, lane_status, permit, run_status, density, pairs] = inputs.bindings();
+    let buffers = [
+        &particles.particle_buffer,
+        samples,
+        lane_status,
+        permit,
+        run_status,
+        density,
+        pairs,
+        &output.buffer,
+        &params_buffer,
+    ];
+    let entries: Vec<_> = (0..)
+        .zip(buffers)
+        .map(|(binding, buffer)| wgpu::BindGroupEntry {
+            binding,
+            resource: buffer.as_entire_binding(),
+        })
+        .collect();
     let bind_group = ctx.device.create_bind_group(&wgpu::BindGroupDescriptor {
         label: Some("hanna_params_bg"),
         layout: &kernel.bind_group_layout,
-        entries: &[
-            wgpu::BindGroupEntry {
-                binding: 0,
-                resource: particles.particle_buffer.as_entire_binding(),
-            },
-            wgpu::BindGroupEntry {
-                binding: 1,
-                resource: samples.as_entire_binding(),
-            },
-            wgpu::BindGroupEntry {
-                binding: 2,
-                resource: lane_status.as_entire_binding(),
-            },
-            wgpu::BindGroupEntry {
-                binding: 3,
-                resource: permit.as_entire_binding(),
-            },
-            wgpu::BindGroupEntry {
-                binding: 4,
-                resource: run_status.as_entire_binding(),
-            },
-            wgpu::BindGroupEntry {
-                binding: 5,
-                resource: density.as_entire_binding(),
-            },
-            wgpu::BindGroupEntry {
-                binding: 6,
-                resource: pairs.as_entire_binding(),
-            },
-            wgpu::BindGroupEntry {
-                binding: 7,
-                resource: output.buffer.as_entire_binding(),
-            },
-            wgpu::BindGroupEntry {
-                binding: 8,
-                resource: params_buffer.as_entire_binding(),
-            },
-        ],
+        entries: &entries,
     });
     {
         let mut cpass = encoder.begin_compute_pass(&wgpu::ComputePassDescriptor {

@@ -9,7 +9,7 @@
 
 use super::*;
 use crate::gpu::{
-    meteorology::shared_wind::start_wind::TEST_WIND_LANES,
+    meteorology::shared_wind::start_wind::{TEST_KEEP_SAMPLED, TEST_WIND_LANES},
     turbulence_inputs::{TurbulenceSampling, TEST_GATE_RULE},
 };
 use crate::particles::FLAG_ACTIVE;
@@ -129,6 +129,7 @@ impl Driver {
         direction: Direction,
         particles: usize,
     ) -> Self {
+        TEST_KEEP_SAMPLED.set(true);
         let grid = table.grid();
         let scale = table.scale(direction);
         if direction == Direction::Forward {
@@ -281,7 +282,7 @@ impl Driver {
     }
 
     /// Whether the run ends with an error, at the latest when its result is asked for.
-    fn has_failed(&mut self, step: Result<(), TimeLoopError>) -> bool {
+    fn has_failed(&mut self, step: &Result<(), TimeLoopError>) -> bool {
         step.is_err()
             || match self {
                 Self::Forward(driver) => pollster::block_on(driver.finalize()).is_err(),
@@ -347,7 +348,7 @@ fn run_frame(
     if let Driver::Forward(_) = &driver {
         // The terminal boundary audits the masses.
         driver.step(&weather, &canonical).unwrap();
-        assert!(!driver.has_failed(Ok(())));
+        assert!(!driver.has_failed(&Ok(())));
     }
     observed
 }
@@ -657,7 +658,7 @@ fn test_wind_frame_refuses_a_missing_incomplete_or_too_weak_wind() {
                     "{label}"
                 );
             }
-            assert!(driver.has_failed(result), "{label}");
+            assert!(driver.has_failed(&result), "{label}");
         }
     }
 }
@@ -723,12 +724,12 @@ fn test_wind_frame_takes_a_subnormal_wind_as_calm_or_refuses_it() {
             let is_flushed = driver
                 .words(&sampled, 2 * LANES)
                 .iter()
-                .all(|word| word & 0x7fff_ffff == 0);
+                .all(|word| word << 1 == 0);
             let refusal = driver.words(driver.sampling().test_permit(), 2)[1];
             println!("WIND-FRAME-757 subnormal {label}: flushed {is_flushed}, refused {refusal}");
             assert_eq!(refusal == 0, is_flushed, "{label}");
             if !is_flushed {
-                assert!(driver.has_failed(first), "{label}");
+                assert!(driver.has_failed(&first), "{label}");
                 continue;
             }
             first.unwrap();

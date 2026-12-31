@@ -420,8 +420,8 @@ fn test_turbulence_kernels_restore_the_kept_velocities() {
     let ctx = context();
     let layers = vec![[0.4, 0.8, -0.01, 900.0]; CAPACITY];
     let mut own = population();
-    for (slot, particle) in own.iter_mut().enumerate() {
-        [particle.turb_u, particle.turb_v] = [0.5 + slot as f32, -0.25 * slot as f32];
+    for (slot, particle) in (0u16..).zip(&mut own) {
+        [particle.turb_u, particle.turb_v] = [0.5 + f32::from(slot), -0.25 * f32::from(slot)];
     }
     own[ENDED].deactivate();
     let kept: Vec<_> = own.iter().map(|p| [p.turb_u, p.turb_v]).collect();
@@ -432,7 +432,9 @@ fn test_turbulence_kernels_restore_the_kept_velocities() {
     for path in [Path::Fused, Path::Separated] {
         let run = |start: &[Particle], lanes: &PrescribedPblSamples| {
             let particles = ParticleBuffers::from_particles(&ctx, start);
-            let mut encoder = ctx.device.create_command_encoder(&Default::default());
+            let mut encoder = ctx
+                .device
+                .create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
             encode_turbulence(&ctx, &particles, &lanes.inputs(), path, &mut encoder);
             ctx.submit(encoder.finish()).unwrap();
             pollster::block_on(particles.download_particles(&ctx)).unwrap()

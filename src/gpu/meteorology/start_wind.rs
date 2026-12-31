@@ -13,7 +13,7 @@
 //! that it keeps for the turbulence.
 
 use super::{
-    bind_sample, qualification_pass, sample_pass, storage, CanonicalGpuField, GpuContext,
+    bind_sample, qualification_pass, sample_pass, storage, uniform, CanonicalGpuField, GpuContext,
     MeteorologyCompositionError, MeteorologyTimeSelection, QueryPass, SharedWindKernels,
     SharedWindQualification, SharedWindStep,
 };
@@ -40,7 +40,7 @@ pub(crate) struct StartWindLanes {
     /// Absent in a run with host winds. The buffers then hold one word each, and nobody reads them.
     sampler: Option<StartWindSampler>,
     capacity: u32,
-    /// The sampled wind of the last step, because the gate replaces U and V.
+    /// The sampled wind of the last step, because the gate replaces U and V. Only on request.
     #[cfg(test)]
     sampled: RefCell<Option<wgpu::Buffer>>,
 }
@@ -127,14 +127,7 @@ impl StartWindLanes {
             &self.status,
             &self.winds,
         );
-        let bound = bind_sample(
-            ctx,
-            source.fields,
-            source.qualification,
-            source.time,
-            0,
-            &step,
-        )?;
+        let bound = bind_sample(source.fields, source.qualification, source.time, 0, &step)?;
         // Without its dispatch the sampler leaves zeros here, which the gate refuses.
         encoder.clear_buffer(&self.status, 0, None);
         #[cfg(test)]
@@ -147,11 +140,12 @@ impl StartWindLanes {
                 .qualification
                 .encode(ctx, &sampler.qualification, encoder);
             let mut buffers = bound.buffers;
-            buffers.push(&bound.params);
+            let params = uniform(ctx, &bound.params);
+            buffers.push(&params);
             sampler.sample.encode(ctx, &buffers, lanes, encoder);
         }
         #[cfg(test)]
-        {
+        if TEST_KEEP_SAMPLED.get() {
             let copy = storage(ctx, self.winds.size() / 4, "test start winds")?;
             encoder.copy_buffer_to_buffer(&self.winds, 0, &copy, 0, copy.size());
             self.sampled.replace(Some(copy));
@@ -170,4 +164,6 @@ impl StartWindLanes {
 #[cfg(test)]
 thread_local! {
     pub(crate) static TEST_WIND_LANES: Cell<Option<u32>> = const { Cell::new(None) };
+    /// Whether each step copies its sampled wind. The copy is device memory that production has not.
+    pub(crate) static TEST_KEEP_SAMPLED: Cell<bool> = const { Cell::new(false) };
 }

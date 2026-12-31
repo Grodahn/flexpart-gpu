@@ -229,7 +229,7 @@ struct BoundSample<'a> {
     /// Bindings 0 to 10 of the sampler.
     buffers: Vec<&'a wgpu::Buffer>,
     /// Binding 11.
-    params: wgpu::Buffer,
+    params: [u32; 12],
     analyses: Vec<usize>,
     bracket: TemporalBracket,
     grid: [u32; 2],
@@ -237,7 +237,6 @@ struct BoundSample<'a> {
 
 /// Check the vector, its verdict and the time, and bind the buffers of `step`.
 fn bind_sample<'a>(
-    ctx: &GpuContext,
     fields: &'a [CanonicalGpuField<'_>; 3],
     qualification: &'a SharedWindQualification,
     time: MeteorologyTimeSelection,
@@ -258,23 +257,20 @@ fn bind_sample<'a>(
     let source = prepared.source_identity();
     let dimension = |n: usize| u32::try_from(n).map_err(|_| invalid());
     let grid = [dimension(source.grid.nx)?, dimension(source.grid.ny)?];
-    let params = uniform(
-        ctx,
-        &[
-            step.capacity,
-            step.active_count,
-            grid[0],
-            grid[1],
-            source.levels,
-            stage,
-            dt1.to_bits(),
-            dt2.to_bits(),
-            dtt.to_bits(),
-            2 * qualification.columns,
-            0,
-            0,
-        ],
-    );
+    let params = [
+        step.capacity,
+        step.active_count,
+        grid[0],
+        grid[1],
+        source.levels,
+        stage,
+        dt1.to_bits(),
+        dt2.to_bits(),
+        dtt.to_bits(),
+        2 * qualification.columns,
+        0,
+        0,
+    ];
     let mut buffers = vec![step.queries, prepared.target().resident()[0].read_only()];
     for index in &analyses {
         for field in fields {
@@ -393,9 +389,7 @@ impl SharedWindKernels {
         step: &SharedWindStep<'_>,
         encoder: &mut wgpu::CommandEncoder,
     ) -> Result<[ResidentSampleMetadata; 3], MeteorologyCompositionError> {
-        let sample = bind_sample(ctx, fields, qualification, time, stage, step)?;
-        let mut buffers = sample.buffers;
-        buffers.push(&sample.params);
+        let sample = bind_sample(fields, qualification, time, stage, step)?;
         if let Some(order) = &self.cell_order {
             if !order.belongs_to(ctx, step.capacity, sample.grid) {
                 return Err(MeteorologyCompositionError::Incompatible(
@@ -403,6 +397,9 @@ impl SharedWindKernels {
                 ));
             }
         }
+        let params = uniform(ctx, &sample.params);
+        let mut buffers = sample.buffers;
+        buffers.push(&params);
         let counted = if stage == 0 {
             CountedPass::FirstSample
         } else {

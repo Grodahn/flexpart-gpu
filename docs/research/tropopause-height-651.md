@@ -162,6 +162,11 @@ puts both infinities and eight NaN words, quiet and signalling, into each of the
 get status 3 and no number, and such a status ends the preparation. The largest finite number is accepted. The host already refuses such
 values before the upload, so a run cannot reach this status today.
 
+Controls on the MX150 and on WARP: with each negated comparison written as the opposite comparison, as a compiler without NaN may do, the
+new test still refuses all columns, and the former one gives the height 3000 m to a column with a NaN at the ground. Without any test, and
+with a test for infinity only, the test fails too. The former kernel as written refused all 70 columns on both adapters and did not check
+the latitude, so no earlier result was wrong.
+
 An invocation has at most 67 loop iterations for each level, with the assumption that a driver runs the 64 columns of a workgroup
 together: the checks, the candidates, the last pass of the inner search for each candidate, and one inner search for each column.
 That is 9,246 for the 138 levels of ERA5. Mesa's software drivers end all loops after 65,535 without an error

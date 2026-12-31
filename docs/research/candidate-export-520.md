@@ -134,11 +134,13 @@ repeated: the 72 documents and the final particles have equal values on each ada
 
 ## After #642
 
-[#642](https://github.com/Grodahn/flexpart-gpu/issues/642) (PR #835) was not merged here. A trial merge has no conflict. It was not built or run. By reading:
+[#642](https://github.com/Grodahn/flexpart-gpu/issues/642) (PR #835) reached `main` after the stored runs and was then merged here. It changes the turbulence of particles
+above the mixing height. All twelve runs were repeated from revision `65016df9` on the same two adapters. The final particles, the ledger, the random counters and the 72 documents
+have the stored values, and the gate gives the same states. So the stored evidence stays. The new runs differ from it only in the execution and in the file hashes that contain it.
+They were not stored.
 
-- It does not touch the two samplers, the weather or its grids, so the exported wind, density, heights and surface values cannot change.
-- Its gate makes the mixing height of a lane negative if the particle starts above the layer. The observer already removes this sign. W and the density pair, which it compares, stay.
-- Particles above the mixing height move differently. Here no particle was above it at the start of a step or at the end, and W is zero, so no change of the positions is expected. The runs have to show that.
+This is expected: no particle was above the mixing height at the start of a step, and W is zero. The runs therefore say nothing about the rule of #642. The gate of #642 marks a
+particle above the layer with a negative mixing height. The observer removes this sign, which `test_input_observer_reports_the_mixing_height_above_the_layer` checks.
 
 ## Removal
 

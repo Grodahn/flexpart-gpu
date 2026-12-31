@@ -1,0 +1,482 @@
+#!/usr/bin/env python3
+"""Regional native weather of the revised PBL corpus cases (#520, #151).
+
+The original reads global synthetic GRIB files. The native candidate path takes regional grids only, from a
+dataset of the pinned flex_extract programs. This tool makes that dataset for the same case:
+
+* ``prepare`` (locked flex_extract image) writes the files of the original again with ``generate_pbl_grib.py``,
+  takes the one value of each record, writes regional raw fields with it and runs ``calc_etadot`` and
+  ``deacc_fluxes`` through ``prepare_m1_scale.py`` (#466, #623). The values are synthetic, the preparation is real.
+* ``check`` compares every value of a dataset with the files of the original, cell by cell.
+* ``compare`` applies the registered criteria to the device readback of the candidate.
+
+``fixtures/corpus/regional-weather-520-v1/registration.json`` owns the criteria. Docs: docs/research/corpus-runner-520.md.
+"""
+import argparse
+from contextlib import redirect_stdout
+from datetime import datetime, timedelta
+import hashlib
+import json
+import math
+from pathlib import Path
+import shlex
+import shutil
+import struct
+import subprocess
+import sys
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import density_pair  # noqa: E402
+
+REGISTRATION = ROOT / "fixtures/corpus/regional-weather-520-v1/registration.json"
+CASES = ("PBL-STABLE-004-R2", "PBL-NEUTRAL-005-R2", "PBL-UNSTABLE-006-R2")
+LEVELS = 37
+SPACING_DEG = 0.1
+MODEL = {130: "temperature", 133: "specific humidity", 131: "u wind", 132: "v wind"}
+SURFACE = (134, 165, 166, 167, 168, 146, 176, 180, 181)
+FLUXES = (146, 176, 180, 181)
+ORIGINAL_MOTION, REGIONAL_MOTION = 135, 77
+SURFACE_FIELDS = ("friction_velocity_m_s", "inv_obukhov_length_per_m", "convective_velocity_scale_m_s", "mixing_height_m")
+WIND = ("u_m_s", "v_m_s", "w_m_s")
+
+
+def require(condition, detail):
+    if not condition:
+        raise ValueError(detail)
+
+
+def load(path):
+    return json.loads(Path(path).read_text(encoding="utf-8"))
+
+
+def sha256(path):
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def text_sha256(path):
+    return hashlib.sha256(Path(path).read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+
+
+def registration():
+    """The registered criteria, if every file that they name is still the same."""
+    document = load(REGISTRATION)
+    for path, expected in document["bound_rules"].items():
+        require(text_sha256(ROOT / path) == expected, f"{path} is not the registered file")
+    for case, bound in document["cases"].items():
+        require(text_sha256(ROOT / f"fixtures/corpus/cases/{case}.json") == bound["case_sha256"], f"{case}: other case file")
+        require(text_sha256(original_path(case)) == bound["original_resolved_sha256"], f"{case}: other export of the original")
+    return document
+
+
+def original_path(case):
+    return ROOT / f"fixtures/corpus/original-resolved-151-v1/{case}.json"
+
+
+def word(value):
+    """Bits of the nearest binary32 value."""
+    return struct.pack("<f", value).hex()
+
+
+# ---------------------------------------------------------------- the files of the original
+
+
+def records(path):
+    """Decoded values and hybrid coefficients of a GRIB file by parameter and level."""
+    import eccodes as ec
+    import numpy as np
+    fields, hybrid = {}, None
+    with Path(path).open("rb") as stream:
+        while (handle := ec.codes_grib_new_from_file(stream)) is not None:
+            key = ec.codes_get(handle, "paramId"), ec.codes_get(handle, "level")
+            require(key not in fields, f"{path}: repeated record {key}")
+            fields[key] = np.unique(ec.codes_get_values(handle))
+            if key[0] in (130, 131, 132, 133):
+                pv = ec.codes_get_array(handle, "pv")
+                require(hybrid is None or np.array_equal(hybrid, pv), f"{path}: several vertical coordinates")
+                hybrid = pv
+            ec.codes_release(handle)
+    return fields, hybrid
+
+
+def source_values(path):
+    """The one value of each record of a file of the original, and its hybrid coefficients."""
+    fields, hybrid = records(path)
+    require(all(len(values) == 1 for values in fields.values()), f"{path}: a record is not uniform")
+    return {key: float(values[0]) for key, values in fields.items()}, hybrid
+
+
+def generate_original(case, folder):
+    """Write the weather of the original again. Its hashes must be the registered ones."""
+    arguments = shlex.split((ROOT / f"fixtures/corpus/fortran/{case}/METEO_ARGS.txt").read_text(encoding="utf-8"))
+    subprocess.run([sys.executable, str(ROOT / "scripts/generate_pbl_grib.py"), *arguments, "--output-dir", str(folder)],
+                   check=True, cwd=ROOT, stdout=subprocess.DEVNULL)
+    files = {}
+    for name, expected in registration()["cases"][case]["original_weather_sha256"].items():
+        require(sha256(folder / name) == expected, f"{case}: {name} is not the file that the original read")
+        files[datetime.strptime(name, "EN%Y%m%d%H")] = folder / name
+    return files
+
+
+# ---------------------------------------------------------------- regional raw fields
+
+
+def hourly_amount(flux):
+    """Hourly sum in GRIB1 encoding: the smallest one whose prepared value is not less than ``flux``.
+
+    The encoding rounds down and has 6 hexadecimal digits. The formula is ``disaggregation.dapoly``
+    of flex_extract for four equal hourly means.
+    """
+    def prepared(amount):
+        mean = amount / 3600.0
+        return -1.0 / 12.0 * mean + 7.0 / 12.0 * mean + 7.0 / 12.0 * mean - 1.0 / 12.0 * mean
+    if flux == 0.0:
+        return 0.0
+    exponent = 0
+    while abs(flux * 3600.0) >= 16.0**exponent:
+        exponent += 1
+    while abs(flux * 3600.0) < 16.0 ** (exponent - 1):
+        exponent -= 1
+    step = 16.0 ** (exponent - 6)
+    amount = (math.floor(flux * 3600.0 / step) - 2) * step
+    while prepared(amount) < flux:
+        amount += step
+    return amount
+
+
+def log_pressure(pressure, exponential=math.exp):
+    """The smallest binary64 number whose exponential is not less than the pressure."""
+    value = math.log(pressure)
+    while exponential(value) >= pressure:
+        value = math.nextafter(value, 0.0)
+    while exponential(value) < pressure:
+        value = math.nextafter(value, math.inf)
+    return value
+
+
+def tools():
+    """The accepted preparation tools, with the grid and levels of these cases in this process only."""
+    sys.path.insert(0, str(ROOT / "scripts/scale"))
+    import prepare_m1_scale as original
+    import synthetic_era5_raw as synthetic
+    envelope = original.envelope
+    original.LEVELS, original.SPACING = LEVELS, SPACING_DEG
+    envelope.LEVEL_COUNT, envelope.INTERFACE_COUNT = LEVELS, LEVELS + 1
+    envelope.EXPECTED_MODEL = {(p, k) for p in (77, 130, 131, 132, 133) for k in range(1, LEVELS + 1)} | {(134, 1)}
+    return original, synthetic
+
+
+def regional_domain(original, case, times):
+    grid = load(ROOT / f"fixtures/corpus/cases/{case}.json")["domain"]
+    require((grid["dx_deg"], grid["dy_deg"]) == (SPACING_DEG, SPACING_DEG), f"{case}: other grid spacing")
+    west, south = grid["xlon0_deg"], grid["ylat0_deg"]
+    north, east = (round(start + SPACING_DEG * (count - 1), 6) for start, count in ((south, grid["ny"]), (west, grid["nx"])))
+
+    class Regional(original.Domain):
+        def namelist(self):
+            text = super().namelist()
+            require(text.count("137") == 2, "the namelist of the accepted tool changed")
+            return text.replace("137", str(LEVELS))
+
+        def analyses(self):
+            return sorted(times)
+
+    domain = Regional(case, {"area": f"{north}/{west}/{south}/{east}"})
+    require((domain.nx, domain.ny) == (grid["nx"], grid["ny"]), f"{case}: other grid size")
+    return domain
+
+
+def write_raw(domain, synthetic, sources, hybrid, folder):
+    """Raw files as a provider would deliver them: ERA5 record headers, values of the original."""
+    import eccodes as ec
+    import numpy as np
+
+    class Writer(synthetic.Writer):
+        current = None
+
+        def pattern(self, parameter, level, _time):
+            return np.full(domain.nx * domain.ny, self.current[parameter, level])
+
+        def record(self, values, *arguments, **extra):
+            self.current = values
+            return self.regular(*arguments, iDirectionIncrementInDegrees=SPACING_DEG,
+                                jDirectionIncrementInDegrees=SPACING_DEG, **extra)
+
+        def pressure(self, time, value):
+            handle = ec.codes_new_from_message(self.lnsp(time))
+            values = np.zeros(ec.codes_get_size(handle, "values"))
+            values[0] = log_pressure(value)
+            # IEEE 64 for the mean value. IEEE 32 would move the pressure by up to 0.05 Pa.
+            ec.codes_set(handle, "unpackedSubsetPrecision", 2)
+            ec.codes_set_values(handle, values)
+            require(ec.codes_get_values(handle)[0] == values[0], "the mean of the spectral pressure is not exact")
+            return self.message(handle)
+
+    writer = Writer(domain)
+    ec.codes_set(writer.model, "PVPresent", 1)
+    ec.codes_set_array(writer.model, "pv", hybrid)
+    writer.pv = hybrid
+    folder.mkdir(parents=True)
+    by_day = {}
+    for time in sorted(sources):
+        by_day.setdefault(f"{time:%Y-%m-%d}", []).append(time)
+    for date, times in by_day.items():
+        model, surface, pressure = [], [], []
+        for time in times:
+            values = sources[time] | {(77, k): 0.0 for k in range(1, LEVELS + 1)} | {(129, 0): 0.0}
+            require(all(sources[time][ORIGINAL_MOTION, k] == 0.0 for k in range(1, LEVELS + 1)),
+                    "the preparation makes the motion from eta-dot, so only a zero motion is the same field")
+            model += [writer.record(values, writer.model, time, p, k) for p in (77, *MODEL) for k in range(1, LEVELS + 1)]
+            surface += [writer.record(values, writer.surface, time, p) for p in (129, 165, 166, 167, 168)]
+            pressure.append(writer.pressure(time, values[134, 0]))
+        for kind, messages in (("ml", model), ("surface", surface), ("spectral-lnsp", pressure)):
+            (folder / f"era5-{date}-{kind}.grib").write_bytes(b"".join(messages))
+    # One forecast whose hours 1 to 12 surround both analyses.
+    base = min(sources) - timedelta(hours=6)
+    first = sources[min(sources)]
+    require(all(values[p, 0] == first[p, 0] for values in sources.values() for p in (*FLUXES, 142, 143)),
+            "the hourly sums need the same fluxes in all analyses")
+    amounts = {(p, 0): hourly_amount(first[p, 0]) for p in FLUXES} | {(p, 0): first[p, 0] for p in (142, 143)}
+    require(amounts[142, 0] == amounts[143, 0] == 0.0, "the cases have no precipitation")
+    for kind, parameters in (("rain", (142, 143)), ("pbl-fluxes", (146, 180, 181, 176))):
+        (folder / f"era5-{base:%Y-%m-%d}-{base:%H}-{kind}.grib").write_bytes(b"".join(
+            writer.record(amounts, writer.rain, base, p, timeRangeIndicator=4, P1=step - 1, P2=step)
+            for step in range(1, 13) for p in parameters))
+    return [(f"{base:%Y-%m-%d}", f"{base:%H}", range(1, 13))]
+
+
+# ---------------------------------------------------------------- prepare and check
+
+
+def prepare(case, binary, checkout, output):
+    original, synthetic = tools()
+    contract = synthetic.contract
+    ec = original.ec
+    require(ec.codes_get_api_version() == contract.ECCODES_VERSION, f"need ecCodes {contract.ECCODES_VERSION}")
+    require(sha256(binary) == contract.CALC_ETADOT_SHA256, "unqualified calc_etadot executable")
+    target, work = output / case, output / f"{case}.staging"
+    require(not target.exists(), f"{target} exists")
+    work.mkdir(parents=True)
+    files = generate_original(case, work / "original")
+    decoded = {time: source_values(path) for time, path in files.items()}
+    hybrid = next(iter(decoded.values()))[1]
+    require(all((pv == hybrid).all() for _, pv in decoded.values()), "analyses with different hybrid coefficients")
+    domain = regional_domain(original, case, files)
+    raw = work / "raw"
+    forecasts = write_raw(domain, synthetic, {time: values for time, (values, _) in decoded.items()}, hybrid, raw)
+    raw_sha256 = {path.name: sha256(path) for path in sorted(raw.glob("*.grib"))}
+    sources, classes = original.load_deacc_fluxes(checkout, work / "source")
+    fluxes = work / "fluxes"
+    fluxes.mkdir()
+    with (fluxes / "deacc_fluxes.log").open("w", encoding="utf-8") as log, redirect_stdout(log):
+        checks = original.run_deacc_fluxes(domain, raw, classes, fluxes, domain.analyses(), forecasts, raw)
+    entries, evidence, dataset = [], {}, work / "dataset"
+    for date in sorted({f"{time:%Y-%m-%d}" for time in files}):
+        for time, fields in original.analysis_fields(domain, raw, date).items():
+            name = contract.stamp(time)
+            folder = work / name
+            folder.mkdir()
+            original.run_calc_etadot(domain, binary, folder, fields)
+            record, pv = original.assemble(domain, time, folder, fluxes / f"flux{name}.rain", False,
+                                           fluxes / f"flux{name}.fluxes")
+            require((pv.ravel() == hybrid).all(), "the preparation changed the hybrid coefficients")
+            member = dataset / contract.MEMBER.format(name)
+            member.parent.mkdir(parents=True)
+            shutil.copyfile(folder / "complete.grib", member)
+            entries.append({"valid_time_utc": time.strftime(contract.TIME_FORMAT), "valid_time_epoch_seconds": contract.epoch(time),
+                            "file": contract.MEMBER.format(name), "bytes": member.stat().st_size, "sha256": sha256(member)})
+            evidence[name] = {"w_recurrence": record["w_recurrence"]} | checks[name]
+    interval, = {b["valid_time_epoch_seconds"] - a["valid_time_epoch_seconds"] for a, b in zip(entries, entries[1:])}
+    manifest = {
+        "schema": contract.MANIFEST_SCHEMA, "id": f"{case.lower()}-regional",
+        "provider": {"name": "scripts/corpus/pbl_regional_weather.py", "product": "synthetic corpus weather, no ERA5 data",
+                     "case_id": case, "registration_sha256": text_sha256(REGISTRATION),
+                     "original_sha256": {path.name: sha256(path) for path in files.values()}},
+        "coverage": {"start_utc": entries[0]["valid_time_utc"], "end_utc": entries[-1]["valid_time_utc"],
+                     "analysis_interval_seconds": interval, "halo_analyses": 0},
+        "grid": {"nx": domain.nx, "ny": domain.ny, "xlon0_deg": domain.west, "ylat0_deg": domain.south,
+                 "dx_deg": SPACING_DEG, "dy_deg": SPACING_DEG, "longitude_domain": "minus180_to180"},
+        "model_levels": LEVELS, "hybrid_a_interface_pa": hybrid[:LEVELS + 1].tolist(),
+        "hybrid_b_interface": hybrid[LEVELS + 1:].tolist(),
+        "preprocessor": {"flex_extract_commit": contract.FLEX_EXTRACT_COMMIT, "calc_etadot_sha256": contract.CALC_ETADOT_SHA256},
+        "preparation": contract.preparation_identity(sources, domain.namelist(), surface_fluxes=True),
+        "raw": [{"file": name, "sha256": value} for name, value in raw_sha256.items()],
+        "supplement": {"parameters": contract.FLUX_PARAMETERS, "base": None,
+                       "note": "the fluxes belong to the same preparation; there is no separate base dataset"},
+        "analyses": entries}
+    contract.write_json(dataset / contract.MANIFEST_NAME, {"dataset_sha256": contract.canonical_sha256(manifest)} | manifest | {
+        "evidence": {"origin": "pbl_regional_weather.py", "analyses": evidence}})
+    report = check(case, dataset, work / "original")
+    require(not report["failures"], f"{case}: {report['failures'][:3]}")
+    dataset.rename(target)
+    return report | {"dataset_sha256": load(target / contract.MANIFEST_NAME)["dataset_sha256"], "manifest": manifest}
+
+
+def check(case, dataset, original_folder):
+    """Criterion ``source_words``: equal binary32 words in every cell of every record."""
+    manifest = load(dataset / "dataset.json")
+    failures, compared = [], 0
+    names = registration()["cases"][case]["original_weather_sha256"]
+    require(len(manifest["analyses"]) == len(names), f"{case}: other number of analyses")
+    for entry, (name, expected) in zip(manifest["analyses"], sorted(names.items())):
+        require(sha256(original_folder / name) == expected, f"{case}: {name} is not the file that the original read")
+        require(sha256(dataset / entry["file"]) == entry["sha256"], f"{case}: {entry['file']} changed")
+        require(entry["valid_time_utc"] == datetime.strptime(name, "EN%Y%m%d%H").strftime("%Y-%m-%dT%H:%M:%SZ"), "other time")
+        (source, source_pv), (regional, regional_pv) = (records(path) for path in (original_folder / name, dataset / entry["file"]))
+        pairs = {(MODEL[p], k): ((p, k), (p, k)) for p in MODEL for k in range(1, LEVELS + 1)}
+        pairs |= {("vertical motion", k): ((ORIGINAL_MOTION, k), (REGIONAL_MOTION, k)) for k in range(1, LEVELS + 1)}
+        pairs |= {("surface", p): ((p, 0), (p, int(p == 134))) for p in SURFACE + (142, 143)}
+        rest = {key[0] for key in regional.keys() - {key for _, key in pairs.values()}}
+        require(rest == {129} and not regional[129, 0].any(), f"{case}: other records {rest}")
+        for label, keys in pairs.items():
+            words = [set(map(word, values)) for values in (source[keys[0]], regional[keys[1]])]
+            compared += 1
+            if len(words[0]) != 1 or words[0] != words[1]:
+                failures.append({"analysis": name, "record": label, "original": source[keys[0]].tolist()[:2],
+                                 "regional": regional[keys[1]].tolist()[:2]})
+        if [word(v) for v in source_pv] != [word(v) for v in regional_pv]:
+            failures.append({"analysis": name, "record": "hybrid coefficients"})
+    return {"case": case, "records": compared, "failures": failures}
+
+
+# ---------------------------------------------------------------- compare
+
+
+def compare(original, candidate, case):
+    """Apply the registered criteria to a device readback. Each criterion has its first failure or None."""
+    rules = [load(path) for path in density_pair.FIXED_PATHS.values()]
+    results = {}
+
+    def criterion(name, function):
+        try:
+            results[name] = function() and None
+        except AssertionError as error:
+            results[name] = str(error)
+
+    def show(condition, reason):
+        if not condition:
+            raise AssertionError(reason)
+
+    def grid():
+        for key, value in candidate["grid"].items():
+            show(key == "longitude_domain" or value == case["domain"][key], f"other {key}: {value}")
+        show(candidate["analysis_times_s"] == original["analysis_times_s"], "other analysis times")
+
+    def heights():
+        pairs = list(zip(original["model_heights_m"], candidate["model_heights_m"]))
+        show(len(pairs) == len(original["model_heights_m"]) == len(candidate["model_heights_m"]), "other number of heights")
+        for k, (a, b) in enumerate(pairs):
+            show(word(a) == word(b), f"height {k}: original {a}, candidate {b}")
+
+    cells = candidate["grid"]["nx"] * candidate["grid"]["ny"] * len(candidate["analysis_times_s"])
+
+    def equal_words(group, names):
+        for name in names:
+            a, b = original[group][name], candidate[group][name]
+            show(b["cells"] == cells, f"{name} covers {b['cells']} of {cells} cells")
+            show(len(a["min"]) == len(b["min"]) == len(b["max"]), f"{name} has another number of levels")
+            for k, (x, low, high) in enumerate(zip(a["min"], b["min"], b["max"])):
+                show(word(x) == word(low) == word(high), f"{name} [{k}]: original {x}, candidate {low} to {high}")
+
+    def pair(z_top, selected):
+        by_height = {sample["height_m"]: sample for sample in original["samples"]}
+        for (x, y, time), values in stations.items():
+            missing = [z for z in selected if z not in values]
+            show(not missing, f"no candidate sample at {missing[:2]} for cell {x}, {y} and {time} s")
+            density_pair.check(rules[0], original, candidate,
+                               [{z: source[z] for z in selected} for source in (by_height, values)], z_top, show)
+
+    stations = {}
+    for sample in candidate["samples"]:
+        stations.setdefault((sample["x"], sample["y"], sample["time_s"]), {})[sample["height_m"]] = sample
+    original_heights = [sample["height_m"] for sample in original["samples"]]
+    release = struct.unpack("<f", struct.pack("<f", case["release"]["geometry"]["z_m"]))[0]
+    criterion("grid", grid)
+    criterion("heights", heights)
+    criterion("surface", lambda: equal_words("surface", SURFACE_FIELDS))
+    criterion("wind", lambda: equal_words("levels", WIND))
+
+    def density_levels():
+        for name in density_pair.QUANTITIES:
+            show(candidate["levels"][name]["cells"] == cells, f"{name} does not cover all cells")
+        show(original["model_heights_m"] == candidate["model_heights_m"], "the density rule needs the same stored heights")
+        density_pair.compare_levels(rules[0], original, candidate, len(original["model_heights_m"]) - 1, show)
+
+    def density_samples():
+        show(len(stations) == 15, f"{len(stations)} of 15 positions and times")
+        pair(original["particles"]["height_m"][1], original_heights)
+
+    criterion("density_levels", density_levels)
+    criterion("density_samples", density_samples)
+    criterion("release_height", lambda: (show(stations, "no samples"), pair(release, [release]))[1])
+    return results
+
+
+def differences(original, candidate):
+    """Numbers without a criterion: words of the pair and wind samples of the scalar query route."""
+    report = {}
+    for name in density_pair.QUANTITIES:
+        pairs = list(zip(original["levels"][name]["min"], candidate["levels"][name]["min"]))
+        report[name] = {"levels": len(pairs), "equal_words": sum(word(a) == word(b) for a, b in pairs),
+                        "largest_relative_difference": max(abs(b - a) / abs(a) for a, b in pairs)}
+    for name in WIND:
+        expected = original["samples"][0][name]
+        values = [sample[name] for sample in candidate["samples"]]
+        report[f"sampled_{name}"] = {"samples": len(values), "other_words": sum(word(v) != word(expected) for v in values),
+                                     "largest_difference": max(abs(v - expected) for v in values)}
+    return report
+
+
+def compare_file(path):
+    readback = load(path)
+    case = readback["case_id"]
+    registration()
+    original, declared = load(original_path(case)), load(ROOT / f"fixtures/corpus/cases/{case}.json")
+    results = compare(original, readback, declared)
+    controls = {}
+    for other in CASES:
+        if other != case:
+            verdict = compare(load(original_path(other)), readback, declared)
+            controls[f"wrong_case:{other}"] = verdict["heights"]
+    return {"case_id": case, "adapter": readback["adapter"], "revision": readback["revision"],
+            "dataset_sha256": readback["dataset_sha256"], "readback_sha256": sha256(path), "criteria": results,
+            "reported": differences(original, readback), "wrong_case_heights": controls,
+            "state": "PASS" if not any(results.values()) and all(controls.values()) else "FAIL"}
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    commands = parser.add_subparsers(dest="command", required=True)
+    command = commands.add_parser("prepare")
+    command.add_argument("calc_etadot", type=Path)
+    command.add_argument("flex_extract", type=Path)
+    command.add_argument("output", type=Path)
+    command = commands.add_parser("check")
+    command.add_argument("datasets", type=Path, help="folder with one dataset for each case")
+    command.add_argument("work", type=Path, help="new folder for the regenerated files of the original")
+    command = commands.add_parser("compare")
+    command.add_argument("readbacks", type=Path, nargs="+")
+    command.add_argument("--output", type=Path)
+    args = parser.parse_args(argv)
+    if args.command == "prepare":
+        reports = [prepare(case, args.calc_etadot.resolve(), args.flex_extract.resolve(), args.output.resolve()) for case in CASES]
+        for report in reports:
+            del report["manifest"]
+        failed = False
+    elif args.command == "check":
+        reports = []
+        for case in CASES:
+            generate_original(case, args.work / case)
+            reports.append(check(case, args.datasets / case, args.work / case))
+        failed = any(report["failures"] for report in reports)
+    else:
+        reports = [compare_file(path) for path in args.readbacks]
+        failed = any(report["state"] != "PASS" for report in reports)
+        if args.output:
+            args.output.write_text(json.dumps(reports, indent=1) + "\n", encoding="utf-8", newline="\n")
+    print(json.dumps(reports, indent=1))
+    return int(failed)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

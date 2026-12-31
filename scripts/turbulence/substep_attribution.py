@@ -69,8 +69,8 @@ def normals(first, second):
     return radius * math.cos(angle), radius * math.sin(angle)
 
 
-def vertical_normals(key, group, step, lane, substeps):
-    """The numbers that the kernels draw for base counter [0, step, group, 0]."""
+def vertical_normals(key, group, step, lane, substeps, normals=normals):
+    """The numbers of base counter [0, step, group, 0]. The kernels limit them since #739 (`normal_limit.py`)."""
     blocks = (2 + substeps + 3) // 4
     first = philox([lane * blocks, step, group, 0], key)
     values = list(normals(first[2], first[3]))
@@ -80,7 +80,7 @@ def vertical_normals(key, group, step, lane, substeps):
     return values[:substeps]
 
 
-def cases(registration):
+def cases(registration, normals=normals):
     """Lanes and random numbers of every group, in dispatch order."""
     result = []
     for index, group in enumerate(registration["groups"]):
@@ -93,14 +93,14 @@ def cases(registration):
             noise = [[row[1:] for _ in starts for row in design]]
         else:
             lanes = [(regime, z, w) for regime, z in starts for w in registration["philox_start_w_over_sigw"]]
-            noise = [[vertical_normals(registration["philox_key"], index, step, lane, group["substeps"])
+            noise = [[vertical_normals(registration["philox_key"], index, step, lane, group["substeps"], normals)
                       for lane in range(len(lanes))] for step in range(group["steps"])]
         result.append((group, lanes, noise))
     return result
 
 
-def input_text(registration):
-    groups = cases(registration)
+def input_text(registration, normals=normals):
+    groups = cases(registration, normals)
     lines = [f"{len(registration['regimes'])} {len(registration['profile_zeta'])} {len(groups)}"]
     lines += [" ".join(text(regime[key]) for key in ("ust", "wst", "ol", "h")) for regime in registration["regimes"]]
     lines.append(" ".join(map(text, registration["profile_zeta"])))

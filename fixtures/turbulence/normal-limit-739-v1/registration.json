@@ -1,0 +1,65 @@
+{
+ "schema": "flexpart-gpu.normal-limit-registration.v1",
+ "issue": 739,
+ "status": "Registered before the kernels change and before the first device value of the new transform.",
+ "decision": "Maintainer, 2026-12-31: follow 11.2. Each normal number of the Gaussian boundary-layer branch is limited to -3 and 3.",
+ "reference": {
+  "version": "11.2",
+  "commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+  "environment": "resolute-eccodes-2.34.1",
+  "routines": ["random_mod::gasdev1", "turbulence_mod::hanna", "turbulence_mod::hanna_short", "turbulence_mod::turbulence_pbl"]
+ },
+ "transform": {
+  "uniform": "u = floor(word / 2^8) / 2^24, unchanged",
+  "radius": "sqrt(-2 ln max(u0, 2^-24))",
+  "normals": "each of radius cos(2 pi u1) and radius sin(2 pi u1) on its own limited to [-3, 3]",
+  "zero": "The original draws a new pair for a zero. The fixed addresses do not allow that, so 0 takes the value of the next grid point. Probability 2^-24 for each pair.",
+  "logarithm": "With d = 1 - u0 <= 2^-8: -d (1 + d (1/2 + d/3)), else the WGSL log. WGSL allows an absolute error of 2^-21 on [0.5, 2]. At d = 2^-8 this moves the radius by at most 5.4e-6, but at d = 2^-24 by up to 7e-4. The subtraction is exact. The omitted terms are below d^4 / (4 (1 - d)).",
+  "unchanged": "Philox key, counters, blocks and lanes. The closure CBL and its helper keep their numbers (#669)."
+ },
+ "numbers": {
+  "rule": "docs/research/normal-distribution-739.md, section Qualification registration, unchanged",
+  "key": [3737180555, 305419896],
+  "ids": 65536,
+  "substeps": 4,
+  "level": "0.001 / 264 for each of the 66 tests of a route",
+  "support": "every value in [-3, 3]",
+  "routes": "the two production kernels, equal bits on one adapter",
+  "forced_tolerance": 2e-5,
+  "forced_words": [[0, 0], [0, 67108864], [0, 536870912], [0, 1073741824], [0, 2147483648], [0, 3221225472], [256, 67108864],
+                   [4294967295, 4294967295], [2147483648, 0], [4278190080, 536870912], [4278189824, 536870912], [4293918720, 536870912]],
+  "forced_note": "The first nine are those of the first registration. The last three are new: d = 2^-8, the next smaller u0, and d = 2^-12.",
+  "known_sample": "The words are those of the measured baseline. A pass shows the transform on the device. It is no new random sample."
+ },
+ "negative_controls": {
+  "unlimited": "Without the limit: a value outside [-3, 3], all 12 endpoint tests of a route and the forced pairs 0 to 6 must fail.",
+  "former_zero": "With the former smallest uniform 2^-126: the forced pair 1 must fail.",
+  "radius_limit": "Limit of the radius instead of each number: the forced pair 2 and all 12 endpoint tests must fail.",
+  "native_log": "With the WGSL log everywhere: recorded only. The forced pair 7 failed on both adapters of the baseline.",
+  "truncated": "Offline: a law without values at -3 and 3 must fail the endpoint tests."
+ },
+ "substep": {
+  "claim": "The unmodified fused and separated kernels with their own numbers against the original routines with the same numbers.",
+  "cases": "fixtures/turbulence/substep-500-v1/registration.json, unchanged. Only the Philox numbers beyond 3 are replaced by -3 or 3 in input.txt.",
+  "comparison": "The rules and exclusions of substep-500-v1, unchanged: 1e-4 m/s or 1e-4 relative, up to the first reflection of the original.",
+  "original": "Two equal runs of scripts/turbulence/substep_oracle.f90 with input.txt.",
+  "history": "substep-500-v1 stays as it is. Its prescribed numbers, its profiles and the control of #648 are still compared with it.",
+  "negative_control": "Fused kernel without the limit: at least one row must leave the rule, and only in lanes whose numbers were limited."
+ },
+ "step_effect": {
+  "claim": "Effect of the limit on one vertical step, against the update with fixed coefficients.",
+  "regimes": "the six of substep-500-v1, at half the mixing height",
+  "coefficients": "sigw, dsigwdz and tlw of the original hanna, rows H of substep-500-v1/output.txt",
+  "step": {"dt_s": 20.0, "substeps": 1, "w_over_sigw": 0.0, "sign": 1, "ids": 65536},
+  "counter": "[id - 1, 0, 739, regime]; vertical number 0, words z and w of the block",
+  "arms": "fused with the limit, separated with the limit, fused without the limit",
+  "prediction": "w' = D + B eta, eta in binary64 from the words. dt/tlw < 0.5: B = sqrt(2 dt/tlw), D = dt dsigwdz; else B = sqrt(1 - exp(-2 dt/tlw)), D = tlw (1 - exp(-dt/tlw)) dsigwdz",
+  "velocity": "w' sigw equals the prediction within 1e-4 m/s or 1e-4 relative, for every id",
+  "height": "(z' - z) / dt equals the predicted displacement velocity after at most one reflection, same rule. A displacement beyond h fails the test.",
+  "variance": "variance of w' equals B^2 times the variance of eta within 1e-4 relative, for each arm and regime",
+  "reported": "variance, largest magnitude, 0.99 and 0.999 quantiles of the magnitude (nearest rank) and number of reflections of each arm. No bound, no statement about trajectories or concentrations."
+ },
+ "deterministic": "The four stage B workloads of M2 give the same particles, ledgers, plans and dispatches as main 7140d99ef6bd6d99eaade57ee6a6ffb5042a46e0.",
+ "adapters": "One Vulkan hardware adapter and Lavapipe. A missing adapter, a skipped test or a value that is not finite is a failure.",
+ "limits": "Isolated kernels. No ensemble, no comparison of a run with 11.2, no parity verdict. The release (#650) has its own gate."
+}

@@ -86,17 +86,18 @@ applies to `vertical_coordinate` and to the
 [release height](../input-field-evidence.md#density-pair-at-the-release-height-760)
 in `meteorology.candidate_transformation`. Both need the exported pair.
 
-| R2 case | Existing independent original coverage max AGL | Registered sample heights | #52 status |
+| R2 case | Existing independent original coverage max AGL | [Registered sample heights](pbl-input-equivalence-151.md#further-sample-heights) | #52 status |
 | --- | ---: | ---: | --- |
-| PBL-STABLE-004-R2 | 468.12283 m | 23 | INPUT_EQUIVALENCE_NOT_DEMONSTRATED |
-| PBL-NEUTRAL-005-R2 | 1470.78027 m | 45 | INPUT_EQUIVALENCE_NOT_DEMONSTRATED |
-| PBL-UNSTABLE-006-R2 | 2054.83813 m | 51 | INPUT_EQUIVALENCE_NOT_DEMONSTRATED |
+| PBL-STABLE-004-R2 | 468.12283 m | 24 | INPUT_EQUIVALENCE_NOT_DEMONSTRATED |
+| PBL-NEUTRAL-005-R2 | 1470.78027 m | 48 | INPUT_EQUIVALENCE_NOT_DEMONSTRATED |
+| PBL-UNSTABLE-006-R2 | 2054.83813 m | 55 | INPUT_EQUIVALENCE_NOT_DEMONSTRATED |
 
 The [original registration](../../fixtures/corpus/original-resolved-151-v1/registration.json)
 also bounds the sampled times, locations and fields. Candidate coverage
-is pending. Once a candidate run exists, register each missing knot and
-midpoint of the gate's union (including any new maximum and candidate
-model heights), and any additional particle coverage the original needs.
+is pending. The original has samples at all heights that the gate needs for a
+candidate with the stored heights of the original. If a candidate particle
+rises above the maximum in the table, register the missing heights by the
+[procedure](pbl-input-equivalence-151.md#further-sample-heights).
 The original observer must measure those inputs independently. Keep the
 registered originals and their receipts immutable. The older unstable w*
 measurement predates #667's canonical producer, which gives 2.1639938 m/s on

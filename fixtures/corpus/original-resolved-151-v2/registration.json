@@ -1,0 +1,80 @@
+{
+ "schema": "flexpart-gpu.original-resolved-heights-registration.v1",
+ "issue": 151,
+ "status": "Registered before the first run with these heights.",
+ "statement": "FLEXPART 11.2 sampled at the heights that the vertical check of #673 requires if the candidate stores the heights of the original. One side only. No candidate value, no comparison between the programs, no verdict and no tolerance.",
+ "reference": {
+  "version": "11.2",
+  "commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+  "environment": "resolute-eccodes-2.34.1",
+  "build": "eta=no"
+ },
+ "extends": {
+  "fixtures/corpus/original-resolved-151-v1/registration.json": "68638f5f233491433c6ed5ee3c08fe3630368e83e3b9066ce377a14016033e03",
+  "fixtures/corpus/original-resolved-151-v1/observation.json": "00b5c76c82e827498456f1ff94b3b96da7f5c1e986054da7bada343cff335a02",
+  "fixtures/corpus/original-resolved-151-v1/PBL-STABLE-004-R2.json": "68ed9e1ce3f706e16ac2c11226532d3e8faecb687f8f3b2128bce36b857d1574",
+  "fixtures/corpus/original-resolved-151-v1/PBL-NEUTRAL-005-R2.json": "75bd38ff052c3e79907de9e91894e4a35a2b502da907818ee3cfcedc41bc0321",
+  "fixtures/corpus/original-resolved-151-v1/PBL-UNSTABLE-006-R2.json": "0cbecbddb094a9c6df238dd97c686f61310b35c51817ecb8a72db3e5f804bd6d"
+ },
+ "cases": {
+  "PBL-STABLE-004-R2": {
+   "archive": "run.CGs9gNqg",
+   "run_manifest_sha256": "7539b3b4d35c25fb1269265646a17c45b8eb3f889bff4d44f9eac1c68a1c94d8",
+   "case_sha256": "f320acf9ff0e64e0256b3ff8275180fef4a0ee662b12eee46e687818194f993b",
+   "particles": 1000,
+   "highest_particles_m": [468.1228332519531],
+   "required_heights_m": [0.0, 10.358320236206055, 20.71664047241211, 35.35832214355469, 50.0, 56.13861846923828, 62.2772331237793, 83.1326904296875, 103.98814392089844, 124.91925811767578, 145.85037231445312, 177.39117431640625, 208.93197631835938, 251.2576446533203, 293.58331298828125, 336.224609375, 378.8659362792969, 421.82843017578125, 464.79095458984375, 466.4569091796875, 468.1228332519531],
+   "added_heights_m": [83.1326904296875]
+  },
+  "PBL-NEUTRAL-005-R2": {
+   "archive": "run.weqsSf7h",
+   "run_manifest_sha256": "1640216acbe474d99371551ffbd76fcf7a8cc291a4777c00511995a51ea01e58",
+   "case_sha256": "7a43a63ecdbbfa3825da8236d450836b73fb0fa7265ab6f500edd9fcf00f9cec",
+   "particles": 500,
+   "highest_particles_m": [1470.7802734375],
+   "required_heights_m": [0.0, 10.631328582763672, 21.262657165527344, 35.63132858276367, 50.0, 56.95130920410156, 63.90262222290039, 85.29961395263672, 106.69660186767578, 128.17105102539062, 149.64549255371094, 182.00442504882812, 214.36337280273438, 257.78631591796875, 301.20928955078125, 344.9544982910156, 388.69970703125, 432.77362060546875, 476.8475341796875, 521.255859375, 565.6641845703125, 610.412353515625, 655.1605834960938, 700.255859375, 745.3511352539062, 790.80029296875, 836.2493896484375, 882.0577392578125, 927.8660278320312, 974.0420532226562, 1020.2180786132812, 1078.4659423828125, 1136.7138671875, 1207.4031982421875, 1278.092529296875, 1361.68896484375, 1445.2852783203125, 1458.03271484375, 1470.7802734375],
+   "added_heights_m": [85.29961395263672, 521.255859375, 974.0420532226562]
+  },
+  "PBL-UNSTABLE-006-R2": {
+   "archive": "run.KCcFL5g6",
+   "run_manifest_sha256": "f772e70b7efd393fd297d156be7fab8d43bb0c5a4ba696c4abc02d00c8eed368",
+   "case_sha256": "20200218cdfe2588d30192a96c7de1df3d200568e30bfd33cec0fa22551d4398",
+   "particles": 1000,
+   "highest_particles_m": [2054.838134765625],
+   "required_heights_m": [0.0, 10.868209838867188, 21.736419677734375, 35.86820983886719, 50.0, 57.662506103515625, 65.32501220703125, 87.19821166992188, 109.0714111328125, 131.02333068847656, 152.97525024414062, 186.0538787841797, 219.13250732421875, 263.52069091796875, 307.90887451171875, 352.62701416015625, 397.3451843261719, 442.39923095703125, 487.45330810546875, 532.8494262695312, 578.2455444335938, 623.9896240234375, 669.733642578125, 715.8328857421875, 761.9320678710938, 808.3927001953125, 854.853271484375, 901.6822509765625, 948.5111694335938, 995.7152099609375, 1042.9193115234375, 1102.46337890625, 1162.007568359375, 1234.2689208984375, 1306.5302734375, 1391.9864501953125, 1477.442626953125, 1576.678955078125, 1675.9154052734375, 1776.895263671875, 1877.875244140625, 1966.356689453125, 2054.838134765625],
+   "added_heights_m": [87.19821166992188, 532.8494262695312, 995.7152099609375, 1966.356689453125]
+  }
+ },
+ "heights": {
+  "origin": "required_heights of scripts/corpus/field_evidence.py, the function of the vertical check itself, applied to the stored heights and the highest particle of the original in the first export and to the release height of the case.",
+  "assumption": "The candidate stores the heights of the original and no particle of it rises above the highest particle of the original. The first export assumed the wind heights of the case instead. They split some layers of the original, so other midpoints were sampled there.",
+  "candidate_values": "None is used. That the canonical route stores the heights of the original (#520, PR #831) is only the reason for the assumption.",
+  "required_heights_m": "All heights that the gate requires under this assumption: 21, 39 and 43.",
+  "added_heights_m": "Those that the first export lacks: 1, 3 and 4. All are midpoints of two neighbouring stored heights.",
+  "sampled": "All heights of the first export and the added ones: 24, 48 and 55."
+ },
+ "unchanged": "Positions (release point and the four corners of the horizontal particle extent), times (0, 1800 and 3600 s), fields, precision, export form, archived inputs, the six runs of each case and their options are those of the first registration. Its observer runs with unchanged source, only its list of sample heights is longer.",
+ "criteria": {
+  "first_registration": "All criteria of the first registration hold for the new runs: the concentration bytes equal the archived pristine run, the 12 particle states of the pristine program and of the observer have equal bytes, the observer traces repeat, no cell, particle, step or sample is missing, and the sampler equals the first local step of every particle.",
+  "same_program": "Build, image, instrumented sources, drivers and observer executable have the hashes of the first receipt.",
+  "same_particles": "The hashes of the particle states, of the concentrations and of the trace without samples equal those of the first receipt.",
+  "same_samples": "The trace without the samples at the added heights has the hash of the first trace. So all earlier samples have their stored words at all 5 positions and 3 times. The samples of the first export are in the new one with equal words.",
+  "same_inputs": "Every other part of the new exports and observations equals the first ones, except the sample spread, which covers more heights.",
+  "heights": "The stored heights and the highest particle of the run lead to exactly the registered lists.",
+  "failure": "If one of these fails, no export is written for any case."
+ },
+ "not_judged": "Whether a value equals a candidate value. Whether the new samples meet the rounding rule of #760 for the original against its own levels is reported by the test and decides nothing here.",
+ "use": "The artifact original_resolved of a field-evidence record. The files are complete exports, so a record names the file of this folder instead of the first one. The first export stays for the evidence that is bound to it.",
+ "next_observation": [
+  "A candidate particle rises above highest_particles_m: the gate then reports missing samples of the original. The files of this folder do not change.",
+  "Copy this registration to a new folder with the next version. Append the highest particle of the candidate run to highest_particles_m of its case. This number selects a height only. No other value of the candidate is used.",
+  "Fill required_heights_m and added_heights_m from the command heights, commit, then run observe and report with --registration and that folder.",
+  "If the height is above the mixing height, the registration has to say so first: there the original moves a particle with interpol_wind and does not read this density pair (advance_mod.f90:adv_above_pbl).",
+  "If the candidate stores other heights than the original, this procedure does not apply. The density rule of #760 refuses that."
+ ],
+ "negative_controls": [
+  "A removed height, the file of another case and a file with another hash than the record are refused by the gate.",
+  "The first export is refused by the gate for a candidate with the stored heights of the original, with 1, 3 and 4 missing heights.",
+  "A changed earlier sample, particle state, trace, input or registered height is refused by the check of this folder."
+ ]
+}

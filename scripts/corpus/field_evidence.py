@@ -107,6 +107,16 @@ def same(a, b):
     return inputs.pbl.f32(a) == inputs.pbl.f32(b)
 
 
+def required_heights(stored, release, top):
+    """Heights [m] at which both programs have to sample. ``stored`` holds the stored heights of both programs.
+
+    Both samplers are linear between their stored heights. The midpoints test that.
+    """
+    f32 = inputs.pbl.f32
+    knots = sorted({f32(z) for z in stored if z <= top} | {0.0, f32(release), f32(top)})
+    return {*knots, *(f32((a + b) / 2) for a, b in zip(knots, knots[1:]))}
+
+
 def validate(document, schema_path, label):
     schema = json.loads(schema_path.read_text(encoding="utf-8"))
     try:
@@ -330,7 +340,7 @@ class Evidence:
 
     def vertical_coordinate(self):
         original, candidate, rule = self.resolved("original"), self.resolved("candidate"), self.artifact("comparison_rule")
-        case, f32 = self.case, inputs.pbl.f32
+        case = self.case
         references = {case["domain"]["wind_heights_ref"], case["release"]["vertical_ref"], case["output_grid"]["heights_ref"]}
         show(references == {"agl"}, "the heights of the case are not all above ground")
         release = case["release"]["geometry"]["z_m"]
@@ -338,10 +348,7 @@ class Evidence:
         show(top >= release, "the particle heights do not contain the release")
         for side, document in (("original", original), ("candidate", candidate)):
             show(document["model_heights_m"][-1] >= top, f"{side}: particles rise above the stored heights")
-        # Both samplers are linear between their stored heights. The midpoints test that.
-        knots = {f32(z) for document in (original, candidate) for z in document["model_heights_m"] if z <= top}
-        knots = sorted(knots | {0.0, f32(release), f32(top)})
-        heights = {*knots, *(f32((a + b) / 2) for a, b in zip(knots, knots[1:]))}
+        heights = required_heights([z for document in (original, candidate) for z in document["model_heights_m"]], release, top)
         sampled = [self.samples(document) for document in (original, candidate)]
         for side, values in zip(("original", "candidate"), sampled):
             show(heights <= set(values), f"{side}: no sample at {len(heights - set(values))} of {len(heights)} required heights")

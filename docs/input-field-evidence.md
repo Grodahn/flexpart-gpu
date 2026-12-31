@@ -34,7 +34,7 @@ This is about inputs only. It says nothing about transport parity.
 | `representation_differences` | all of the above | No open limitation in the case, **and** the four other fields follow from the same record, all fields are constant between analyses that cover the run, all particles start in the same turbulent state (equal bits, or [equal distribution](#initial-turbulent-velocities-744)), and every declared difference has a check |
 
 The [form for resolved inputs](../schemas/resolved-inputs-v1.schema.json) is the same for both programs. The
-original [writes it](research/pbl-input-equivalence-151.md#resolved-inputs-of-the-original) for the PBL cases, the
+original [writes it](research/pbl-input-equivalence-151.md#further-sample-heights) for the PBL cases, the
 candidate does not yet. The checker binds such a file and evaluates its values, but it cannot see whether the program measured
 them correctly. That proof belongs to the package that adds the export. The export comes from an earlier run of
 the same executable, because the scored run has it as an input.
@@ -153,6 +153,7 @@ python scripts/corpus/input_equivalence.py --case PBL-STABLE-004-R2 \
     --field-evidence fixtures/corpus/field-evidence-673-v1/PBL-STABLE-004-R2/record.json
 python scripts/corpus/test_field_evidence.py
 python scripts/corpus/test_density_pair.py
+python scripts/corpus/test_original_resolved_heights.py
 python scripts/corpus/test_release_distribution.py
 ```
 
@@ -176,6 +177,6 @@ executions, and the evidence must name the executables, revision and adapter of 
 | `vertical_coordinate` | open | Density pair in the runner | #520, #113, #625 |
 | | | Samples of the candidate at the common heights | #151 |
 | | | The [rule for the density pair](#density-pair-in-the-vertical-check-760) exists. The canonical route [stores the same heights](research/regional-weather-520.md#comparison) as the original, the corpus runner does not use it yet | #520 |
-| | | Then the check needs other midpoints, and the stored exports of the original lack them: 1 (stable), 3 (neutral) and 4 (unstable) heights. The original has to be observed there | #520, #151 |
+| | | The original has samples at [all heights](research/pbl-input-equivalence-151.md#further-sample-heights) that the check needs then. A candidate particle above the highest one of the original needs a new observation | #520, #151 |
 | `representation_differences` | open | The limitations that the cases name | #667, #625, #520, #650 |
 | | | Initial turbulent state. The rule exists (#744), the candidate has no production initialization and no ensemble | #650 |

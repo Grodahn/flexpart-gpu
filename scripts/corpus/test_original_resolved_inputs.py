@@ -113,6 +113,52 @@ class Observation(unittest.TestCase):
                 self.observe(changed)
 
 
+def synthetic_candidate(case_id, document, heights=None):
+    """A constructed candidate that mirrors the original. It exists only in tests and proves nothing about the program.
+
+    It stores the wind heights of the case, or with ``heights`` the levels of the original at these heights.
+    """
+    case, candidate = original.inputs.case_document(case_id), copy.deepcopy(document)
+    grid = {key: case["domain"][key] for key in ("nx", "ny", "dx_deg", "dy_deg", "xlon0_deg", "ylat0_deg")}
+    stored = heights or case["domain"]["wind_heights_m"]
+    candidate.update(side="candidate", grid={**grid, "horizontal_ref": "geographic_lon_lat_degrees"}, model_heights_m=stored)
+    candidate["execution"] = {"program": "corpus-run", "revision": "SYNTHETIC-TEST-CANDIDATE", "executable_sha256": "a" * 64, "runtime_adapter": "none",
+                              "physics_profile_sha256": checker.text_sha256(ROOT / case["candidate_physics_profile"]["manifest_path"])}
+    for field in (*candidate["surface"].values(), *candidate["levels"].values()):
+        field["cells"] = grid["nx"] * grid["ny"] * len(candidate["analysis_times_s"])
+    if heights is None:
+        for field in candidate["levels"].values():
+            field["min"] = field["max"] = field["max"][:1] * len(stored)
+    for sample in candidate["samples"]:
+        sample.update({key: case["wind"][key] for key in checker.WIND})
+    return candidate
+
+
+def evaluate(case_id, candidate, side="original-resolved-151-v1", rules=(), change=lambda record: None):
+    """The #673 checker. ``side`` is the folder of the stored original or a changed document, whose own hash is bound then.
+
+    ``change`` edits the record before it is used.
+    """
+    with tempfile.TemporaryDirectory() as name:
+        folder, fixture = Path(name), "fixtures/corpus"
+        paths = {"original_run": f"{fixture}/field-evidence-673-v1/{case_id}/original-run-manifest.json",
+                 "comparison_rule": "fixtures/turbulence/convective-pbl-63-v1/registration.json"}
+        paths |= {rule: checker.FIXED_PATHS[rule].relative_to(ROOT).as_posix() for rule in rules}
+        written = {"candidate_resolved": candidate} if candidate else {}
+        if isinstance(side, str):
+            paths["original_resolved"] = f"{fixture}/{side}/{case_id}.json"
+        else:
+            written["original_resolved"] = side
+        record = checker.make_record(case_id, [checker.DOMAIN, checker.VERTICAL], paths)
+        for artifact, document in written.items():
+            path = folder / f"{artifact}.json"
+            path.write_text(json.dumps(document), encoding="utf-8", newline="\n")
+            record["artifacts"][artifact] = {"path": path.name, "sha256": checker.text_sha256(path)}
+        change(record)
+        (folder / "record.json").write_text(json.dumps(record), encoding="utf-8")
+        return checker.evaluate(folder / "record.json", ROOT / f"{fixture}/cases/{case_id}.json", ROOT / f"{fixture}/fortran/{case_id}")
+
+
 class StoredExports(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -143,43 +189,15 @@ class StoredExports(unittest.TestCase):
                 change(documents, observation)
                 original.check(documents, observation)
 
-    def evaluate(self, case_id, candidate):
-        """The unchanged #673 checker with the stored original side."""
-        with tempfile.TemporaryDirectory() as name:
-            folder, fixture = Path(name), "fixtures/corpus"
-            paths = {"original_run": f"{fixture}/field-evidence-673-v1/{case_id}/original-run-manifest.json",
-                     "original_resolved": f"{fixture}/original-resolved-151-v1/{case_id}.json",
-                     "comparison_rule": "fixtures/turbulence/convective-pbl-63-v1/registration.json"}
-            record = checker.make_record(case_id, [checker.DOMAIN, checker.VERTICAL], paths)
-            if candidate:
-                path = folder / "candidate.json"
-                path.write_text(json.dumps(candidate), encoding="utf-8", newline="\n")
-                record["artifacts"]["candidate_resolved"] = {"path": path.name, "sha256": checker.text_sha256(path)}
-            (folder / "record.json").write_text(json.dumps(record), encoding="utf-8")
-            return checker.evaluate(folder / "record.json", ROOT / f"{fixture}/cases/{case_id}.json", ROOT / f"{fixture}/fortran/{case_id}")
-
     def test_one_side_alone_demonstrates_nothing(self):
         for case_id in original.inputs.CASES:
-            for status, detail in self.evaluate(case_id, None).values():
+            for status, detail in evaluate(case_id, None).values():
                 self.assertEqual(status, "not_demonstrated")
                 self.assertIn("the record has no candidate_resolved", detail)
 
     def test_original_side_meets_the_requirements_of_the_checker(self):
-        """A constructed candidate that mirrors the original. It exists only here and proves nothing about the program."""
         for case_id in original.inputs.CASES:
-            case, candidate = original.inputs.case_document(case_id), copy.deepcopy(self.documents[case_id])
-            grid = {key: case["domain"][key] for key in ("nx", "ny", "dx_deg", "dy_deg", "xlon0_deg", "ylat0_deg")}
-            heights = case["domain"]["wind_heights_m"]
-            candidate.update(side="candidate", grid={**grid, "horizontal_ref": "geographic_lon_lat_degrees"}, model_heights_m=heights)
-            candidate["execution"] = {"program": "corpus-run", "revision": "test", "executable_sha256": "a" * 64, "runtime_adapter": "test",
-                                      "physics_profile_sha256": checker.text_sha256(ROOT / case["candidate_physics_profile"]["manifest_path"])}
-            for field in (*candidate["surface"].values(), *candidate["levels"].values()):
-                field["cells"] = grid["nx"] * grid["ny"] * len(candidate["analysis_times_s"])
-            for field in candidate["levels"].values():
-                field["min"] = field["max"] = field["max"][:1] * len(heights)
-            for sample in candidate["samples"]:
-                sample.update({key: case["wind"][key] for key in checker.WIND})
-            for field, (status, detail) in self.evaluate(case_id, candidate).items():
+            for field, (status, detail) in evaluate(case_id, synthetic_candidate(case_id, self.documents[case_id])).items():
                 self.assertEqual(status, "equivalent", f"{case_id} {field}: {detail}")
 
 

@@ -88,6 +88,18 @@ jobs:
           cargo test --locked --features eccodes --test corpus_regional_weather_520 -- --nocapture
           # The registered criteria "surface" and "wind" (equal words) fail. The report keeps the state FAIL.
           /usr/bin/python3 -I scripts/corpus/pbl_regional_weather.py compare target/ci-gate/corpus-regional-weather-520/*.json --open surface wind
+      - name: Export the inputs of the canonical corpus route (#520)
+        env:
+          FLEXPART_GPU_SOFTWARE: "1"
+          WGPU_BACKEND: vulkan
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          RUST_TEST_THREADS: "1"
+        run: |
+          VK_ICD_FILENAMES=$(find /usr/share/vulkan/icd.d -name 'lvp_icd*.json' -print -quit)
+          test -n "$VK_ICD_FILENAMES"
+          export VK_ICD_FILENAMES
+          cargo test --locked --features eccodes --bin corpus-run canonical
+          cargo test --locked --features eccodes --test corpus_candidate_export_520 -- --nocapture
       - name: Build calc_etadot from the pinned flex_extract source (#578)
         run: |
           sudo apt-get install -y --no-install-recommends gfortran libemos-dev python3-genshi

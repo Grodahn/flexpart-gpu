@@ -123,10 +123,12 @@ registration failed and stay failed. Both fields still need the export below. `d
 
 ## Next slice: export of the candidate
 
+Done: [candidate-export-520.md](candidate-export-520.md). The table is the plan of that time.
+
 | Field of `resolved-inputs-v1` | Source in the run |
 | --- | --- |
 | `grid`, `analysis_times_s` | `CanonicalMeteorologyResources::bracket()`: `horizontal_grid()`, `identity()` |
-| `model_heights_m` | `ForwardPblObservation::wind_model_heights_agl_m`, or `WeatherStream::heights()` |
+| `model_heights_m` | `ForwardInputObservation::wind_model_heights_agl_m`, or `WeatherStream::heights()` |
 | `surface` | `WeatherBracket::analyses()[i].pbl_surface()` → `read_grids`: `ustar`, `oli`, `wstar`, `hmix` |
 | `levels` | `uv().read_winds`, `w().read_wind`, `density().read_fields`, each with `read_status` equal to 2. x runs fastest, one plane per height |
 | `samples`: U, V, W | One more pass of the transport sampler at prescribed query lanes, with its own status and output: `SharedWindKernels::encode_sample` with a `SharedWindStep` (`shared_wind.rs`, not bound), or `StartWindLanes::encode` (#830, merged) |

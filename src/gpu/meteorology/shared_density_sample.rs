@@ -84,7 +84,7 @@ impl SharedDensitySamples {
 }
 
 /// Prepared owner of both fields for each analysis, if the two fields are one adopted pair.
-fn prepared_pair<'a>(
+pub(crate) fn prepared_pair<'a>(
     fields: &'a [CanonicalGpuField<'_>; 2],
 ) -> Option<Vec<&'a PreparedSharedHeightDensity>> {
     let [density, gradient] = fields;

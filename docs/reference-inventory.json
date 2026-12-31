@@ -1577,6 +1577,17 @@
    "comparison": "Equal binary32 words with the regenerated files of the original (scripts/corpus/pbl_regional_weather.py check). Synthetic values, prepared by flex_extract 7.1.2; no output of FLEXPART and no verdict."
   },
   {
+   "id": "CORPUS-CANDIDATE-EXPORT-520",
+   "title": "Inputs that the canonical route used in the revised PBL cases, on the MX150 and WARP, with their registration (#520, #151)",
+   "kind": "paired_candidate_evidence",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "fixtures/corpus/candidate-export-520-v1/"
+   ],
+   "sha256": "d31cf3341420c46c1211346af2523bee71a1fbb1561d2c24ebc31567327590a7",
+   "comparison": "Device readbacks of corpus-run at revision f8ca7728, judged by scripts/corpus/field_evidence.py with the registered rules (scripts/corpus/test_candidate_export.py). One realization, no scored run. vertical_coordinate is open in the stable case, representation_differences in all; no case is INPUT_EQUIVALENT."
+  },
+  {
    "id": "CORPUS-DEPO-007-008",
    "title": "Dry and wet deposition corpus cases (FLEXPART 11.2)",
    "kind": "full_executable",

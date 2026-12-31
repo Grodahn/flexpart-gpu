@@ -8,7 +8,7 @@ shaders, physics kernels, or advection logic must add an entry here.
 **Impact**: every run with turbulence in which a particle is above the mixing height, forward and backward. A particle that stays in the layer
 keeps its bits, and so do deterministic runs.
 **Files**: `src/shaders/{pbl_sample_gate,turbulence_lane_inputs,langevin_fused,hanna_params,langevin_update}.wgsl`, `src/gpu/turbulence_inputs.rs`,
-`src/bin/standard-run/run.rs`
+`src/simulation/timeloop/forward/observation.rs`, `src/bin/standard-run/run.rs`
 
 A particle above the mixing height h was reflected and clamped into the layer by the turbulence of the same step. FLEXPART 11.2 treats h as the
 border of a regime (`advance_mod.f90:208-234, 630-637`). Now a particle that starts a step above h, or that the wind carries above it, gets no

@@ -1,0 +1,211 @@
+{
+ "schema": "flexpart-gpu.candidate-export-registration.v1",
+ "issues": [
+  520,
+  151
+ ],
+ "status": "Registered before the code of the export and before the first exported device value.",
+ "statement": "corpus-run runs an R2 case on the canonical production route and exports what this route read on the device: stored weather, winds and density pair at registered heights, and particle positions. The export is one side of the input comparison. It states no verdict, and it is no scored ensemble.",
+ "known_before": "The device readbacks of PR #831 (stored levels, surface values, density samples at the older heights, wind by the scalar query route) and all values of the original. The present rules of #760 and #151 passed on those readbacks. No value of this export, no particle of the canonical route in these cases and no sample at the added heights was known.",
+ "cases": {
+  "PBL-STABLE-004-R2": {
+   "case_sha256": "f320acf9ff0e64e0256b3ff8275180fef4a0ee662b12eee46e687818194f993b",
+   "dataset_id": "pbl-stable-004-r2-regional",
+   "dataset_sha256": "4048af95c2c446202380a4ea87697b05333c1889f26b6b6d63bc9b1da56dcba3",
+   "original_top_m": 468.1228332519531,
+   "sample_heights_m": [
+    0.0,
+    10.358320236206055,
+    20.71664047241211,
+    35.35832214355469,
+    50.0,
+    56.13861846923828,
+    62.2772331237793,
+    83.1326904296875,
+    103.98814392089844,
+    124.91925811767578,
+    145.85037231445312,
+    177.39117431640625,
+    208.93197631835938,
+    251.2576446533203,
+    293.58331298828125,
+    336.224609375,
+    378.8659362792969,
+    421.82843017578125,
+    464.79095458984375,
+    466.4569091796875,
+    468.1228332519531
+   ]
+  },
+  "PBL-NEUTRAL-005-R2": {
+   "case_sha256": "7a43a63ecdbbfa3825da8236d450836b73fb0fa7265ab6f500edd9fcf00f9cec",
+   "dataset_id": "pbl-neutral-005-r2-regional",
+   "dataset_sha256": "f7d811026cb0e3712426122cf41c5878114a18555a5fbed01719b77b4fe1fd45",
+   "original_top_m": 1470.7802734375,
+   "sample_heights_m": [
+    0.0,
+    10.631328582763672,
+    21.262657165527344,
+    35.63132858276367,
+    50.0,
+    56.95130920410156,
+    63.90262222290039,
+    85.29961395263672,
+    106.69660186767578,
+    128.17105102539062,
+    149.64549255371094,
+    182.00442504882812,
+    214.36337280273438,
+    257.78631591796875,
+    301.20928955078125,
+    344.9544982910156,
+    388.69970703125,
+    432.77362060546875,
+    476.8475341796875,
+    521.255859375,
+    565.6641845703125,
+    610.412353515625,
+    655.1605834960938,
+    700.255859375,
+    745.3511352539062,
+    790.80029296875,
+    836.2493896484375,
+    882.0577392578125,
+    927.8660278320312,
+    974.0420532226562,
+    1020.2180786132812,
+    1078.4659423828125,
+    1136.7138671875,
+    1207.4031982421875,
+    1278.092529296875,
+    1361.68896484375,
+    1445.2852783203125,
+    1458.03271484375,
+    1470.7802734375
+   ]
+  },
+  "PBL-UNSTABLE-006-R2": {
+   "case_sha256": "20200218cdfe2588d30192a96c7de1df3d200568e30bfd33cec0fa22551d4398",
+   "dataset_id": "pbl-unstable-006-r2-regional",
+   "dataset_sha256": "0654eb8bb3acab3f1f1c8917ee52962595f4c44843b273eb573e2cbfc176b30b",
+   "original_top_m": 2054.838134765625,
+   "sample_heights_m": [
+    0.0,
+    10.868209838867188,
+    21.736419677734375,
+    35.86820983886719,
+    50.0,
+    57.662506103515625,
+    65.32501220703125,
+    87.19821166992188,
+    109.0714111328125,
+    131.02333068847656,
+    152.97525024414062,
+    186.0538787841797,
+    219.13250732421875,
+    263.52069091796875,
+    307.90887451171875,
+    352.62701416015625,
+    397.3451843261719,
+    442.39923095703125,
+    487.45330810546875,
+    532.8494262695312,
+    578.2455444335938,
+    623.9896240234375,
+    669.733642578125,
+    715.8328857421875,
+    761.9320678710938,
+    808.3927001953125,
+    854.853271484375,
+    901.6822509765625,
+    948.5111694335938,
+    995.7152099609375,
+    1042.9193115234375,
+    1102.46337890625,
+    1162.007568359375,
+    1234.2689208984375,
+    1306.5302734375,
+    1391.9864501953125,
+    1477.442626953125,
+    1576.678955078125,
+    1675.9154052734375,
+    1776.895263671875,
+    1877.875244140625,
+    1966.356689453125,
+    2054.838134765625
+   ]
+  }
+ },
+ "bound_rules": {
+  "fixtures/corpus/original-resolved-151-v2/registration.json": "53ddebb8a17b6996aca657c3942c7885e176b97422b7e2ae7ae40cf31aeed7b9",
+  "fixtures/corpus/density-pair-760-v1/registration.json": "d14decf74515720e1257c561795b00ba8f8a034e630f9b66d49e4676c387e94d",
+  "fixtures/corpus/density-pair-release-760-v1/registration.json": "28cc6ac5701b3f20acc050b3282a037db3c4b9073a7c35518948805712cfbe94",
+  "fixtures/corpus/surface-wind-rules-151-v1/surface-registration.json": "04408257e72b3ac6a1b23b608d5e00c2f462ebc7539183a267d28fc87245469e",
+  "fixtures/corpus/surface-wind-rules-151-v1/surface-limit-registration.json": "ab97d7e61ee81a7555a729599bdc3cce6e22aa33485b0dcec222e5ff1557a769",
+  "fixtures/corpus/surface-wind-rules-151-v1/wind-registration.json": "03fb510389eedd7b8fbe2df1de8fcb7456393f3ab4279c4512fcb21ec7bccfa4"
+ },
+ "route": {
+  "name": "canonical-forward-timestep",
+  "composition": "PreparedDatasetSource, WeatherStream with PBL grids and air density, ForwardTimeLoopDriver::run_timestep in standard mode, as in standard-run. One case and one realization for each process. The default route of corpus-run does not change.",
+  "settings": "Time step, release, species and random stream of the case. Vertical turbulence substeps of the physics profile of the case. Displacement in X with the latitude of the particle at each stage. Strict time bounds."
+ },
+ "quantities": {
+  "surface": "u*, 1/L, w* and mixing height: smallest and largest value over all cells and both analyses, and the number of these cells. Source: the derived PBL grids that the turbulence sampler of the step binds.",
+  "levels": "U, V, W, density and density gradient: smallest and largest value of each stored level over all cells and both analyses. Source: the prepared fields that the transport and the turbulence bind. Every column status has to be complete.",
+  "samples": "U, V, W, density and density gradient at the heights of `sample_heights_m`. These are coordinates only, the required heights of original-resolved-151-v2, which contain the release height. One pass samples all of them.",
+  "particles": "Positions of all particles at the start of each step and at the end of the run.",
+  "release_state": "Turbulent velocities of the released particles, from the released payload on the device. The canonical route starts at rest until #650."
+ },
+ "which_wind_sample": {
+  "three_in_a_step": "Since #757 a step samples the wind three times with shared_height_wind_sample.wgsl: start wind of the turbulence, first and second stage of the transport.",
+  "read": "None of the three has the registered heights. After a step, U and V of the start wind are replaced and the values of the transport belong to a file bound by M1. The export therefore records a fourth pass of the same kind as the start wind: same owner StartWindLanes, same shader text, same source buffers, same verdict of the bracket, same time (start of the step). It has its own lanes and its own status.",
+  "density": "One more pass of the production sampler SharedDensitySampler at the same lanes and time."
+ },
+ "place_and_time": {
+  "horizontal": "The cell and fraction of particle slot 0 in the query lanes of the same step, copied on the device. In step 0 this is the release point.",
+  "steps": "Every transport step, at its start time. Each step gives one document. They differ only in `samples`.",
+  "judged": "The gate is applied to the documents of all steps. The document of step 0 is the one for a record, because the original reads the release height first there. A field counts as demonstrated only if every step gives this result."
+ },
+ "form": {
+  "schema": "schemas/resolved-inputs-v1.schema.json, unchanged. One value for each height.",
+  "numbers": "Each device value is a binary32 number and is written exactly, as binary64 with the same value. Nothing is rounded, replaced or taken from the case or from the original.",
+  "degrees": "The device holds cell and fraction. The document needs degrees: first point + (cell + fraction) * spacing in binary64, then rounded once to binary32. The grid is written as binary32 too."
+ },
+ "proof_that_values_are_read_back": {
+  "same_buffers": "The observer takes the resources of the step call itself. It has no parameter for a value, a case or an original.",
+  "in_every_exported_step": "The pass also covers all particle lanes of the step, copied on the device from the lanes that production sampled. There the density pair must have the words that the turbulence kernel bound, and W the words of the start wind. A difference ends the run without an export.",
+  "in_a_library_test": "With weather that changes in space, height and time: U, V and W at the particle lanes have the words of the first transport stage, and the surface and level ranges are those of the bound buffers.",
+  "controls_that_must_change_the_export": [
+   "one cell of one analysis",
+   "another analysis time in the step",
+   "U and V exchanged in the source",
+   "the dataset of another case"
+  ],
+  "controls_that_must_fail": [
+   "the wind pass is not dispatched",
+   "the density pass is not dispatched",
+   "the lanes are those of another step",
+   "weather resources of another bracket than the step"
+  ]
+ },
+ "passive": "With and without the observer: equal bytes of the final particles, of the ledger, of the seed file, of the counter of the random stream, and an equal plan except for the rows of the observer. The observer writes only its own buffers and submits after the step.",
+ "memory": "All lanes and the readback of the observer are rows of the cohort plan with the observer as their owner. Without the observer the plan has none of them.",
+ "binding": "Case text, profile text, dataset identity, executable, revision, adapter string of the seed file, this registration. A receipt has the parts for which the schema has no place: route, dataset, plan, steps, hashes of all files, and what the canonical route does not take from the profile of the case.",
+ "export_fails": [
+  "no adapter, or a build without ecCodes",
+  "a checkout without revision or with changed tracked files",
+  "a case, dataset or registration with another hash than here",
+  "another grid than the case",
+  "more than one case or realization",
+  "a step without observation, or another number of steps than the case has",
+  "any column or lane status that is not complete",
+  "a value that is not finite",
+  "an existing output folder"
+ ],
+ "expected": {
+  "not_demonstrated": "representation_differences: the cases name open limitations and the release state depends on #650. So no case becomes INPUT_EQUIVALENT.",
+  "possible_gap": "If a particle of the candidate rises above original_top_m, vertical_coordinate has no sample of the original there and stays not_demonstrated. The original then needs a new registered observation. That is not part of this slice.",
+  "failure": "A field that a registered rule refuses stays refused. No rule and no bound changes after the first value."
+ },
+ "adapters": "NVIDIA GeForce MX150 on Vulkan and WARP on DX12, one release build. No comparison of the two decides anything."
+}

@@ -431,13 +431,11 @@ fn corpus_run_lists_only_current_pbl_cases_and_rejects_retired_ids() {
 fn corpus_run_refuses_unqualified_resolved_input_observation_before_output() {
     let root = tempfile::tempdir().expect("temporary directory");
     let out = root.path().join("must-not-exist");
+    let route = "Select the canonical route with --canonical-weather";
     let cases = [
-        (
-            "PBL-STABLE-004-R2",
-            "export of the sampled wind and density pair",
-        ),
-        ("PBL-NEUTRAL-005-R2", "release state (#650)"),
-        ("PBL-UNSTABLE-006-R2", "#630"),
+        ("PBL-STABLE-004-R2", route),
+        ("PBL-NEUTRAL-005-R2", route),
+        ("PBL-UNSTABLE-006-R2", route),
         ("ADV-ANA-001", "scoped to the revised M3 PBL cases"),
     ];
     for (case, expected) in cases {
@@ -452,6 +450,61 @@ fn corpus_run_refuses_unqualified_resolved_input_observation_before_output() {
             stderr.contains(case) && stderr.contains(expected),
             "{stderr}"
         );
+        assert!(!out.exists());
+    }
+}
+
+/// The canonical route takes one realization, and only a build that can read its weather.
+#[test]
+fn corpus_run_refuses_incomplete_canonical_commands_before_output() {
+    let root = tempfile::tempdir().expect("temporary directory");
+    let out = root.path().join("must-not-exist");
+    let case = ["--case", "PBL-STABLE-004-R2"];
+    let commands: [(&[&str], &str); 3] = [
+        (&case, "exactly one --case and its --seed-index"),
+        (&["--seed-index", "0", "--all"], "exactly one"),
+        (
+            &[
+                "--case",
+                "PBL-STABLE-004-R2",
+                "--seed-index",
+                "0",
+                "--seeds",
+                "1",
+            ],
+            "excludes --seeds",
+        ),
+    ];
+    for (arguments, expected) in commands {
+        let output = std::process::Command::new(env!("CARGO_BIN_EXE_corpus-run"))
+            .args(arguments)
+            .args(["--canonical-weather", "missing.json", "--out-dir"])
+            .arg(&out)
+            .output()
+            .expect("corpus-run starts");
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(
+            !output.status.success() && stderr.contains(expected),
+            "{stderr}"
+        );
+        assert!(!out.exists());
+    }
+    #[cfg(not(feature = "eccodes"))]
+    {
+        let output = std::process::Command::new(env!("CARGO_BIN_EXE_corpus-run"))
+            .args(case)
+            .args([
+                "--seed-index",
+                "0",
+                "--canonical-weather",
+                "missing.json",
+                "--out-dir",
+            ])
+            .arg(&out)
+            .output()
+            .expect("corpus-run starts");
+        assert_eq!(output.status.code(), Some(2));
+        assert!(String::from_utf8_lossy(&output.stderr).contains("feature eccodes"));
         assert!(!out.exists());
     }
 }

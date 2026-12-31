@@ -339,6 +339,10 @@
        "aded4e208ccfb47034c6d3f2f263a7a015381d79f1a5febcf86a597d29868098"
       ],
       [
+       "Export the inputs of the canonical corpus route (#520)",
+       "0f5afb744e1f4c6f84c1978285656938225d75c9398d15748e642d83b73c813d"
+      ],
+      [
        "Build calc_etadot from the pinned flex_extract source (#578)",
        "1a5673b4b93ba25fea6bea899ffee49cb3b710a77dc16baa2583b50addd2207d"
       ],

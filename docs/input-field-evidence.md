@@ -37,7 +37,7 @@ This is about inputs only. It says nothing about transport parity.
 
 The [form for resolved inputs](../schemas/resolved-inputs-v1.schema.json) is the same for both programs. The
 original [writes it](research/pbl-input-equivalence-151.md#further-sample-heights) for the PBL cases, the
-candidate does not yet. The checker binds such a file and evaluates its values, but it cannot see whether the program measured
+[candidate does](research/candidate-export-520.md) for one realization on the canonical route. The checker binds such a file and evaluates its values, but it cannot see whether the program measured
 them correctly. That proof belongs to the package that adds the export. The export comes from an earlier run of
 the same executable, because the scored run has it as an input.
 
@@ -180,7 +180,7 @@ V, the wrong sign, a scale error of 3e-6 in the wind, W other than zero, a missi
 - A program that ends the search after two passes with the same result is not seen.
 
 The export of the candidate has to deliver smallest and largest value over **all** cells and both analyses, unrounded, read
-back from the weather that the run of the same executable adopted. It has to name which of the three wind samples it reads.
+back from the weather that the run of the same executable adopted. It has to name which of the three wind samples it reads. The [export](research/candidate-export-520.md#what-is-read) reads none of them: it takes a fourth one with the same sampler and buffers.
 
 ## Initial turbulent velocities (#744)
 
@@ -235,16 +235,19 @@ executions, and the evidence must name the executables, revision and adapter of 
 `PBL-UNSTABLE-006-R2`. They use the #151 observation and the archived manifests of its original runs. The verdict stays
 `INPUT_EQUIVALENCE_NOT_DEMONSTRATED`.
 
+The table is about a scored run. The records name no document of the candidate, because no scored run of the canonical route exists. The
+[export of #520](research/candidate-export-520.md#result) gives such documents for one realization of each case. With them, `meteorology.candidate_transformation` and `domain_grid`
+are equivalent in all three cases and `vertical_coordinate` in two. In the stable case the original has no sample at the height of the highest candidate particle.
+
 | Field | State | Missing | Owner |
 | --- | --- | --- | --- |
 | `meteorology.oracle_transformation` | demonstrated | - | - |
-| `meteorology.candidate_transformation` | open | Stored readback from `corpus-run`. The recorded values come from the isolated diagnosis kernel | #151 |
-| | | The [rules for rounding](#surface-values-and-wind-of-the-candidate-151) of u\*, 1/L, w\*, mixing height and wind exist. The values of the scored program are missing | #520, #151 |
-| | | Density pair: the runner uses a constant quotient of zero | #520, #113, #625 |
-| `domain_grid` | open | Particle positions and grid of the candidate. The original side exists | #151 |
-| `vertical_coordinate` | open | Density pair in the runner | #520, #113, #625 |
-| | | Samples of the candidate at the common heights | #151 |
-| | | The [rule for the density pair](#density-pair-in-the-vertical-check-760) exists. The canonical route [stores the same heights](research/regional-weather-520.md#comparison) as the original, the corpus runner does not use it yet | #520 |
-| | | The original has samples at [all heights](research/pbl-input-equivalence-151.md#further-sample-heights) that the check needs then. A candidate particle above the highest one of the original needs a new observation | #520, #151 |
+| `meteorology.candidate_transformation` | open | Scored run on the canonical route. Its [export](research/candidate-export-520.md) exists | #520 |
+| | | The [rules for rounding](#surface-values-and-wind-of-the-candidate-151) of u\*, 1/L, w\*, mixing height and wind exist. The export passes them | #520, #151 |
+| | | Density pair: the default route of the runner uses a constant quotient of zero, the canonical one the pair | #520 |
+| `domain_grid` | open | Scored run on the canonical route | #520 |
+| `vertical_coordinate` | open | Scored run on the canonical route | #520 |
+| | | The [rule for the density pair](#density-pair-in-the-vertical-check-760) exists. The canonical route [stores the same heights](research/regional-weather-520.md#comparison) as the original, and the export passes the rule where the original has samples | #520 |
+| | | The original has samples at [all heights](research/pbl-input-equivalence-151.md#further-sample-heights) that the check needs then. A candidate particle above the highest one of the original needs a new observation. **The stable case needs one**: 483.90 m against 468.12 m | #151 |
 | `representation_differences` | open | The limitations that the cases name | #667, #625, #520, #650 |
 | | | Initial turbulent state. The rule exists (#744), the candidate has no production initialization and no ensemble | #650 |

@@ -60,6 +60,8 @@ capacity, N the number of columns, L the number of common heights including the 
 | `cell_index_slot_order`, `cell_index_cursors`, `cell_index_control` | 4 C + 8, 4 (N + 258), 16 | run, only with the [cell index order](resident-advection.md#cell-index-order-618) |
 | `turbulence_queries`, `turbulence_lane_status`, `turbulence_pbl_samples`, `turbulence_density_samples`, `turbulence_start_winds`, `turbulence_start_wind_status` | 32 C, 4 C + 4, 16 C, 8 C, 12 C, 12 C + 16 | run, from the first transport step, only [with turbulence](#one-cohort-with-turbulence) |
 | `turbulence_control` | constant allowance | run, only with turbulence |
+| `observer_queries`, `observer_lane_status`, `observer_density_samples`, `observer_winds`, `observer_wind_status` | 32 K, 4 K + 4, 8 K, 12 K, 12 K + 16, with K = C + fixed heights | run, only with the [input observer](research/candidate-export-520.md) of `corpus-run` |
+| `observer_control`, `observer_lane_readback`, `observer_field_readback` | constant allowance, 32 K staging, 4 N L staging | run, only with the input observer |
 | `release_templates` | 96 C | run: the driver keeps the payload of the latest step |
 | `pbl_surface_input`, 14 `pbl_fields` | 48 N, 4 N each | run, also without a PBL operator |
 | `ledger_and_step_control` | constant allowance | run |

@@ -1,5 +1,8 @@
 # Canonical corpus observation for the three revised PBL cases (#520)
 
+**Continued in [candidate-export-520.md](candidate-export-520.md):** `corpus-run --canonical-weather` now runs one realization of an R2 case on
+the canonical route and exports its inputs. This page keeps the inventory of the runner and the first qualification of the observer.
+
 This slice adds an opt-in observer of the canonical forward turbulence step and
 an explicit corpus admission failure for unresolved production evidence. The
 three R2 case files, the default diagnostic runner, and the original evidence
@@ -29,8 +32,7 @@ position and time of the step. The prepared common-height U/V/W data are read
 by resident Petterssen transport. Since #625 D (#822) the step also samples
 the density and its gradient with the #647 sampler, on the same query
 positions and pass time, and it is refused without `with_air_density`.
-The observer does not export this pair yet. A later slice reads the two
-sampled values, not their quotient.
+The export has the two sampled values, not their quotient.
 
 The [R2 GRIB generator](../../scripts/generate_pbl_grib.py) produces the
 original's global synthetic GRIB1 inputs. The native standard-mode particle
@@ -39,14 +41,12 @@ now hold the same source values on the declared domain of each case. The
 unchanged loader, stream and driver adopt them, and the device target has
 the words of the original's stored heights, which the #760 density bound
 requires. The surface fields and the wind differ from the original by
-rounding, and #52 accepts equal values only. `corpus-run` does not read the
-datasets yet; its old local fixed-height column stays diagnostic.
+rounding, for which #151 registered rules. `corpus-run` reads the datasets only
+with `--canonical-weather`; the local fixed-height column of its default route stays diagnostic.
 
-`corpus-run --case <R2-case> --observe-resolved-inputs` returns exit 2
-before opening an adapter or creating output. The refusal names what is
-missing: the regional weather in this command, equality rules for surface
-fields and wind, the export of the sampled wind and density pair, and the
-release state. #630 owns local step ordering,
+`corpus-run --case <R2-case> --observe-resolved-inputs` without `--canonical-weather`
+returns exit 2 before opening an adapter or creating output, because the default route has no
+production inputs. #630 owns local step ordering,
 pass count and substep identities after its registered comparison. A
 qualified observation of the current single pass can feed #151 before
 #630 finishes. It cannot certify adaptive or multi-pass coverage. If a
@@ -56,35 +56,19 @@ subject to #650. The wind frame of the horizontal turbulence is implemented (#75
 
 ## Observation and evidence
 
-`run_timestep_observing_pbl` runs the canonical step once and reads
+`run_timestep_observing_inputs` runs the canonical step once and reads
 the existing query, sampler and common-height buffers after ledger
-acceptance. It records grid, bracket hashes, source times, field and
+acceptance. Then it records one more pass of the two production samplers on lanes of its own
+([contract](candidate-export-520.md#what-is-read)). It records grid, bracket hashes, source times, field and
 geometry provenance, AGL wind target, slot and exact split-coordinate
 query position, friction velocity, inverse Obukhov length, mixing height,
 convective velocity scale, and outer step/time. The ledger-only boundary
 returns no sample. Normal runs use the original entry point. The
-observer has no shader, writes to no simulation resource and adds no
-physics dispatches. A complete run must finalize before its observations
-are used. **Removal:** the observer exists for the candidate export of #151. If #151 takes another
-route, or no qualified case uses the observer when #520 closes, remove it together with the switch
-`--observe-resolved-inputs`. The matched test compares raw particles, ledger, production
+observer has no shader and writes to no simulation resource. A complete run must finalize before its observations
+are used. **Removal:** [here](candidate-export-520.md#removal). The matched test compares raw particles, ledger, production
 operator order and Philox counters on admitted synthetic canonical weather.
 
-The partial readback is a diagnostic. To export the existing
-[resolved-inputs-v1 schema](../../schemas/resolved-inputs-v1.schema.json),
-bind the full export with #53 and [#673](../input-field-evidence.md).
-Outstanding inputs include cell and analysis extrema, actual U/V/W values at
-the required common-height queries, independently sampled density and
-gradient, release state with the production sigma and frame conversion, and
-all particle and local-step height coverage required by the gate.
-Readback of transport wind values needs an approved read-only handoff.
-The existing scratch owner is covered by the historical M1 source binding.
-The record must include candidate executable, revision, adapter, case and
-weather identities. A field in the schema is populated only when its
-production source and coverage are proved. The #760 operation-count bound
-applies to `vertical_coordinate` and to the
-[release height](../input-field-evidence.md#density-pair-at-the-release-height-760)
-in `meteorology.candidate_transformation`. Both need the exported pair.
+What is still missing for the gate: the release state (#650) and coverage of local steps (#630).
 
 | R2 case | Existing independent original coverage max AGL | [Registered sample heights](pbl-input-equivalence-151.md#further-sample-heights) | #52 status |
 | --- | ---: | ---: | --- |
@@ -93,8 +77,7 @@ in `meteorology.candidate_transformation`. Both need the exported pair.
 | PBL-UNSTABLE-006-R2 | 2054.83813 m | 55 | INPUT_EQUIVALENCE_NOT_DEMONSTRATED |
 
 The [original registration](../../fixtures/corpus/original-resolved-151-v1/registration.json)
-also bounds the sampled times, locations and fields. Candidate coverage
-is pending. The original has samples at all heights that the gate needs for a
+also bounds the sampled times, locations and fields. The original has samples at all heights that the gate needs for a
 candidate with the stored heights of the original. If a candidate particle
 rises above the maximum in the table, register the missing heights by the
 [procedure](pbl-input-equivalence-151.md#further-sample-heights).
@@ -122,19 +105,14 @@ Vulkan, and in hosted Lavapipe CI. For the host refusal and evidence intake
 checks:
 
 ```text
-cargo test --locked --lib test_standard_native_pbl_observer_is_neutral -- --nocapture --test-threads=1
+cargo test --locked --lib test_standard_native_input_observer_is_neutral -- --nocapture --test-threads=1
 cargo test --locked --test integration corpus_run_refuses_unqualified_resolved_input_observation_before_output
 python scripts/corpus/original_resolved_inputs.py check
 python scripts/corpus/test_field_evidence.py
 python scripts/corpus/test_density_pair.py
 ```
 
-Once native R2 admission, the density export and the release handoff are qualified, run
-matched canonical candidate executions on each of the three R2 fixtures,
-with and without the observer. The future enabled invocation uses
-`--case <R2-case> --seed-index 0 --observe-resolved-inputs --out-dir <new-dir>`.
-Retain exact state, ledger and RNG comparisons, resolved inputs, and
-the #53-bound #52 reports. The current diagnostic review is available as
+The current diagnostic review is available as
 `python scripts/corpus/input_equivalence.py --case <R2-case> --field-evidence fixtures/corpus/field-evidence-673-v1/<R2-case>/record.json`.
 Final release distribution and local-step qualification remain with
 #650/#739 and #630.

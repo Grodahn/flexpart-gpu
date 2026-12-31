@@ -275,6 +275,9 @@ class Evidence:
                 f"the declared u* {values['ustar']}, 1/L {values['oli']}, w* {values['wstar']} and mixing height {values['h']}; density is judged by vertical_coordinate")
 
     def candidate_transformation(self):
+        for name in density_pair.FIXED_PATHS:  # A named rule is verified, even if the values below do not need it.
+            if name in self.record["artifacts"]:
+                self.artifact(name)
         original, candidate = self.original_values(), self.resolved("candidate")
         for name, key in SURFACE.items():
             field = candidate["surface"][name]
@@ -288,7 +291,6 @@ class Evidence:
         pair = [self.samples(document).get(height) for document in (candidate, self.resolved("original"))]
         show(None not in pair, "no sample at the release height")
         if density_pair.RELEASE in self.record["artifacts"]:
-            self.artifact(density_pair.RELEASE)
             detail = density_pair.check(self.artifact(density_pair.RULE), self.resolved("original"), candidate,
                                         [{height: sample} for sample in reversed(pair)], height, show)
             return f"the device resolves u*, 1/L, w*, mixing height and wind as the original does; at the release height {detail}"

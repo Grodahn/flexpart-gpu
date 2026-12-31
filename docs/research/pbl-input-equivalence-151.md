@@ -81,8 +81,10 @@ pristine run, and all observer runs give the same particle records.
 - No step ran above the mixing height.
 - The original stores the vertical turbulent velocity divided by sigma_w. The export holds the product in m/s, because the
   form asks for m/s. u is along the wind and v across it. A candidate export has to use the same convention.
-- The samples cover the heights that the gate requires if no candidate particle rises above the highest particle of the
-  original. Otherwise the original has to be observed again with the additional height.
+- The samples cover the heights that the gate requires if the candidate stores the wind heights of the case and no candidate
+  particle rises above the highest particle of the original. Otherwise the original has to be observed again with the
+  additional heights. This is the case with the [density rule](../input-field-evidence.md#state-of-the-pbl-cases), which
+  needs the stored heights of the original in both programs.
 
 ## The vertical rule
 

@@ -486,6 +486,20 @@ class DensityPairRuleTest(FieldEvidenceTest):
         self.assertEqual({status for status, _ in results.values()}, {"equivalent"}, results)
         self.assertRegex(results[checker.CANDIDATE][1], "at the release height .* registered rounding only, NOT by equal bits")
 
+    def test_release_sample_is_judged_by_the_levels_of_its_own_program(self):
+        """All densities of the candidate 20 epsilon higher: inside the level bound, but outside both sample bounds."""
+        def higher(document):
+            field, factor = document["levels"]["air_density_kg_m3"], 1 + 20 * 2**-23
+            field.update({key: [f32(value * factor) for value in field[key]] for key in ("min", "max")})
+            for sample in document["samples"]:
+                sample["air_density_kg_m3"] = f32(density(sample["height_m"]) * factor)
+
+        self.world.edit("candidate_resolved", higher)
+        self.name_rule()
+        self.name_rule(name=checker.density_pair.RELEASE)
+        results = self.results()
+        self.assertEqual({status for status, _ in results.values()}, {"equivalent"}, results)
+
     def test_release_rule_changes_no_other_check(self):
         release = lambda document: next(s for s in document["samples"] if s["height_m"] == 50.0)  # noqa: E731
         surface = lambda document, name: document["surface"][name]  # noqa: E731
@@ -538,6 +552,22 @@ class DensityPairRuleTest(FieldEvidenceTest):
         self.world.bind([checker.CANDIDATE])
         self.name_rule(own, checker.density_pair.RELEASE)
         self.refused(checker.CANDIDATE, "integrity_error", "not the registered file")
+
+    def test_named_rule_is_verified_although_equal_bits_do_not_need_it(self):
+        rule = checker.density_pair.RULE
+        shutil.copyfile(checker.FIXED_PATHS[rule], self.world.root / "own-rule.json")
+        self.world.write([checker.CANDIDATE])
+        self.name_rule()
+        status, detail = self.results()[checker.CANDIDATE]
+        self.assertEqual(status, "equivalent", detail)
+        self.assertNotIn("rounding", detail)
+        for reason, change in (("has another hash", {"sha256": "0" * 64}), ("not the registered file", {"path": "own-rule.json"}),
+                               ("is missing or ambiguous", {"path": "absent.json"})):
+            with self.subTest(reason=reason):
+                self.world.bind([checker.CANDIDATE])
+                self.name_rule()
+                self.world.edit("record", lambda record: record["artifacts"][rule].update(change))
+                self.refused(checker.CANDIDATE, "integrity_error", reason)
 
 
 class BoundReportTest(FieldEvidenceTest):

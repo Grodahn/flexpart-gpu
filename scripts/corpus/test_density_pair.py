@@ -106,6 +106,19 @@ def quotient_on_the_grid(case, document):
         sample[GRADIENT] = f32(interpolate(heights, ratio, sample["height_m"]) * sample[DENSITY])
 
 
+def quotient_on_the_grid_binary32(case, document):
+    """The same wrong rule as a candidate program calculates it: every operation of 11.2 rounded to binary32."""
+    heights, density = document["model_heights_m"], stored(document, DENSITY)
+    ratio = [f32(g / rho) for g, rho in zip(stored(document, GRADIENT), density)]
+    for sample in document["samples"]:
+        upper, _ = bracket(heights, sample["height_m"])
+        lower, inverse = upper - 1, f32(1 / f32(heights[upper] - heights[upper - 1]))
+        above = f32(f32(sample["height_m"] - heights[lower]) * inverse)
+        below = f32(f32(heights[upper] - sample["height_m"]) * inverse)
+        sampled = [f32(f32(values[lower] * below) + f32(values[upper] * above)) for values in (density, ratio)]
+        sample.update({DENSITY: sampled[0], GRADIENT: f32(sampled[1] * sampled[0])})
+
+
 def nearest_level(case, document):
     for sample in document["samples"]:
         upper, weight = bracket(document["model_heights_m"], sample["height_m"])
@@ -270,8 +283,8 @@ class DensityPairTest(PairTest):
 class ReleaseHeightTest(PairTest):
     """The same rule for the release height alone, as in the check of the candidate fields."""
 
-    # One wrong rule gives nearly the right gradient at this height. The vertical check refuses it.
-    NOT_SEPARATED = {("PBL-STABLE-004-R2", "quotient_on_the_grid")}
+    # The quotient formed on the grid gives nearly the right gradient at this height. The vertical check refuses it.
+    NOT_SEPARATED = ("PBL-STABLE-004-R2", "PBL-NEUTRAL-005-R2")
 
     @staticmethod
     def judge(first, second):
@@ -316,25 +329,42 @@ class ReleaseHeightTest(PairTest):
                     self.assertLessEqual(spread, limit)
                     self.assertLessEqual(spread, observation["cases"][case]["sample_spread"]["values"][name]["largest_relative"])
 
-    def test_wrong_rules_are_refused_with_one_reported_exception(self):
+    def test_wrong_rules_are_refused_except_one_in_two_cases(self):
         for case in inputs.CASES:
             for name, change in CONTROLS.items():
                 with self.subTest(case=case, control=name):
-                    if (case, name) not in self.NOT_SEPARATED:
+                    if name != "quotient_on_the_grid" or case not in self.NOT_SEPARATED:
                         self.refused(case, change, "registered rounding")
 
-    def test_exception_is_smaller_than_the_spread_of_the_original(self):
-        """About 1 epsilon at this height. The other heights of the case refuse the same rule."""
-        samples = json.loads(RELEASE_SAMPLES.read_text(encoding="utf-8"))["cases"]
-        for case, name in self.NOT_SEPARATED:
-            first, second = self.candidate(case, CONTROLS[name])
-            self.judge(first, second)
-            at_release = [next(sample[GRADIENT] for sample in document["samples"] if sample["height_m"] == release_height(case))
-                          for document in (first, second)]
-            values = [sample[GRADIENT] for sample in samples[case]["samples"]]
-            self.assertLess(abs(at_release[1] - at_release[0]), max(values) - min(values))
-            with self.assertRaisesRegex(Refused, "candidate: density_gradient_kg_m4 at .* its own levels"):
-                PairTest.judge(first, second)
+    def test_binary32_form_of_the_exception(self):
+        """The rounding of the candidate itself decides a case near the bound. The other heights refuse every case."""
+        for case in inputs.CASES:
+            with self.subTest(case=case):
+                first, second = self.candidate(case, quotient_on_the_grid_binary32)
+                if case in self.NOT_SEPARATED:
+                    self.judge(first, second)
+                else:
+                    self.refused(case, quotient_on_the_grid_binary32, "candidate: density_gradient_kg_m4 at 50.0 m")
+                with self.assertRaisesRegex(Refused, "candidate: density_gradient_kg_m4 at .* its own levels"):
+                    PairTest.judge(first, second)
+
+    def test_wrong_rule_at_the_release_only_stays_inside_the_rounding_of_two_cases(self):
+        """Why the export has to show that the candidate reads the release pair by the path of all other heights."""
+        def only_here(case, document):
+            wrong = copy.deepcopy(document)
+            quotient_on_the_grid_binary32(case, wrong)
+            for sample, other in zip(document["samples"], wrong["samples"], strict=True):
+                if sample["height_m"] == release_height(case):
+                    sample.update(other)
+
+        for case in inputs.CASES:
+            with self.subTest(case=case):
+                for judge in (self.judge, PairTest.judge):
+                    if case in self.NOT_SEPARATED:
+                        judge(*self.candidate(case, only_here))
+                    else:
+                        with self.assertRaisesRegex(Refused, "candidate: density_gradient_kg_m4 at 50.0 m"):
+                            judge(*self.candidate(case, only_here))
 
     def test_only_what_the_release_reads_is_judged(self):
         """Rounding passes, more than the bound fails, and a missing or damaged value never passes."""
@@ -369,7 +399,8 @@ class ReleaseHeightTest(PairTest):
 def main():
     """Largest difference of each control in units of the bound: up to the highest particle, and at the release alone."""
     for case in inputs.CASES:
-        for name, change in {"original": lambda case, document: None, **CONTROLS}.items():
+        for name, change in {"original": lambda case, document: None, **CONTROLS,
+                             "quotient_on_the_grid_binary32": quotient_on_the_grid_binary32}.items():
             first = original(case)
             second = copy.deepcopy(first) | {"side": "candidate" if name != "original" else "original"}
             change(case, second)

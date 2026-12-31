@@ -92,19 +92,28 @@ relative.
 | --- | --- | --- | --- |
 | Export of the original at the release | 0.03 | 0.06 | 0.14 |
 | Dry density | 1297 | 1702 | 2214 |
-| Quotient formed on the grid | **0.08, not refused** | 1.03 | 3.25 |
+| Quotient formed on the grid | **0.08, not refused** | **1.03, not reliable** | 3.25 |
 | Nearest level | 497 | 981 | 1992 |
 | One-sided gradient | 2.9 | 6.5 | 6.7 |
 | Gradient zero | 1263 | 1257 | 1256 |
 
-**One wrong rule is not separated in the stable case.** There the quotient has almost the same value at the two levels around
-50 m (-8.685e-5 and -8.686e-5 per metre). A quotient formed on the grid therefore changes the gradient by 1.2e-7 of its value,
-about 1 epsilon. The original itself changes by 2.0e-7 between positions and times at this height, and the registered
-operations of a candidate allow 18 epsilon. A bound from the operation count cannot refuse it here. In the neutral case the
-margin is only 3 %. The unstable case separates it (3.25).
+**The quotient formed on the grid is separated in the unstable case only.** The table has the wrong rule in binary64,
+rounded once. A candidate calculates in binary32, and then its own rounding counts too:
 
-This cannot give a wrong verdict of the gate: `vertical_coordinate` refuses this rule in all three cases (65, 129 and 183 times
-the bound), and the gate needs all fields. But `meteorology.candidate_transformation` alone does not exclude it.
+| Quotient formed on the grid, binary32 | Stable | Neutral | Unstable |
+| --- | --- | --- | --- |
+| At 50 m | 0.08, not refused | 0.998, not refused | 3.22 |
+| `vertical_coordinate`, all heights | 65 | 129 | 183 |
+
+- Stable: the quotient has almost the same value at the two levels around 50 m (-8.685e-5 and -8.686e-5 per metre). The wrong
+  rule changes the gradient by 1 epsilon. The original itself changes by 1.7 epsilon between positions and times.
+- Neutral: the wrong rule changes the gradient by 19 epsilon. The registered operations of a candidate allow 18, so its own
+  rounding decides the result.
+
+So `meteorology.candidate_transformation` alone does not exclude this rule. `vertical_coordinate` refuses it in all three
+cases, and the gate needs all fields. **This holds only if the candidate reads the pair at the release by the same path as at
+the other heights.** A candidate that is wrong in the sample at 50 m only passes both checks in the stable and the neutral
+case, with an error inside the registered rounding. The export (#520) has to show that there is one path.
 
 ## Initial turbulent velocities (#744)
 
@@ -165,7 +174,8 @@ executions, and the evidence must name the executables, revision and adapter of 
 | | | Density pair: the runner uses a constant quotient of zero | #520, #113, #625 |
 | `domain_grid` | open | Particle positions and grid of the candidate. The original side exists | #151 |
 | `vertical_coordinate` | open | Density pair in the runner | #520, #113, #625 |
-| | | Samples of the candidate at the common heights. The original side exists | #151 |
+| | | Samples of the candidate at the common heights | #151 |
 | | | The [rule for the density pair](#density-pair-in-the-vertical-check-760) exists. The candidate has to store the same heights as the original | #520 |
+| | | Then the check needs other midpoints, and the stored exports of the original lack them: 1 (stable), 3 (neutral) and 4 (unstable) heights. The original has to be observed there | #520, #151 |
 | `representation_differences` | open | The limitations that the cases name | #667, #625, #520, #650 |
 | | | Initial turbulent state. The rule exists (#744), the candidate has no production initialization and no ensemble | #650 |

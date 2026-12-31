@@ -75,7 +75,7 @@ w\* is 0 in the stable and the neutral case on both sides.
 
 - **Surface fields.** `pbl_derivation.wgsl` has the formulas of `calcpar`, but logarithm, power and quotient of a device round in another way than the
   Fortran runtime. Diagnosis, not a criterion: the [rule of #667](convective-pbl-63.md#device-result-667), with its own unchanged numbers per
-  operation, applied to the column of each case. Every value lies inside of it, with at most 4.2 % of the bound. The wrong flux sign lies outside. This rule
+  operation, applied to the column of each case. Every value lies inside of it, with at most 4.2 % of the bound. The wrong flux sign lies outside. The level that a column selects is not compared. This rule
   was applied **after** the registered criterion had failed, so it cannot replace it.
 - **Wind.** The heights are those of this column, so one distance in `(lower*dz2 + upper*dz1)/(dz1+dz2)` is zero and the value is `u*dz/dz`. WGSL
   allows an error of 2.5 units for a quotient. The MX150 is one step away from 5 or -3 at some heights. WARP has no difference.

@@ -1,0 +1,59 @@
+{
+ "schema": "flexpart-gpu.surface-limit-rule.v1",
+ "issue": 151,
+ "status": "Registered after the review of PR #834 and before the code of this rule and any candidate export. It narrows surface-registration.json, which stays unchanged.",
+ "decision": "Maintainer decision of 2026-12-31 on issue #151: for the surface values of the R2 cases, use the way that is closest to the original FLEXPART 11.2.",
+ "problem": "calcpar limits L to 9999 m. In the neutral case L is about 598,000 m before the limit, so both programs store 1/9999. The bound of 1/L in the first file, 5.754e-8, is the error of the unlimited L, because the replay of #667 passes it through the limit. Limits of 9994, 10000 and 10004 m stay inside this bound, but they are other rules and no rounding.",
+ "statement": "Where rounding cannot change that L is limited, 1/L of each program differs from 1/9999 only by the rounding of the one operation that forms it.",
+ "scope": "Only 1/L in the check of surface_rule. A record that names surface_rule has to name this file as surface_limit_rule too. Everything else keeps surface-registration.json.",
+ "basis": {
+  "fixtures/corpus/surface-wind-rules-151-v1/surface-registration.json": "04408257e72b3ac6a1b23b608d5e00c2f462ebc7539183a267d28fc87245469e",
+  "fixtures/turbulence/convective-pbl-63-v1/device-registration-667.json": "5b4645317b1d677c47299355e30b66128b606ebe5be28805220641b762bff2e2"
+ },
+ "limit_m": 9999,
+ "unit": "epsilon = 2^-23",
+ "rule": {
+  "certain": "abs(L) - error > 9999 m, with L before the limit and its registered error. The error of #667 covers the operations of both programs together, so then both are at the limit.",
+  "at_the_limit": "abs(value - s/9999) <= operations * epsilon / 9999 for each program, s = sign of L.",
+  "otherwise": "The bound of surface-registration.json stays alone. This holds for L below the limit, and also if the error reaches the limit, because then one program can be limited and the other not.",
+  "operations": {
+   "candidate": 2.5,
+   "original": 0.5
+  }
+ },
+ "origin": {
+  "original": "getfields_mod.f90: obukhov 1455-1456 assigns the constant 9999, and calcpar 1007 forms 1/ol. One quotient, half a unit.",
+  "candidate": "src/shaders/pbl_derivation.wgsl, inverse_obukhov_length: 1.0 / clamp(length, -9999, 9999). clamp returns the constant without an error. One quotient, 2.5 units in WGSL.",
+  "constant": "9999 has no rounding in binary32.",
+  "sum": "2.5 + 0.5 = 3, the entry 'division' of device-registration-667.json. No new number."
+ },
+ "length_before_the_limit": {
+  "origin": "The replay of #667 (calcpar_device.derivation, unchanged) with the weather of the original, read before the limit.",
+  "columns": [
+   "L [m]",
+   "error [m], rounded up"
+  ],
+  "cases": {
+   "PBL-STABLE-004-R2": [72.8673068, 0.0006954],
+   "PBL-NEUTRAL-005-R2": [597979.916, 5.744],
+   "PBL-UNSTABLE-006-R2": [-19.121758, 0.0001851]
+  }
+ },
+ "zero_heat_flux": "With abs(theta*) <= 1e-10 both programs assign 9999 m directly. No case here has this. The #667 bound is then already that of the quotient.",
+ "proof": {
+  "passes": "The stored value of the original and the readbacks of PR #831.",
+  "refused": "In the neutral case the limits 9994, 9998, 9999.01, 10000 and 10004 m, and the opposite sign.",
+  "near_the_limit": "With a heat flux for which the error of L reaches 9999 m, the branch is not certain and the first bound stays alone.",
+  "failure": "A control that behaves in another way is reported. No number of this file changes."
+ },
+ "not_visible": "A limit less than 0.004 m away from 9999 m.",
+ "knowledge_before_registration": [
+  "The review of PR #834: the limits that pass and fail, L and its error before the limit.",
+  "The readbacks of PR #831 have the number of the original for 1/L in the neutral case. No number here comes from them."
+ ],
+ "not_a_claim": [
+  "a candidate export",
+  "a verdict for a case",
+  "transport parity"
+ ]
+}

@@ -3,7 +3,8 @@
 
 ``inputs`` writes the driver input from the registration. ``record`` keeps two equal original runs.
 ``report`` writes the results of the registered rule. ``check`` repeats all of it for the committed files,
-without Docker and without a GPU. The conversion to grid units is the rule of #743 (`turbulent_x.py`).
+without Docker and without a GPU. ``device`` writes the input, original values and limits of the device
+test. The conversion to grid units is the rule of #743 (`turbulent_x.py`).
 
 The rule below audits the original rows, builds the wrong rules and gives the bounds. The oracle is the stored
 output of the unmodified routines. There is no candidate and no device result here.
@@ -226,6 +227,43 @@ def report():
             "sections": audit(load(FIXTURE / "registration.json"), scaling.read_original(FIXTURE / "output.txt"))}
 
 
+# --- Input of the device test ----------------------------------------------------------------------
+
+DEVICE_SECTIONS = ("frame", "oblique", "turning", "weak", "backward")
+
+
+def device_rows(registration, original):
+    """Original values, limits and prescribed input of the registered device rows. Positions are not rounded."""
+    metric, result = scaling.Metric(registration), []
+    for number, row in enumerate(rows(registration), 1):
+        if row["section"] not in DEVICE_SECTIONS:
+            continue
+        [wind], [pair], half = resolved(registration, original, number, row)
+        require(half is not None, f"row {number}: the original did not correct the position")
+        first, final = original["1"][number], original["2"][number]
+        singles = [boundaries.f32(value) for value in row["position"][:2]]
+        result.append({
+            "row": number, "section": row["section"], "cell": [math.floor(value) for value in singles],
+            "fraction": [boundaries.f32(value - math.floor(value)) for value in singles],
+            "analyses_m_s": [[values[0] for values in row[name]] for name in ("first", "second")], "turbulent_m_s": list(pair),
+            "winds_m_s": [list(wind), [wind[k] + 2 * half[k] for k in (0, 1)]],
+            "wind_limit_m_s": [scaling.wind_limit(wind[k], half[k]) for k in (0, 1)],
+            "first": [first["x"], first["y"]], "final": [final["x"], final["y"]],
+            "bound": [float(f"{value:.6g}") for value in bounds(metric, row, [wind], [pair], half, device=True)]})
+    time = registration["time"]
+    return {"schema": "flexpart-gpu.wind-frame-device-rows.v1",
+            "claim": "Input, original values and limits of the device test, from output.txt and registration.json. No device result.",
+            "grid": registration["grid"], "height_m": registration["column"]["z_m"], "interval_s": time["interval_s"],
+            "memory_interval_s": time["memory_interval_s"], "dxconst": original["G"][0], "dyconst": original["G"][1], "rows": result}
+
+
+def device_text(registration, original):
+    """One line for each row."""
+    content = device_rows(registration, original)
+    lines = ",\n".join("  " + json.dumps(row) for row in content.pop("rows"))
+    return json.dumps(content, indent=1)[:-2] + ',\n "rows": [\n' + lines + "\n ]\n}\n"
+
+
 # --- Record and offline check ----------------------------------------------------------------------
 
 def record(view_path, runs):
@@ -257,6 +295,8 @@ def check():
     probe.require_committed_build(receipt["view"], reference["environment"])
     result = report()
     require(boundaries.matches(load(FIXTURE / "report.json"), json.loads(json.dumps(boundaries.rounded(result)))), "report.json is stale")
+    rows_text = device_text(registration, scaling.read_original(FIXTURE / "output.txt"))
+    require((FIXTURE / "device-rows.json").read_bytes() == rows_text.encode(), "device-rows.json is stale")
     return result
 
 
@@ -266,7 +306,7 @@ def main():
     action = sub.add_parser("record")
     action.add_argument("--view", type=Path, required=True)
     action.add_argument("runs", type=Path, nargs="+")
-    for name in ("inputs", "report", "check"):
+    for name in ("inputs", "report", "device", "check"):
         sub.add_parser(name)
     args = parser.parse_args()
     try:
@@ -276,6 +316,9 @@ def main():
             record(args.view, args.runs)
         elif args.action == "report":
             (FIXTURE / "report.json").write_bytes((json.dumps(boundaries.rounded(report()), indent=1) + "\n").encode())
+        elif args.action == "device":
+            values = device_text(load(FIXTURE / "registration.json"), scaling.read_original(FIXTURE / "output.txt"))
+            (FIXTURE / "device-rows.json").write_bytes(values.encode())
         else:
             check()
     except (ValueError, KeyError, TypeError, OSError) as error:

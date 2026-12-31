@@ -112,6 +112,9 @@ of the gate itself, from the first export and the release height only. No candid
 A record names the file of this folder as `original_resolved`. The first export stays for the evidence that is bound to it. This is one side only,
 and all three cases stay `INPUT_EQUIVALENCE_NOT_DEMONSTRATED`.
 
+The [v3 sampling extension](r2-vertical-sampling-151.md) covers the higher stable seed-0 maxima from PR #841 and the original
+mixing-height endpoints and midpoints for all three cases.
+
 **If a candidate particle rises above the highest one of the original**, the gate reports missing samples of the original. Then:
 
 1. Copy the registration to a new folder with the next version. Append the highest particle of the candidate to `highest_particles_m` of the case.

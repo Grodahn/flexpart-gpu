@@ -126,12 +126,13 @@ def require_passive(observed, plain):
         need(a.get(name) == b.get(name), f"the runs differ in {name}")
 
 
-def evaluate(case_id, folder, name):
+def evaluate(case_id, folder, name, original_folder=None):
     """Result of the gate for one document, with every registered rule."""
     fixtures = "fixtures/corpus"
     artifacts = load(ROOT / f"{fixtures}/field-evidence-673-v1/{case_id}/record.json")["artifacts"]
     paths = {key: item["path"] for key, item in artifacts.items()}
-    paths["original_resolved"] = f"{fixtures}/original-resolved-151-v2/{case_id}.json"
+    original_folder = original_folder or ROOT / fixtures / "original-resolved-151-v2"
+    paths["original_resolved"] = (original_folder / f"{case_id}.json").relative_to(ROOT).as_posix()
     paths |= {key: path.relative_to(ROOT).as_posix() for key, path in gate.ROUNDING_RULES.items()}
     record = gate.make_record(case_id, gate.FIELDS, paths)
     with tempfile.TemporaryDirectory() as temporary:
@@ -146,7 +147,7 @@ def evaluate(case_id, folder, name):
             for field, (status, detail) in found.items()}
 
 
-def report(folder):
+def report(folder, original_folder=None):
     """What the gate says about each field, over all steps of one run."""
     run, documents = check(folder)
     case_id, top = run["case_id"], registration()["cases"][run["case_id"]]["original_top_m"]
@@ -156,7 +157,7 @@ def report(folder):
         name = f"resolved_inputs/step_{step:03}.json"
         digest = run["files"][name]
         if digest not in results:
-            results[digest] = evaluate(case_id, folder, name)
+            results[digest] = evaluate(case_id, folder, name, original_folder)
         by_step.append(results[digest])
     fields = {}
     for field in gate.FIELDS:

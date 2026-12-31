@@ -1,0 +1,295 @@
+{
+ "schema": "flexpart-gpu.density-pair-release-samples.v1",
+ "issue": 760,
+ "source": "Observer traces of fixtures/corpus/original-resolved-151-v1. Position 1 is the release, 2 to 5 are the corners of the horizontal particle extent.",
+ "cases": {
+  "PBL-STABLE-004-R2": {
+   "trace_sha256": "0e7b8ecca571427e16cdf3dac684db9c6bdb078b80dfdf1cb356b39106ee3e37",
+   "height_m": 50.0,
+   "samples": [
+    {
+     "position": 1,
+     "time_s": 0,
+     "air_density_kg_m3": 1.2417105436325073,
+     "density_gradient_kg_m4": -0.00010785433551063761
+    },
+    {
+     "position": 1,
+     "time_s": 1800,
+     "air_density_kg_m3": 1.2417105436325073,
+     "density_gradient_kg_m4": -0.00010785433551063761
+    },
+    {
+     "position": 1,
+     "time_s": 3600,
+     "air_density_kg_m3": 1.2417105436325073,
+     "density_gradient_kg_m4": -0.00010785434278659523
+    },
+    {
+     "position": 2,
+     "time_s": 0,
+     "air_density_kg_m3": 1.2417105436325073,
+     "density_gradient_kg_m4": -0.00010785433551063761
+    },
+    {
+     "position": 2,
+     "time_s": 1800,
+     "air_density_kg_m3": 1.2417105436325073,
+     "density_gradient_kg_m4": -0.00010785433551063761
+    },
+    {
+     "position": 2,
+     "time_s": 3600,
+     "air_density_kg_m3": 1.2417105436325073,
+     "density_gradient_kg_m4": -0.00010785433551063761
+    },
+    {
+     "position": 3,
+     "time_s": 0,
+     "air_density_kg_m3": 1.2417105436325073,
+     "density_gradient_kg_m4": -0.00010785432095872238
+    },
+    {
+     "position": 3,
+     "time_s": 1800,
+     "air_density_kg_m3": 1.2417105436325073,
+     "density_gradient_kg_m4": -0.00010785432095872238
+    },
+    {
+     "position": 3,
+     "time_s": 3600,
+     "air_density_kg_m3": 1.2417105436325073,
+     "density_gradient_kg_m4": -0.00010785432823468
+    },
+    {
+     "position": 4,
+     "time_s": 0,
+     "air_density_kg_m3": 1.2417105436325073,
+     "density_gradient_kg_m4": -0.00010785433551063761
+    },
+    {
+     "position": 4,
+     "time_s": 1800,
+     "air_density_kg_m3": 1.2417105436325073,
+     "density_gradient_kg_m4": -0.00010785433551063761
+    },
+    {
+     "position": 4,
+     "time_s": 3600,
+     "air_density_kg_m3": 1.2417105436325073,
+     "density_gradient_kg_m4": -0.00010785434278659523
+    },
+    {
+     "position": 5,
+     "time_s": 0,
+     "air_density_kg_m3": 1.2417105436325073,
+     "density_gradient_kg_m4": -0.00010785433551063761
+    },
+    {
+     "position": 5,
+     "time_s": 1800,
+     "air_density_kg_m3": 1.2417105436325073,
+     "density_gradient_kg_m4": -0.00010785433551063761
+    },
+    {
+     "position": 5,
+     "time_s": 3600,
+     "air_density_kg_m3": 1.2417105436325073,
+     "density_gradient_kg_m4": -0.00010785433551063761
+    }
+   ]
+  },
+  "PBL-NEUTRAL-005-R2": {
+   "trace_sha256": "70a43eea3039363d766dd7925b3de91344715f7dc6341db0092a00d1ca66a668",
+   "height_m": 50.0,
+   "samples": [
+    {
+     "position": 1,
+     "time_s": 0,
+     "air_density_kg_m3": 1.2103958129882812,
+     "density_gradient_kg_m4": -0.00010207330342382193
+    },
+    {
+     "position": 1,
+     "time_s": 1800,
+     "air_density_kg_m3": 1.2103958129882812,
+     "density_gradient_kg_m4": -0.00010207330342382193
+    },
+    {
+     "position": 1,
+     "time_s": 3600,
+     "air_density_kg_m3": 1.2103956937789917,
+     "density_gradient_kg_m4": -0.00010207330342382193
+    },
+    {
+     "position": 2,
+     "time_s": 0,
+     "air_density_kg_m3": 1.2103958129882812,
+     "density_gradient_kg_m4": -0.00010207330342382193
+    },
+    {
+     "position": 2,
+     "time_s": 1800,
+     "air_density_kg_m3": 1.2103958129882812,
+     "density_gradient_kg_m4": -0.00010207330342382193
+    },
+    {
+     "position": 2,
+     "time_s": 3600,
+     "air_density_kg_m3": 1.2103956937789917,
+     "density_gradient_kg_m4": -0.00010207330342382193
+    },
+    {
+     "position": 3,
+     "time_s": 0,
+     "air_density_kg_m3": 1.2103959321975708,
+     "density_gradient_kg_m4": -0.00010207330342382193
+    },
+    {
+     "position": 3,
+     "time_s": 1800,
+     "air_density_kg_m3": 1.2103959321975708,
+     "density_gradient_kg_m4": -0.00010207330342382193
+    },
+    {
+     "position": 3,
+     "time_s": 3600,
+     "air_density_kg_m3": 1.2103959321975708,
+     "density_gradient_kg_m4": -0.00010207330342382193
+    },
+    {
+     "position": 4,
+     "time_s": 0,
+     "air_density_kg_m3": 1.2103958129882812,
+     "density_gradient_kg_m4": -0.00010207330342382193
+    },
+    {
+     "position": 4,
+     "time_s": 1800,
+     "air_density_kg_m3": 1.2103958129882812,
+     "density_gradient_kg_m4": -0.00010207330342382193
+    },
+    {
+     "position": 4,
+     "time_s": 3600,
+     "air_density_kg_m3": 1.2103956937789917,
+     "density_gradient_kg_m4": -0.00010207330342382193
+    },
+    {
+     "position": 5,
+     "time_s": 0,
+     "air_density_kg_m3": 1.2103958129882812,
+     "density_gradient_kg_m4": -0.00010207330342382193
+    },
+    {
+     "position": 5,
+     "time_s": 1800,
+     "air_density_kg_m3": 1.2103958129882812,
+     "density_gradient_kg_m4": -0.00010207330342382193
+    },
+    {
+     "position": 5,
+     "time_s": 3600,
+     "air_density_kg_m3": 1.2103956937789917,
+     "density_gradient_kg_m4": -0.00010207330342382193
+    }
+   ]
+  },
+  "PBL-UNSTABLE-006-R2": {
+   "trace_sha256": "46354c3fecbb4c9f35b68afd79ca7f286d2669ced1ac91c76a1573c126acefa4",
+   "height_m": 50.0,
+   "samples": [
+    {
+     "position": 1,
+     "time_s": 0,
+     "air_density_kg_m3": 1.1841470003128052,
+     "density_gradient_kg_m4": -9.776306978892535e-05
+    },
+    {
+     "position": 1,
+     "time_s": 1800,
+     "air_density_kg_m3": 1.1841470003128052,
+     "density_gradient_kg_m4": -9.776306978892535e-05
+    },
+    {
+     "position": 1,
+     "time_s": 3600,
+     "air_density_kg_m3": 1.1841470003128052,
+     "density_gradient_kg_m4": -9.776306978892535e-05
+    },
+    {
+     "position": 2,
+     "time_s": 0,
+     "air_density_kg_m3": 1.1841470003128052,
+     "density_gradient_kg_m4": -9.776305523701012e-05
+    },
+    {
+     "position": 2,
+     "time_s": 1800,
+     "air_density_kg_m3": 1.1841470003128052,
+     "density_gradient_kg_m4": -9.776305523701012e-05
+    },
+    {
+     "position": 2,
+     "time_s": 3600,
+     "air_density_kg_m3": 1.1841470003128052,
+     "density_gradient_kg_m4": -9.776305523701012e-05
+    },
+    {
+     "position": 3,
+     "time_s": 0,
+     "air_density_kg_m3": 1.1841470003128052,
+     "density_gradient_kg_m4": -9.776305523701012e-05
+    },
+    {
+     "position": 3,
+     "time_s": 1800,
+     "air_density_kg_m3": 1.1841470003128052,
+     "density_gradient_kg_m4": -9.776305523701012e-05
+    },
+    {
+     "position": 3,
+     "time_s": 3600,
+     "air_density_kg_m3": 1.1841470003128052,
+     "density_gradient_kg_m4": -9.776305523701012e-05
+    },
+    {
+     "position": 4,
+     "time_s": 0,
+     "air_density_kg_m3": 1.1841470003128052,
+     "density_gradient_kg_m4": -9.776305523701012e-05
+    },
+    {
+     "position": 4,
+     "time_s": 1800,
+     "air_density_kg_m3": 1.1841470003128052,
+     "density_gradient_kg_m4": -9.776305523701012e-05
+    },
+    {
+     "position": 4,
+     "time_s": 3600,
+     "air_density_kg_m3": 1.1841470003128052,
+     "density_gradient_kg_m4": -9.776305523701012e-05
+    },
+    {
+     "position": 5,
+     "time_s": 0,
+     "air_density_kg_m3": 1.1841470003128052,
+     "density_gradient_kg_m4": -9.776305523701012e-05
+    },
+    {
+     "position": 5,
+     "time_s": 1800,
+     "air_density_kg_m3": 1.1841470003128052,
+     "density_gradient_kg_m4": -9.776306978892535e-05
+    },
+    {
+     "position": 5,
+     "time_s": 3600,
+     "air_density_kg_m3": 1.1841470003128052,
+     "density_gradient_kg_m4": -9.776306978892535e-05
+    }
+   ]
+  }
+ }
+}

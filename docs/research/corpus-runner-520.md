@@ -79,9 +79,10 @@ Readback of transport wind values needs an approved read-only handoff.
 The existing scratch owner is covered by the historical M1 source binding.
 The record must include candidate executable, revision, adapter, case and
 weather identities. A field in the schema is populated only when its
-production source and coverage are proved. The release-height equality
-check in `meteorology.candidate_transformation` remains open: the #760
-operation-count bound applies only to `vertical_coordinate`.
+production source and coverage are proved. The #760 operation-count bound
+applies to `vertical_coordinate` and to the
+[release height](../input-field-evidence.md#density-pair-at-the-release-height-760)
+in `meteorology.candidate_transformation`. Both need the exported pair.
 
 | R2 case | Existing independent original coverage max AGL | Registered sample heights | #52 status |
 | --- | ---: | ---: | --- |

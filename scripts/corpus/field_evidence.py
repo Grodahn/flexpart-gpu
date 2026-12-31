@@ -9,8 +9,8 @@ for each named field on the artifacts themselves. Requirements: docs/input-field
 * Missing or insufficient evidence is ``not_demonstrated``.
 * Values are compared as binary32 words. The only tolerance is the registered rule of #63, and only where
   #151 registered it: values of the original against the case. This module defines none.
-* The density pair of the vertical check may differ by the rounding that #760 registered (``density_pair.py``),
-  if the record names that rule.
+* The density pair may differ by the rounding that #760 registered (``density_pair.py``), if the record names that
+  rule. At the release height the record also has to name its registration for this height.
 * Only the initial turbulent velocities may be equal in distribution instead, by the rule of #650
   (``release_distribution.py``, #744).
 
@@ -59,9 +59,10 @@ ARTIFACTS = {
     VERTICAL: ("comparison_rule", "original_run", *RESOLVED_ARTIFACTS),
     REPRESENTATION: ORIGINAL_ARTIFACTS + RESOLVED_ARTIFACTS,
 }
-# Used instead of equal bits: one rule for the density pair, and the artifacts for the initial velocities. A record
-# that names one of the latter needs all of them.
-OPTIONAL = {VERTICAL: (density_pair.RULE,), REPRESENTATION: (density_pair.RULE, *distribution.ARTIFACTS)}
+# Used instead of equal bits: the rule for the density pair, its use at the release height (needs the rule too), and the
+# artifacts for the initial velocities. A record that names one of the last needs all of them.
+OPTIONAL = {VERTICAL: (density_pair.RULE,), CANDIDATE: tuple(density_pair.FIXED_PATHS),
+            REPRESENTATION: (*density_pair.FIXED_PATHS, *distribution.ARTIFACTS)}
 # The checks of #151 read their rules from these files, so a record cannot bring other ones.
 FIXED_PATHS = {"registration": inputs.FIXTURE / "registration.json",
                "comparison_rule": inputs.pbl.FIXTURE / "registration.json",
@@ -274,6 +275,9 @@ class Evidence:
                 f"the declared u* {values['ustar']}, 1/L {values['oli']}, w* {values['wstar']} and mixing height {values['h']}; density is judged by vertical_coordinate")
 
     def candidate_transformation(self):
+        for name in density_pair.FIXED_PATHS:  # A named rule is verified, even if the values below do not need it.
+            if name in self.record["artifacts"]:
+                self.artifact(name)
         original, candidate = self.original_values(), self.resolved("candidate")
         for name, key in SURFACE.items():
             field = candidate["surface"][name]
@@ -283,9 +287,13 @@ class Evidence:
             field = candidate["levels"][name]
             show(all(same(value, self.case["wind"][name]) for value in field["min"] + field["max"]),
                  f"the candidate resolves another {name} than the case")
-        height = self.case["release"]["geometry"]["z_m"]
-        pair = [self.samples(document).get(inputs.pbl.f32(height)) for document in (candidate, self.resolved("original"))]
+        height = inputs.pbl.f32(self.case["release"]["geometry"]["z_m"])
+        pair = [self.samples(document).get(height) for document in (candidate, self.resolved("original"))]
         show(None not in pair, "no sample at the release height")
+        if density_pair.RELEASE in self.record["artifacts"]:
+            detail = density_pair.check(self.artifact(density_pair.RULE), self.resolved("original"), candidate,
+                                        [{height: sample} for sample in reversed(pair)], height, show)
+            return f"the device resolves u*, 1/L, w*, mixing height and wind as the original does; at the release height {detail}"
         for name in DENSITY:
             show(same(pair[0][name], pair[1][name]),
                  f"at the release height the candidate reads {name} {pair[0][name]}, the original {pair[1][name]}")

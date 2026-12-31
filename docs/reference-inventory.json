@@ -1456,6 +1456,28 @@
    "comparison": "Bound from the operation counts of #625 for scripts/corpus/field_evidence.py. A rule only; no candidate value and no verdict."
   },
   {
+   "id": "CORPUS-DENSITY-PAIR-RELEASE-RULE-760",
+   "title": "Registered use of the density pair rule at the release height in the check of the candidate fields (#673)",
+   "kind": "input_definition",
+   "basis": "project",
+   "paths": [
+    "fixtures/corpus/density-pair-release-760-v1/registration.json"
+   ],
+   "sha256": "51571715c2385dc1214118ae72ff1fdd242655c7eac91c93f58d7d59b7489f77",
+   "comparison": "Extends the scope of CORPUS-DENSITY-PAIR-RULE-760 without a new number. A rule only; no candidate value and no verdict."
+  },
+  {
+   "id": "CORPUS-DENSITY-PAIR-RELEASE-SAMPLES-760",
+   "title": "Density pair of FLEXPART 11.2 at the release height for 5 positions and 3 times in the PBL cases",
+   "kind": "full_executable",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "fixtures/corpus/density-pair-release-760-v1/release-samples.json"
+   ],
+   "sha256": "01886a2a2857b60667348f4934fc4a074308c6e4afaa7f1f7e591c708cf7cd47",
+   "comparison": "Reduced from the traces of CORPUS-ORIGINAL-RESOLVED-151, bound by their hashes. scripts/corpus/test_density_pair.py applies the registered rule to the original itself. No candidate value."
+  },
+  {
    "id": "CORPUS-ORIGINAL-RESOLVED-151",
    "title": "Inputs that FLEXPART 11.2 resolves in the PBL cases, in the form of the #673 evidence",
    "kind": "full_executable",

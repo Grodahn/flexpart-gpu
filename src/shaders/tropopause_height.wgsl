@@ -49,7 +49,8 @@ const NOT_A_NUMBER: u32 = 0x7fc00000u;
 @group(1) @binding(3) var<storage, read_write> status: array<u32>;
 @group(2) @binding(0) var<uniform> params: Parameters;
 
-fn finite(value: f32) -> bool { return abs(value) <= 3.402823466e38; }
+// By the exponent bits, because a compiler may assume that no float is NaN or infinite.
+fn finite(value: f32) -> bool { return (bitcast<u32>(value) & 0x7f800000u) != 0x7f800000u; }
 
 fn height(column: u32, level: u32) -> f32 { return native[level * params.columns + column].x; }
 fn temperature(column: u32, level: u32) -> f32 {
@@ -85,8 +86,13 @@ fn lapse_is_below_limit(cooling: f32, span: f32) -> bool {
     return left.x < right_high || (left.x == right_high && left.y <= right_low);
 }
 
+/// Tests every value that the search reads. The ground temperature is none of them.
+///
+/// Later differences of valid heights and temperatures are finite, because all of these are positive.
 fn inputs_are_valid(column: u32) -> bool {
-    if (height(column, 0u) != 0.0) { return false; }
+    if (!finite(params.south_latitude) || !finite(params.latitude_step)) { return false; }
+    let ground = height(column, 0u);
+    if (!finite(ground) || ground != 0.0) { return false; }
     for (var level = 1u; level < params.levels; level++) {
         let z = height(column, level);
         let t = temperature(column, level);

@@ -3,6 +3,18 @@
 Track physics-affecting changes to flexpart-gpu. Every PR that modifies
 shaders, physics kernels, or advection logic must add an entry here.
 
+## The tropopause kernel tests the exponent bits of its inputs (#651)
+
+**Impact**: none on results. Finite columns keep their bits, and no run reads the field yet.
+**Files**: `src/shaders/tropopause_height.wgsl`
+
+A compiler may assume that no float is NaN or infinite, so a comparison is no safe test. Each height, temperature and latitude value that the
+kernel reads is now tested by its bits. Six other kernels still compare: `shared_height_density.wgsl`, `shared_height_uv.wgsl`,
+`shared_height_w_remap.wgsl`, `interior_w_slope.wgsl`, `cbl.wgsl` and `pbl_diagnostics.wgsl`. They are not part of this change.
+
+**Validation**: the 222 original heights and 6 columns without a tropopause again on a GeForce MX150 (Vulkan) and on software WGSL (WARP), and
+[70 columns and 20 latitude values that are not finite](research/tropopause-height-651.md#producer). No parity claim.
+
 ## The normal numbers of the turbulence are limited to 3 (#739)
 
 **Impact**: every run with turbulence, forward and backward. Runs without turbulence keep their bits.

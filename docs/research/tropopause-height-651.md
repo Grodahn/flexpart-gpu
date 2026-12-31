@@ -58,6 +58,9 @@ Only the first reader acts on transport. The finding of
 `memind(1)` is the analysis at or before the simulation time in the direction of integration
 (`getfields_mod.f90:155-187`). In a backward run this is the later analysis in calendar time. At an analysis time it is that analysis. The height changes in one step there.
 
+`advance` reads the value once, at the position and time at which the synchronization interval starts (198). A particle that leaves
+the boundary layer inside the interval uses this value too (233-234, 386).
+
 ### Other branches of the original
 
 - **GFS**: the search starts at the first level above ground. Outside the supported envelope.
@@ -116,7 +119,9 @@ The registered `candidate_rules` are binding. The decisions behind them:
   carries the identity of the snapshot and of the geometry.
 - **Missing.** One status for each column. A consumer must check it. A run that reads a missing column fails. A missing column
   that nobody reads does not end the run.
-- **Sampling** belongs to the consumer (#643): column `int(x), int(y)` of the first analysis of the bracket.
+- **Sampling** belongs to the consumer (#643): column `int(x), int(y)` of one analysis, without interpolation. A `WeatherBracket` is in
+  calendar order, so this analysis is `analyses()[0]` in a forward run and `analyses()[1]` in a backward run
+  ([rule](#time-space-and-consumers)).
 - **Resources.** One height and one status for each column. A deterministic run has neither the pass nor the buffers.
 
 ### Shared part with the Richardson height (#667)
@@ -146,9 +151,21 @@ height. This difference is deliberate; [#737](https://github.com/Grodahn/flexpar
 | Preparation from a snapshot, real ERA5 columns | 117 | all equal | all equal |
 | Lapse decision against IEEE binary32 on the host (arithmetic control, no original) | 65,535, of which 24,054 equal the limit | all equal | all equal |
 
-"Equal" means the bits of the original height, or status 4 where the original assigns nothing. Other tests cover a nonfinite
-temperature, heights that do not rise, a foreign device, released uploads and a preparation that was not submitted. Repeat:
+"Equal" means the bits of the original height, or status 4 where the original assigns nothing. Other tests cover heights that do not
+rise, a foreign device, released uploads and a preparation that was not submitted. Repeat:
 `cargo test --lib gpu::tropopause::tests` and `cargo test --test tropopause_651`, both with `-- --nocapture --test-threads=1`.
+
+**Nonfinite values.** The kernel tests the exponent bits of every value that it reads: height of the ground, heights and temperatures of
+all model levels, southern latitude and latitude step. A comparison is not enough, because a compiler may assume that no float is
+NaN or infinite ([review finding A2-5](m3-integration-review.md)). The differences of checked heights and temperatures are finite. A test
+puts both infinities and eight NaN words, quiet and signalling, into each of these places: 70 columns and 20 latitude values. All
+get status 3 and no number, and such a status ends the preparation. The largest finite number is accepted. The host already refuses such
+values before the upload, so a run cannot reach this status today.
+
+Controls on the MX150 and on WARP: with each negated comparison written as the opposite comparison, as a compiler without NaN may do, the
+new test still refuses all columns, and the former one gives the height 3000 m to a column with a NaN at the ground. Without any test, and
+with a test for infinity only, the test fails too. The former kernel as written refused all 70 columns on both adapters and did not check
+the latitude, so no earlier result was wrong.
 
 An invocation has at most 67 loop iterations for each level, with the assumption that a driver runs the 64 columns of a workgroup
 together: the checks, the candidates, the last pass of the inner search for each candidate, and one inner search for each column.
@@ -193,17 +210,44 @@ Limits of this evidence:
 ECMWF hybrid levels on a regular latitude-longitude mother grid with a canonical geometry. Not supported: nests, GFS,
 ICON-EU, a prescribed or constant tropopause.
 
+## Acceptance items of the issue
+
+| Item | Evidence | State |
+| --- | --- | --- |
+| Source crosswalk | [Rule](#rule-of-the-original), [readers](#time-space-and-consumers), [other branches](#other-branches-of-the-original) with routine and lines | met |
+| Input availability | [Matrix](#input-availability) | met |
+| Preregistered cases, reproducible original values | Registration before the first run, two byte-equal runs, oracle gate group `tropopause` | met |
+| Supported envelope | [Envelope](#supported-envelope) | met |
+| Producer decision, units, height reference, provenance | [Contract](#contract-for-the-producer); `PreparedTropopause::metadata` names unit, reference, algorithm, snapshot, geometry and time | met |
+| Order in time and space | Derived for each column and analysis; the reader does not interpolate. 11.2 source and 40 rows of #643 | met as a contract |
+| Canonical sampling | [Contract](#contract-for-the-producer) only. There is no reader, so there is no device evidence | not proven here; moved to #643 |
+| Missing and invalid input | Absent or nonfinite field: the stream ends before the device. Status 0, 1 or 3: the preparation ends. Status 4: [kept for the reader](#in-the-weather-stream) | met; the refusal of a read belongs to #643, the reevaluation to #737 |
+| Comparison with real and synthetic originals on the device | [Producer](#producer) and [stream](#in-the-weather-stream) | met |
+| Negative tests | Nonfinite and inconsistent columns, foreign device, released upload, no submission, late request, too many levels | met |
+| Deterministic mode unchanged | No request: equal winds, no pipeline, buffer or plan entry (`test_stream_prepares_the_tropopause_only_on_request`, `test_cohort_plan_counts_the_tropopause_only_on_request`) | met |
+| Handoff to #643 and #113 | [Below](#handoff-and-open-work) | met |
+
+This is a usable field of the weather stream, not a transport result. No particle moves with it.
+
 ## Handoff and open work
 
 - **#643** is the only consumer and owns the check of the status. `PreparedWeather::tropopause` gives it the field of each
   analysis. Its kernel must
-  1. read the column `int(x), int(y)`, limited to the grid, of the analysis at or before the time in the direction of integration;
-  2. read the status of this column together with the height, only for a particle above the mixing height;
+  1. read the column `int(x), int(y)` of the analysis at or before the start of the interval in the direction of integration, once at that
+     start. The original limits the indices to the grid; the samplers here refuse a position outside the grid;
+  2. read the status of this column together with the height for a particle that is above the mixing height at the start or leaves the
+     layer inside the interval (`advance_mod.f90:198,233-234,386,634`). In both cases it is the column of the start position;
   3. set the error word of the step if the status is not 2, so that the run ends at the ordinary check of the driver. The height is
-     then not a number, and no default may replace it.
+     then not a number, and no default may replace it. The check must come before the use: with NaN both comparisons of
+     `turbulence_mod.f90:203,210` are false, and the particle would silently get the stratosphere branch.
+
+  Open question for #643: the original rounds the position to binary32 before `int()` (`advance_mod.f90:190-192`). A position just below a
+  cell edge can round up to it and read the next column. Without interpolation this changes the value. #643 must decide this knowingly.
 
   Until then nothing enforces this, because nothing reads the field. #643 also adds the two members that it needs: buffers of the
-  field for its bind group, and the pair in `CanonicalMeteorologyBracket`. They do not exist without a user.
+  field for its bind group, and the pair in `CanonicalMeteorologyBracket` with its identity, as for the density. They do not exist
+  without a user.
+- **#113**: the missing-physics list of `standard-run` keeps `tropopause_height_as_input_of_the_transport` until #643 reads the field.
 - **[#737](https://github.com/Grodahn/flexpart-gpu/issues/737)**: the old or undefined value of the original. The rule itself
   (one deciding level) is the method of the original and stays.
 

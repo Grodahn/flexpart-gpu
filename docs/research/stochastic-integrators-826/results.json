@@ -1,0 +1,1917 @@
+{
+  "python": "3.12.10",
+  "homogeneous": {
+    "clipped_innovation_variance": 0.9950072780344535,
+    "max_relative_semigroup_error": 9.658940314238862e-14,
+    "controls": {
+      "1e-10": {
+        "stationary_over_ballistic": 0.9999999999666667,
+        "stationary_over_diffusive": 4.9999999998333336e-11,
+        "conditional_relative_var_x_cov_qx": {
+          "right_endpoint": [
+            2.9999999999249995,
+            1.9999999999999998
+          ],
+          "trapezoid": [
+            0.7499999999812499,
+            0.9999999999999999
+          ],
+          "clipped_affine_1": [
+            2.9850218343272372,
+            1.9900145562679084
+          ],
+          "clipped_affine_4": [
+            1.3992289847592703,
+            1.2437590975741606
+          ]
+        }
+      },
+      "1e-06": {
+        "stationary_over_ballistic": 0.9999996666667497,
+        "stationary_over_diffusive": 4.999998333333748e-07,
+        "conditional_relative_var_x_cov_qx": {
+          "right_endpoint": [
+            2.9999992500003896,
+            2.0000000000001674
+          ],
+          "trapezoid": [
+            0.7499998125000974,
+            1.0000000000000837
+          ],
+          "clipped_affine_1": [
+            2.985024072870372,
+            1.9900165460842927
+          ],
+          "clipped_affine_4": [
+            1.3992292179407115,
+            1.2437594084827766
+          ]
+        }
+      },
+      "0.025": {
+        "stationary_over_ballistic": 0.9917184906645409,
+        "stationary_over_diffusive": 0.012396481133306762,
+        "conditional_relative_var_x_cov_qx": {
+          "right_endpoint": [
+            2.981491066803823,
+            2.000104165581614
+          ],
+          "trapezoid": [
+            0.7453727667009558,
+            1.000052082790807
+          ],
+          "clipped_affine_1": [
+            3.0413884606589705,
+            2.0402857473046114
+          ],
+          "clipped_affine_4": [
+            1.4050153128410419,
+            1.2514919049316338
+          ]
+        }
+      },
+      "0.05": {
+        "stationary_over_ballistic": 0.9835396005712066,
+        "stationary_over_diffusive": 0.02458849001428017,
+        "conditional_relative_var_x_cov_qx": {
+          "right_endpoint": [
+            2.9634598033271953,
+            2.0004166493065885
+          ],
+          "trapezoid": [
+            0.7408649508317988,
+            1.0002083246532942
+          ],
+          "clipped_affine_1": [
+            3.098554086717967,
+            2.091608995974368
+          ],
+          "clipped_affine_4": [
+            1.4107138010744142,
+            1.2591425577510027
+          ]
+        }
+      },
+      "0.1": {
+        "stationary_over_ballistic": 0.9674836071919138,
+        "stationary_over_diffusive": 0.048374180359595696,
+        "conditional_relative_var_x_cov_qx": {
+          "right_endpoint": [
+            2.928803730923805,
+            2.0016663889550097
+          ],
+          "trapezoid": [
+            0.7322009327309512,
+            1.0008331944775049
+          ],
+          "clipped_affine_1": [
+            3.2153065979882682,
+            2.1974743747503886
+          ],
+          "clipped_affine_4": [
+            1.4218458802231306,
+            1.274192952913166
+          ]
+        }
+      },
+      "0.25": {
+        "stationary_over_ballistic": 0.9216250582849557,
+        "stationary_over_diffusive": 0.11520313228561946,
+        "conditional_relative_var_x_cov_qx": {
+          "right_endpoint": [
+            2.835619664518942,
+            2.0104058320939
+          ],
+          "trapezoid": [
+            0.7089049161297355,
+            1.00520291604695
+          ],
+          "clipped_affine_1": [
+            3.585364747699699,
+            2.5419622698879047
+          ],
+          "clipped_affine_4": [
+            1.453104815793615,
+            1.3172678374836697
+          ]
+        }
+      },
+      "0.5": {
+        "stationary_over_ballistic": 0.8522452777010676,
+        "stationary_over_diffusive": 0.2130613194252669,
+        "conditional_relative_var_x_cov_qx": {
+          "right_endpoint": [
+            2.7132806233932167,
+            2.0414940825367975
+          ],
+          "trapezoid": [
+            0.6783201558483042,
+            1.0207470412683988
+          ],
+          "clipped_affine_1": [
+            2.6997339676261096,
+            2.031301470188383
+          ],
+          "clipped_affine_4": [
+            1.4980402917045634,
+            1.3818251853794579
+          ]
+        }
+      },
+      "1.0": {
+        "stationary_over_ballistic": 0.7357588823428848,
+        "stationary_over_diffusive": 0.3678794411714424,
+        "conditional_relative_var_x_cov_qx": {
+          "right_endpoint": [
+            2.572010037632364,
+            2.1639534137386525
+          ],
+          "trapezoid": [
+            0.643002509408091,
+            1.0819767068693262
+          ],
+          "clipped_affine_1": [
+            2.5591687066218713,
+            2.1531493959974606
+          ],
+          "clipped_affine_4": [
+            1.5618982906656522,
+            1.4837732400073924
+          ]
+        }
+      },
+      "2.0": {
+        "stationary_over_ballistic": 0.5676676416183064,
+        "stationary_over_diffusive": 0.5676676416183064,
+        "conditional_relative_var_x_cov_qx": {
+          "right_endpoint": [
+            2.5782480068559215,
+            2.626070570998663
+          ],
+          "trapezoid": [
+            0.6445620017139804,
+            1.3130352854993315
+          ],
+          "clipped_affine_1": [
+            2.5653755313994653,
+            2.6129593307757624
+          ],
+          "clipped_affine_4": [
+            1.2707534212121023,
+            1.3422706514411622
+          ]
+        }
+      },
+      "4.0": {
+        "stationary_over_ballistic": 0.3772894548610918,
+        "stationary_over_diffusive": 0.7545789097221836,
+        "conditional_relative_var_x_cov_qx": {
+          "right_endpoint": [
+            3.1529395760988157,
+            4.149258882910193
+          ],
+          "trapezoid": [
+            0.7882348940247039,
+            2.0746294414550963
+          ],
+          "clipped_affine_1": [
+            3.1371978254211865,
+            4.128542786944748
+          ],
+          "clipped_affine_4": [
+            1.2791878760271689,
+            1.592642546366824
+          ]
+        }
+      },
+      "8.0": {
+        "stationary_over_ballistic": 0.218760483207122,
+        "stationary_over_diffusive": 0.875041932828488,
+        "conditional_relative_var_x_cov_qx": {
+          "right_endpoint": [
+            4.922568307762207,
+            8.00536920321346
+          ],
+          "trapezoid": [
+            1.2306420769405517,
+            4.00268460160673
+          ],
+          "clipped_affine_1": [
+            4.8979912928451395,
+            7.965400620550266
+          ],
+          "clipped_affine_4": [
+            1.4895253670964328,
+            2.3021547429566644
+          ]
+        }
+      },
+      "64.0": {
+        "stationary_over_ballistic": 0.030761718749999997,
+        "stationary_over_diffusive": 0.9843749999999999,
+        "conditional_relative_var_x_cov_qx": {
+          "right_endpoint": [
+            32.768,
+            64.0
+          ],
+          "trapezoid": [
+            8.192,
+            32.0
+          ],
+          "clipped_affine_1": [
+            32.60439848663298,
+            63.68046579420503
+          ],
+          "clipped_affine_4": [
+            8.151100997586452,
+            15.920118240124545
+          ]
+        }
+      }
+    },
+    "sample_metric_order": [
+      "q",
+      "x",
+      "q^2",
+      "x^2",
+      "qx",
+      "abs_innovation_ge_3"
+    ],
+    "sampling_contrasts": {
+      "0.1": {
+        "gaussian": [
+          {
+            "difference": 0.006203751687647877,
+            "interval": [
+              -0.0015925059898374882,
+              0.014000009365133244
+            ],
+            "assessment": "within"
+          },
+          {
+            "difference": 0.006610077971635973,
+            "interval": [
+              -0.0010192689473336363,
+              0.014239424890605583
+            ],
+            "assessment": "within"
+          },
+          {
+            "difference": 0.00029075491122406566,
+            "interval": [
+              -0.00890423942164864,
+              0.00948574924409677
+            ],
+            "assessment": "within"
+          },
+          {
+            "difference": -0.002532280745000025,
+            "interval": [
+              -0.011287100791879758,
+              0.006222539301879708
+            ],
+            "assessment": "within"
+          },
+          {
+            "difference": -0.001522085720490049,
+            "interval": [
+              -0.009548907613094699,
+              0.006504736172114601
+            ],
+            "assessment": "within"
+          },
+          {
+            "difference": 1.6268389864808244e-05,
+            "interval": [
+              -0.00034822532032736123,
+              0.0003807621000569777
+            ],
+            "assessment": "within"
+          }
+        ],
+        "clipped_components": [
+          {
+            "difference": 0.006286896895607753,
+            "interval": [
+              -0.001532336289200591,
+              0.014106130080416097
+            ],
+            "assessment": "within"
+          },
+          {
+            "difference": 0.006606144576601631,
+            "interval": [
+              -0.0010343433959217737,
+              0.014246632549125036
+            ],
+            "assessment": "within"
+          },
+          {
+            "difference": 0.0006461855836780092,
+            "interval": [
+              -0.00829247393519608,
+              0.009584845102552099
+            ],
+            "assessment": "within"
+          },
+          {
+            "difference": -0.00226952131185703,
+            "interval": [
+              -0.010761521349170057,
+              0.006222478725455997
+            ],
+            "assessment": "within"
+          },
+          {
+            "difference": -0.0011937071305128041,
+            "interval": [
+              -0.008972732208549543,
+              0.006585317947523934
+            ],
+            "assessment": "within"
+          },
+          {
+            "difference": 1.6268389864808244e-05,
+            "interval": [
+              -0.00034822532032736123,
+              0.0003807621000569777
+            ],
+            "assessment": "within"
+          }
+        ]
+      },
+      "1.0": {
+        "gaussian": [
+          {
+            "difference": 0.005756647542464577,
+            "interval": [
+              -0.002015137045797327,
+              0.013528432130726482
+            ],
+            "assessment": "within"
+          },
+          {
+            "difference": 0.00023142481309375485,
+            "interval": [
+              -0.009236514263794428,
+              0.009699363889981938
+            ],
+            "assessment": "within"
+          },
+          {
+            "difference": 0.0021336957641702667,
+            "interval": [
+              -0.007591174602180088,
+              0.011858566130520621
+            ],
+            "assessment": "within"
+          },
+          {
+            "difference": 0.0034644441468133433,
+            "interval": [
+              -0.010694620986791971,
+              0.017623509280418656
+            ],
+            "assessment": "within"
+          },
+          {
+            "difference": 0.004217981078143751,
+            "interval": [
+              -0.005657015340589808,
+              0.01409297749687731
+            ],
+            "assessment": "within"
+          },
+          {
+            "difference": -0.00022787223513519176,
+            "interval": [
+              -0.0007303202127506367,
+              0.00027457574248025316
+            ],
+            "assessment": "within"
+          }
+        ],
+        "clipped_components": [
+          {
+            "difference": 0.0056855262973928185,
+            "interval": [
+              -0.002064899432864373,
+              0.01343595202765001
+            ],
+            "assessment": "within"
+          },
+          {
+            "difference": 0.00018630760078594777,
+            "interval": [
+              -0.009246993880278293,
+              0.009619609081850188
+            ],
+            "assessment": "within"
+          },
+          {
+            "difference": 0.0023370971794246242,
+            "interval": [
+              -0.007518371844478474,
+              0.012192566203327723
+            ],
+            "assessment": "within"
+          },
+          {
+            "difference": 0.003520111328308345,
+            "interval": [
+              -0.010680204395669343,
+              0.017720427052286034
+            ],
+            "assessment": "within"
+          },
+          {
+            "difference": 0.004258441882672985,
+            "interval": [
+              -0.0056920508664139325,
+              0.014208934631759903
+            ],
+            "assessment": "within"
+          },
+          {
+            "difference": -0.00022787223513519176,
+            "interval": [
+              -0.0007303202127506367,
+              0.00027457574248025316
+            ],
+            "assessment": "within"
+          }
+        ]
+      },
+      "4.0": {
+        "gaussian": [
+          {
+            "difference": -0.005118500965620445,
+            "interval": [
+              -0.012860964325075535,
+              0.002623962393834645
+            ],
+            "assessment": "within"
+          },
+          {
+            "difference": -0.009274788738577936,
+            "interval": [
+              -0.0156981453781415,
+              -0.0028514320990143715
+            ],
+            "assessment": "within"
+          },
+          {
+            "difference": 0.0020128944433440224,
+            "interval": [
+              -0.00694657165427077,
+              0.010972360540958815
+            ],
+            "assessment": "within"
+          },
+          {
+            "difference": 0.0034460234936116857,
+            "interval": [
+              -0.007740354202598079,
+              0.01463240118982145
+            ],
+            "assessment": "within"
+          },
+          {
+            "difference": 0.0022320865518661165,
+            "interval": [
+              -0.004862505935670968,
+              0.0093266790394032
+            ],
+            "assessment": "within"
+          },
+          {
+            "difference": -7.528434451019176e-05,
+            "interval": [
+              -0.00044170762726543274,
+              0.00029113893824504923
+            ],
+            "assessment": "within"
+          }
+        ],
+        "clipped_components": [
+          {
+            "difference": -0.005187773221252879,
+            "interval": [
+              -0.012904249899418376,
+              0.0025287034569126173
+            ],
+            "assessment": "within"
+          },
+          {
+            "difference": -0.009332462665843365,
+            "interval": [
+              -0.0157676132323194,
+              -0.0028973120993673303
+            ],
+            "assessment": "within"
+          },
+          {
+            "difference": 0.0024554694979756833,
+            "interval": [
+              -0.006111873430143709,
+              0.011022812426095076
+            ],
+            "assessment": "within"
+          },
+          {
+            "difference": 0.0033146929083606724,
+            "interval": [
+              -0.008016764861890574,
+              0.014646150678611919
+            ],
+            "assessment": "within"
+          },
+          {
+            "difference": 0.002495580298633001,
+            "interval": [
+              -0.004641050903170914,
+              0.009632211500436916
+            ],
+            "assessment": "within"
+          },
+          {
+            "difference": -7.528434451019176e-05,
+            "interval": [
+              -0.00044170762726543274,
+              0.00029113893824504923
+            ],
+            "assessment": "within"
+          }
+        ]
+      }
+    }
+  },
+  "stationary": {
+    "metric_order": [
+      "cos_y",
+      "q",
+      "q^2",
+      "q_sin_y"
+    ],
+    "reference": [
+      0.330177289532671,
+      0,
+      1,
+      0
+    ],
+    "method_minus_reference": {
+      "frozen_joint/2": [
+        {
+          "difference": -0.18581717131093675,
+          "interval": [
+            -0.19658608221138527,
+            -0.17504826041048824
+          ],
+          "assessment": "outside"
+        },
+        {
+          "difference": 0.10633101441621252,
+          "interval": [
+            0.09202053651812556,
+            0.12064149231429949
+          ],
+          "assessment": "outside"
+        },
+        {
+          "difference": 0.215121181665346,
+          "interval": [
+            0.18132662097834243,
+            0.24891574235234956
+          ],
+          "assessment": "outside"
+        },
+        {
+          "difference": 0.06674990836929413,
+          "interval": [
+            0.05569223024505726,
+            0.077807586493531
+          ],
+          "assessment": "outside"
+        }
+      ],
+      "frozen_joint/1": [
+        {
+          "difference": -0.10125584157503183,
+          "interval": [
+            -0.11121009904040964,
+            -0.09130158410965401
+          ],
+          "assessment": "outside"
+        },
+        {
+          "difference": 0.03726665413189004,
+          "interval": [
+            0.023207843328234036,
+            0.05132546493554604
+          ],
+          "assessment": "inconclusive"
+        },
+        {
+          "difference": 0.09550544662901118,
+          "interval": [
+            0.06660725251444484,
+            0.12440364074357753
+          ],
+          "assessment": "outside"
+        },
+        {
+          "difference": 0.018204425763089647,
+          "interval": [
+            0.006131665536998751,
+            0.03027718598918054
+          ],
+          "assessment": "within"
+        }
+      ],
+      "frozen_joint/0.5": [
+        {
+          "difference": -0.052967295373277296,
+          "interval": [
+            -0.06637403814201444,
+            -0.03956055260454016
+          ],
+          "assessment": "outside"
+        },
+        {
+          "difference": 0.008477499576835329,
+          "interval": [
+            -0.006671837475662166,
+            0.023626836629332824
+          ],
+          "assessment": "within"
+        },
+        {
+          "difference": 0.06352210604247917,
+          "interval": [
+            0.02868127490940394,
+            0.09836293717555439
+          ],
+          "assessment": "inconclusive"
+        },
+        {
+          "difference": 0.0014330152069480903,
+          "interval": [
+            -0.014445855660057641,
+            0.01731188607395382
+          ],
+          "assessment": "within"
+        }
+      ],
+      "frozen_joint/0.25": [
+        {
+          "difference": -0.02779391641341055,
+          "interval": [
+            -0.04231547216632514,
+            -0.01327236066049596
+          ],
+          "assessment": "inconclusive"
+        },
+        {
+          "difference": 0.009526519280752805,
+          "interval": [
+            -0.004241999610185083,
+            0.023295038171690693
+          ],
+          "assessment": "within"
+        },
+        {
+          "difference": -0.0007604448597455585,
+          "interval": [
+            -0.015934577500998214,
+            0.014413687781507095
+          ],
+          "assessment": "within"
+        },
+        {
+          "difference": -0.0004727839673668455,
+          "interval": [
+            -0.011054872922732684,
+            0.010109304987998993
+          ],
+          "assessment": "within"
+        }
+      ],
+      "frozen_joint/0.125": [
+        {
+          "difference": -0.017051874733072188,
+          "interval": [
+            -0.02692287240138719,
+            -0.007180877064757184
+          ],
+          "assessment": "within"
+        },
+        {
+          "difference": 0.0012499649357721394,
+          "interval": [
+            -0.01614055385069233,
+            0.01864048372223661
+          ],
+          "assessment": "within"
+        },
+        {
+          "difference": 0.00975096820315488,
+          "interval": [
+            -0.015960685900042126,
+            0.03546262230635189
+          ],
+          "assessment": "within"
+        },
+        {
+          "difference": 0.011684394811274637,
+          "interval": [
+            -0.00023402667544679227,
+            0.023602816297996064
+          ],
+          "assessment": "within"
+        }
+      ],
+      "split/2": [
+        {
+          "difference": -0.24542845045726647,
+          "interval": [
+            -0.2566862885301559,
+            -0.23417061238437703
+          ],
+          "assessment": "outside"
+        },
+        {
+          "difference": 0.06110757531999246,
+          "interval": [
+            0.03983896765697075,
+            0.08237618298301416
+          ],
+          "assessment": "outside"
+        },
+        {
+          "difference": 0.08804685052536693,
+          "interval": [
+            0.056997677532406116,
+            0.11909602351832774
+          ],
+          "assessment": "outside"
+        },
+        {
+          "difference": -0.09377223539473181,
+          "interval": [
+            -0.10521346270474678,
+            -0.08233100808471684
+          ],
+          "assessment": "outside"
+        }
+      ],
+      "split/1": [
+        {
+          "difference": -0.06545518744196141,
+          "interval": [
+            -0.07712492063524021,
+            -0.05378545424868261
+          ],
+          "assessment": "outside"
+        },
+        {
+          "difference": 0.00048136918343904417,
+          "interval": [
+            -0.01797769760480113,
+            0.018940435971679218
+          ],
+          "assessment": "within"
+        },
+        {
+          "difference": 0.005086343302403429,
+          "interval": [
+            -0.017893154095654673,
+            0.02806584070046153
+          ],
+          "assessment": "within"
+        },
+        {
+          "difference": 0.0045255957271551515,
+          "interval": [
+            -0.00591301706607521,
+            0.014964208520385512
+          ],
+          "assessment": "within"
+        }
+      ],
+      "split/0.5": [
+        {
+          "difference": -0.02703411124789539,
+          "interval": [
+            -0.03743700138996115,
+            -0.01663122110582963
+          ],
+          "assessment": "inconclusive"
+        },
+        {
+          "difference": -0.006321076290245055,
+          "interval": [
+            -0.02353332081523418,
+            0.010891168234744068
+          ],
+          "assessment": "within"
+        },
+        {
+          "difference": 0.0023474143971907446,
+          "interval": [
+            -0.023994793449721465,
+            0.028689622244102955
+          ],
+          "assessment": "within"
+        },
+        {
+          "difference": 0.0034865695747250394,
+          "interval": [
+            -0.011530354983099525,
+            0.018503494132549602
+          ],
+          "assessment": "within"
+        }
+      ],
+      "split/0.25": [
+        {
+          "difference": -0.0031894441394595616,
+          "interval": [
+            -0.012069505297355732,
+            0.005690617018436608
+          ],
+          "assessment": "within"
+        },
+        {
+          "difference": 0.0068560777827918525,
+          "interval": [
+            -0.004694062947762197,
+            0.018406218513345902
+          ],
+          "assessment": "within"
+        },
+        {
+          "difference": 0.003751258021061417,
+          "interval": [
+            -0.015488153093074195,
+            0.02299066913519703
+          ],
+          "assessment": "within"
+        },
+        {
+          "difference": -0.0015639703501650986,
+          "interval": [
+            -0.012600273775397255,
+            0.00947233307506706
+          ],
+          "assessment": "within"
+        }
+      ],
+      "split/0.125": [
+        {
+          "difference": -0.0008025179746809288,
+          "interval": [
+            -0.012393449315453609,
+            0.01078841336609175
+          ],
+          "assessment": "within"
+        },
+        {
+          "difference": 0.0013729532600324933,
+          "interval": [
+            -0.015319671102032846,
+            0.01806557762209783
+          ],
+          "assessment": "within"
+        },
+        {
+          "difference": 0.0013464065926917929,
+          "interval": [
+            -0.022159447470565887,
+            0.024852260655949473
+          ],
+          "assessment": "within"
+        },
+        {
+          "difference": 0.0015315443129132553,
+          "interval": [
+            -0.009980559257343395,
+            0.013043647883169905
+          ],
+          "assessment": "within"
+        }
+      ]
+    },
+    "coarse_minus_half_step": {
+      "frozen_joint/2": [
+        {
+          "difference": -0.08456132973590492,
+          "interval": [
+            -0.0983486403939288,
+            -0.07077401907788106
+          ],
+          "assessment": "outside"
+        },
+        {
+          "difference": 0.06906436028432249,
+          "interval": [
+            0.048894783685162486,
+            0.0892339368834825
+          ],
+          "assessment": "outside"
+        },
+        {
+          "difference": 0.1196157350363348,
+          "interval": [
+            0.06891255650537767,
+            0.17031891356729192
+          ],
+          "assessment": "outside"
+        },
+        {
+          "difference": 0.04854548260620449,
+          "interval": [
+            0.033551763243646844,
+            0.06353920196876213
+          ],
+          "assessment": "inconclusive"
+        }
+      ],
+      "frozen_joint/1": [
+        {
+          "difference": -0.04828854620175453,
+          "interval": [
+            -0.06425308465815319,
+            -0.03232400774535588
+          ],
+          "assessment": "inconclusive"
+        },
+        {
+          "difference": 0.028789154555054708,
+          "interval": [
+            0.010305238730884108,
+            0.047273070379225304
+          ],
+          "assessment": "inconclusive"
+        },
+        {
+          "difference": 0.031983340586532016,
+          "interval": [
+            -0.013624085045215471,
+            0.07759076621827951
+          ],
+          "assessment": "inconclusive"
+        },
+        {
+          "difference": 0.016771410556141557,
+          "interval": [
+            -0.005515091450049157,
+            0.03905791256233227
+          ],
+          "assessment": "inconclusive"
+        }
+      ],
+      "frozen_joint/0.5": [
+        {
+          "difference": -0.02517337895986675,
+          "interval": [
+            -0.045669889937206276,
+            -0.004676867982527217
+          ],
+          "assessment": "inconclusive"
+        },
+        {
+          "difference": -0.0010490197039174773,
+          "interval": [
+            -0.023128051930956073,
+            0.021030012523121117
+          ],
+          "assessment": "within"
+        },
+        {
+          "difference": 0.06428255090222473,
+          "interval": [
+            0.025906897204867385,
+            0.10265820459958208
+          ],
+          "assessment": "inconclusive"
+        },
+        {
+          "difference": 0.0019057991743149363,
+          "interval": [
+            -0.017399302006710596,
+            0.02121090035534047
+          ],
+          "assessment": "within"
+        }
+      ],
+      "frozen_joint/0.25": [
+        {
+          "difference": -0.010742041680338363,
+          "interval": [
+            -0.027326550252420558,
+            0.005842466891743833
+          ],
+          "assessment": "within"
+        },
+        {
+          "difference": 0.008276554344980667,
+          "interval": [
+            -0.014954161564504242,
+            0.03150727025446558
+          ],
+          "assessment": "within"
+        },
+        {
+          "difference": -0.010511413062900439,
+          "interval": [
+            -0.03936064728359413,
+            0.018337821157793255
+          ],
+          "assessment": "within"
+        },
+        {
+          "difference": -0.012157178778641482,
+          "interval": [
+            -0.02696693832474342,
+            0.0026525807674604544
+          ],
+          "assessment": "within"
+        }
+      ],
+      "split/2": [
+        {
+          "difference": -0.17997326301530506,
+          "interval": [
+            -0.19929482134574822,
+            -0.1606517046848619
+          ],
+          "assessment": "outside"
+        },
+        {
+          "difference": 0.060626206136553416,
+          "interval": [
+            0.02618513940003611,
+            0.09506727287307072
+          ],
+          "assessment": "inconclusive"
+        },
+        {
+          "difference": 0.0829605072229635,
+          "interval": [
+            0.03967881249824536,
+            0.12624220194768163
+          ],
+          "assessment": "inconclusive"
+        },
+        {
+          "difference": -0.09829783112188696,
+          "interval": [
+            -0.11103246942353082,
+            -0.0855631928202431
+          ],
+          "assessment": "outside"
+        }
+      ],
+      "split/1": [
+        {
+          "difference": -0.038421076194066026,
+          "interval": [
+            -0.049847886752485075,
+            -0.026994265635646976
+          ],
+          "assessment": "inconclusive"
+        },
+        {
+          "difference": 0.0068024454736841,
+          "interval": [
+            -0.021517068196081637,
+            0.03512195914344984
+          ],
+          "assessment": "inconclusive"
+        },
+        {
+          "difference": 0.002738928905212684,
+          "interval": [
+            -0.027063676302192287,
+            0.032541534112617655
+          ],
+          "assessment": "within"
+        },
+        {
+          "difference": 0.0010390261524301121,
+          "interval": [
+            -0.012834383846508987,
+            0.014912436151369212
+          ],
+          "assessment": "within"
+        }
+      ],
+      "split/0.5": [
+        {
+          "difference": -0.02384466710843583,
+          "interval": [
+            -0.03434941415277849,
+            -0.013339920064093163
+          ],
+          "assessment": "within"
+        },
+        {
+          "difference": -0.013177154073036906,
+          "interval": [
+            -0.03191100441009513,
+            0.005556696264021322
+          ],
+          "assessment": "within"
+        },
+        {
+          "difference": -0.0014038436238706722,
+          "interval": [
+            -0.03679428451189378,
+            0.033986597264152436
+          ],
+          "assessment": "within"
+        },
+        {
+          "difference": 0.005050539924890137,
+          "interval": [
+            -0.011266577077362287,
+            0.02136765692714256
+          ],
+          "assessment": "within"
+        }
+      ],
+      "split/0.25": [
+        {
+          "difference": -0.0023869261647786327,
+          "interval": [
+            -0.015545488344221496,
+            0.010771636014664231
+          ],
+          "assessment": "within"
+        },
+        {
+          "difference": 0.005483124522759358,
+          "interval": [
+            -0.01289273513285092,
+            0.023858984178369638
+          ],
+          "assessment": "within"
+        },
+        {
+          "difference": 0.002404851428369624,
+          "interval": [
+            -0.028905370089052418,
+            0.033715072945791666
+          ],
+          "assessment": "within"
+        },
+        {
+          "difference": -0.0030955146630783537,
+          "interval": [
+            -0.017690144461486475,
+            0.011499115135329767
+          ],
+          "assessment": "within"
+        }
+      ]
+    },
+    "omit_drift": [
+      {
+        "difference": -0.32199796566439576,
+        "interval": [
+          -0.3304859610977289,
+          -0.31350997023106264
+        ],
+        "assessment": "outside"
+      },
+      {
+        "difference": -0.023879594013023784,
+        "interval": [
+          -0.039752156040496006,
+          -0.008007031985551562
+        ],
+        "assessment": "inconclusive"
+      },
+      {
+        "difference": -0.012584605790333298,
+        "interval": [
+          -0.0394476580495967,
+          0.0142784464689301
+        ],
+        "assessment": "within"
+      },
+      {
+        "difference": 0.013454226903548222,
+        "interval": [
+          -0.002017493804581603,
+          0.02892594761167805
+        ],
+        "assessment": "within"
+      }
+    ]
+  },
+  "point_release": {
+    "metric_order": [
+      "delta_z",
+      "delta_z^2",
+      "q_delta_z",
+      "abs_delta_z_gt_2"
+    ],
+    "reference": [
+      -0.29459125987842383,
+      1.8658480075128316,
+      0.9615388398151112,
+      0.13861083984375
+    ],
+    "method_minus_reference": {
+      "frozen_joint/2": [
+        {
+          "difference": -0.07695330081681614,
+          "interval": [
+            -0.10790831459961428,
+            -0.04599828703401801
+          ],
+          "assessment": "inconclusive"
+        },
+        {
+          "difference": -0.19273609852686052,
+          "interval": [
+            -0.25230529318597833,
+            -0.13316690386774271
+          ],
+          "assessment": "inconclusive"
+        },
+        {
+          "difference": -0.20109152677908476,
+          "interval": [
+            -0.23254904804875215,
+            -0.16963400550941737
+          ],
+          "assessment": "outside"
+        },
+        {
+          "difference": -0.0184326171875,
+          "interval": [
+            -0.02590108033403471,
+            -0.010964154040965289
+          ],
+          "assessment": "within"
+        }
+      ],
+      "frozen_joint/1": [
+        {
+          "difference": -0.04386341434607745,
+          "interval": [
+            -0.06640450096341417,
+            -0.021322327728740726
+          ],
+          "assessment": "within"
+        },
+        {
+          "difference": -0.1748349860803036,
+          "interval": [
+            -0.2361214763362134,
+            -0.11354849582439382
+          ],
+          "assessment": "inconclusive"
+        },
+        {
+          "difference": -0.18267414649682856,
+          "interval": [
+            -0.23074570185900561,
+            -0.1346025911346515
+          ],
+          "assessment": "outside"
+        },
+        {
+          "difference": -0.01666259765625,
+          "interval": [
+            -0.024693831687641374,
+            -0.008631363624858628
+          ],
+          "assessment": "within"
+        }
+      ],
+      "frozen_joint/0.5": [
+        {
+          "difference": -0.03497558897276172,
+          "interval": [
+            -0.06870310383588216,
+            -0.001248074109641277
+          ],
+          "assessment": "within"
+        },
+        {
+          "difference": -0.07460879883594877,
+          "interval": [
+            -0.16369194338664983,
+            0.014474345714752299
+          ],
+          "assessment": "inconclusive"
+        },
+        {
+          "difference": -0.08517966911462606,
+          "interval": [
+            -0.128865672046772,
+            -0.04149366618248012
+          ],
+          "assessment": "inconclusive"
+        },
+        {
+          "difference": -0.00885009765625,
+          "interval": [
+            -0.019701632781055065,
+            0.0020014374685550663
+          ],
+          "assessment": "within"
+        }
+      ],
+      "frozen_joint/0.25": [
+        {
+          "difference": -0.00970627960215664,
+          "interval": [
+            -0.03717727461856331,
+            0.017764715414250024
+          ],
+          "assessment": "within"
+        },
+        {
+          "difference": -0.04415063839796389,
+          "interval": [
+            -0.11188586545511169,
+            0.023584588659183905
+          ],
+          "assessment": "within"
+        },
+        {
+          "difference": -0.05730970108579632,
+          "interval": [
+            -0.10183547340743289,
+            -0.01278392876415975
+          ],
+          "assessment": "inconclusive"
+        },
+        {
+          "difference": -0.00579833984375,
+          "interval": [
+            -0.016472077183163587,
+            0.004875397495663587
+          ],
+          "assessment": "within"
+        }
+      ],
+      "frozen_joint/0.125": [
+        {
+          "difference": -0.0023868129114284643,
+          "interval": [
+            -0.026955581050937975,
+            0.022181955228081043
+          ],
+          "assessment": "within"
+        },
+        {
+          "difference": -0.02113106531415511,
+          "interval": [
+            -0.1063304249965735,
+            0.06406829436826328
+          ],
+          "assessment": "within"
+        },
+        {
+          "difference": -0.028297054199120507,
+          "interval": [
+            -0.08898945691069643,
+            0.032395348512455416
+          ],
+          "assessment": "within"
+        },
+        {
+          "difference": -0.001953125,
+          "interval": [
+            -0.012537749545256913,
+            0.008631499545256913
+          ],
+          "assessment": "within"
+        }
+      ],
+      "split/2": [
+        {
+          "difference": -1.1571797532425032,
+          "interval": [
+            -1.2088818305372855,
+            -1.105477675947721
+          ],
+          "assessment": "outside"
+        },
+        {
+          "difference": 4.484731002563969,
+          "interval": [
+            4.305623347590196,
+            4.663838657537741
+          ],
+          "assessment": "outside"
+        },
+        {
+          "difference": 0.11143435897731824,
+          "interval": [
+            0.06610864401276506,
+            0.15676007394187141
+          ],
+          "assessment": "inconclusive"
+        },
+        {
+          "difference": 0.2857666015625,
+          "interval": [
+            0.2738639929914675,
+            0.2976692101335325
+          ],
+          "assessment": "outside"
+        }
+      ],
+      "split/1": [
+        {
+          "difference": -0.30933164252246315,
+          "interval": [
+            -0.34154470544522064,
+            -0.27711857959970565
+          ],
+          "assessment": "outside"
+        },
+        {
+          "difference": 1.1355924839775775,
+          "interval": [
+            1.0449732384722494,
+            1.2262117294829056
+          ],
+          "assessment": "outside"
+        },
+        {
+          "difference": 0.09667347055009623,
+          "interval": [
+            0.05611538759054409,
+            0.13723155350964839
+          ],
+          "assessment": "inconclusive"
+        },
+        {
+          "difference": 0.0980224609375,
+          "interval": [
+            0.08702647847897275,
+            0.10901844339602725
+          ],
+          "assessment": "outside"
+        }
+      ],
+      "split/0.5": [
+        {
+          "difference": -0.07116857811109122,
+          "interval": [
+            -0.11063769307014891,
+            -0.03169946315203352
+          ],
+          "assessment": "inconclusive"
+        },
+        {
+          "difference": 0.26528984078453743,
+          "interval": [
+            0.1753846938819932,
+            0.3551949876870817
+          ],
+          "assessment": "outside"
+        },
+        {
+          "difference": 0.0018189582704223953,
+          "interval": [
+            -0.04065742309456811,
+            0.0442953396354129
+          ],
+          "assessment": "within"
+        },
+        {
+          "difference": 0.02471923828125,
+          "interval": [
+            0.015098248364343793,
+            0.03434022819815621
+          ],
+          "assessment": "within"
+        }
+      ],
+      "split/0.25": [
+        {
+          "difference": -0.03401426597984015,
+          "interval": [
+            -0.0693430731621901,
+            0.001314541202509796
+          ],
+          "assessment": "within"
+        },
+        {
+          "difference": 0.13887756967508574,
+          "interval": [
+            0.04337391899379903,
+            0.23438122035637246
+          ],
+          "assessment": "inconclusive"
+        },
+        {
+          "difference": 0.033537088842372,
+          "interval": [
+            -0.01861947983927699,
+            0.08569365752402099
+          ],
+          "assessment": "within"
+        },
+        {
+          "difference": 0.01361083984375,
+          "interval": [
+            0.004227808505611403,
+            0.022993871181888597
+          ],
+          "assessment": "within"
+        }
+      ],
+      "split/0.125": [
+        {
+          "difference": 0.006173967684343227,
+          "interval": [
+            -0.03011542684686744,
+            0.0424633622155539
+          ],
+          "assessment": "within"
+        },
+        {
+          "difference": 0.03882386431506449,
+          "interval": [
+            -0.048783139873804685,
+            0.12643086850393365
+          ],
+          "assessment": "within"
+        },
+        {
+          "difference": 0.017258932903989783,
+          "interval": [
+            -0.02796523659133627,
+            0.062483102399315836
+          ],
+          "assessment": "within"
+        },
+        {
+          "difference": 0.002685546875,
+          "interval": [
+            -0.006745520620182861,
+            0.012116614370182861
+          ],
+          "assessment": "within"
+        }
+      ]
+    },
+    "coarse_minus_half_step": {
+      "frozen_joint/2": [
+        {
+          "difference": -0.0330898864707387,
+          "interval": [
+            -0.057190710505546555,
+            -0.008989062435930839
+          ],
+          "assessment": "within"
+        },
+        {
+          "difference": -0.017901112446556913,
+          "interval": [
+            -0.0969502882571434,
+            0.06114806336402957
+          ],
+          "assessment": "within"
+        },
+        {
+          "difference": -0.018417380282256222,
+          "interval": [
+            -0.06190099141324741,
+            0.025066230848734966
+          ],
+          "assessment": "within"
+        },
+        {
+          "difference": -0.00177001953125,
+          "interval": [
+            -0.009456105756238347,
+            0.005916066693738347
+          ],
+          "assessment": "within"
+        }
+      ],
+      "frozen_joint/1": [
+        {
+          "difference": -0.008887825373315731,
+          "interval": [
+            -0.04046758635051355,
+            0.022691935603882083
+          ],
+          "assessment": "within"
+        },
+        {
+          "difference": -0.10022618724435482,
+          "interval": [
+            -0.20175098035844835,
+            0.0012986058697387198
+          ],
+          "assessment": "inconclusive"
+        },
+        {
+          "difference": -0.09749447738220249,
+          "interval": [
+            -0.15725074078007936,
+            -0.03773821398432561
+          ],
+          "assessment": "inconclusive"
+        },
+        {
+          "difference": -0.0078125,
+          "interval": [
+            -0.018297736198243285,
+            0.002672736198243285
+          ],
+          "assessment": "within"
+        }
+      ],
+      "frozen_joint/0.5": [
+        {
+          "difference": -0.025269309370605078,
+          "interval": [
+            -0.055689704313243465,
+            0.005151085572033309
+          ],
+          "assessment": "within"
+        },
+        {
+          "difference": -0.030458160437984882,
+          "interval": [
+            -0.1056452979243874,
+            0.044728977048417634
+          ],
+          "assessment": "within"
+        },
+        {
+          "difference": -0.02786996802882974,
+          "interval": [
+            -0.06766142990425333,
+            0.011921493846593856
+          ],
+          "assessment": "within"
+        },
+        {
+          "difference": -0.0030517578125,
+          "interval": [
+            -0.0105467627096352,
+            0.004443247084635201
+          ],
+          "assessment": "within"
+        }
+      ],
+      "frozen_joint/0.25": [
+        {
+          "difference": -0.007319466690728176,
+          "interval": [
+            -0.03811768968124578,
+            0.02347875629978943
+          ],
+          "assessment": "within"
+        },
+        {
+          "difference": -0.02301957308380878,
+          "interval": [
+            -0.08626700223056025,
+            0.040227856062942685
+          ],
+          "assessment": "within"
+        },
+        {
+          "difference": -0.029012646886675812,
+          "interval": [
+            -0.07109240153853198,
+            0.013067107765180358
+          ],
+          "assessment": "within"
+        },
+        {
+          "difference": -0.00384521484375,
+          "interval": [
+            -0.012301284790039063,
+            0.004610855102539063
+          ],
+          "assessment": "within"
+        }
+      ],
+      "split/2": [
+        {
+          "difference": -0.8478481107200401,
+          "interval": [
+            -0.8925013757428281,
+            -0.8031948456972521
+          ],
+          "assessment": "outside"
+        },
+        {
+          "difference": 3.349138518586391,
+          "interval": [
+            3.1508590654560953,
+            3.547417971716687
+          ],
+          "assessment": "outside"
+        },
+        {
+          "difference": 0.014760888427221994,
+          "interval": [
+            -0.043832099435384624,
+            0.07335387628982862
+          ],
+          "assessment": "within"
+        },
+        {
+          "difference": 0.187744140625,
+          "interval": [
+            0.1754320543969171,
+            0.2000562268530829
+          ],
+          "assessment": "outside"
+        }
+      ],
+      "split/1": [
+        {
+          "difference": -0.23816306441137194,
+          "interval": [
+            -0.2785216458574625,
+            -0.19780448296528141
+          ],
+          "assessment": "outside"
+        },
+        {
+          "difference": 0.8703026431930401,
+          "interval": [
+            0.760292454390356,
+            0.9803128319957242
+          ],
+          "assessment": "outside"
+        },
+        {
+          "difference": 0.09485451227967384,
+          "interval": [
+            0.052698814558850685,
+            0.137010210000497
+          ],
+          "assessment": "inconclusive"
+        },
+        {
+          "difference": 0.07330322265625,
+          "interval": [
+            0.061340713344613204,
+            0.0852657319678868
+          ],
+          "assessment": "outside"
+        }
+      ],
+      "split/0.5": [
+        {
+          "difference": -0.037154312131251074,
+          "interval": [
+            -0.07299526472277935,
+            -0.0013133595397227943
+          ],
+          "assessment": "within"
+        },
+        {
+          "difference": 0.1264122711094517,
+          "interval": [
+            0.033154271411961145,
+            0.21967027080694224
+          ],
+          "assessment": "inconclusive"
+        },
+        {
+          "difference": -0.0317181305719496,
+          "interval": [
+            -0.07602337110222597,
+            0.012587109958326764
+          ],
+          "assessment": "within"
+        },
+        {
+          "difference": 0.0111083984375,
+          "interval": [
+            0.003203115428637871,
+            0.01901368144636213
+          ],
+          "assessment": "within"
+        }
+      ],
+      "split/0.25": [
+        {
+          "difference": -0.04018823366418338,
+          "interval": [
+            -0.07310114888197272,
+            -0.007275318446394029
+          ],
+          "assessment": "within"
+        },
+        {
+          "difference": 0.10005370536002126,
+          "interval": [
+            0.009638374246087614,
+            0.1904690364739549
+          ],
+          "assessment": "inconclusive"
+        },
+        {
+          "difference": 0.016278155938382215,
+          "interval": [
+            -0.038172116698722836,
+            0.07072842857548726
+          ],
+          "assessment": "within"
+        },
+        {
+          "difference": 0.01092529296875,
+          "interval": [
+            0.0037242588974843597,
+            0.01812632704001564
+          ],
+          "assessment": "within"
+        }
+      ]
+    },
+    "euler_1/32_minus_1/64": [
+      {
+        "difference": -0.0006965079546565438,
+        "interval": [
+          -0.0009204846117466645,
+          -0.0004725312975664231
+        ],
+        "assessment": "within"
+      },
+      {
+        "difference": -0.0051013505975566475,
+        "interval": [
+          -0.005573077413685519,
+          -0.004629623781427776
+        ],
+        "assessment": "within"
+      },
+      {
+        "difference": -0.00904493483788111,
+        "interval": [
+          -0.009343892672887455,
+          -0.008745977002874763
+        ],
+        "assessment": "within"
+      },
+      {
+        "difference": 6.103515625e-05,
+        "interval": [
+          -0.0007555534593479151,
+          0.0008776237718479151
+        ],
+        "assessment": "within"
+      }
+    ]
+  }
+}

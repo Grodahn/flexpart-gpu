@@ -140,9 +140,9 @@ fn test_canonical_run_exports_its_inputs_and_stays_the_same() {
         assert!(!again.status.success());
         assert!(String::from_utf8_lossy(&again.stderr).contains("needs a new folder"));
     }
-    // The dataset of another case gives another export.
+    // The dataset of another case gives another export. The wind is the same in all three.
     for (a, b) in [(0, 1), (0, 2), (1, 2)] {
-        for name in ["u_m_s", "air_density_kg_m3", "density_gradient_kg_m4"] {
+        for name in ["air_density_kg_m3", "density_gradient_kg_m4"] {
             assert_ne!(
                 at_release[a][name], at_release[b][name],
                 "{name} of cases {a} and {b}"

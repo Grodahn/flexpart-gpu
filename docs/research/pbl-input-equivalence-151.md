@@ -144,8 +144,9 @@ candidate starts at rest (#650). Local and outer time steps are compared in #630
 2. **Density quotient** in the corpus runner: #520 and #113, with the fields of #625.
 3. **w\*** as in the original for the unstable case: #667.
 4. **Initial turbulent state**: #650.
-5. **Vertical rule**: decided, see above. The density pair at the release height still needs equal bits in
-   `meteorology.candidate_transformation`.
+5. **Vertical rule**: decided, see above. It also holds for the
+   [pair at the release height](../input-field-evidence.md#density-pair-at-the-release-height-760) in
+   `meteorology.candidate_transformation`. The values of the candidate are missing.
 
 An ensemble of originals (#57) also needs a seed admission for the revised cases. The current
 [admission list](../corpus-stochastic-admissions-11.2-v1.json) covers the earlier ones only.

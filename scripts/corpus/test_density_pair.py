@@ -19,11 +19,15 @@ sys.path[:0] = [str(ROOT / "scripts" / name) for name in ("corpus", "")]
 
 import density_pair as pair  # noqa: E402
 import generate_pbl_grib as weather  # noqa: E402
+import original_resolved_inputs as exports  # noqa: E402
 import pbl_case_inputs as inputs  # noqa: E402
 
 FIXTURE = ROOT / "fixtures/corpus/original-resolved-151-v1"
 RULE = json.loads(pair.FIXED_PATHS[pair.RULE].read_text(encoding="utf-8"))
 RULE_SHA256 = "d14decf74515720e1257c561795b00ba8f8a034e630f9b66d49e4676c387e94d"
+RELEASE_RULE = json.loads(pair.FIXED_PATHS[pair.RELEASE].read_text(encoding="utf-8"))
+RELEASE_RULE_SHA256 = "28cc6ac5701b3f20acc050b3282a037db3c4b9073a7c35518948805712cfbe94"
+RELEASE_SAMPLES = pair.FIXED_PATHS[pair.RELEASE].with_name("release-samples.json")
 DENSITY, GRADIENT = pair.QUANTITIES
 f32 = inputs.pbl.f32
 
@@ -123,10 +127,35 @@ CONTROLS = {rule.__name__: rule for rule in (dry_density, quotient_on_the_grid, 
                                              zero_gradient)}
 
 
-class DensityPairTest(unittest.TestCase):
-    def judge(self, first, second, rule=RULE):
+def release_height(case):
+    return f32(inputs.case_document(case)["release"]["geometry"]["z_m"])
+
+
+def release_samples(archive):
+    """The pair at the release height for all positions and times of the archived observer traces of #151."""
+    receipt = json.loads((FIXTURE / "observation.json").read_text(encoding="utf-8"))["receipt"]["cases"]
+    cases = {}
+    for case in inputs.CASES:
+        path, height = Path(archive) / case / "observer/trace.txt", release_height(case)
+        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        exports.require(digest == receipt[case]["trace_sha256"], f"{case}: other trace")
+        rows = [line.split() for line in path.read_text(encoding="ascii").splitlines() if line.startswith("630:X")]
+        rows = [(int(point), int(time), *map(exports.single, values)) for _, point, time, z, _, _, _, *values in rows
+                if exports.single(z) == height]
+        cases[case] = {"trace_sha256": digest, "height_m": height,
+                       "samples": [dict(zip(("position", "time_s", *pair.QUANTITIES), row, strict=True)) for row in rows]}
+    return {"schema": "flexpart-gpu.density-pair-release-samples.v1", "issue": 760,
+            "source": "Observer traces of fixtures/corpus/original-resolved-151-v1. Position 1 is the release, 2 to 5 are the "
+                      "corners of the horizontal particle extent.",
+            "cases": cases}
+
+
+class PairTest(unittest.TestCase):
+    @staticmethod
+    def judge(first, second):
+        """All heights up to the highest particle, as in the vertical check."""
         samples = [{sample["height_m"]: sample for sample in document["samples"]} for document in (first, second)]
-        return pair.check(rule, first, second, samples, first["particles"]["height_m"][1], show)
+        return pair.check(RULE, first, second, samples, first["particles"]["height_m"][1], show)
 
     def candidate(self, case, change=lambda case, document: None):
         """The original document as a candidate, with one change. Returns both."""
@@ -139,6 +168,8 @@ class DensityPairTest(unittest.TestCase):
         with self.assertRaisesRegex(Refused, reason):
             self.judge(*self.candidate(case, change))
 
+
+class DensityPairTest(PairTest):
     def test_rule_is_the_registered_one_and_agrees_with_its_basis(self):
         sha = lambda path: hashlib.sha256(path.read_text(encoding="utf-8").encode()).hexdigest()  # noqa: E731
         self.assertEqual(sha(pair.FIXED_PATHS[pair.RULE]), RULE_SHA256)
@@ -236,22 +267,122 @@ class DensityPairTest(unittest.TestCase):
             pair.compare_levels(RULE, first, second, last, show)
 
 
+class ReleaseHeightTest(PairTest):
+    """The same rule for the release height alone, as in the check of the candidate fields."""
+
+    # One wrong rule gives nearly the right gradient at this height. The vertical check refuses it.
+    NOT_SEPARATED = {("PBL-STABLE-004-R2", "quotient_on_the_grid")}
+
+    @staticmethod
+    def judge(first, second):
+        height = release_height(first["case_id"])
+        samples = [{height: sample for sample in document["samples"] if sample["height_m"] == height} for document in (first, second)]
+        return pair.check(RULE, first, second, samples, height, show)
+
+    def test_registration_extends_the_rule_and_holds_no_bound(self):
+        sha = lambda path: hashlib.sha256(path.read_text(encoding="utf-8").encode()).hexdigest()  # noqa: E731
+        self.assertEqual(sha(pair.FIXED_PATHS[pair.RELEASE]), RELEASE_RULE_SHA256)
+        for path, expected in RELEASE_RULE["basis"].items():
+            self.assertEqual(sha(ROOT / path), expected)
+        self.assertEqual(RELEASE_RULE["basis"][pair.FIXED_PATHS[pair.RULE].relative_to(ROOT).as_posix()], RULE_SHA256)
+        self.assertEqual(set(RELEASE_RULE["rule"]), {"levels", "samples", "implementation"})
+        self.assertEqual(set(RELEASE_RULE["proof"]["negative_controls"]["names"]), set(CONTROLS))
+        for case in inputs.CASES:  # The premise of 'not_this_pair': no other density at the release.
+            command = (ROOT / f"fixtures/corpus/fortran/{case}/COMMAND").read_text(encoding="utf-8")
+            self.assertRegex(command, r"IND_SOURCE= +1,")
+            self.assertRegex(command, r"LDIRECT= +1,")
+            self.assertNotIn("LOGVERTINTERP", command.upper())
+
+    def test_original_passes_against_itself_over_position_and_time(self):
+        stored_samples = json.loads(RELEASE_SAMPLES.read_text(encoding="utf-8"))["cases"]
+        observation = json.loads((FIXTURE / "observation.json").read_text(encoding="utf-8"))
+        limit = 2 * RULE["samples"]["operations"]["original"] * float(pair.EPSILON)
+        self.assertEqual(tuple(stored_samples), inputs.CASES)
+        for case, entry in stored_samples.items():
+            with self.subTest(case=case):
+                document, height, samples = original(case), release_height(case), entry["samples"]
+                self.assertEqual(entry["trace_sha256"], observation["receipt"]["cases"][case]["trace_sha256"])
+                self.assertEqual(entry["height_m"], height)
+                self.assertEqual([(s["position"], s["time_s"]) for s in samples],
+                                 [(position, time) for position in range(1, 6) for time in (0, 1800, 3600)])
+                exported = next(sample for sample in document["samples"] if sample["height_m"] == height)
+                self.assertEqual([samples[0][name] for name in pair.QUANTITIES], [exported[name] for name in pair.QUANTITIES])
+                for sample in samples:
+                    exported.update({name: sample[name] for name in pair.QUANTITIES})
+                    self.assertRegex(self.judge(document, document), "NOT by equal bits")
+                for name in pair.QUANTITIES:
+                    values = [abs(sample[name]) for sample in samples]
+                    spread = (max(values) - min(values)) / max(values)
+                    self.assertLessEqual(spread, limit)
+                    self.assertLessEqual(spread, observation["cases"][case]["sample_spread"]["values"][name]["largest_relative"])
+
+    def test_wrong_rules_are_refused_with_one_reported_exception(self):
+        for case in inputs.CASES:
+            for name, change in CONTROLS.items():
+                with self.subTest(case=case, control=name):
+                    if (case, name) not in self.NOT_SEPARATED:
+                        self.refused(case, change, "registered rounding")
+
+    def test_exception_is_smaller_than_the_spread_of_the_original(self):
+        """About 1 epsilon at this height. The other heights of the case refuse the same rule."""
+        samples = json.loads(RELEASE_SAMPLES.read_text(encoding="utf-8"))["cases"]
+        for case, name in self.NOT_SEPARATED:
+            first, second = self.candidate(case, CONTROLS[name])
+            self.judge(first, second)
+            at_release = [next(sample[GRADIENT] for sample in document["samples"] if sample["height_m"] == release_height(case))
+                          for document in (first, second)]
+            values = [sample[GRADIENT] for sample in samples[case]["samples"]]
+            self.assertLess(abs(at_release[1] - at_release[0]), max(values) - min(values))
+            with self.assertRaisesRegex(Refused, "candidate: density_gradient_kg_m4 at .* its own levels"):
+                PairTest.judge(first, second)
+
+    def test_only_what_the_release_reads_is_judged(self):
+        """Rounding passes, more than the bound fails, and a missing or damaged value never passes."""
+        def sample(name, value):
+            def change(case, document):
+                for item in document["samples"]:
+                    if item["height_m"] == release_height(case):
+                        item[name] = value(item[name])
+            return change
+
+        def level(k, value):
+            def change(_, document):
+                values = stored(document, DENSITY)[:]
+                values[k] = value(values[k])
+                store(document, DENSITY, values)
+            return change
+
+        for case in inputs.CASES:
+            with self.subTest(case=case):
+                self.judge(*self.candidate(case, sample(DENSITY, lambda rho: step(rho, 5))))
+                self.refused(case, sample(DENSITY, lambda rho: step(rho, 40)), "candidate: air_density_kg_m3 at 50.0 m")
+                self.refused(case, sample(GRADIENT, lambda g: step(g, 60)), "candidate: density_gradient_kg_m4 at 50.0 m")
+                self.refused(case, level(2, lambda rho: step(rho, 60)), "air_density_kg_m3 of the stored level 6")
+                self.judge(*self.candidate(case, level(3, lambda rho: step(rho, 60))))  # The vertical check judges it.
+                for name in pair.QUANTITIES:
+                    self.refused(case, sample(name, lambda _: float("nan")), "at 50.0 m is not finite")
+                self.refused(case, level(1, lambda _: float("inf")), "not finite")
+                self.refused(case, lambda _, d: d["model_heights_m"].__setitem__(-1, d["model_heights_m"][-1] + 1),
+                             "same stored heights")
+
+
 def main():
-    """Largest difference of each control in units of the bound."""
+    """Largest difference of each control in units of the bound: up to the highest particle, and at the release alone."""
     for case in inputs.CASES:
         for name, change in {"original": lambda case, document: None, **CONTROLS}.items():
             first = original(case)
             second = copy.deepcopy(first) | {"side": "candidate" if name != "original" else "original"}
             change(case, second)
-            print(case, name, shares(first, second))
+            height = release_height(case)
+            print(case, name, shares(first, second, first["particles"]["height_m"][1]), "release",
+                  shares(first, second, height, [height]))
 
 
-def shares(first, second):
+def shares(first, second, top, heights=None):
     """Largest level and sample difference over its bound, by scaling the rule until the check refuses."""
     result = {}
-    top = first["particles"]["height_m"][1]
     last = next(k for k, z in enumerate(first["model_heights_m"]) if z >= top)
-    values = {sample["height_m"]: sample for sample in second["samples"]}
+    values = {sample["height_m"]: sample for sample in second["samples"] if heights is None or sample["height_m"] in heights}
 
     def scaled(factor):
         rule = copy.deepcopy(RULE)
@@ -277,5 +408,7 @@ def shares(first, second):
 if __name__ == "__main__":
     if sys.argv[1:] == ["shares"]:
         main()
+    elif sys.argv[1:2] == ["release-samples"]:
+        print(json.dumps(release_samples(sys.argv[2]), indent=1))
     else:
         unittest.main()

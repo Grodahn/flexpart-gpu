@@ -16,7 +16,8 @@ This is about inputs only. It says nothing about transport parity.
 - Missing or insufficient evidence stays `not_demonstrated`. A mismatch that the gate found stays a mismatch.
 - Values are compared as binary32 words. The only tolerance is the registered #63 rule, and only for values of the
   original against the case, as registered in #151. A new tolerance needs its own registration first.
-  The density pair in the vertical check may differ by [registered rounding](#density-pair-in-the-vertical-check-760).
+  The density pair may differ by registered rounding in the [vertical check](#density-pair-in-the-vertical-check-760) and
+  at the [release height](#density-pair-at-the-release-height-760).
   The initial turbulent velocities alone may be [equal in distribution](#initial-turbulent-velocities-744) instead.
 - Without a record the report has the same bytes as before #673.
 - Covered: forward synthetic cases with uniform wind and turbulence. Convection, deposition, decay and real
@@ -27,7 +28,7 @@ This is about inputs only. It says nothing about transport parity.
 | Field | Artifacts | The checker requires |
 | --- | --- | --- |
 | `meteorology.oracle_transformation` | observation, its registration, the #63 rule, manifest of the pristine original run | The run read the current case, options, weather flags and profile. Every decoded message holds the case value. `calcpar` gives one set of u\*, 1/L, w\* and mixing height in all cells, equal to the case. Values at the particles agree |
-| `meteorology.candidate_transformation` | the above, resolved inputs of both programs | Readback from `corpus-run`: u\*, 1/L, w\* and mixing height equal the original, wind equals the case, density and its gradient at the release height equal the original |
+| `meteorology.candidate_transformation` | the above, resolved inputs of both programs | Readback from `corpus-run`: u\*, 1/L, w\* and mixing height equal the original, wind equals the case, density and its gradient at the release height equal the original (equal bits, or the [density rule](#density-pair-at-the-release-height-760)) |
 | `domain_grid` | original run, resolved inputs of both programs | Both grids are the declared ones in geographic degrees. All positions of all particles of both programs lie inside **both** grids and outside the polar grid of the original. Every quantity of the enabled operators has one value in all cells. Uniform fields alone are refused |
 | `vertical_coordinate` | original run, #63 rule, resolved inputs of both programs, optional [density rule](#density-pair-in-the-vertical-check-760) | Heights above ground. Wind, density and density gradient agree at the ground, the release, the highest particle, at every stored height of either program below it, and halfway between |
 | `representation_differences` | all of the above | No open limitation in the case, **and** the four other fields follow from the same record, all fields are constant between analyses that cover the run, all particles start in the same turbulent state (equal bits, or [equal distribution](#initial-turbulent-velocities-744)), and every declared difference has a check |
@@ -70,8 +71,40 @@ has the largest difference in units of its bound. A value above 1 is refused.
 
 `python scripts/corpus/test_density_pair.py shares` prints it. No value of the candidate exists yet.
 
-**Not covered:** `meteorology.candidate_transformation` still needs equal bits of the pair at the release height. The check
-does not see how a turbulence kernel forms the quotient (#625 D).
+**Not covered:** the check does not see how a turbulence kernel forms the quotient (#625 D).
+
+## Density pair at the release height (#760)
+
+`meteorology.candidate_transformation` applies the same rule and the same code to the release height alone: the stored
+levels from the ground to the first one at or above it, and the one sample of each program. The first local step of the
+original reads the pair with the same two routines as at every other height, so no new number is needed. A
+[second registration](../fixtures/corpus/density-pair-release-760-v1/registration.json) derives this from the source. The
+rule counts only if the record names it as `density_pair_release_rule` **and** the rule itself as `density_pair_rule`.
+Otherwise equal bits are required. u\*, 1/L, w\*, mixing height and wind always need equal bits.
+
+**The original against itself.** The archived traces of #151 hold the pair at 50 m for 5 positions and 3 times in each case.
+All [45 pairs](../fixtures/corpus/density-pair-release-760-v1/release-samples.json) pass. The largest spread is 2.0e-7
+relative.
+
+**Wrong rules at 50 m**, in units of the bound as above:
+
+| Export | Stable | Neutral | Unstable |
+| --- | --- | --- | --- |
+| Export of the original at the release | 0.03 | 0.06 | 0.14 |
+| Dry density | 1297 | 1702 | 2214 |
+| Quotient formed on the grid | **0.08, not refused** | 1.03 | 3.25 |
+| Nearest level | 497 | 981 | 1992 |
+| One-sided gradient | 2.9 | 6.5 | 6.7 |
+| Gradient zero | 1263 | 1257 | 1256 |
+
+**One wrong rule is not separated in the stable case.** There the quotient has almost the same value at the two levels around
+50 m (-8.685e-5 and -8.686e-5 per metre). A quotient formed on the grid therefore changes the gradient by 1.2e-7 of its value,
+about 1 epsilon. The original itself changes by 2.0e-7 between positions and times at this height, and the registered
+operations of a candidate allow 18 epsilon. A bound from the operation count cannot refuse it here. In the neutral case the
+margin is only 3 %. The unstable case separates it (3.25).
+
+This cannot give a wrong verdict of the gate: `vertical_coordinate` refuses this rule in all three cases (65, 129 and 183 times
+the bound), and the gate needs all fields. But `meteorology.candidate_transformation` alone does not exclude it.
 
 ## Initial turbulent velocities (#744)
 

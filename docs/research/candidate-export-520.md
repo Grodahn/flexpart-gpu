@@ -136,8 +136,8 @@ repeated: the 72 documents and the final particles have equal values on each ada
 
 [#642](https://github.com/Grodahn/flexpart-gpu/issues/642) (PR #835) reached `main` after the stored runs and was then merged here. It changes the turbulence of particles
 above the mixing height. All twelve runs were repeated from revision `65016df9` on the same two adapters. The final particles, the ledger, the random counters and the 72 documents
-have the stored values, and the gate gives the same states. So the stored evidence stays. The new runs differ from it only in the execution and in the file hashes that contain it.
-They were not stored.
+have the stored values, and the gate gives the same states. So the stored evidence stays. The new runs differ from it only in the revision and the executable,
+and in the file hashes that contain them. They were not stored.
 
 This is expected: no particle was above the mixing height at the start of a step, and W is zero. The runs therefore say nothing about the rule of #642. The gate of #642 marks a
 particle above the layer with a negative mixing height. The observer removes this sign, which `test_input_observer_reports_the_mixing_height_above_the_layer` checks.

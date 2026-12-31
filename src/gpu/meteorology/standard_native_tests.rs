@@ -621,6 +621,12 @@ fn test_input_observer_reports_the_mixing_height_above_the_layer() {
     for (lane, expected_m) in observed.lanes.iter().zip(&heights) {
         let is_above = lane.slot % 2 == 0;
         assert_eq!(marks[lane.slot][3] < 0.0, is_above, "mark of the gate");
+        // Both runs use the same observer, so only the buffer of the step can show a mix-up of lanes.
+        assert_eq!(
+            marks[lane.slot][3].abs().to_bits(),
+            lane.mixing_height_m.to_bits(),
+            "own lane"
+        );
         assert_eq!(
             lane.mixing_height_m.to_bits(),
             expected_m.to_bits(),

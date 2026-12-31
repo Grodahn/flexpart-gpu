@@ -120,7 +120,7 @@ slots of the batch are written. A run without turbulence has no such pass.
 | u\*, 1/L, mixing height and w\* as in `calcpar` | correct profile values | [#667](https://github.com/Grodahn/flexpart-gpu/issues/667) | integrated with M3 |
 | Release above the mixing height | second branch | [#643](https://github.com/Grodahn/flexpart-gpu/issues/643) | originals recorded, no candidate. The step of #650 must refuse such a release until then. Today it is accepted, and the turbulence moves the particle into the layer. The initial state itself does not read the tropopause ([#651](https://github.com/Grodahn/flexpart-gpu/issues/651)); the steps after it do |
 | First step proposal | adaptive steps only | [#630](https://github.com/Grodahn/flexpart-gpu/issues/630) | blocked. The fixed step of the candidate does not read it |
-| Turbulent velocities along the wind | meaning of `turb_u`, `turb_v` | [#7](https://github.com/Grodahn/flexpart-gpu/issues/7) | open; see the [limits of #635](common-release-state-635.md#limits-and-handoff) |
+| Turbulent velocities along the wind | meaning of `turb_u`, `turb_v` | [#757](turbulence-wind-frame-757.md#implementation) | implemented for canonical weather: both are along and across the wind, so the release writes them without a turn |
 
 ## Decision: equal initial states for #151
 

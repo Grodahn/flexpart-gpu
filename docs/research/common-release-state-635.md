@@ -94,9 +94,9 @@ Microsoft Basic Render Driver, D3D12, `software_wgsl`).
   The index does not depend on local steps or substeps. For a particle that is released later it does depend on the
   number of earlier intervals, so arms with different LSYNCTIME get other default numbers. #630 keeps
   300 s for all arms. The prescribed state avoids the question.
-- **Horizontal frame.** The candidate has no counterpart of `windalign`. For any other wind direction,
-  `turb_u` and `turb_v` have another meaning than in the original. This affects horizontal spread, which
-  [#7](https://github.com/Grodahn/flexpart-gpu/issues/7) owns.
+- **Horizontal frame.** The isolated kernels here have no counterpart of `windalign`, so the mean wind to +x stays a condition of this
+  comparison. In the drivers with canonical weather `turb_u` and `turb_v` are along and across the wind, as in the original
+  ([#757](turbulence-wind-frame-757.md#implementation)).
 - **Table range.** `gasdev1` limits the original numbers to -3 and 3 (`random_mod.f90`). Particle 8 of the default trace
   has w/sigw = 3 exactly. The candidate generator has no such limit. This matters for the distribution in #650.
 - **Reflection sign.** `Particle::new` starts with 1 like the original since

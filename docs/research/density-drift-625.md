@@ -47,8 +47,8 @@ With CTL >= 0.1 and CBLFLAG 0, `D = dsigwdz + (rhograd/rhoa) * sigw` and `r = dt
 | --- | --- |
 | One host value for all particles. Every runner except the benchmark sets zero | #625 D |
 | One pass with a fixed step and four substeps | #630 |
-| The Hanna profile uses the height after the transport. The pair has to use the start height, as `turbulence_inputs.rs` does for the PBL values | #642 |
-| A particle above `h` is brought back into the layer | #642, #643 |
+| The Hanna profile uses the height after the transport. The pair has to use the start height, as `turbulence_inputs.rs` does for the PBL values | #630 |
+| A particle above `h` has only its mean displacement (#642) | #643 |
 | u\* was limited to 1e-4 m/s in every regime; now in the neutral one only | #746 |
 | A non-finite update becomes zero. The Gaussian branch of the original has no guard | #668, which removes the replacement and refuses the step |
 
@@ -151,7 +151,7 @@ the original state before it. This is **no** evidence for several passes in one 
 [Production tests](../../src/gpu/meteorology/turbulence_density_tests.rs) run complete steps of both drivers on synthetic canonical weather. The kernels read
 the pair at the start position and start time, not at the end. Missing fields are refused before anything changes. Damaged fields end the run and move nothing.
 
-**Not covered:** several passes in one step (#630), CBLFLAG 1 (#669), the height of the Hanna profile (#642)
+**Not covered:** several passes in one step (#630), CBLFLAG 1 (#669), the height of the Hanna profile (#630)
 and ensembles (#64).
 
 **Hardware runs**, same adapter, one worker with the measurement lock:

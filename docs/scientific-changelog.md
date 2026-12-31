@@ -3,6 +3,26 @@
 Track physics-affecting changes to flexpart-gpu. Every PR that modifies
 shaders, physics kernels, or advection logic must add an entry here.
 
+## The mean wind may carry a particle out of the boundary layer (#642)
+
+**Impact**: every run with turbulence in which a particle is above the mixing height, forward and backward. A particle that stays in the layer
+keeps its bits, and so do deterministic runs.
+**Files**: `src/shaders/{pbl_sample_gate,turbulence_lane_inputs,langevin_fused,hanna_params,langevin_update}.wgsl`, `src/gpu/turbulence_inputs.rs`,
+`src/bin/standard-run/run.rs`
+
+A particle above the mixing height h was reflected and clamped into the layer by the turbulence of the same step. FLEXPART 11.2 treats h as the
+border of a regime (`advance_mod.f90:208-234, 630-637`). Now a particle that starts a step above h, or that the wind carries above it, gets no
+turbulence of the layer. Its velocities and its sign stay as they are until it returns. The reflection at h inside a substep is unchanged.
+
+**Deviation**: above h a particle has only its mean displacement, because the turbulence there is missing (#643). `standard-run` lists this in each
+receipt. In the step in which a particle leaves, the original makes a turbulent update before the mean displacement; the candidate moves with
+the wind first and makes none (#630). With host winds the horizontal velocities still act above h (until #117).
+
+The gate marks a start above h with a negative mixing height in its own buffer. An observation of a run has the height without that mark.
+
+**Validation**: [136 original rows in both production drivers](research/pbl-vertical-boundaries-62.md#exit-from-the-layer-adopted-642). One registered comparison
+failed because it named a wrong number of substeps; its replacement is documented there. No ensemble and no parity claim.
+
 ## The horizontal turbulence acts along and across the wind (#757)
 
 **Impact**: every run with turbulence on canonical weather, forward and backward. Runs with host winds and deterministic runs keep their bits.
@@ -161,7 +181,7 @@ They now read the sample of P6a at the start position and start time (`advance_m
 - Random numbers, their addresses, the Hanna and Langevin formulas and the substeps are the same.
 
 **Deviation**: host surface fields still give one grid at the step time instead of both analyses (until #117). The profile uses the height
-after the transport (#642). The original clamps a position outside the grid and does not check values.
+after the transport (#630). The original clamps a position outside the grid and does not check values.
 [Contract](canonical-timeloop-meteorology.md#boundary-layer-values-at-the-particles-113).
 
 **Measured**: revision `18e6937c` against `193db8f0` on the MX150 (Vulkan, driver 582.42), one seed. The synthetic corpus cases have uniform
@@ -367,8 +387,8 @@ reflected at most once, at 0 or at h, and not clamped (`turbulence_mod.f90:159-1
 ten times between 0.01 m and h, which lifted it by 0.02 m at every ground reflection. The option
 `langevin_min_height_m` is removed. Version 1 of the candidate profile records its value as retired.
 
-**Deviation**: a particle that starts a substep above h is still brought back into the layer, because the transport
-above the boundary layer is missing (#642, #643). The original does not enter this routine there.
+**Deviation** (ended by #642): a particle that starts a substep above h is still brought back into the layer. The original does not
+enter this routine there.
 
 **Validation**: against the unmodified 11.2 routine the sign and the velocity memory of all 792 traced substeps are
 inside the registered tolerance, and the height in 790. The other two are the registered cancellations. A run of the

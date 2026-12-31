@@ -960,6 +960,17 @@
    "comparison": "Registered rule and bound in registration.json. device-rows.json has the original rows of the device test, no device result. Exact raw bytes for regeneration."
   },
   {
+   "id": "PHYS-PBL-EXIT-642",
+   "title": "Registered comparison of the exit from the boundary layer with the original rows of #62 and #643",
+   "kind": "paired_candidate_evidence",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "fixtures/turbulence/pbl-exit-642-v1/"
+   ],
+   "sha256": "a53ff28b20ebe70dba36026e6a5114174c863f69fd0320f4cc53890e949c63bf",
+   "comparison": "Rows, bounds and wrong rules in registration.json. amendment-1.json records the registered comparison that failed, its cause and the replacement. The original rows are in the two other fixtures."
+  },
+  {
    "id": "MET-TROPOPAUSE-651",
    "title": "Thermal tropopause height of calcpar on FLEXPART 11.2",
    "kind": "direct_routine_oracle",

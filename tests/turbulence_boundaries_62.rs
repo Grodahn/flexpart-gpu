@@ -3,7 +3,7 @@
 //! The original values and the compared cases come from
 //! `fixtures/turbulence/vertical-boundaries-62-v1`. This target measures the substep boundary of
 //! the production turbulence kernels only; the surrounding `advance` chain of the same fixture
-//! belongs to the production driver and is not dispatched here.
+//! belongs to the production driver and is not dispatched here (`pbl_exit_tests.rs`, #642).
 //!
 //! The production kernels carry the sign of a reflection (B1, #640), reflect at the ground (B2) and
 //! reflect once after `mod(delz, h)` (B3, #641), all as the original does.
@@ -174,7 +174,7 @@ fn prescribed_source() -> String {
         "let eta = select_eta_w(sub,\n                particle.mass[0], particle.mass[1], particle.mass[2], particle.mass[3]);",
     );
     // Every reflection of the shared source writes the sign -1 into its result.
-    let source = replace(&source, 4, ", -1);", ", counted_reflection());");
+    let source = replace(&source, 2, ", -1);", ", counted_reflection());");
     let source = replace(
         &source,
         1,
@@ -613,25 +613,26 @@ fn test_turbulence_boundaries_production_against_original() {
     );
 }
 
-/// The original has no turbulence substep that starts above h. Until #642 and #643 the candidate
-/// brings such a particle back into the layer, as before #641. A single reflection at h would place
-/// the higher ones below the ground.
+/// The original has no turbulence substep that starts above h (#642).
 #[test]
-fn test_turbulence_boundaries_start_above_the_layer_returns_into_it() {
+fn test_turbulence_boundaries_start_above_the_layer_changes_nothing() {
     let ctx = gpu_context::open().expect("device execution required");
     let cases = read_cases();
     let pbl = boundary_layer(&cases);
     let production = LangevinFusedDispatchKernel::new(&ctx);
-    let factors = [1.001_f32, 1.5, 2.5, 7.3, 40.0];
+    // The first factor is the next binary32 number above h, and the last lane of a regime starts at h.
+    let factors = [1.0 + f32::EPSILON, 1.5, 2.5, 7.3, 40.0, 1.0];
     let starts: Vec<Particle> = (0..cases.regimes.len())
         .flat_map(|regime| factors.map(|factor| (regime, factor)))
         .map(|(regime, factor)| {
-            particle(&Lane {
+            let mut start = particle(&Lane {
                 regime,
                 start_m: factor * cases.regimes[regime][3],
-                w_over_sigw: 0.0,
-                icbt: 1,
-            })
+                w_over_sigw: 0.8,
+                icbt: -1,
+            });
+            (start.turb_u, start.turb_v) = (0.4, -0.3);
+            start
         })
         .collect();
     for substeps in [1, 4] {
@@ -642,15 +643,67 @@ fn test_turbulence_boundaries_start_above_the_layer_returns_into_it() {
         };
         let fused = run_fused(&ctx, &pbl, &production, &starts, step, [0; 4]);
         let separated = run_separated(&ctx, &pbl, &starts, step, [0; 4]);
-        for (index, (end, other)) in fused.iter().zip(&separated).enumerate() {
-            let h = cases.regimes[index / factors.len()][3];
-            assert!(
-                (0.0..=h).contains(&end.pos_z),
-                "lane {index}: {}",
-                end.pos_z
+        for (index, start) in starts.iter().enumerate() {
+            let is_above = factors[index % factors.len()] > 1.0;
+            for end in [&fused[index], &separated[index]] {
+                let is_equal = bytemuck::bytes_of(end) == bytemuck::bytes_of(start);
+                assert_eq!(is_equal, is_above, "lane {index}: {} m", end.pos_z);
+                let h = cases.regimes[index / factors.len()][3];
+                assert!(is_above || (0.0..=h).contains(&end.pos_z));
+            }
+        }
+    }
+}
+
+/// What the original does in `escape` before its mean step of the same pass (#642, #630).
+///
+/// The candidate moves with the wind first, and then the particle is above h without this update. The
+/// difference between both ends is this turbulent displacement and nothing else.
+///
+/// The original rows of the chain have one substep: their driver kept the `ifine` of its section
+/// before. The registered comparison with four substeps therefore failed, and it still must
+/// (`fixtures/turbulence/pbl-exit-642-v1/amendment-1.json`).
+#[test]
+fn test_turbulence_boundaries_attribute_the_end_of_an_escape_to_the_order_of_the_step() {
+    let ctx = gpu_context::open().expect("device execution required");
+    let mut pbl = PblState::new(1, 1);
+    pbl.ustar.fill(0.5);
+    pbl.oli.fill(0.000_976_562_5);
+    pbl.hmix.fill(800.0);
+    let start = particle(&Lane {
+        regime: 0,
+        start_m: 795.0,
+        w_over_sigw: 0.0,
+        icbt: 1,
+    });
+    // The mass lanes are the random numbers. All of the original are zero.
+    let kernel = diagnostic_kernel(&ctx, "vertical_boundary_escape", &prescribed_source());
+    let output = fixture("output.txt");
+    for (substeps, is_original) in [(1, true), (4, false)] {
+        let step = LangevinStep {
+            dt_seconds: 300.0,
+            rho_grad_over_rho: 0.0,
+            n_substeps: substeps,
+        };
+        let end = run_fused(&ctx, &pbl, &kernel, &[start], step, [0; 4])[0];
+        let turbulent_m = f64::from(end.pos_z) - f64::from(start.pos_z);
+        for (case, wind_m_s) in [("escape", 0.5), ("escape-slow", 0.05)] {
+            let mut rows = output
+                .lines()
+                .filter(|line| line.starts_with(&format!("A {case} 1 ")));
+            let words: Vec<&str> = rows.next().expect("a row").split_whitespace().collect();
+            let [height_m, w_over_sigw] = [4, 7].map(|k| words[k].parse::<f64>().expect("number"));
+            let candidate_m = f64::from(end.pos_z) + 300.0 * wind_m_s;
+            println!(
+                "VERTICAL-BOUNDARY-ESCAPE: {case}, {substeps} substeps: turbulent part \
+                 {turbulent_m:.6} m, with the mean step {candidate_m:.6} m, original \
+                 {height_m:.6} m; w/sigw {:.9}, original {w_over_sigw:.9}",
+                end.turb_w
             );
-            assert!(matches!(end.cbt, -1 | 1));
-            assert_eq!(bytemuck::bytes_of(end), bytemuck::bytes_of(other));
+            let is_equal = within(candidate_m, height_m, HEIGHT_M)
+                && within(f64::from(end.turb_w), w_over_sigw, VELOCITY_M_S);
+            assert_eq!(is_equal, is_original, "{case}, {substeps} substeps");
+            assert_eq!((words[8], end.cbt), ("1", 1));
         }
     }
 }

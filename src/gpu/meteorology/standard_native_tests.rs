@@ -291,6 +291,64 @@ fn test_standard_native_pbl_observer_is_neutral() {
     assert!(run(Input::CanonicalOnly) == run(Input::Observed));
 }
 
+/// The gate marks a particle above the layer with the sign of its mixing height (#642). An observation
+/// has the height itself, equal to the one of a particle in the layer at the same place.
+#[test]
+fn test_standard_native_observer_reports_the_mixing_height_above_the_layer() {
+    let ctx = device();
+    let observe = |above_m: Option<f32>| {
+        let mut driver = driver(&ctx, ForwardTimeLoopMode::Standard);
+        let stream = stream(&ctx, snapshots()).with_pbl_surface().unwrap();
+        let mut stream = pollster::block_on(stream.with_air_density()).unwrap();
+        let bracket = pollster::block_on(stream.next_bracket()).unwrap().unwrap();
+        let mut slot = CanonicalMeteorologySlot::default();
+        let prepared = driver
+            .prepare_canonical_meteorology(bracket.canonical().unwrap(), &mut slot)
+            .unwrap();
+        let owners = Arc::clone(prepared.resources());
+        drop(prepared);
+        let forcing = ForwardStepForcing::default();
+        // The first step releases the particles.
+        pollster::block_on(driver.run_timestep_observing_pbl(&owners, &forcing)).unwrap();
+        if let Some(height_m) = above_m {
+            let mut particles = pollster::block_on(driver.test_raw_particles());
+            for particle in particles.iter_mut().step_by(2) {
+                particle.pos_z = height_m;
+            }
+            driver.test_prescribe_particles(&particles);
+        }
+        let (_, observation) =
+            pollster::block_on(driver.run_timestep_observing_pbl(&owners, &forcing)).unwrap();
+        let marks: Vec<[f32; 4]> = pollster::block_on(crate::gpu::download_buffer_typed(
+            driver.meteorology_context(),
+            driver.test_turbulence_sampling().unwrap().test_pbl_values(),
+            PARTICLES,
+            "marked mixing heights",
+        ))
+        .unwrap();
+        (observation.expect("a transport step"), marks)
+    };
+    let (inside, _) = observe(None);
+    let heights = inside.lanes.iter().map(|lane| lane.mixing_height_m);
+    let layer_m = heights.fold(0.0, f32::max);
+    let top_m = *inside.wind_model_heights_agl_m.last().unwrap();
+    assert!(layer_m < top_m, "{layer_m} m, {top_m} m");
+    let (observed, marks) = observe(Some(f32::midpoint(layer_m, top_m)));
+    assert_eq!(observed.lanes.len(), PARTICLES);
+    for (lane, reference) in observed.lanes.iter().zip(&inside.lanes) {
+        let is_above = lane.slot % 2 == 0;
+        assert_eq!(marks[lane.slot][3] < 0.0, is_above, "mark of the gate");
+        assert_eq!(
+            lane.mixing_height_m.to_bits(),
+            reference.mixing_height_m.to_bits(),
+            "slot {}: {} m",
+            lane.slot,
+            lane.mixing_height_m
+        );
+        assert_eq!(lane.height_agl_m > lane.mixing_height_m, is_above);
+    }
+}
+
 /// Nothing was released, moved or recorded.
 fn assert_untouched(driver: &ForwardTimeLoopDriver, name: &str) {
     assert!(driver.test_operator_trace().is_empty(), "{name}");

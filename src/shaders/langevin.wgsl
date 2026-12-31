@@ -169,7 +169,8 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(num_workgroups) 
         return;
     }
 
-    // The first stage wrote no profile for this lane and has already failed the run (#113).
+    // The first stage wrote no profile: the particle is above the layer (#642), or the run has failed
+    // already (#113).
     if (!(hanna_params[particle_id].h > 0.0)) {
         return;
     }

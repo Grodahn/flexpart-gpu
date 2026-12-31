@@ -731,3 +731,6 @@ fn test_turbulence_top_backward_driver_with_settling_ends_the_trajectory() {
 fn test_turbulence_top_backward_driver_without_settling_places_the_particle() {
     backward_run(false);
 }
+
+#[path = "pbl_exit_tests.rs"]
+mod pbl_exit_tests;

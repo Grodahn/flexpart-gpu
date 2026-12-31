@@ -33,8 +33,9 @@ def perfect_candidate(original, declared):
     candidate["grid"] = {key: domain[key] for key in ("nx", "ny", "dx_deg", "dy_deg", "xlon0_deg", "ylat0_deg")}
     for field in (*candidate["surface"].values(), *candidate["levels"].values()):
         field["cells"] = domain["nx"] * domain["ny"] * 2
-    candidate["samples"] = [sample | {"x": x, "y": 0.0, "time_s": time}
-                            for x in range(5) for time in (0, 1800, 3600) for sample in original["samples"]]
+    candidate["samples"] = [sample | {"x": x, "y": y, "time_s": time}
+                            for x, y in sorted(regional.sampled_positions(original, domain))
+                            for time in regional.SAMPLE_TIMES_S for sample in original["samples"]]
     return candidate
 
 
@@ -56,7 +57,8 @@ class Criteria(unittest.TestCase):
             "heights": change(("model_heights_m", 5), next_word),
             "surface": change(("surface", "mixing_height_m", "max", 0), next_word),
             "wind": change(("levels", "u_m_s", "min", 7), next_word),
-            "density_levels": change(("levels", "air_density_kg_m3", "max", 30), next_word),
+            "uniform": change(("levels", "air_density_kg_m3", "max", 30), next_word),
+            "density_levels": change(("levels", "air_density_kg_m3", "min", 30), lambda v: v * (1 + 3e-6)),
             "density_samples": change(("samples", 20, "density_gradient_kg_m4"), lambda v: v * 1.01),
         }
         for case in regional.CASES:
@@ -71,7 +73,7 @@ class Criteria(unittest.TestCase):
             self.assertIsNotNone(regional.compare(original, fewer, declared)["density_samples"])
             partial = copy.deepcopy(candidate)
             partial["surface"]["mixing_height_m"]["cells"] -= 1
-            self.assertIsNotNone(regional.compare(original, partial, declared)["surface"])
+            self.assertIsNotNone(regional.compare(original, partial, declared)["uniform"])
             for other in set(regional.CASES) - {case}:
                 self.assertIsNotNone(regional.compare(documents(other)[0], candidate, declared)["heights"])
 

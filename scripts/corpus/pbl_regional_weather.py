@@ -39,6 +39,7 @@ FLUXES = (146, 176, 180, 181)
 ORIGINAL_MOTION, REGIONAL_MOTION = 135, 77
 SURFACE_FIELDS = ("friction_velocity_m_s", "inv_obukhov_length_per_m", "convective_velocity_scale_m_s", "mixing_height_m")
 WIND = ("u_m_s", "v_m_s", "w_m_s")
+SAMPLE_TIMES_S = (0, 1800, 3600)
 
 
 def require(condition, detail):
@@ -342,14 +343,26 @@ def check(case, dataset, original_folder):
 # ---------------------------------------------------------------- compare
 
 
+def sampled_positions(original, domain):
+    """Release point and corners of the particle extent in grid units, as the device test forms them."""
+    lon, lat = original["particles"]["lon_deg"], original["particles"]["lat_deg"]
+
+    def cell(degrees, axis):
+        units = (degrees - domain[f"{axis[0]}0_deg"]) / domain[f"{axis[1]}_deg"]
+        return round(units * 2**20) / 2**20
+    # Corners of an extent that ends at the release point coincide with it.
+    return {(cell(x, ("xlon", "dx")), cell(y, ("ylat", "dy"))) for x, y in [(10.0, 10.0), *((x, y) for x in lon for y in lat)]}
+
+
 def compare(original, candidate, case):
     """Apply the registered criteria to a device readback. Each criterion has its first failure or None."""
-    rules = [load(path) for path in density_pair.FIXED_PATHS.values()]
+    rule = load(density_pair.FIXED_PATHS[density_pair.RULE])
     results = {}
 
     def criterion(name, function):
         try:
-            results[name] = function() and None
+            function()
+            results[name] = None
         except AssertionError as error:
             results[name] = str(error)
 
@@ -368,80 +381,113 @@ def compare(original, candidate, case):
         for k, (a, b) in enumerate(pairs):
             show(word(a) == word(b), f"height {k}: original {a}, candidate {b}")
 
-    cells = candidate["grid"]["nx"] * candidate["grid"]["ny"] * len(candidate["analysis_times_s"])
+    def uniform():
+        # Numbers, as the check of #52 compares them: both signs of zero are one value. ``wind`` compares words.
+        cells = candidate["grid"]["nx"] * candidate["grid"]["ny"] * len(candidate["analysis_times_s"])
+        for name, field in {**candidate["surface"], **candidate["levels"]}.items():
+            show(field["cells"] == cells, f"{name} covers {field['cells']} of {cells} cells")
+            for k, (low, high) in enumerate(zip(field["min"], field["max"], strict=True)):
+                show(low == high, f"{name} [{k}] goes from {low} to {high}")
 
     def equal_words(group, names):
         for name in names:
-            a, b = original[group][name], candidate[group][name]
-            show(b["cells"] == cells, f"{name} covers {b['cells']} of {cells} cells")
-            show(len(a["min"]) == len(b["min"]) == len(b["max"]), f"{name} has another number of levels")
-            for k, (x, low, high) in enumerate(zip(a["min"], b["min"], b["max"])):
+            a, b = original[group][name]["min"], candidate[group][name]
+            show(len(a) == len(b["min"]) == len(b["max"]), f"{name} has another number of levels")
+            for k, (x, low, high) in enumerate(zip(a, b["min"], b["max"])):
                 show(word(x) == word(low) == word(high), f"{name} [{k}]: original {x}, candidate {low} to {high}")
 
-    def pair(z_top, selected):
-        by_height = {sample["height_m"]: sample for sample in original["samples"]}
-        for (x, y, time), values in stations.items():
-            missing = [z for z in selected if z not in values]
-            show(not missing, f"no candidate sample at {missing[:2]} for cell {x}, {y} and {time} s")
-            density_pair.check(rules[0], original, candidate,
-                               [{z: source[z] for z in selected} for source in (by_height, values)], z_top, show)
+    def density_levels():
+        show(original["model_heights_m"] == candidate["model_heights_m"], "the density rule needs the same stored heights")
+        density_pair.compare_levels(rule, original, candidate, len(original["model_heights_m"]) - 1, show)
 
-    stations = {}
-    for sample in candidate["samples"]:
-        stations.setdefault((sample["x"], sample["y"], sample["time_s"]), {})[sample["height_m"]] = sample
-    original_heights = [sample["height_m"] for sample in original["samples"]]
+    def density_samples(top, heights):
+        by_height = {sample["height_m"]: sample for sample in original["samples"]}
+        stations = {}
+        for sample in candidate["samples"]:
+            stations.setdefault((sample["x"], sample["y"], sample["time_s"]), {})[sample["height_m"]] = sample
+        expected = {(x, y, time) for x, y in sampled_positions(original, case["domain"]) for time in SAMPLE_TIMES_S}
+        show(stations.keys() == expected, f"samples at {len(stations)} positions and times, {len(expected)} are required")
+        for (x, y, time), values in stations.items():
+            missing = [z for z in heights if z not in values]
+            show(not missing, f"no candidate sample at {missing[:2]} for cell {x}, {y} and {time} s")
+            density_pair.check(rule, original, candidate, [{z: source[z] for z in heights} for source in (by_height, values)],
+                               top, show)
+
     release = struct.unpack("<f", struct.pack("<f", case["release"]["geometry"]["z_m"]))[0]
     criterion("grid", grid)
     criterion("heights", heights)
+    criterion("uniform", uniform)
     criterion("surface", lambda: equal_words("surface", SURFACE_FIELDS))
     criterion("wind", lambda: equal_words("levels", WIND))
-
-    def density_levels():
-        for name in density_pair.QUANTITIES:
-            show(candidate["levels"][name]["cells"] == cells, f"{name} does not cover all cells")
-        show(original["model_heights_m"] == candidate["model_heights_m"], "the density rule needs the same stored heights")
-        density_pair.compare_levels(rules[0], original, candidate, len(original["model_heights_m"]) - 1, show)
-
-    def density_samples():
-        show(len(stations) == 15, f"{len(stations)} of 15 positions and times")
-        pair(original["particles"]["height_m"][1], original_heights)
-
     criterion("density_levels", density_levels)
-    criterion("density_samples", density_samples)
-    criterion("release_height", lambda: (show(stations, "no samples"), pair(release, [release]))[1])
+    criterion("density_samples", lambda: density_samples(
+        original["particles"]["height_m"][1], [sample["height_m"] for sample in original["samples"]]))
+    criterion("release_height", lambda: density_samples(release, [release]))
     return results
 
 
 def differences(original, candidate):
-    """Numbers without a criterion: words of the pair and wind samples of the scalar query route."""
-    report = {}
-    for name in density_pair.QUANTITIES:
+    """Numbers without a verdict of their own."""
+    report = {"surface": {name: {"original": original["surface"][name]["min"][0], "candidate": candidate["surface"][name]["min"][0]}
+                          for name in SURFACE_FIELDS}}
+    for name in (*WIND, *density_pair.QUANTITIES):
         pairs = list(zip(original["levels"][name]["min"], candidate["levels"][name]["min"]))
         report[name] = {"levels": len(pairs), "equal_words": sum(word(a) == word(b) for a, b in pairs),
-                        "largest_relative_difference": max(abs(b - a) / abs(a) for a, b in pairs)}
+                        "equal_numbers": sum(a == b for a, b in pairs),
+                        "largest_difference": max(abs(b - a) for a, b in pairs)}
     for name in WIND:
         expected = original["samples"][0][name]
         values = [sample[name] for sample in candidate["samples"]]
         report[f"sampled_{name}"] = {"samples": len(values), "other_words": sum(word(v) != word(expected) for v in values),
+                                     "other_numbers": sum(v != expected for v in values),
                                      "largest_difference": max(abs(v - expected) for v in values)}
     return report
 
 
-def compare_file(path):
+def surface_rounding(case, dataset, original, candidate):
+    """Diagnosis, no criterion: the rule of #667 for the derivation of the surface fields, for this column.
+
+    Its method and its numbers per operation are older than this comparison and are used unchanged, but it
+    was applied here only after the registered criterion of equal words had failed.
+    """
+    sys.path.insert(0, str(ROOT / "scripts/turbulence"))
+    import calcpar_real as rule
+    rule.device.Bounded.rule = load(rule.device.DOCUMENT)["epsilons"]
+    # Every cell of both analyses has the same words (``check``), so one column is enough.
+    fields, levels, count = rule.read_analysis(dataset / load(dataset / "dataset.json")["analyses"][0]["file"])
+    paths = rule.admissible(rule.column(fields, count, 0, 0), levels)
+    order = ("friction_velocity_m_s", "inv_obukhov_length_per_m", "convective_velocity_scale_m_s", "mixing_height_m")
+    words = [[document["surface"][name]["min"][0] for name in order] for document in (original, candidate)]
+    accepted = [path for path in paths if path in rule.matching(words[0], paths) and path in rule.matching(words[1], paths)
+                and all(abs(a - b) <= bound for a, b, bound in zip(*words, path[7:]))]
+    share = {name: abs(a - b) / bound if bound else float(a != b)
+             for name, a, b, bound in zip(order, *words, accepted[0][7:])} if accepted else None
+    return {"admissible_results": len(paths), "accepted": bool(accepted), "share_of_the_bound": share}
+
+
+# The first criterion that each control has to fail. ``surface_rounding`` stands for the #667 diagnosis.
+CONTROLS = {"wrong_flux_sign": "surface_rounding", "other_column": "heights", "changed_cell": "uniform"}
+
+
+def compare_file(path, datasets):
     readback = load(path)
-    case = readback["case_id"]
+    case, control = readback["case_id"], readback.get("control")
     registration()
+    require(readback["dataset_sha256"] == load(datasets / case / "dataset.json")["dataset_sha256"], f"{path}: other dataset")
     original, declared = load(original_path(case)), load(ROOT / f"fixtures/corpus/cases/{case}.json")
     results = compare(original, readback, declared)
-    controls = {}
-    for other in CASES:
-        if other != case:
-            verdict = compare(load(original_path(other)), readback, declared)
-            controls[f"wrong_case:{other}"] = verdict["heights"]
-    return {"case_id": case, "adapter": readback["adapter"], "revision": readback["revision"],
-            "dataset_sha256": readback["dataset_sha256"], "readback_sha256": sha256(path), "criteria": results,
-            "reported": differences(original, readback), "wrong_case_heights": controls,
-            "state": "PASS" if not any(results.values()) and all(controls.values()) else "FAIL"}
+    rounding = surface_rounding(case, datasets / case, original, readback)
+    report = {"case_id": case, "control": control, "adapter": readback["adapter"], "revision": readback["revision"],
+              "dataset_sha256": readback["dataset_sha256"], "readback_sha256": sha256(path), "criteria": results,
+              "failed": [name for name, failure in results.items() if failure]}
+    if control:
+        expected = CONTROLS[control]
+        refused = not rounding["accepted"] if expected == "surface_rounding" else results[expected] is not None
+        return report | {"must_fail": expected, "refused": refused, "state": "REFUSED" if refused else "FAIL"}
+    others = {other: compare(load(original_path(other)), readback, declared)["heights"] for other in CASES if other != case}
+    require(all(others.values()), f"{case}: the heights do not separate the cases")
+    return report | {"reported": differences(original, readback), "diagnosis_surface_rounding_667": rounding,
+                     "wrong_case_heights": others, "state": "FAIL" if report["failed"] else "PASS"}
 
 
 def main(argv=None):
@@ -457,6 +503,9 @@ def main(argv=None):
     command = commands.add_parser("compare")
     command.add_argument("readbacks", type=Path, nargs="+")
     command.add_argument("--output", type=Path)
+    command.add_argument("--datasets", type=Path, default=REGISTRATION.parent)
+    command.add_argument("--open", nargs="+", default=[], metavar="CRITERION",
+                         help="exit 0 although these criteria fail. The report keeps the state FAIL")
     args = parser.parse_args(argv)
     if args.command == "prepare":
         reports = [prepare(case, args.calc_etadot.resolve(), args.flex_extract.resolve(), args.output.resolve()) for case in CASES]
@@ -470,8 +519,10 @@ def main(argv=None):
             reports.append(check(case, args.datasets / case, args.work / case))
         failed = any(report["failures"] for report in reports)
     else:
-        reports = [compare_file(path) for path in args.readbacks]
-        failed = any(report["state"] != "PASS" for report in reports)
+        reports = [compare_file(path, args.datasets) for path in args.readbacks]
+        failed = any(report["state"] == "FAIL" and (report["control"] or set(report["failed"]) - set(args.open)
+                                                    or not report["diagnosis_surface_rounding_667"]["accepted"])
+                     for report in reports)
         if args.output:
             args.output.write_text(json.dumps(reports, indent=1) + "\n", encoding="utf-8", newline="\n")
     print(json.dumps(reports, indent=1))

@@ -629,7 +629,7 @@ pub(super) fn run(context: &ProcessContext, request: &Request<'_>) -> Result<Pat
     let admission = Admission::of(request)?;
     let grid = admission.source.grid().clone();
     let settings = Settings::of(request, &grid)?;
-    let particles = u32::try_from(request.manifest.release.particle_count)?;
+    let particles = request.manifest.release.particle_count;
     let ctx = context.get().map_err(|error| anyhow!(error))?;
     let heights = request.is_observed.then_some(&admission.heights_agl_m[..]);
     let observed_heights = u32::try_from(heights.map_or(0, <[f32]>::len))?;
@@ -709,9 +709,10 @@ pub(super) fn run(context: &ProcessContext, request: &Request<'_>) -> Result<Pat
 
 /// Write the files, then the receipt, so that an incomplete folder has none.
 fn write(folder: &Path, files: &[(PathBuf, Vec<u8>)], receipt: &Value) -> Result<()> {
-    fs::create_dir_all(folder.join("resolved_inputs"))?;
     for (name, bytes) in files {
-        fs::write(folder.join(name), bytes).with_context(|| name.display().to_string())?;
+        let path = folder.join(name);
+        fs::create_dir_all(path.parent().context("folder of a file")?)?;
+        fs::write(path, bytes).with_context(|| name.display().to_string())?;
     }
     fs::write(folder.join("run.json"), serde_json::to_vec_pretty(receipt)?).context("run.json")
 }

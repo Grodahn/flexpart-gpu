@@ -127,7 +127,9 @@ impl ForwardInputObserver {
         queries: &wgpu::Buffer,
     ) -> Result<Vec<Option<ForwardFieldSample>>, TimeLoopError> {
         let batch = self.batch.batch(ctx, self.lanes())?;
-        let mut encoder = ctx.device.create_command_encoder(&Default::default());
+        let mut encoder = ctx
+            .device
+            .create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
         let target = batch.encode_reset(ctx, &self.kernels.kernels(ctx)?, &mut encoder)?;
         self.encode_lanes(ctx, queries, target.lanes, &mut encoder);
         encoder.clear_buffer(self.pairs.values(), 0, None);

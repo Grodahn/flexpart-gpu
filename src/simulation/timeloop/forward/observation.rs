@@ -243,14 +243,14 @@ impl ForwardTimeLoopDriver {
             .bracket()
             .resolve_step_times(step_time, self.config.timestep_seconds)?
             .current;
-        let mut observed = observer.sample(ctx, met, time, &queries).await?;
-        let samples = observed.split_off(count);
+        let mut lanes_sampled = observer.sample(ctx, met, time, &queries).await?;
+        let samples = lanes_sampled.split_off(count);
         // U and V of the start wind are replaced in the step, W and the density pair are not.
         let pairs =
             download_buffer_typed::<[f32; 2]>(ctx, pairs, count, "observed density pairs").await?;
         let winds =
             download_buffer_typed::<f32>(ctx, winds, 3 * count, "observed start winds").await?;
-        require_words_of_the_step(&observed, &pairs, &winds[2 * count..])?;
+        require_words_of_the_step(&lanes_sampled, &pairs, &winds[2 * count..])?;
 
         let target = self
             .canonical_run_target

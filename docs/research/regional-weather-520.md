@@ -105,7 +105,7 @@ Until then both fields cannot be demonstrated, even with a complete export. `dom
 | `surface` | `WeatherBracket::analyses()[i].pbl_surface()` → `read_grids`: `ustar`, `oli`, `wstar`, `hmix` |
 | `levels` | `uv().read_winds`, `w().read_wind`, `density().read_fields`, each with `read_status` equal to 2. x runs fastest, one plane per height |
 | `samples`: density and gradient | The pair that the step really used: element 4 of `TurbulenceInputs::bindings()`, `vec2<f32>` per lane, in `ForwardTimeLoopDriver::download_pbl_observation`. `ForwardPblLaneObservation` needs the fields `air_density_kg_m3` and `density_gradient_kg_m4` |
-| `samples`: U, V, W | No read-only handoff exists. The scratch of the transport belongs to `shared_wind.rs`, which the M1 registration binds. The scalar route of the test here is not the sampler of the transport |
+| `samples`: U, V, W | No read-only handoff exists. The first three regions of `ResidentTransportScratch::values` hold U, V and W at the start position of the step until the next step. The struct is in `advection_resident.rs`, which the M1 registration binds, so an accessor there needs a decision. The scalar route of the test here is not the sampler of the transport |
 | `particles`, `release_state` | Lanes of the observer in all steps; release state after #650 |
 
 The required heights are the union of the stored heights, the release, the highest particle and all midpoints. The heights are equal now, so only a higher

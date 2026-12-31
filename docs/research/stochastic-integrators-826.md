@@ -234,7 +234,7 @@ from proving stationarity for that adaptive scheme. [Wilson and Flesch (1993) ·
 
 The [registration](stochastic-integrators-826/registration.md) was committed
 at `b4c5e70a` before the run. The [script](stochastic-integrators-826/diagnose.py)
-and [full results](stochastic-integrators-826/results.json) contain the seed
+and [full results](stochastic-integrators-826/results.json.txt) contain the seed
 policy, all contrasts and interval assessments. Reproduce with Python 3.12
 from the repository root. The program writes JSON to standard output.
 

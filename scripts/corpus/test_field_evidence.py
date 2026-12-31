@@ -430,10 +430,8 @@ class InsufficientTest(FieldEvidenceTest):
                 evidence.check(field)
 
 
-class DensityPairRuleTest(FieldEvidenceTest):
-    """The rounding rule of #760 counts only if the record names it. test_density_pair.py judges the rule itself."""
-
-    FIELDS = (checker.VERTICAL, checker.REPRESENTATION)
+class NamedRuleTest(FieldEvidenceTest):
+    """Both programs with the same stored heights and other bits, so that the record has to name a rounding rule."""
 
     def setUp(self):
         super().setUp()
@@ -466,6 +464,12 @@ class DensityPairRuleTest(FieldEvidenceTest):
         self.world.edit("record", lambda record: record["artifacts"].update({name: {
             "path": path.relative_to(ROOT if path.is_relative_to(ROOT) else self.world.root).as_posix(),
             "sha256": checker.text_sha256(path)}}))
+
+
+class DensityPairRuleTest(NamedRuleTest):
+    """The rounding rule of #760 counts only if the record names it. test_density_pair.py judges the rule itself."""
+
+    FIELDS = (checker.VERTICAL, checker.REPRESENTATION)
 
     def test_other_bits_need_the_named_rule(self):
         self.refused(checker.VERTICAL, "not_demonstrated", "air_density_kg_m3 at .* m: original")
@@ -568,6 +572,53 @@ class DensityPairRuleTest(FieldEvidenceTest):
                 self.name_rule()
                 self.world.edit("record", lambda record: record["artifacts"][rule].update(change))
                 self.refused(checker.CANDIDATE, "integrity_error", reason)
+
+
+class SurfaceWindRuleTest(NamedRuleTest):
+    """The rules of #151 in the constructed case, where no limitation is open. test_surface_wind_rule.py judges the rules."""
+
+    def prepare(self):
+        super().prepare()
+
+        def other_bits(document):
+            height, level = document["surface"]["mixing_height_m"], document["levels"]["v_m_s"]
+            height.update(min=[f32(height["min"][0] + 3e-4)], max=[f32(height["max"][0] + 3e-4)])
+            for key in ("min", "max"):
+                level[key] = [level[key][0], *(f32(value * (1 + 1.2e-7)) for value in level[key][1:-1]), level[key][-1]]
+
+        self.world.edit("candidate_resolved", other_bits)
+
+    def test_each_difference_needs_its_own_named_rule(self):
+        surface, wind = checker.surface_wind_rule.RULES
+        for name in checker.density_pair.FIXED_PATHS:
+            self.name_rule(name=name)
+        self.refused(checker.CANDIDATE, "not_demonstrated", "the candidate resolves mixing_height_m")
+        self.name_rule(name=surface)
+        self.refused(checker.CANDIDATE, "not_demonstrated", "another v_m_s than the case")
+        self.name_rule(name=wind)
+        results = self.results()
+        self.assertEqual({status for status, _ in results.values()}, {"equivalent"}, results)
+        for field in (checker.CANDIDATE, checker.VERTICAL):
+            self.assertRegex(results[field][1], "registered rounding only, NOT by equal bits")
+
+    def test_original_keeps_its_rule_against_the_case(self):
+        """Both programs with the same wrong wind agree with each other, and the field is still refused."""
+        for name in checker.ROUNDING_RULES:
+            self.name_rule(name=name)
+        record = load(self.world.record_path)
+
+        def wrong(document):
+            for key in ("min", "max"):
+                document["levels"]["u_m_s"][key] = [6.0] * len(document["model_heights_m"])
+            for sample in document["samples"]:
+                sample["u_m_s"] = 6.0
+
+        for name in ("original_resolved", "candidate_resolved"):
+            self.world.edit(name, wrong)
+        self.world.edit("record", lambda new: new["artifacts"].update(
+            {name: record["artifacts"][name] for name in checker.ROUNDING_RULES}))
+        self.refused(checker.CANDIDATE, "not_demonstrated", "the original stores another u_m_s than the case")
+        self.refused(checker.VERTICAL, "not_demonstrated", "the original samples another u_m_s")
 
 
 class BoundReportTest(FieldEvidenceTest):

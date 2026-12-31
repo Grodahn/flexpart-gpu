@@ -111,15 +111,15 @@ a relative 1e-4. In the [stored exports](../../fixtures/corpus/original-resolved
 (neutral, V = -3.0000002 at 149.6 m) and in 1 of 23, 11 of 45 and 4 of 51 samples (stable, neutral, unstable). So a candidate with every word of
 the original would fail, and WARP, which has -3.0000002 there, too, does.
 
-#760 solved the same question for the density pair. A decision of the maintainer is needed for:
+#760 solved the same question for the density pair. A decision of the maintainer was needed for:
 
 1. **Surface fields:** the rule of #667 for the column of the case instead of equal values, with both programs on the same path.
 2. **Wind:** a bound against the value of the original, not of the case. It can follow from the operation counts of the vertical preparation and of the sampler, as in
    #625 and #760, or be the policy of #80. W = 0 as a number.
 
-This slice decides neither.
-
-Until then both fields cannot be demonstrated, even with a complete export. `domain_grid` needs neither.
+**Decided on 2026-12-31** (#151): the way that is closest to FLEXPART 11.2. That is 1. as written, and for 2. the operation counts. The
+[registered rules](../input-field-evidence.md#surface-values-and-wind-of-the-candidate-151) replace no result here: the criteria `surface` and `wind` of this
+registration failed and stay failed. Both fields still need the export below. `domain_grid` needs neither rule.
 
 ## Next slice: export of the candidate
 

@@ -187,6 +187,39 @@ The failure column of the original gives no height and ends the preparation with
 [Tests](../../src/gpu/meteorology/calcpar_oracle_tests.rs): `cargo test --lib calcpar_oracle_tests -- --nocapture --test-threads=1`.
 Level: isolated kernel against the original `calcpar`. The two columns with orography excess are not in scope: unsupported.
 
+### The logarithm of the layer thickness
+
+**Question of #151:** the original takes the logarithm of a rounded quotient near 1 (`richardson`, 1570-1578), the kernel a series in
+(a-b)/(a+b). Can the kernel follow the original more closely? The kernel stays as it is; this is a finding only.
+
+**Reason of the series.** The rule of #667 and the header of `native_column.wgsl` give it: the documented error of `log` is too large there.
+[WGSL](https://www.w3.org/TR/WGSL/#floating-point-accuracy) guarantees an absolute error of 2^-21 for `log` between 0.5 and 2, and 2.5 ULP
+for a quotient. The logarithm itself is 0.0025 to 0.04 for the layers of these columns.
+
+**Effect on the mixing height** of the three R2 columns, a replay in binary32 (`python scripts/corpus/test_surface_wind_rule.py logarithm`),
+as difference to the stored original:
+
+| Form of ln(a/b) | Stable | Neutral | Unstable |
+| --- | ---: | ---: | ---: |
+| As in the original | 0 | 1 word | 1 word |
+| Series in (a-b)/(a+b), as in the kernel | +0.3 mm | -2.9 mm | -1.7 mm |
+| Correctly rounded quotient q, then the series in (q-1)/(q+1) | 0 | 1 word | 1 word |
+| `log(q)` with the error that WGSL allows, the same sign in every layer | 0.13 m | 0.31 m | 0.37 m |
+
+One word is 0.12 or 0.24 mm. So the rounded quotient of the original explains nearly the whole difference. The kernel is closer to the exact
+formula than the original is, by a factor of 4 or more.
+
+**Could the kernel follow?** Yes, with the third form, not with `log`. The host already does it for the stored heights, with the exact words of the
+library logarithm ([#424](m1-pinned-logf-424.md)). That code needs binary64, which WGSL does not have. On the device:
+
+- WGSL does not guarantee a correctly rounded quotient. Integer arithmetic could correct it: one long product for each quotient, two quotients for
+  most layers, for each level, pass and cell.
+- WGSL also leaves the direction of rounding open and may fuse or reorder operations. Equal words remain without guarantee.
+- `native_column.wgsl` also serves the air density. All results of #667, #625 and the canonical driver with this file would need new evidence.
+
+**Use:** small. The gain is at most 3 mm in these columns, against bounds of 0.09 to 0.45 m. It could matter where rounding decides a level: 83 of
+the 275 real columns below have several admissible results. No other level was seen there, and the height differs by at most 0.006 m.
+
 ## Real analyses (#667)
 
 Input: the 11 analyses of `m1-scale-b-pbl-fluxes` (ERA5, 121 x 81 cells, 137 levels, 1994-10-23 15 UTC to 10-24 21 UTC).

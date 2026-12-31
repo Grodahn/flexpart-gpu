@@ -17,7 +17,9 @@ This is about inputs only. It says nothing about transport parity.
 - Values are compared as binary32 words. The only tolerance is the registered #63 rule, and only for values of the
   original against the case, as registered in #151. A new tolerance needs its own registration first.
   The density pair may differ by registered rounding in the [vertical check](#density-pair-in-the-vertical-check-760) and
-  at the [release height](#density-pair-at-the-release-height-760).
+  at the [release height](#density-pair-at-the-release-height-760). The surface values and the wind of the candidate may
+  differ from those of the original by [registered rounding](#surface-values-and-wind-of-the-candidate-151) too.
+  Each of these rules counts only if the record names it, and a named rule is always verified by its hash.
   The initial turbulent velocities alone may be [equal in distribution](#initial-turbulent-velocities-744) instead.
 - Without a record the report has the same bytes as before #673.
 - Covered: forward synthetic cases with uniform wind and turbulence. Convection, deposition, decay and real
@@ -28,9 +30,9 @@ This is about inputs only. It says nothing about transport parity.
 | Field | Artifacts | The checker requires |
 | --- | --- | --- |
 | `meteorology.oracle_transformation` | observation, its registration, the #63 rule, manifest of the pristine original run | The run read the current case, options, weather flags and profile. Every decoded message holds the case value. `calcpar` gives one set of u\*, 1/L, w\* and mixing height in all cells, equal to the case. Values at the particles agree |
-| `meteorology.candidate_transformation` | the above, resolved inputs of both programs | Readback from `corpus-run`: u\*, 1/L, w\* and mixing height equal the original, wind equals the case, density and its gradient at the release height equal the original (equal bits, or the [density rule](#density-pair-at-the-release-height-760)) |
+| `meteorology.candidate_transformation` | the above, resolved inputs of both programs | Readback from `corpus-run`: u\*, 1/L, w\* and mixing height equal the original, wind equals the case (equal bits, or the [rules of #151](#surface-values-and-wind-of-the-candidate-151)), density and its gradient at the release height equal the original (equal bits, or the [density rule](#density-pair-at-the-release-height-760)) |
 | `domain_grid` | original run, resolved inputs of both programs | Both grids are the declared ones in geographic degrees. All positions of all particles of both programs lie inside **both** grids and outside the polar grid of the original. Every quantity of the enabled operators has one value in all cells. Uniform fields alone are refused |
-| `vertical_coordinate` | original run, #63 rule, resolved inputs of both programs, optional [density rule](#density-pair-in-the-vertical-check-760) | Heights above ground. Wind, density and density gradient agree at the ground, the release, the highest particle, at every stored height of either program below it, and halfway between |
+| `vertical_coordinate` | original run, #63 rule, resolved inputs of both programs, optional [density rule](#density-pair-in-the-vertical-check-760) and [wind rule](#surface-values-and-wind-of-the-candidate-151) | Heights above ground. Wind, density and density gradient agree at the ground, the release, the highest particle, at every stored height of either program below it, and halfway between |
 | `representation_differences` | all of the above | No open limitation in the case, **and** the four other fields follow from the same record, all fields are constant between analyses that cover the run, all particles start in the same turbulent state (equal bits, or [equal distribution](#initial-turbulent-velocities-744)), and every declared difference has a check |
 
 The [form for resolved inputs](../schemas/resolved-inputs-v1.schema.json) is the same for both programs. The
@@ -80,7 +82,7 @@ levels from the ground to the first one at or above it, and the one sample of ea
 original reads the pair with the same two routines as at every other height, so no new number is needed. A
 [second registration](../fixtures/corpus/density-pair-release-760-v1/registration.json) derives this from the source. The
 rule counts only if the record names it as `density_pair_release_rule` **and** the rule itself as `density_pair_rule`.
-Otherwise equal bits are required. u\*, 1/L, w\*, mixing height and wind always need equal bits.
+Otherwise equal bits are required. This rule does not cover u\*, 1/L, w\*, mixing height and wind.
 
 **The original against itself.** The archived traces of #151 hold the pair at 50 m for 5 positions and 3 times in each case.
 All [45 pairs](../fixtures/corpus/density-pair-release-760-v1/release-samples.json) pass. The largest spread is 2.0e-7
@@ -114,6 +116,60 @@ So `meteorology.candidate_transformation` alone does not exclude this rule. `ver
 cases, and the gate needs all fields. **This holds only if the candidate reads the pair at the release by the same path as at
 the other heights.** A candidate that is wrong in the sample at 50 m only passes both checks in the stable and the neutral
 case, with an error inside the registered rounding. The export (#520) has to show that there is one path.
+
+## Surface values and wind of the candidate (#151)
+
+The candidate derives these values from the weather, so its arithmetic gives other last digits than the Fortran runtime. The
+maintainer decided on 2026-12-31 to use the way that is closest to FLEXPART 11.2. Two registrations apply this. They are
+separate, because the decision names the surface values and the wind follows by the same principle.
+[`surface_wind_rule.py`](../scripts/corpus/surface_wind_rule.py) checks them, with epsilon = 2^-23. Without the named
+artifact, equal words are required as before.
+
+| Artifact | Compared | Largest difference |
+| --- | --- | --- |
+| [`surface_rule`](../fixtures/corpus/surface-wind-rules-151-v1/surface-registration.json) | u\*, 1/L, w\* and mixing height of each program against the possible results of `calcpar` for this column | the bounds of [#667](research/convective-pbl-63.md#device-result-667). **Exactly one** result has to fit |
+| | Level, sublevel, passes and regime of both programs | none |
+| | Candidate against original | the same bounds: 0.09, 0.19 and 0.45 m for the height |
+| [`wind_rule`](../fixtures/corpus/surface-wind-rules-151-v1/wind-registration.json) | Stored heights of both programs | none, equal words |
+| | U and V of each stored level, candidate against original | 11 epsilon of the value; none at the lowest and highest level, which are copies |
+| | U and V of each sample against the stored levels of the **same** program | 18 epsilon (candidate), 10 epsilon (original) |
+| | W | zero as a number, in both programs |
+| | Original against the case | unchanged: the #63 rule |
+
+**The path is inferred.** Neither program exports its level and sublevel. The height shows them: `richardson` returns one of
+20 fixed heights in each layer. In these columns the next one is 4.3, 9.7 or 10.3 m away, more than 20 times the bound. A
+height that fits no result or two results is refused. In the stable case rounding also admits the next lower sublevel; a
+candidate there is refused, because the original is not there. The number of passes follows from the sign of the heat flux only.
+
+**The wind has the operations of the density.** In the original, one loop interpolates both with the same weights, and one
+block remaps both to the stored levels. On the device, the two samplers have the same text for these steps, which a test
+compares. So the counts of #625 and #760 hold without a new number.
+
+**What was tested**, from stored values only (`python scripts/corpus/test_surface_wind_rule.py`), as largest part of the bound. The first row compares with the results of `calcpar` in binary64, the others with the original:
+
+| Values | Surface | Wind levels | Wind samples |
+| --- | --- | --- | --- |
+| Original itself, wind at 5 positions and 3 times | 0.031 | - | 0.20 |
+| MX150 readbacks of [#520](research/regional-weather-520.md) | 0.016 | 0.073 | 0.056 |
+| WARP readbacks of #520 | 0.042 | 0 | 0.089 |
+
+The readbacks were **known before the registration**, and the rule was proposed because of them. No number comes from them.
+They have no samples at 1, 3 and 4 of the required heights. They come from a device test, not from the scored program.
+
+Refused in every case: the next sublevels, the wrong flux sign, the regime or a single value of another case (except w\* = 0),
+an error of 0.1 % in a surface value, the device readbacks with a wrong flux sign, a foreign column or one changed cell, exchanged U and
+V, the wrong sign, a scale error of 3e-6 in the wind, W other than zero, a missing sample, NaN and infinity.
+
+**What these cases cannot show:**
+
+- The wind has the same constant value in all three cases, at all heights and times. The wind of another case, height, time or cell passes.
+- The weather does not change in time and space. Exchanged analyses or cells pass.
+- The wrong rules `layer_may_be_unstable` and `wstar_from_limited_height` of #63 change nothing in these columns.
+  `no_excess_temperature` and `wstar_with_density` change the unstable case only.
+- A program that ends the search after two passes with the same result is not seen.
+
+The export of the candidate has to deliver smallest and largest value over **all** cells and both analyses, unrounded, read
+back from the weather that the run of the same executable adopted. Values that a program copies from its input prove nothing.
 
 ## Initial turbulent velocities (#744)
 
@@ -153,6 +209,7 @@ python scripts/corpus/input_equivalence.py --case PBL-STABLE-004-R2 \
     --field-evidence fixtures/corpus/field-evidence-673-v1/PBL-STABLE-004-R2/record.json
 python scripts/corpus/test_field_evidence.py
 python scripts/corpus/test_density_pair.py
+python scripts/corpus/test_surface_wind_rule.py
 python scripts/corpus/test_original_resolved_heights.py
 python scripts/corpus/test_release_distribution.py
 ```
@@ -171,7 +228,7 @@ executions, and the evidence must name the executables, revision and adapter of 
 | --- | --- | --- | --- |
 | `meteorology.oracle_transformation` | demonstrated | - | - |
 | `meteorology.candidate_transformation` | open | Stored readback from `corpus-run`. The recorded values come from the isolated diagnosis kernel | #151 |
-| | | A rule for rounding of u\*, 1/L, w\*, mixing height and wind. The [canonical route](research/regional-weather-520.md#smallest-missing-contract) does not give equal values on any tested adapter | #520, #151 |
+| | | The [rules for rounding](#surface-values-and-wind-of-the-candidate-151) of u\*, 1/L, w\*, mixing height and wind exist. The values of the scored program are missing | #520, #151 |
 | | | Density pair: the runner uses a constant quotient of zero | #520, #113, #625 |
 | `domain_grid` | open | Particle positions and grid of the candidate. The original side exists | #151 |
 | `vertical_coordinate` | open | Density pair in the runner | #520, #113, #625 |

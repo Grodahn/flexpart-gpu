@@ -1573,8 +1573,8 @@
    "paths": [
     "fixtures/corpus/candidate-export-520-v1/"
    ],
-   "sha256": "5b44ac9c4773a2b891777ff3884ed293cf14b8940b924b32ea31274f4d3fb396",
-   "comparison": "Device readbacks of corpus-run at revision 6de62de5, judged by scripts/corpus/field_evidence.py with the registered rules (scripts/corpus/test_candidate_export.py). One realization, no scored run. vertical_coordinate is open in the stable case, representation_differences in all; no case is INPUT_EQUIVALENT."
+   "sha256": "d31cf3341420c46c1211346af2523bee71a1fbb1561d2c24ebc31567327590a7",
+   "comparison": "Device readbacks of corpus-run at revision f8ca7728, judged by scripts/corpus/field_evidence.py with the registered rules (scripts/corpus/test_candidate_export.py). One realization, no scored run. vertical_coordinate is open in the stable case, representation_differences in all; no case is INPUT_EQUIVALENT."
   },
   {
    "id": "CORPUS-DEPO-007-008",

@@ -24,8 +24,11 @@ quantities, heights, times, the wind sample that is read, the controls and what 
 
 ```text
 corpus-run --case PBL-STABLE-004-R2 --seed-index 0 --canonical-weather fixtures/corpus/regional-weather-520-v1/PBL-STABLE-004-R2/dataset.json --observe-resolved-inputs --out-dir <folder>
-python scripts/corpus/candidate_export.py <folder>/PBL-STABLE-004-R2
+python scripts/corpus/candidate_export.py <folder>/PBL-STABLE-004-R2 --without-observer <folder of the same runs without the switch>
 ```
+
+`corpus-run` needs `cargo build --release --locked --features eccodes --bin corpus-run` with [ecCodes](../windows-eccodes.md) and an adapter: `WGPU_BACKEND=vulkan
+FLEXPART_GPU_SOFTWARE=0` for a card, `WGPU_BACKEND=dx12 FLEXPART_GPU_SOFTWARE=1` for WARP. All inputs are in the repository.
 
 The case folder holds `seed_000.json` (the usual form, with the route `canonical-forward-timestep`), one document of
 [resolved-inputs-v1](../../schemas/resolved-inputs-v1.schema.json) for each step, and `run.json`. The receipt is written last. It has what the
@@ -81,7 +84,7 @@ bindings as U and V, but it is zero everywhere in these cases, so there it only 
 ## Result
 
 One realization (seed index 0) of each case, with and without observation, on a GeForce MX150 (Vulkan, driver 582.42) and on WARP (DX12), with one release
-executable of revision `6de62de5`. [Stored](../../fixtures/corpus/candidate-export-520-v1/evidence.zip) are all files of the observed runs and the receipts of the runs without observation;
+executable of revision `f8ca7728`. [Stored](../../fixtures/corpus/candidate-export-520-v1/evidence.zip) are all files of the observed runs and the receipts of the runs without observation;
 `python scripts/corpus/test_candidate_export.py` gives the two reports ([MX150](../../fixtures/corpus/candidate-export-520-v1/report-mx150.json),
 [WARP](../../fixtures/corpus/candidate-export-520-v1/report-warp.json)) again from them.
 
@@ -111,6 +114,9 @@ No registered rule refused a value.
 | w\* unstable \[m/s\] | 2.1639946 | 2.1639938 | 2.1639938 |
 | Mixing height \[m\] | 484.11661, 1476.44214, 2054.84985 | 484.11694, 1476.43921, 2054.84839 | 484.11688, 1476.43921, 2054.84814 |
 
+**Repeated.** The first runs came from revision `6de62de5`. A run without observation left an empty folder there, which a test found. After the correction all runs were
+repeated: the 72 documents and the final particles have equal values on each adapter.
+
 **Passive.** In all six pairs the seed files have equal bytes. Final particles, ledger, random counters and the plan without the rows of the observer are equal.
 
 **Memory.** The observer has 36,672 to 70,944 bytes on the device (68 for each lane and 20), equal to its rows in the plan. The planned peak rises by 0.21 to 0.26 MB, with the readback.
@@ -125,6 +131,14 @@ No registered rule refused a value.
 - The gate does not read the route of a run. It must refuse a scored run of the diagnostic route with a record of the canonical one, before such records count.
 - `physics_profile_sha256` is version 1, which the cases name. The receipt lists what the canonical route does instead. #682 has to close this.
 - Local steps (#630), release state (#650), statistics and transport are not covered. This is no parity claim.
+
+## After #642
+
+[#642](https://github.com/Grodahn/flexpart-gpu/issues/642) (PR #835) was not merged here. A trial merge has no conflict. It was not built or run. By reading:
+
+- It does not touch the two samplers, the weather or its grids, so the exported wind, density, heights and surface values cannot change.
+- Its gate makes the mixing height of a lane negative if the particle starts above the layer. The observer already removes this sign. W and the density pair, which it compares, stay.
+- Particles above the mixing height move differently. Here no particle was above it at the start of a step or at the end, and W is zero, so no change of the positions is expected. The runs have to show that.
 
 ## Removal
 

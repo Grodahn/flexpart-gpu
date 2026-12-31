@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """Check the exported inputs of canonical `corpus-run` realizations and apply the evidence gate to them (#520, #151).
 
-    candidate_export.py FOLDER... [--output REPORT.json]
+    candidate_export.py FOLDER... [--without-observer ROOT] [--output REPORT.json]
 
 Each FOLDER is the case folder of one run with ``--canonical-weather`` and ``--observe-resolved-inputs``.
 :func:`check` refuses a folder that is not one complete run bound to the registration. :func:`report` then makes one
 record for every step, with all registered rules, and lets ``field_evidence.py`` decide each field. This module has no
 rule and no bound. A field counts as ``equivalent`` only if every step gives this result.
+
+With ``--without-observer`` each run is also compared with ``ROOT/<case>``, the same run without observation.
 
 The exit code says whether the export is sound (0) or not (2). It never says that a field is equivalent.
 """
@@ -171,10 +173,15 @@ def report(folder):
 def main(arguments=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("folders", nargs="+", type=Path)
+    parser.add_argument("--without-observer", type=Path)
     parser.add_argument("--output", type=Path)
     options = parser.parse_args(arguments)
     try:
         runs = [report(folder) for folder in options.folders]
+        for folder, run in zip(options.folders, runs):
+            if options.without_observer:
+                require_passive(folder, options.without_observer / run["case_id"])
+                print(f"{run['case_id']}: equal seed file, ledger, particles, counters and plan without the observer")
     except (ExportError, gate.BindingError, KeyError, TypeError, AttributeError) as error:
         print(f"export refused: {type(error).__name__}: {error}", file=sys.stderr)
         return 2

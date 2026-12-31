@@ -1489,6 +1489,17 @@
    "comparison": "The rule of #667 without a new number for scripts/corpus/field_evidence.py, with both programs on the same path of calcpar. A rule only; no candidate value and no verdict."
   },
   {
+   "id": "CORPUS-SURFACE-LIMIT-RULE-151",
+   "title": "Registered rounding of 1/L at the limit of the Obukhov length, for the surface rule of the R2 cases",
+   "kind": "input_definition",
+   "basis": "project",
+   "paths": [
+    "fixtures/corpus/surface-wind-rules-151-v1/surface-limit-registration.json"
+   ],
+   "sha256": "d90cbb16249329ab6a010b261bd00098049a5fa84df07d001b7179c0eef472e3",
+   "comparison": "Narrows CORPUS-SURFACE-RULE-151 where L is certainly limited to 9999 m. A rule only; no candidate value and no verdict."
+  },
+  {
    "id": "CORPUS-WIND-RULE-151",
    "title": "Registered rounding rule for the wind of the R2 cases in the #673 evidence",
    "kind": "input_definition",

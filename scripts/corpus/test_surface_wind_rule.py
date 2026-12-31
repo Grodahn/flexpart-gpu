@@ -19,6 +19,7 @@ import re
 import struct
 import sys
 import unittest
+import unittest.mock
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "scripts" / name) for name in ("corpus", "turbulence", "")]
@@ -35,13 +36,16 @@ from test_original_resolved_inputs import evaluate, synthetic_candidate  # noqa:
 CASES = STABLE, NEUTRAL, UNSTABLE = inputs.CASES
 FOLDER = "original-resolved-151-v2"
 SHA256 = {rules.SURFACE: "04408257e72b3ac6a1b23b608d5e00c2f462ebc7539183a267d28fc87245469e",
+          rules.LIMIT: "ab97d7e61ee81a7555a729599bdc3cce6e22aa33485b0dcec222e5ff1557a769",
           rules.WIND: "03fb510389eedd7b8fbe2df1de8fcb7456393f3ab4279c4512fcb21ec7bccfa4"}
 RULES = {name: json.loads(path.read_text(encoding="utf-8")) for name, path in rules.FIXED_PATHS.items()}
-SURFACE, WIND = (RULES[name] for name in rules.RULES)
+SURFACE, LIMIT, WIND = (RULES[name] for name in (rules.SURFACE, rules.LIMIT, rules.WIND))
 NAMES = USTAR, OLI, WSTAR, HEIGHT = SURFACE["order"]
 U, V, W = (*rules.HORIZONTAL, rules.VERTICAL)
 ORIGINAL_WIND, READBACKS = (rules.FIXTURE / f"{name}.json" for name in ("original-wind-samples", "readbacks-831"))
 ADAPTERS = ("mx150", "warp")
+# Hash of the code without comments, with single spaces: the whole wind sampler, and the remap with its end levels.
+COUNTED_SHADERS = {"wind_sample": "d0e1a5ecb64a7708eaaf3f6915913352d7d40ae89041cc0ea4631397746db755", "uv": "435fb098df21c0e22754520bac63543c8b59eeadb14ebdf0b0e538fb838ad48a"}
 WEATHER = {"sp": 134, "2t": 167, "2d": 168, "ewss": 180, "nsss": 181, "sshf": 146, "10u": 165, "10v": 166}
 PROFILES = {"t": 130, "q": 133, "u": 131, "v": 132}
 LEVELS = 37
@@ -98,6 +102,23 @@ def possible_heights(case):
     return {(k, i): nodes[k - 1] + i / 20 * (nodes[k] - nodes[k - 1]) for k in range(1, len(t)) for i in range(1, 21)}
 
 
+def length_before_limit(case, flux_factor=1.0):
+    """L and its error [m] in the replay of #667, before ``calcpar`` limits it to 9999 m."""
+    values, levels = column(case)
+    values = [[float(x) for x in item] if isinstance(item, list) else float(item) for item in values]
+    values[4] *= flux_factor
+    seen, smaller = [], device.smaller
+
+    def spy(a, b):
+        if not isinstance(b, device.Bounded) and b == LIMIT["limit_m"]:
+            seen.append((a.v, a.e))
+        return smaller(a, b)
+
+    with unittest.mock.patch.object(device, "smaller", spy):
+        device.derivation(values, [[float(x) for x in item] for item in levels])
+    return seen[0]
+
+
 def logarithm_forms():
     """ln(a/b) in binary32: as in the original, as in native_column.wgsl, and two forms that keep the rounded quotient."""
     single, log = calcpar.pbl.Single, calcpar.pbl.log
@@ -113,7 +134,7 @@ def logarithm_forms():
 
 
 def height_by_logarithm(case, logarithm):
-    """Mixing height at the registered level and sublevel, with the thickness formula of ``richardson`` (1570-1578)."""
+    """Mixing height at the registered level and sublevel, with the thickness formula of ``richardson`` (1601-1605)."""
     (pressure, t2, td2, _, _, _, t, q, *_), (a, b) = column(case)
     level, sublevel = SURFACE["paths"]["cases"][case][0][:2]
     single, pbl = calcpar.pbl.Single, calcpar.pbl
@@ -215,7 +236,7 @@ class RuleTest(unittest.TestCase):
 
     @staticmethod
     def judge_surface(case, first, second):
-        return rules.check_surface(SURFACE, case, first, second, show)
+        return rules.check_surface(SURFACE, LIMIT, case, first, second, show)
 
     @staticmethod
     def judge_wind(first, second):
@@ -294,6 +315,10 @@ class RegistrationTest(unittest.TestCase):
             self.assertEqual(function(wind, name), function(density, name), name)
         self.assertIn("(lower.value * params.dt2 + upper.value * params.dt1) * params.dtt", function(wind, "sample_component"))
         self.assertIn("(lower * params.dt2 + upper * params.dt1) * params.dtt", function(density, "temporal"))
+        # The registered counts belong to these texts. If one changes, count its operations again before renewing the hash.
+        # The sampler shader serves both transport stages, the index order and the start wind of #757.
+        for name, counted in COUNTED_SHADERS.items():
+            self.assertEqual(hashlib.sha256(source(name).strip().encode()).hexdigest(), counted, name)
         remap = re.compile(r"\((\S+) ?\* ?dz2 ?\+ ?(\S+) ?\* ?dz1\) ?/ ?\(dz1 ?\+ ?dz2\)")
         self.assertEqual([match.groups() for match in remap.finditer(source("uv"))], [("lower_lane.yz", "upper_lane.yz")])
         self.assertEqual([match.groups() for match in remap.finditer(source("density"))], [("lower_density", "upper_density")])
@@ -371,7 +396,7 @@ class SurfaceTest(RuleTest):
         for path in rule["paths"]["cases"][STABLE]:
             path[10] = 5.0  # A bound beyond the distance of the sublevels, which no registered case has.
         with self.assertRaisesRegex(Refused, "original: the surface values .* fit 2 paths"):
-            rules.check_surface(rule, STABLE, *self.candidate(STABLE), show)
+            rules.check_surface(rule, LIMIT, STABLE, *self.candidate(STABLE), show)
 
     def test_wrong_flux_sign_and_wrong_rules_of_63(self):
         """The binary32 replay of calcpar. It is a Python replay, not a value of the original."""
@@ -390,6 +415,49 @@ class SurfaceTest(RuleTest):
                 else:
                     self.judge_surface(case, *self.with_surface(case, **replay(wrong)))
 
+    def test_limit_of_the_length_is_not_rounding(self):
+        """The bound of #667 alone accepts these limits, because it is the error of the length before the limit."""
+        for case, registered in LIMIT["length_before_the_limit"]["cases"].items():
+            length, error = length_before_limit(case)
+            self.assertLess(abs(length - registered[0]), 1e-6 * abs(length))
+            self.assertLessEqual(error, registered[1])
+            self.assertLess(registered[1], 1.001 * error)
+        self.assertIn("L at its limit", self.judge_surface(NEUTRAL, *self.candidate(NEUTRAL)))
+        for case in (STABLE, UNSTABLE):
+            self.assertNotIn("L at its limit", self.judge_surface(case, *self.candidate(case)))
+        inside = lambda value: self.with_surface(NEUTRAL, **{OLI: value})  # noqa: E731
+        for limit in (9994, 9998, 9999.01, 10000, 10004):
+            value = f32(1 / limit)
+            self.surface_refused(NEUTRAL, "candidate: 1/L is .* the limit of L gives", **{OLI: value})
+            self.assertEqual(rules.surface_path(SURFACE, NEUTRAL, "candidate", rules.surface_values(SURFACE, inside(value)[1], show), show)[0], 18)
+        self.surface_refused(NEUTRAL, "fit 0 paths", **{OLI: f32(-1 / 9999)})
+        # 2.5 epsilon of the candidate are 4.1 steps of binary32 here. The stored number lies 0.1 steps above 1/9999.
+        near = f32(1 / 9999)
+        for words, passes in ((3, True), (-4, True), (4, False), (-5, False)):
+            if passes:
+                self.judge_surface(NEUTRAL, *inside(step(near, words)))
+            else:
+                self.surface_refused(NEUTRAL, "the limit of L gives", **{OLI: step(near, words)})
+        with self.assertRaisesRegex(Refused, "original: 1/L"):
+            rules.check_length_limit(LIMIT, NEUTRAL, "original", step(near, 1), show)
+
+    def test_length_near_the_limit_keeps_the_first_bound(self):
+        """With the flux for L = 9999 m, rounding decides whether a program is at the limit."""
+        length, _ = length_before_limit(NEUTRAL)
+        for target, certain in ((9999.0, False), (9999.05, False), (9998.0, False), (10001.0, True)):
+            value, error = length_before_limit(NEUTRAL, length / target)
+            self.assertAlmostEqual(value, target, delta=1e-3)
+            self.assertGreater(error, 0.05)
+            rule = copy.deepcopy(LIMIT)
+            rule["length_before_the_limit"]["cases"][NEUTRAL] = [value, error]
+            with self.subTest(target=target):
+                candidate = self.with_surface(NEUTRAL, **{OLI: f32(1 / 10000)})
+                if certain:
+                    with self.assertRaisesRegex(Refused, "the limit of L gives"):
+                        rules.check_surface(SURFACE, rule, NEUTRAL, *candidate, show)
+                else:
+                    self.assertNotIn("L at its limit", rules.check_surface(SURFACE, rule, NEUTRAL, *candidate, show))
+
     def test_values_of_another_case_and_scale_errors_are_refused(self):
         for case, name in itertools.product(CASES, NAMES):
             own = self.originals[case]["surface"][name]["min"][0]
@@ -400,7 +468,7 @@ class SurfaceTest(RuleTest):
             if own:
                 self.surface_refused(case, "fit 0 paths", **{name: f32(own * 1.001)})
             elif name == WSTAR:
-                self.surface_refused(case, "fit 0 paths", **{name: 1e-6})
+                self.surface_refused(case, "fit 0 paths", **{name: f32(1e-6)})
         regimes = {case: inputs.regime(*(self.originals[case]["surface"][HEIGHT]["min"][0],
                                          1 / self.originals[case]["surface"][OLI]["min"][0])) for case in CASES}
         self.assertEqual(sorted(regimes.values()), ["neutral", "stable", "unstable"])
@@ -413,7 +481,8 @@ class SurfaceTest(RuleTest):
                 own = self.originals[case]["surface"][name]["min"][0]
                 if bound:
                     inside = f32(expected + 0.9 * bound * (1 if own >= expected else -1))
-                    self.judge_surface(case, *self.with_surface(case, **{name: inside}))
+                    if (case, name) != (NEUTRAL, OLI):  # There the rule for the limit is narrower.
+                        self.judge_surface(case, *self.with_surface(case, **{name: inside}))
                     self.surface_refused(case, "fit 0 paths", **{name: f32(expected + 1.2 * bound)})
                     self.surface_refused(case, "fit 0 paths", **{name: f32(expected - 1.2 * bound)})
         # Both programs on the path, but further from each other than one bound.
@@ -432,6 +501,10 @@ class SurfaceTest(RuleTest):
             with self.subTest(case=case, name=name), self.assertRaisesRegex(Refused, "no single finite value"):
                 self.judge_surface(case, *self.candidate(case, lambda d: d["surface"][name].update(
                     max=[step(d["surface"][name]["max"][0], 1)])))
+            rounded = round(self.originals[case]["surface"][name]["min"][0], 3)
+            if f32(rounded) != rounded:
+                self.surface_refused(case, "not binary32", **{name: rounded})
+        self.surface_refused(STABLE, "not binary32", **{HEIGHT: 484.12})
         with self.assertRaisesRegex(Refused, "no path for PBL-OTHER"):
             self.judge_surface("PBL-OTHER", *self.candidate(STABLE))
 
@@ -524,6 +597,12 @@ class WindTest(RuleTest):
                     self.wind_refused(case, "not finite|w_m_s is not zero", one("sample", name, lambda _, x=value: x))
             self.wind_refused(case, "same stored heights", lambda d: d["model_heights_m"].__setitem__(4, step(d["model_heights_m"][4], 1)))
             self.wind_refused(case, "same stored heights", lambda d: d["model_heights_m"].pop())
+            for place in ("level", "sample"):
+                self.wind_refused(case, "not binary32", one(place, U, lambda _: 5.0000001))
+            for change in (lambda d: d["samples"].clear(), lambda d: d["samples"][3].update(height_m=-1.0),
+                           lambda d: d["samples"][3].update(height_m=30000.0)):
+                self.wind_refused(case, "no sample, or one outside", change)
+            self.wind_refused(case, "a sample height holds a number that is not binary32", lambda d: d["samples"][3].update(height_m=35.36))
 
     def test_what_the_constant_wind_cannot_show(self):
         """These wrong inputs pass. The registration names them under 'not_separated'."""
@@ -574,7 +653,7 @@ class WindTest(RuleTest):
 class GateTest(RuleTest):
     """Both rules in the real gate for the real cases. The candidate documents are constructed and exist only here."""
 
-    ALL = (density_pair.RULE, density_pair.RELEASE, *rules.RULES)
+    ALL = (density_pair.RULE, density_pair.RELEASE, *rules.FIXED_PATHS)
 
     def results(self, case, candidate, named=ALL, fields=(gate.CANDIDATE, gate.VERTICAL), change=lambda record: None):
         def prepare(record):
@@ -597,12 +676,23 @@ class GateTest(RuleTest):
                 self.assertNotRegex(results[gate.CANDIDATE][1], "the device resolves")
                 without_surface = self.results(case, candidate, self.ALL[:2] + (rules.WIND,))
                 self.assertRegex(without_surface[gate.CANDIDATE][1], "not sufficient: the candidate resolves .*, the original")
-                without_wind = self.results(case, candidate, self.ALL[:2] + (rules.SURFACE,), (gate.CANDIDATE,))
+                without_wind = self.results(case, candidate, self.ALL[:2] + (rules.SURFACE, rules.LIMIT), (gate.CANDIDATE,))
                 measured = candidate["levels"][U]["min"] + candidate["levels"][V]["min"]
                 expected = "equivalent" if set(measured) == {5.0, -3.0} else "not_demonstrated"
                 self.assertEqual(without_wind[gate.CANDIDATE][0], expected)
 
+    def test_surface_rule_needs_the_rule_for_the_limit(self):
+        for case in CASES:
+            candidate = candidate_of(case, self.stored["readbacks"]["mx150"][case])
+            status, detail = self.results(case, candidate, self.ALL[:2] + rules.RULES)[gate.CANDIDATE]
+            self.assertEqual(status, "not_demonstrated")
+            self.assertIn("the record has no surface_limit_rule", detail)
+
     def test_gate_refuses_wrong_values_with_all_rules_named(self):
+        def extra(document):
+            """A wrong sample at a height that the gate does not require."""
+            document["samples"].append(dict(document["samples"][0], height_m=0.75, u_m_s=99.0, w_m_s=9.0))
+
         for case in CASES:
             entry = self.stored["readbacks"]["mx150"][case]
             for field, reason, change in (
@@ -610,8 +700,11 @@ class GateTest(RuleTest):
                 (gate.CANDIDATE, "no single finite value", lambda d: d["surface"][USTAR].update(max=[1.0])),
                 (gate.CANDIDATE, "v_m_s of the stored level", lambda d: d["levels"][V].update(min=[3.0] * 38, max=[3.0] * 38)),
                 (gate.VERTICAL, "v_m_s of the stored level", lambda d: d["levels"][V].update(min=[3.0] * 38, max=[3.0] * 38)),
-                (gate.VERTICAL, "w_m_s is not zero", lambda d: d["samples"][4].update(w_m_s=1e-30)),
+                (gate.VERTICAL, "w_m_s is not zero", lambda d: d["samples"][4].update(w_m_s=f32(1e-30))),
                 (gate.VERTICAL, "candidate: no sample at 1 of", lambda d: d["samples"].pop(1)),
+                (gate.CANDIDATE, "1/L is .* the limit of L" if case == NEUTRAL else "fit 0 paths", lambda d: d["surface"][OLI].update(min=[f32(1 / 10000)], max=[f32(1 / 10000)])),
+                (gate.CANDIDATE, "u_m_s at .* its own levels", extra),
+                (gate.VERTICAL, "u_m_s at .* its own levels", extra),
                 (gate.CANDIDATE, "no sample at the release height",
                  lambda d: d.update(samples=[s for s in d["samples"] if s["height_m"] != 50.0])),
             ):
@@ -636,7 +729,7 @@ class GateTest(RuleTest):
             return lambda record: record["artifacts"][name].update(
                 path=rules.FIXED_PATHS[other].relative_to(ROOT).as_posix(), sha256=gate.text_sha256(rules.FIXED_PATHS[other]))
 
-        for name in rules.RULES:
+        for name in rules.FIXED_PATHS:
             for change, reason in ((wrong_hash(name), "another hash"), (other_file(name), "not the registered file")):
                 with self.subTest(name=name, reason=reason):
                     status, detail = self.results(STABLE, candidate, change=change)[gate.CANDIDATE]

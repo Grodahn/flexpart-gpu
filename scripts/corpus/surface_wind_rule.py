@@ -5,9 +5,12 @@ that is closest to the original. Two registrations own the rules, their origin a
 them for ``field_evidence.py``. Requirements: docs/input-field-evidence.md.
 
 * Surface: the four values of each program fit exactly one path of ``calcpar`` (level, sublevel, passes). Both programs
-  are on the same path, and they differ by the rounding that #667 registered at most.
+  are on the same path, and they differ by the rounding that #667 registered at most. Where L is certainly at its limit,
+  1/L may differ from that of the limit by the rounding of one quotient only.
 * Wind: the levels are compared between the programs, each sample with the levels of its OWN program (the code of #760).
   W is zero as a number.
+
+All values are binary32 numbers. The rules cannot see whether a program measured them or copied them from the original.
 """
 
 from fractions import Fraction
@@ -18,8 +21,16 @@ import pbl_case_inputs as inputs
 
 FIXTURE = density_pair.ROOT / "fixtures/corpus/surface-wind-rules-151-v1"
 SURFACE, WIND = RULES = ("surface_rule", "wind_rule")
-FIXED_PATHS = {SURFACE: FIXTURE / "surface-registration.json", WIND: FIXTURE / "wind-registration.json"}
+LIMIT = "surface_limit_rule"  # Narrows SURFACE, which needs it.
+FIXED_PATHS = {SURFACE: FIXTURE / "surface-registration.json", LIMIT: FIXTURE / "surface-limit-registration.json",
+               WIND: FIXTURE / "wind-registration.json"}
 HORIZONTAL, VERTICAL = ("u_m_s", "v_m_s"), "w_m_s"
+
+
+def binary32(document, name, values, show):
+    """Finite numbers that a program can hold. A rounded text is no value of a program."""
+    show(all(map(math.isfinite, values)), f"{document['side']}: {name} is not finite")
+    show(all(inputs.pbl.f32(value) == value for value in values), f"{document['side']}: {name} holds a number that is not binary32")
 
 
 def surface_values(rule, document, show):
@@ -28,6 +39,7 @@ def surface_values(rule, document, show):
     for name in rule["order"]:
         (low,), (high,) = document["surface"][name]["min"], document["surface"][name]["max"]
         show(math.isfinite(low) and low == high, f"{document['side']}: {name} has no single finite value")
+        binary32(document, name, [low], show)
         values.append(low)
     return values
 
@@ -45,8 +57,20 @@ def surface_path(rule, case_id, side, values, show):
     return fits[0]
 
 
-def check_surface(rule, case_id, original, candidate, show):
-    """Apply the surface rule to the resolved inputs of both programs."""
+def check_length_limit(rule, case_id, side, inverse_length, show):
+    """1/L of one program where rounding cannot change that L is limited. Returns whether this is the case."""
+    length, error = map(Fraction, rule["length_before_the_limit"]["cases"][case_id])
+    if abs(length) - error <= rule["limit_m"]:
+        return False
+    expected = Fraction(1 if length > 0 else -1, rule["limit_m"])
+    bound = Fraction(rule["rule"]["operations"][side]) * density_pair.EPSILON * abs(expected)
+    show(abs(Fraction(inverse_length) - expected) <= bound,
+         f"{side}: 1/L is {inverse_length}, the limit of L gives {float(expected)}, registered rounding {float(bound):.3g}")
+    return True
+
+
+def check_surface(rule, limit_rule, case_id, original, candidate, show):
+    """Apply both surface rules to the resolved inputs of both programs."""
     values = [surface_values(rule, document, show) for document in (original, candidate)]
     paths = [surface_path(rule, case_id, side, row, show) for side, row in zip(("original", "candidate"), values)]
     level, sublevel, passes = paths[0][:3]
@@ -56,15 +80,24 @@ def check_surface(rule, case_id, original, candidate, show):
     show(regimes[0] == regimes[1], f"the original is {regimes[0]}, the candidate {regimes[1]}")
     for name, a, b, bound in zip(rule["order"], *values, paths[0][7:11], strict=True):
         show(abs(b - a) <= bound, f"{name}: original {a}, candidate {b}, registered rounding {bound:.3g}")
+    limited = [check_length_limit(limit_rule, case_id, side, row[1], show) for side, row in zip(("original", "candidate"), values)]
     return (f"u*, 1/L, w* and mixing height differ from the original by registered rounding only, NOT by equal bits, "
-            f"on the same path (level {level}, sublevel {sublevel}, passes {passes}, {regimes[0]})")
+            f"on the same path (level {level}, sublevel {sublevel}, passes {passes}, {regimes[0]}"
+            f"{', L at its limit' if all(limited) else ''})")
 
 
 def check_wind(rule, original, candidate, samples, show):
-    """Apply the wind rule. ``samples`` holds the samples of both programs by height, original first."""
+    """Apply the wind rule. ``samples`` holds all samples of both programs by height, original first."""
     heights = original["model_heights_m"]
     show(heights == candidate["model_heights_m"], "the wind rule needs the same stored heights in both programs")
     count = len(heights)
+    for document, values in zip((original, candidate), samples, strict=True):
+        show(values and heights[0] <= min(values) and max(values) <= heights[-1],
+             f"{document['side']}: no sample, or one outside the stored heights")
+        binary32(document, "a sample height", values, show)
+        for name in (*HORIZONTAL, VERTICAL):
+            field = document["levels"][name]
+            binary32(document, name, [*field["min"], *field["max"], *(sample[name] for sample in values.values())], show)
     relative = sum(Fraction(str(value)) for value in rule["levels"]["operations"].values()) * density_pair.EPSILON
     for name in HORIZONTAL:
         pairs = zip(*(density_pair.levels(document, name, count, show) for document in (original, candidate)), strict=True)

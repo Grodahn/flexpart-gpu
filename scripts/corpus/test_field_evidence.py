@@ -48,7 +48,7 @@ def resolved(side, case, case_sha256, execution):
     column = lambda values: {"cells": cells, "min": list(values), "max": list(values)}  # noqa: E731
     wind = {name: case["wind"][name] for name in checker.WIND}
     # The original interpolates the constant wind and rounds, as in the #151 observation.
-    sampled = dict(wind, u_m_s=4.99999857) if side == "original" else wind
+    sampled = dict(wind, u_m_s=f32(4.99999857)) if side == "original" else wind
     knots = sorted({0.0, 40.0, 50.0, 100.0, 130.0, 300.0, 450.0})
     required = sorted({*knots, *(f32((a + b) / 2) for a, b in zip(knots, knots[1:]))})
     return {
@@ -594,6 +594,8 @@ class SurfaceWindRuleTest(NamedRuleTest):
             self.name_rule(name=name)
         self.refused(checker.CANDIDATE, "not_demonstrated", "the candidate resolves mixing_height_m")
         self.name_rule(name=surface)
+        self.refused(checker.CANDIDATE, "not_demonstrated", "the record has no surface_limit_rule")
+        self.name_rule(name=checker.surface_wind_rule.LIMIT)
         self.refused(checker.CANDIDATE, "not_demonstrated", "another v_m_s than the case")
         self.name_rule(name=wind)
         results = self.results()

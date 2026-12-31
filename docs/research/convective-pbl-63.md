@@ -189,12 +189,12 @@ Level: isolated kernel against the original `calcpar`. The two columns with orog
 
 ### The logarithm of the layer thickness
 
-**Question of #151:** the original takes the logarithm of a rounded quotient near 1 (`richardson`, 1570-1578), the kernel a series in
+**Question of #151:** the original takes the logarithm of a rounded quotient near 1 (`richardson`, 1601-1605), the kernel a series in
 (a-b)/(a+b). Can the kernel follow the original more closely? The kernel stays as it is; this is a finding only.
 
 **Reason of the series.** The rule of #667 and the header of `native_column.wgsl` give it: the documented error of `log` is too large there.
 [WGSL](https://www.w3.org/TR/WGSL/#floating-point-accuracy) guarantees an absolute error of 2^-21 for `log` between 0.5 and 2, and 2.5 ULP
-for a quotient. The logarithm itself is 0.0025 to 0.04 for the layers of these columns.
+for a quotient. The logarithm itself is 0.0025 to 0.025 for the layers of these columns up to the mixing height.
 
 **Effect on the mixing height** of the three R2 columns, a replay in binary32 (`python scripts/corpus/test_surface_wind_rule.py logarithm`),
 as difference to the stored original:

@@ -120,8 +120,8 @@ case, with an error inside the registered rounding. The export (#520) has to sho
 ## Surface values and wind of the candidate (#151)
 
 The candidate derives these values from the weather, so its arithmetic gives other last digits than the Fortran runtime. The
-maintainer decided on 2026-12-31 to use the way that is closest to FLEXPART 11.2. Two registrations apply this. They are
-separate, because the decision names the surface values and the wind follows by the same principle.
+maintainer decided on 2026-12-31 to use the way that is closest to FLEXPART 11.2. Registrations apply this, one file
+for the wind and two for the surface: the decision names the surface values, and the wind follows by the same principle.
 [`surface_wind_rule.py`](../scripts/corpus/surface_wind_rule.py) checks them, with epsilon = 2^-23. Without the named
 artifact, equal words are required as before.
 
@@ -130,6 +130,7 @@ artifact, equal words are required as before.
 | [`surface_rule`](../fixtures/corpus/surface-wind-rules-151-v1/surface-registration.json) | u\*, 1/L, w\* and mixing height of each program against the possible results of `calcpar` for this column | the bounds of [#667](research/convective-pbl-63.md#device-result-667). **Exactly one** result has to fit |
 | | Level, sublevel, passes and regime of both programs | none |
 | | Candidate against original | the same bounds: 0.09, 0.19 and 0.45 m for the height |
+| [`surface_limit_rule`](../fixtures/corpus/surface-wind-rules-151-v1/surface-limit-registration.json), required by `surface_rule` | 1/L of each program, where L is certainly at its limit of 9999 m | the rounding of the quotient 1/9999: 2.5 epsilon (candidate), 0.5 epsilon (original) |
 | [`wind_rule`](../fixtures/corpus/surface-wind-rules-151-v1/wind-registration.json) | Stored heights of both programs | none, equal words |
 | | U and V of each stored level, candidate against original | 11 epsilon of the value; none at the lowest and highest level, which are copies |
 | | U and V of each sample against the stored levels of the **same** program | 18 epsilon (candidate), 10 epsilon (original) |
@@ -141,9 +142,17 @@ artifact, equal words are required as before.
 height that fits no result or two results is refused. In the stable case rounding also admits the next lower sublevel; a
 candidate there is refused, because the original is not there. The number of passes follows from the sign of the heat flux only.
 
+**1/L at the limit.** In the neutral case L is about 598,000 m, and `calcpar` limits it to 9999 m. The bound of #667 is there the
+error of the *unlimited* L. Alone it would accept limits from 9994 to 10004 m, which are other rules and no rounding. So a second file
+narrows 1/L where the error of L cannot change the limit. If the error reaches 9999 m, the bound of #667 stays alone.
+
+**All values are checked as binary32 numbers**, and every sample in the files is judged, not only those at the required heights.
+
 **The wind has the operations of the density.** In the original, one loop interpolates both with the same weights, and one
-block remaps both to the stored levels. On the device, the two samplers have the same text for these steps, which a test
-compares. So the counts of #625 and #760 hold without a new number.
+block remaps both to the stored levels. On the device, the two samplers have the same text for these steps. So the counts of #625 and #760 hold without a new number. A test
+compares both samplers and binds the counted text of `shared_height_wind_sample.wgsl` and `shared_height_uv.wgsl` by hash.
+A change there needs a new count. Since #757 three samples of the wind use this shader: both transport stages and the start wind.
+The count is about its output, U and V in m/s. The start wind is no longer that output after `pbl_sample_gate.wgsl`, which replaces U and V.
 
 **What was tested**, from stored values only (`python scripts/corpus/test_surface_wind_rule.py`), as largest part of the bound. The first row compares with the results of `calcpar` in binary64, the others with the original:
 
@@ -157,11 +166,13 @@ The readbacks were **known before the registration**, and the rule was proposed 
 They have no samples at 1, 3 and 4 of the required heights. They come from a device test, not from the scored program.
 
 Refused in every case: the next sublevels, the wrong flux sign, the regime or a single value of another case (except w\* = 0),
-an error of 0.1 % in a surface value, the device readbacks with a wrong flux sign, a foreign column or one changed cell, exchanged U and
+a limit of L of 9994, 9998, 9999.01, 10000 or 10004 m (neutral case), an error of 0.1 % in a surface value, the device readbacks with a wrong flux sign, a foreign column or one changed cell, exchanged U and
 V, the wrong sign, a scale error of 3e-6 in the wind, W other than zero, a missing sample, NaN and infinity.
 
-**What these cases cannot show:**
+**What these rules and cases cannot show:**
 
+- **A copy of the original passes.** No rule sees whether a value was measured or copied. The binding to executable, revision and adapter shows
+  which program wrote the file, not where the values come from. The export (#520) has to show that its values are device readbacks.
 - The wind has the same constant value in all three cases, at all heights and times. The wind of another case, height, time or cell passes.
 - The weather does not change in time and space. Exchanged analyses or cells pass.
 - The wrong rules `layer_may_be_unstable` and `wstar_from_limited_height` of #63 change nothing in these columns.
@@ -169,7 +180,7 @@ V, the wrong sign, a scale error of 3e-6 in the wind, W other than zero, a missi
 - A program that ends the search after two passes with the same result is not seen.
 
 The export of the candidate has to deliver smallest and largest value over **all** cells and both analyses, unrounded, read
-back from the weather that the run of the same executable adopted. Values that a program copies from its input prove nothing.
+back from the weather that the run of the same executable adopted. It has to name which of the three wind samples it reads.
 
 ## Initial turbulent velocities (#744)
 

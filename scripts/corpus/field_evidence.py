@@ -298,7 +298,7 @@ class Evidence:
             stored = self.resolved("original")
             self.equal_surface(stored, original)
             details.append(surface_wind_rule.check_surface(
-                self.artifact(surface_wind_rule.SURFACE), self.case_id, stored, candidate, show))
+                self.artifact(surface_wind_rule.SURFACE), self.artifact(surface_wind_rule.LIMIT), self.case_id, stored, candidate, show))
         else:
             self.equal_surface(candidate, original)
         if surface_wind_rule.WIND not in named:
@@ -310,7 +310,7 @@ class Evidence:
         pair = [self.samples(document).get(height) for document in (candidate, self.resolved("original"))]
         show(None not in pair, "no sample at the release height")
         if surface_wind_rule.WIND in named:
-            details.append(self.wind_by_rounding([{height: sample} for sample in reversed(pair)]))
+            details.append(self.wind_by_rounding())
         equal = [text for rule, text in ((surface_wind_rule.SURFACE, "u*, 1/L, w*, mixing height"), (surface_wind_rule.WIND, "wind"))
                  if rule not in named]
         if density_pair.RELEASE in named:
@@ -334,14 +334,17 @@ class Evidence:
             show(same(field["min"][0], original[key]) and same(field["max"][0], original[key]),
                  f"the {document['side']} resolves {name} {field['min'][0]} to {field['max'][0]}, the original {original[key]}")
 
-    def wind_by_rounding(self, samples):
-        """The registered rule between the programs. The original itself keeps the rule of #63 against the case."""
-        original, rule = self.resolved("original"), self.artifact("comparison_rule")
+    def wind_by_rounding(self):
+        """The registered rule for all levels and all samples. The original itself keeps the rule of #63 against the case."""
+        original, candidate, rule = self.resolved("original"), self.resolved("candidate"), self.artifact("comparison_rule")
+        samples = [self.samples(document) for document in (original, candidate)]
         for name in WIND:
             field = original["levels"][name]
             show(all(inputs.equal(rule, name[0], value, self.case["wind"][name]) for value in field["min"] + field["max"]),
                  f"the original stores another {name} than the case")
-        return surface_wind_rule.check_wind(self.artifact(surface_wind_rule.WIND), original, self.resolved("candidate"), samples, show)
+            show(all(inputs.equal(rule, name[0], sample[name], self.case["wind"][name]) for sample in samples[0].values()),
+                 f"the original samples another {name} than the case")
+        return surface_wind_rule.check_wind(self.artifact(surface_wind_rule.WIND), original, candidate, samples, show)
 
     def domain_grid(self):
         original, candidate, case = self.resolved("original"), self.resolved("candidate"), self.case
@@ -395,7 +398,7 @@ class Evidence:
             for name in DENSITY if not by_rounding else ():
                 show(same(a[name], b[name]), f"{name} at {z} m: original {a[name]}, candidate {b[name]}")
         required = [{z: values[z] for z in heights} for values in sampled]
-        details = [self.wind_by_rounding(required)] if wind_rounding else []
+        details = [self.wind_by_rounding()] if wind_rounding else []
         if by_rounding:
             details.append(density_pair.check(self.artifact(density_pair.RULE), original, candidate, required, top, show))
         equal = [] if wind_rounding else ["wind"]

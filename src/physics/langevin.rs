@@ -156,11 +156,10 @@ pub fn box_muller_normals(u0: f32, u1: f32) -> (f32, f32) {
 /// FLEXPART 11.2 origin and the differences (#739).
 #[must_use]
 pub fn limited_normals(u0: f32, u1: f32) -> (f32, f32) {
-    let (first, second) = box_muller_normals(u0.max(UNIFORM_STEP), u1);
-    (
-        first.clamp(-NORMAL_LIMIT, NORMAL_LIMIT),
-        second.clamp(-NORMAL_LIMIT, NORMAL_LIMIT),
-    )
+    let radius = (-2.0 * u0.max(UNIFORM_STEP).ln()).sqrt();
+    let theta = 2.0 * PI * u1;
+    let limited = |normal: f32| normal.clamp(-NORMAL_LIMIT, NORMAL_LIMIT);
+    (limited(radius * theta.cos()), limited(radius * theta.sin()))
 }
 
 /// Sample one deterministic `LangevinNoise` tuple from Philox uniforms.
@@ -320,6 +319,9 @@ mod tests {
             limited_normals(0.0, 1.0 / 64.0),
             limited_normals(UNIFORM_STEP, 1.0 / 64.0)
         );
+        let largest = 1.0 - UNIFORM_STEP;
+        let (first, second) = limited_normals(largest, largest);
+        assert!((first - 3.452_67e-4).abs() < 1.0e-9 && second.abs() < 1.0e-9);
         // Inside the limit nothing changes.
         assert_eq!(limited_normals(0.5, 0.3), box_muller_normals(0.5, 0.3));
     }

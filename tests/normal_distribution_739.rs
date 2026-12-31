@@ -30,8 +30,13 @@ const UPDATE: &str = include_str!("../src/shaders/langevin_update.wgsl");
 const LANE_INPUTS: &str = include_str!("../src/shaders/turbulence_lane_inputs.wgsl");
 const FUSED: &str = include_str!("../src/shaders/langevin_fused.wgsl");
 const SEPARATED: &str = include_str!("../src/shaders/langevin.wgsl");
+const PROFILE_ROWS: &str = include_str!("../fixtures/turbulence/substep-500-v1/output.txt");
 const REGISTRATION: &str =
     include_str!("../fixtures/turbulence/normal-limit-739-v1/registration.json");
+
+fn text_sha256(text: &str) -> String {
+    sha256_hex(text.replace("\r\n", "\n").as_bytes())
+}
 
 fn registration() -> Value {
     serde_json::from_str(REGISTRATION).expect("registration")
@@ -186,7 +191,7 @@ fn test_normal_distribution_739_capture_device_pairs() {
         "schema": "flexpart-gpu.normal-probe-739.v4",
         "revision": revision,
         "adapter": GpuAdapterEvidence::from_context(&ctx),
-        "registration_sha256": sha256_hex(REGISTRATION.replace("\r\n", "\n").as_bytes()),
+        "registration_sha256": text_sha256(REGISTRATION),
         "forced_words": forced,
         "sample_size": ids,
         "readbacks": readbacks,
@@ -214,7 +219,6 @@ fn updates(dt: f64) -> Vec<Update> {
         "../fixtures/turbulence/substep-500-v1/registration.json"
     ))
     .unwrap();
-    let output = include_str!("../fixtures/turbulence/substep-500-v1/output.txt");
     source["regimes"]
         .as_array()
         .unwrap()
@@ -222,7 +226,7 @@ fn updates(dt: f64) -> Vec<Update> {
         .enumerate()
         .map(|(regime, layer)| {
             let layer = ["ust", "wst", "ol", "h"].map(|name| layer[name].as_f64().unwrap());
-            let row = output
+            let row = PROFILE_ROWS
                 .lines()
                 .map(|line| line.split_whitespace().collect::<Vec<_>>())
                 .find(|row| {
@@ -424,6 +428,13 @@ fn test_normal_limit_step_effect_follows_the_registered_prediction() {
     let mut bytes = serde_json::to_vec_pretty(&json!({
         "schema": "flexpart-gpu.normal-limit-step-effect.v1",
         "adapter": GpuAdapterEvidence::from_context(&ctx),
+        "registration_sha256": text_sha256(REGISTRATION),
+        "original_profiles_sha256": text_sha256(PROFILE_ROWS),
+        "shader_sha256": {
+            "profiles": text_sha256(PROFILES), "update": text_sha256(UPDATE),
+            "lane_inputs": text_sha256(LANE_INPUTS), "fused": text_sha256(FUSED),
+            "separated": text_sha256(SEPARATED),
+        },
         "ids": ids,
         "rows": report,
     }))

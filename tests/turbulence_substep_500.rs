@@ -268,6 +268,10 @@ fn write_report(ctx: &GpuContext, name: &str, mut report: Value) {
     report["adapter"] = json!(GpuAdapterEvidence::from_context(ctx));
     report["shader_sha256"] = json!(sha256_hex(PRODUCTION.replace("\r\n", "\n").as_bytes()));
     report["original_sha256"] = json!(sha256_hex(fixture(FIXTURE, "output.txt").as_bytes()));
+    // Of the rows with the numbers that the kernels draw (#739).
+    report["limited_original_sha256"] = json!(sha256_hex(
+        fixture(LIMITED_FIXTURE, "output.txt").as_bytes()
+    ));
     let directory = Path::new(env!("CARGO_MANIFEST_DIR")).join(REPORTS);
     std::fs::create_dir_all(&directory).expect("report directory");
     let mut bytes = serde_json::to_vec_pretty(&report).expect("report");

@@ -461,8 +461,9 @@ class DensityPairRuleTest(FieldEvidenceTest):
     def add_sample(document):
         document["samples"].append(dict(document["samples"][0], height_m=90.0, air_density_kg_m3=density(90.0)))
 
-    def name_rule(self, path=checker.FIXED_PATHS[checker.density_pair.RULE]):
-        self.world.edit("record", lambda record: record["artifacts"].update({checker.density_pair.RULE: {
+    def name_rule(self, path=None, name=checker.density_pair.RULE):
+        path = path or checker.FIXED_PATHS[name]
+        self.world.edit("record", lambda record: record["artifacts"].update({name: {
             "path": path.relative_to(ROOT if path.is_relative_to(ROOT) else self.world.root).as_posix(),
             "sha256": checker.text_sha256(path)}}))
 
@@ -472,9 +473,55 @@ class DensityPairRuleTest(FieldEvidenceTest):
         status, detail = self.results()[checker.VERTICAL]
         self.assertEqual(status, "equivalent", detail)
         self.assertRegex(detail, "registered rounding only, NOT by equal bits")
-        # The pair at the release height still needs equal bits in the check of the candidate fields.
+        # The pair at the release height needs equal bits until the record also names the rule for this height.
         self.refused(checker.CANDIDATE, "not_demonstrated", "at the release height")
         self.refused(checker.REPRESENTATION, "not_demonstrated", "candidate_transformation is not demonstrated")
+
+    def test_release_height_needs_both_named_rules(self):
+        self.name_rule(name=checker.density_pair.RELEASE)
+        self.refused(checker.CANDIDATE, "not_demonstrated", "the record has no density_pair_rule")
+        self.refused(checker.VERTICAL, "not_demonstrated", "air_density_kg_m3 at .* m: original")
+        self.name_rule()
+        results = self.results()
+        self.assertEqual({status for status, _ in results.values()}, {"equivalent"}, results)
+        self.assertRegex(results[checker.CANDIDATE][1], "at the release height .* registered rounding only, NOT by equal bits")
+
+    def test_release_sample_is_judged_by_the_levels_of_its_own_program(self):
+        """All densities of the candidate 20 epsilon higher: inside the level bound, but outside both sample bounds."""
+        def higher(document):
+            field, factor = document["levels"]["air_density_kg_m3"], 1 + 20 * 2**-23
+            field.update({key: [f32(value * factor) for value in field[key]] for key in ("min", "max")})
+            for sample in document["samples"]:
+                sample["air_density_kg_m3"] = f32(density(sample["height_m"]) * factor)
+
+        self.world.edit("candidate_resolved", higher)
+        self.name_rule()
+        self.name_rule(name=checker.density_pair.RELEASE)
+        results = self.results()
+        self.assertEqual({status for status, _ in results.values()}, {"equivalent"}, results)
+
+    def test_release_rule_changes_no_other_check(self):
+        release = lambda document: next(s for s in document["samples"] if s["height_m"] == 50.0)  # noqa: E731
+        surface = lambda document, name: document["surface"][name]  # noqa: E731
+        for reason, change in (
+            ("no sample at the release height", lambda d: d["samples"].remove(release(d))),
+            ("resolves mixing_height_m", lambda d: surface(d, "mixing_height_m").update(
+                min=[f32(surface(d, "mixing_height_m")["min"][0] * (1 + 1.2e-7))])),
+            ("another v_m_s than the case", lambda d: d["levels"]["v_m_s"]["min"].__setitem__(0, f32(-3.000001))),
+            ("same stored heights", lambda d: d["model_heights_m"].__setitem__(-1, 701.0)),
+            ("air_density_kg_m3 of the stored level 130.0 m", lambda d: d["levels"]["air_density_kg_m3"].update(
+                {key: [*values[:2], f32(values[2] * (1 + 4e-6)), *values[3:]]
+                 for key, values in d["levels"]["air_density_kg_m3"].items() if key != "cells"})),
+            ("its own levels give", lambda d: release(d).update(density_gradient_kg_m4=0.0)),
+        ):
+            with self.subTest(reason=reason):
+                self.world.write()
+                self.prepare()
+                self.world.edit("candidate_resolved", change)
+                self.name_rule()
+                self.name_rule(name=checker.density_pair.RELEASE)
+                self.refused(checker.CANDIDATE, "not_demonstrated", reason)
+                self.refused(checker.REPRESENTATION, "not_demonstrated", "is not demonstrated by this record")
 
     def test_rule_changes_no_other_check(self):
         for reason, change in (
@@ -498,6 +545,29 @@ class DensityPairRuleTest(FieldEvidenceTest):
         self.world.bind([checker.DOMAIN])
         self.name_rule()
         self.refused(checker.DOMAIN, "integrity_error", "no named field uses")
+        # The vertical check takes no scope from the registration for the release height, and the file is fixed too.
+        self.world.bind([checker.VERTICAL])
+        self.name_rule(name=checker.density_pair.RELEASE)
+        self.refused(checker.VERTICAL, "integrity_error", "no named field uses")
+        self.world.bind([checker.CANDIDATE])
+        self.name_rule(own, checker.density_pair.RELEASE)
+        self.refused(checker.CANDIDATE, "integrity_error", "not the registered file")
+
+    def test_named_rule_is_verified_although_equal_bits_do_not_need_it(self):
+        rule = checker.density_pair.RULE
+        shutil.copyfile(checker.FIXED_PATHS[rule], self.world.root / "own-rule.json")
+        self.world.write([checker.CANDIDATE])
+        self.name_rule()
+        status, detail = self.results()[checker.CANDIDATE]
+        self.assertEqual(status, "equivalent", detail)
+        self.assertNotIn("rounding", detail)
+        for reason, change in (("has another hash", {"sha256": "0" * 64}), ("not the registered file", {"path": "own-rule.json"}),
+                               ("is missing or ambiguous", {"path": "absent.json"})):
+            with self.subTest(reason=reason):
+                self.world.bind([checker.CANDIDATE])
+                self.name_rule()
+                self.world.edit("record", lambda record: record["artifacts"][rule].update(change))
+                self.refused(checker.CANDIDATE, "integrity_error", reason)
 
 
 class BoundReportTest(FieldEvidenceTest):

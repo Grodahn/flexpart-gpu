@@ -1,0 +1,62 @@
+{
+ "schema": "flexpart-gpu.density-pair-release-rule.v1",
+ "issue": 760,
+ "status": "Registered before the first density value of the corpus runner exists, and before the rule was applied to the release height alone: neither to a stored sample nor to a negative control.",
+ "decision": "Maintainer decision of 2026-12-30 in #760: take what represents FLEXPART 11.2 best. The remaining item of the issue asks for the registered rule at the release height too.",
+ "statement": "The rule of registration.json in density-pair-760-v1 holds unchanged for the density pair at the release height. This file adds no number. It proves that the original uses the same operations there, and it extends the scope.",
+ "scope": "Only air_density_kg_m3 and density_gradient_kg_m4 in the check meteorology.candidate_transformation of scripts/corpus/field_evidence.py, at the one height release.geometry.z_m as a binary32 word. It counts only for a record that names both this file (density_pair_release_rule) and the rule (density_pair_rule). Otherwise equal bits stay required. u*, 1/L, w*, mixing height and wind of the check keep equal bits.",
+ "basis": {
+  "fixtures/corpus/density-pair-760-v1/registration.json": "d14decf74515720e1257c561795b00ba8f8a034e630f9b66d49e4676c387e94d",
+  "fixtures/corpus/original-resolved-151-v1/registration.json": "68638f5f233491433c6ed5ee3c08fe3630368e83e3b9066ce377a14016033e03",
+  "fixtures/corpus/original-resolved-151-v1/observation.json": "00b5c76c82e827498456f1ff94b3b96da7f5c1e986054da7bada343cff335a02"
+ },
+ "rule": {
+  "levels": "The rule 'levels' of the basis for every stored level from the ground to the first one at or above the release height. The sample reads no higher level. The gradient of that level also reads the density of the level above it, which its bound uses.",
+  "samples": "The rule 'samples' of the basis for the one sample of each program at the release height, against the levels that the same program stores.",
+  "implementation": "scripts/corpus/density_pair.py:check with the release height as its upper end and only height. No second implementation."
+ },
+ "operations_of_the_original": {
+  "reference": "FLEXPART 11.2 d511c8cf8877a7fd1e57c48308706d0930687a62",
+  "read_at_release": "The first local step of a particle in the boundary layer calls interpol_pbl and then interpol_pbl_short at the release position, height and time (advance_mod.f90:509-552). turbulence_pbl forms the quotient from this pair (turbulence_mod.f90:82).",
+  "same_as_elsewhere": "These two routines (interpol_mod.f90:658-834, 909-924) are the only path of the pair in the first local iteration. They have no branch for a release: the horizontal weights and mean (165-185, 486-497), the mean in time (187-203, 536-542) and the linear weights and mean in height (411-435, 544-552; log_interpol is false, because no R2 case sets LOGVERTINTERP). So the count of 18 operations with 0.5 epsilon each holds without change.",
+  "time": "At the release dt1 is 0. The operations are executed all the same, and the bound does not depend on their operands.",
+  "height": "The registered criterion 'sampler' of the #151 observation showed for every particle that the first local step reads the height f32(z_m) and gets the bits of the stored sample.",
+  "initialisation": "init_particle calls the same two routines (initialise_mod.f90:753-761), but drops the pair.",
+  "not_this_pair": "The density that converts a released mixing ratio to mass (init_mass_conversion, initialise_mod.f90:418-481) uses another path: the second analysis only and no gradient. It runs for ind_rel 1, 3 or 4. The R2 cases have IND_SOURCE = 1 and run forward, so ind_rel is 0 (readoptions_mod.f90:686-689). This file does not cover that density."
+ },
+ "operations_of_the_candidate": "The registered 18 epsilon of the resident sampler (#625, #647). It has one path for all heights as well. If a candidate reads the pair of its first step in another way, its export needs its own registration.",
+ "incomplete": "No sample at the release height, a missing level or value, other stored heights, a value that is not finite or a density that is not positive do not demonstrate the field.",
+ "proof": {
+  "original_against_itself": {
+   "source": "The archived observer traces of the #151 observation, bound by trace_sha256 in its receipt. Each has the pair at the release height for 5 positions and 3 times. release-samples.json of this folder will store these 15 pairs of each R2 case.",
+   "criteria": "Each of the 15 pairs passes the sample rule of the original (10 epsilon) against the stored levels of the case. The pair at the first position and time 0 has the bits of the stored export. The spread stays below 20 epsilon relative and below the stored spread over all heights."
+  },
+  "negative_controls": {
+   "how": "The five controls of the basis, built in the same way, but judged only by the check at the release height",
+   "names": [
+    "dry_density",
+    "quotient_on_the_grid",
+    "nearest_level",
+    "gradient_on_other_levels",
+    "zero_gradient"
+   ],
+   "expected": "Refused in each of the three cases",
+   "weakest": "quotient_on_the_grid. At one height with the weight w it differs from the original by w * (1 - w) * (difference of the quotient) * (difference of the density) of the two levels. This product of two small differences can be below the bound."
+  },
+  "failure": "If a control is not refused in a case, that is reported with a case that separates it. No number changes."
+ },
+ "not_visible": [
+  "How a turbulence kernel forms the quotient from the pair (#625 D).",
+  "A wrong time or a wrong analysis, because the weather of the R2 cases is constant and uniform."
+ ],
+ "knowledge_before_registration": [
+  "The table of #762 in docs/input-field-evidence.md: largest differences of the original and of the five controls over all heights together.",
+  "The largest spread over all heights in the stable case of the stored observation, and the first six stored heights of each case.",
+  "No density, gradient or difference at the release height was read or computed. None of the known numbers is used."
+ ],
+ "not_a_claim": [
+  "a candidate export or value",
+  "a verdict for a case",
+  "transport parity"
+ ]
+}

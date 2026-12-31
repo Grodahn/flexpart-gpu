@@ -1,4 +1,4 @@
-"""Rounding rule for air density and its vertical gradient in the vertical check of #673 (#760).
+"""Rounding rule for air density and its vertical gradient in the evidence of #673 (#760).
 
 FLEXPART 11.2 interpolates both in binary32, so its own density at one height has more than one bit pattern.
 The pair therefore counts as equal if the candidate stores and samples the same levels with the same operations
@@ -7,6 +7,9 @@ This module applies it for ``field_evidence.py``. Requirements: docs/input-field
 
 * Levels: candidate against original. The bound of a gradient follows from the density bound of its two nodes.
 * Samples: each program against the exact interpolation of its OWN stored levels.
+
+The rule serves two checks. The vertical one covers all heights up to the highest particle. The check of the candidate
+fields covers the release height alone. There the original uses the same operations, which has its own registration.
 """
 
 from fractions import Fraction
@@ -15,7 +18,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 RULE = "density_pair_rule"
-FIXED_PATHS = {RULE: ROOT / "fixtures/corpus/density-pair-760-v1/registration.json"}
+RELEASE = "density_pair_release_rule"  # Extends the scope of RULE to the release height. It holds no number.
+FIXED_PATHS = {RULE: ROOT / "fixtures/corpus/density-pair-760-v1/registration.json",
+               RELEASE: ROOT / "fixtures/corpus/density-pair-release-760-v1/registration.json"}
 EPSILON = Fraction(1, 2**23)
 DENSITY, GRADIENT = QUANTITIES = ("air_density_kg_m3", "density_gradient_kg_m4")
 

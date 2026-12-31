@@ -81,8 +81,10 @@ pristine run, and all observer runs give the same particle records.
 - No step ran above the mixing height.
 - The original stores the vertical turbulent velocity divided by sigma_w. The export holds the product in m/s, because the
   form asks for m/s. u is along the wind and v across it. A candidate export has to use the same convention.
-- The samples cover the heights that the gate requires if no candidate particle rises above the highest particle of the
-  original. Otherwise the original has to be observed again with the additional height.
+- The samples cover the heights that the gate requires if the candidate stores the wind heights of the case and no candidate
+  particle rises above the highest particle of the original. Otherwise the original has to be observed again with the
+  additional heights. This is the case with the [density rule](../input-field-evidence.md#state-of-the-pbl-cases), which
+  needs the stored heights of the original in both programs.
 
 ## The vertical rule
 
@@ -144,8 +146,9 @@ candidate starts at rest (#650). Local and outer time steps are compared in #630
 2. **Density quotient** in the corpus runner: #520 and #113, with the fields of #625.
 3. **w\*** as in the original for the unstable case: #667.
 4. **Initial turbulent state**: #650.
-5. **Vertical rule**: decided, see above. The density pair at the release height still needs equal bits in
-   `meteorology.candidate_transformation`.
+5. **Vertical rule**: decided, see above. It also holds for the
+   [pair at the release height](../input-field-evidence.md#density-pair-at-the-release-height-760) in
+   `meteorology.candidate_transformation`. The values of the candidate are missing.
 
 An ensemble of originals (#57) also needs a seed admission for the revised cases. The current
 [admission list](../corpus-stochastic-admissions-11.2-v1.json) covers the earlier ones only.

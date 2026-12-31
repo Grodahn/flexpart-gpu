@@ -18,6 +18,8 @@ turbulence of the layer. Its velocities and its sign stay as they are until it r
 receipt. In the step in which a particle leaves, the original makes a turbulent update before the mean displacement; the candidate moves with
 the wind first and makes none (#630). With host winds the horizontal velocities still act above h (until #117).
 
+The gate marks a start above h with a negative mixing height in its own buffer. An observation of a run has the height without that mark.
+
 **Validation**: [136 original rows in both production drivers](research/pbl-vertical-boundaries-62.md#exit-from-the-layer-adopted-642). One registered comparison
 failed because it named a wrong number of substeps; its replacement is documented there. No ensemble and no parity claim.
 

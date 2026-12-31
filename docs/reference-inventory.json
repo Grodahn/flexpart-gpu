@@ -1489,6 +1489,17 @@
    "comparison": "Bindings, case values and sample heights (scripts/corpus/original_resolved_inputs.py check). Original side only; #52 verdict INPUT_EQUIVALENCE_NOT_DEMONSTRATED."
   },
   {
+   "id": "CORPUS-ORIGINAL-RESOLVED-HEIGHTS-151",
+   "title": "The same inputs of FLEXPART 11.2, sampled at all heights that the vertical check of #673 needs",
+   "kind": "full_executable",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "fixtures/corpus/original-resolved-151-v2/"
+   ],
+   "sha256": "ec92b587bdbdb168947959c09ed308f5a9bd8e35aad54055d1d2f53852061cbd",
+   "comparison": "Equal to CORPUS-ORIGINAL-RESOLVED-151 except the added samples (scripts/corpus/original_resolved_heights.py check). Original side only; #52 verdict INPUT_EQUIVALENCE_NOT_DEMONSTRATED."
+  },
+  {
    "id": "CORPUS-REGIONAL-WEATHER-520",
    "title": "Regional native weather of the revised PBL cases with the values of the original's synthetic files",
    "kind": "input_definition",

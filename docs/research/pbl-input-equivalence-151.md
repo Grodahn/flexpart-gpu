@@ -83,8 +83,42 @@ pristine run, and all observer runs give the same particle records.
   form asks for m/s. u is along the wind and v across it. A candidate export has to use the same convention.
 - The samples cover the heights that the gate requires if the candidate stores the wind heights of the case and no candidate
   particle rises above the highest particle of the original. Otherwise the original has to be observed again with the
-  additional heights. This is the case with the [density rule](../input-field-evidence.md#state-of-the-pbl-cases), which
-  needs the stored heights of the original in both programs.
+  additional heights. This was the case with the [density rule](../input-field-evidence.md#state-of-the-pbl-cases), which
+  needs the stored heights of the original in both programs. The next section has these heights.
+
+### Further sample heights
+
+If both programs store the heights of the original, some layers are no longer split by a wind height of the case, and the gate needs
+the midpoints of the whole layers. [`original_resolved_heights.py`](../../scripts/corpus/original_resolved_heights.py) derives the list with the function
+of the gate itself, from the first export and the release height only. No candidate value is used.
+[Registration](../../fixtures/corpus/original-resolved-151-v2/registration.json), committed before the run;
+[complete exports and receipt](../../fixtures/corpus/original-resolved-151-v2/).
+
+| | Stable | Neutral | Unstable |
+| --- | --- | --- | --- |
+| Heights that the gate requires | 21 | 39 | 43 |
+| Missing in the first export [m] | 83.133 | 85.300, 521.256, 974.042 | 87.198, 532.849, 995.715, 1966.357 |
+| Heights with a sample now | 24 | 48 | 55 |
+
+- The observer is the same program: sources, build and executable have the hashes of the first receipt. It only reads a longer list of heights.
+- All criteria of the first registration hold again. Concentrations, particle states and particle records have the hashes of the first run.
+- Without the samples at the added heights, each trace has the hash of the first one. So all earlier samples have their stored words at 5 positions and
+  3 times.
+- With these files the gate finds a sample of the original at every required height. This was tested with a **synthetic candidate** made from the
+  original, which says nothing about the program. The gate refuses a removed height, the file of another case and a stale hash.
+
+A record names the file of this folder as `original_resolved`. The first export stays for the evidence that is bound to it. This is one side only,
+and all three cases stay `INPUT_EQUIVALENCE_NOT_DEMONSTRATED`.
+
+**If a candidate particle rises above the highest one of the original**, the gate reports missing samples of the original. Then:
+
+1. Copy the registration to a new folder with the next version. Append the highest particle of the candidate to `highest_particles_m` of the case.
+   This number only selects heights.
+2. Run `original_resolved_heights.py --registration <folder> heights`, enter both lists, and commit before the run.
+3. Run `observe`, `report` and `check` with the same `--registration`. The stored folders do not change.
+
+If that height is above the mixing height, the registration has to say it first. There the original moves a particle with `interpol_wind` and does not read
+this density pair (`advance_mod.f90:adv_above_pbl`). Other stored heights than those of the original are not covered; the density rule refuses them.
 
 ## The vertical rule
 
@@ -134,7 +168,7 @@ missing](../input-field-evidence.md).
 | `meteorology.oracle_transformation` | declared case values | GRIB on 37 sigma levels, then `calcpar` | decoded weather, `calcpar` values and values at the particles equal the case | nothing: demonstrated with an evidence record (#673) |
 | `meteorology.candidate_transformation` | uniform fields; provided u*, 1/L and mixing height | the same values, derived | device readback equals them bit for bit, but as copied inputs | the [canonical route](regional-weather-520.md) in the corpus runner; its surface fields and wind differ by rounding, and the check accepts equal values only |
 | `domain_grid` | 32 x 32 cells of 0.1 degrees | global 32 x 32 grid | original side exported: grid, uniform fields, all particle positions | export of the grid and fields, which [regional weather](regional-weather-520.md) supplies, and the particle positions of the candidate |
-| `vertical_coordinate` | 8 fixed heights | 37 sigma levels | original side exported: wind and density pair at the required heights | the same samples of the candidate. Its [stored heights](regional-weather-520.md#comparison) equal those of the original; an equality rule for the wind is missing |
+| `vertical_coordinate` | 8 fixed heights | 37 sigma levels | original side exported: wind and density pair at [all required heights](#further-sample-heights) | the same samples of the candidate. Its [stored heights](regional-weather-520.md#comparison) equal those of the original; an equality rule for the wind is missing |
 | `representation_differences` | see the case file | see the case file | limitations are named with their owners | each named limitation |
 
 The original adds the density quotient to its vertical drift. The candidate has a producer for it (#625), but the
@@ -174,4 +208,9 @@ python scripts/corpus/original_resolved_inputs.py observe --data-root <data root
 python scripts/corpus/original_resolved_inputs.py report <new directory>
 python scripts/corpus/original_resolved_inputs.py check   # offline
 python scripts/corpus/test_original_resolved_inputs.py    # offline
+
+python scripts/corpus/original_resolved_heights.py observe --data-root <data root> --output <new directory>  # clean checkout only
+python scripts/corpus/original_resolved_heights.py report <new directory>
+python scripts/corpus/original_resolved_heights.py check  # offline
+python scripts/corpus/test_original_resolved_heights.py   # offline
 ```

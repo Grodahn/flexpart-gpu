@@ -333,7 +333,7 @@ fn test_standard_native_observer_reports_the_mixing_height_above_the_layer() {
     let layer_m = heights.fold(0.0, f32::max);
     let top_m = *inside.wind_model_heights_agl_m.last().unwrap();
     assert!(layer_m < top_m, "{layer_m} m, {top_m} m");
-    let (observed, marks) = observe(Some(0.5 * (layer_m + top_m)));
+    let (observed, marks) = observe(Some(f32::midpoint(layer_m, top_m)));
     assert_eq!(observed.lanes.len(), PARTICLES);
     for (lane, reference) in observed.lanes.iter().zip(&inside.lanes) {
         let is_above = lane.slot % 2 == 0;

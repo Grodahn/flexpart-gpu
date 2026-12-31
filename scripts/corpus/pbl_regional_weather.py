@@ -15,6 +15,7 @@ dataset of the pinned flex_extract programs. This tool makes that dataset for th
 import argparse
 from contextlib import redirect_stdout
 from datetime import datetime, timedelta
+from functools import lru_cache
 import hashlib
 import json
 import math
@@ -40,6 +41,10 @@ ORIGINAL_MOTION, REGIONAL_MOTION = 135, 77
 SURFACE_FIELDS = ("friction_velocity_m_s", "inv_obukhov_length_per_m", "convective_velocity_scale_m_s", "mixing_height_m")
 WIND = ("u_m_s", "v_m_s", "w_m_s")
 SAMPLE_TIMES_S = (0, 1800, 3600)
+# Policy of #80 for prepared and sampled wind (docs/shared-height-query.md), unchanged.
+WIND_ABSOLUTE_M_S, WIND_RELATIVE = 1e-6, 1e-5
+# Logarithm of the surface pressure. The original files have it beside the pressure (134), the regional ones do not.
+ORIGINAL_LOG_PRESSURE = 152
 
 
 def require(condition, detail):
@@ -313,6 +318,17 @@ def prepare(case, binary, checkout, output):
     return report | {"dataset_sha256": load(target / contract.MANIFEST_NAME)["dataset_sha256"], "manifest": manifest}
 
 
+def record_pairs(case, source, regional):
+    """Keys of each compared record in both files. A record that no pair names is an error."""
+    pairs = {(MODEL[p], k): ((p, k), (p, k)) for p in MODEL for k in range(1, LEVELS + 1)}
+    pairs |= {("vertical motion", k): ((ORIGINAL_MOTION, k), (REGIONAL_MOTION, k)) for k in range(1, LEVELS + 1)}
+    pairs |= {("surface", p): ((p, 0), (p, int(p == 134))) for p in SURFACE + (142, 143)}
+    for side, (fields, known) in enumerate(((source, ORIGINAL_LOG_PRESSURE), (regional, 129))):
+        rest = {key[0] for key in fields.keys() - {keys[side] for keys in pairs.values()}}
+        require(rest == {known}, f"{case}: {('original', 'regional')[side]} file with other records {sorted(rest)}")
+    return pairs
+
+
 def check(case, dataset, original_folder):
     """Criterion ``source_words``: equal binary32 words in every cell of every record."""
     manifest = load(dataset / "dataset.json")
@@ -324,11 +340,8 @@ def check(case, dataset, original_folder):
         require(sha256(dataset / entry["file"]) == entry["sha256"], f"{case}: {entry['file']} changed")
         require(entry["valid_time_utc"] == datetime.strptime(name, "EN%Y%m%d%H").strftime("%Y-%m-%dT%H:%M:%SZ"), "other time")
         (source, source_pv), (regional, regional_pv) = (records(path) for path in (original_folder / name, dataset / entry["file"]))
-        pairs = {(MODEL[p], k): ((p, k), (p, k)) for p in MODEL for k in range(1, LEVELS + 1)}
-        pairs |= {("vertical motion", k): ((ORIGINAL_MOTION, k), (REGIONAL_MOTION, k)) for k in range(1, LEVELS + 1)}
-        pairs |= {("surface", p): ((p, 0), (p, int(p == 134))) for p in SURFACE + (142, 143)}
-        rest = {key[0] for key in regional.keys() - {key for _, key in pairs.values()}}
-        require(rest == {129} and not regional[129, 0].any(), f"{case}: other records {rest}")
+        pairs = record_pairs(case, source, regional)
+        require(not regional[129, 0].any(), f"{case}: the regional orography is not zero")
         for label, keys in pairs.items():
             words = [set(map(word, values)) for values in (source[keys[0]], regional[keys[1]])]
             compared += 1
@@ -354,6 +367,28 @@ def sampled_positions(original, domain):
     return {(cell(x, ("xlon", "dx")), cell(y, ("ylat", "dy"))) for x, y in [(10.0, 10.0), *((x, y) for x in lon for y in lat)]}
 
 
+def show(condition, reason):
+    if not condition:
+        raise AssertionError(reason)
+
+
+def complete_stations(original, candidate, domain, heights):
+    """Samples by position and time, then by height. All required ones exist.
+
+    A corner that coincides with the release point is sampled twice, with the same numbers.
+    """
+    stations = {}
+    for sample in candidate["samples"]:
+        station = stations.setdefault((sample["x"], sample["y"], sample["time_s"]), {})
+        show(station.setdefault(sample["height_m"], sample) == sample, f"two different samples at {sample['height_m']} m")
+    expected = {(x, y, time) for x, y in sampled_positions(original, domain) for time in SAMPLE_TIMES_S}
+    show(stations.keys() == expected, f"samples at {len(stations)} positions and times, {len(expected)} are required")
+    for (x, y, time), values in stations.items():
+        missing = [z for z in heights if z not in values]
+        show(not missing, f"no candidate sample at {missing[:2]} for cell {x}, {y} and {time} s")
+    return stations
+
+
 def compare(original, candidate, case):
     """Apply the registered criteria to a device readback. Each criterion has its first failure or None."""
     rule = load(density_pair.FIXED_PATHS[density_pair.RULE])
@@ -365,10 +400,6 @@ def compare(original, candidate, case):
             results[name] = None
         except AssertionError as error:
             results[name] = str(error)
-
-    def show(condition, reason):
-        if not condition:
-            raise AssertionError(reason)
 
     def grid():
         for key, value in candidate["grid"].items():
@@ -402,14 +433,7 @@ def compare(original, candidate, case):
 
     def density_samples(top, heights):
         by_height = {sample["height_m"]: sample for sample in original["samples"]}
-        stations = {}
-        for sample in candidate["samples"]:
-            stations.setdefault((sample["x"], sample["y"], sample["time_s"]), {})[sample["height_m"]] = sample
-        expected = {(x, y, time) for x, y in sampled_positions(original, case["domain"]) for time in SAMPLE_TIMES_S}
-        show(stations.keys() == expected, f"samples at {len(stations)} positions and times, {len(expected)} are required")
-        for (x, y, time), values in stations.items():
-            missing = [z for z in heights if z not in values]
-            show(not missing, f"no candidate sample at {missing[:2]} for cell {x}, {y} and {time} s")
+        for values in complete_stations(original, candidate, case["domain"], heights).values():
             density_pair.check(rule, original, candidate, [{z: source[z] for z in heights} for source in (by_height, values)],
                                top, show)
 
@@ -444,29 +468,84 @@ def differences(original, candidate):
     return report
 
 
-def surface_rounding(case, dataset, original, candidate):
-    """Diagnosis, no criterion: the rule of #667 for the derivation of the surface fields, for this column.
+def wind_rounding(original, candidate, domain):
+    """Diagnosis, no criterion: the wind policy of #80 at all stored heights and all samples.
 
-    Its method and its numbers per operation are older than this comparison and are used unchanged, but it
-    was applied here only after the registered criterion of equal words had failed.
+    The policy is older than this comparison and used unchanged, but it was applied here only after the
+    registered criterion of equal words had failed. All fields are uniform and constant, and U and V are the
+    same at all heights, so it cannot show the wind of another level, time or cell.
     """
+    largest = {}
+
+    def agree(place, name, a, b):
+        tolerance = WIND_ABSOLUTE_M_S + WIND_RELATIVE * max(abs(a), abs(b))
+        # An infinite number would make its own tolerance infinite.
+        show(math.isfinite(b) and abs(a - b) <= tolerance, f"{name} at {place}: original {a}, candidate {b}")
+        kind = "samples" if place.endswith(" s") else "levels"
+        largest[kind] = max(largest.get(kind, 0.0), abs(a - b) / tolerance)
+
+    try:
+        count = len(original["model_heights_m"])
+        for name in WIND:
+            for side in ("min", "max"):
+                a, b = original["levels"][name][side], candidate["levels"][name][side]
+                show(len(a) == len(b) == count, f"{name} has {len(b)} of {count} levels")
+                for k, pair in enumerate(zip(a, b)):
+                    agree(f"level {k}", name, *pair)
+        by_height = {sample["height_m"]: sample for sample in original["samples"]}
+        for (x, y, time), values in complete_stations(original, candidate, domain, by_height).items():
+            show(values.keys() == by_height.keys(), "samples at other heights than the original")
+            for z, sample in values.items():
+                for name in WIND:
+                    agree(f"{z} m, cell {x}, {y}, {time} s", name, by_height[z][name], sample[name])
+    except AssertionError as error:
+        return {"accepted": False, "refusal": str(error)}
+    return {"accepted": True, "largest_share_of_the_tolerance": largest}
+
+
+@lru_cache
+def admissible_surface(dataset):
+    """Results that the rule of #667 admits for the column of a dataset, and the function that matches them."""
     sys.path.insert(0, str(ROOT / "scripts/turbulence"))
     import calcpar_real as rule
     rule.device.Bounded.rule = load(rule.device.DOCUMENT)["epsilons"]
     # Every cell of both analyses has the same words (``check``), so one column is enough.
     fields, levels, count = rule.read_analysis(dataset / load(dataset / "dataset.json")["analyses"][0]["file"])
-    paths = rule.admissible(rule.column(fields, count, 0, 0), levels)
+    return rule.admissible(rule.column(fields, count, 0, 0), levels), rule.matching
+
+
+def surface_rounding(dataset, original, candidate):
+    """Diagnosis, no criterion: the rule of #667 for the derivation of the surface fields, for this column.
+
+    Its method and its numbers per operation are older than this comparison and are used unchanged, but it
+    was applied here only after the registered criterion of equal words had failed. Both programs must be
+    on the same path (level, sublevel, iterations): in the stable case rounding admits two.
+    """
+    paths, matching = admissible_surface(dataset)
     order = ("friction_velocity_m_s", "inv_obukhov_length_per_m", "convective_velocity_scale_m_s", "mixing_height_m")
     words = [[document["surface"][name]["min"][0] for name in order] for document in (original, candidate)]
-    accepted = [path for path in paths if path in rule.matching(words[0], paths) and path in rule.matching(words[1], paths)
+    accepted = [path for path in paths if path in matching(words[0], paths) and path in matching(words[1], paths)
                 and all(abs(a - b) <= bound for a, b, bound in zip(*words, path[7:]))]
     share = {name: abs(a - b) / bound if bound else float(a != b)
              for name, a, b, bound in zip(order, *words, accepted[0][7:])} if accepted else None
     return {"admissible_results": len(paths), "accepted": bool(accepted), "share_of_the_bound": share}
 
 
+CRITERIA = ("grid", "heights", "uniform", "surface", "wind", "density_levels", "density_samples", "release_height")
+# Criteria that ``--open`` may name. Each has a diagnosis that limits its failure.
+DIAGNOSES = {"surface": "diagnosis_surface_rounding_667", "wind": "diagnosis_wind_rounding_80"}
 # The first criterion that each control has to fail. ``surface_rounding`` stands for the #667 diagnosis.
 CONTROLS = {"wrong_flux_sign": "surface_rounding", "other_column": "heights", "changed_cell": "uniform"}
+
+
+def require_complete(path, original, readback):
+    """Every number that a criterion, a diagnosis or the report reads exists."""
+    for group, names in (("surface", SURFACE_FIELDS), ("levels", (*WIND, *density_pair.QUANTITIES))):
+        for name in names:
+            field, count = readback[group].get(name, {}), len(original[group][name]["min"])
+            require(len(field.get("min", ())) == len(field.get("max", ())) == count, f"{path}: incomplete {name}")
+    require(readback["samples"] and all(name in sample for sample in readback["samples"]
+                                        for name in (*WIND, *density_pair.QUANTITIES)), f"{path}: incomplete samples")
 
 
 def compare_file(path, datasets):
@@ -475,8 +554,10 @@ def compare_file(path, datasets):
     registration()
     require(readback["dataset_sha256"] == load(datasets / case / "dataset.json")["dataset_sha256"], f"{path}: other dataset")
     original, declared = load(original_path(case)), load(ROOT / f"fixtures/corpus/cases/{case}.json")
+    require_complete(path, original, readback)
     results = compare(original, readback, declared)
-    rounding = surface_rounding(case, datasets / case, original, readback)
+    require(tuple(results) == CRITERIA, f"{path}: only {list(results)} were evaluated")
+    rounding = surface_rounding(datasets / case, original, readback)
     report = {"case_id": case, "control": control, "adapter": readback["adapter"], "revision": readback["revision"],
               "dataset_sha256": readback["dataset_sha256"], "readback_sha256": sha256(path), "criteria": results,
               "failed": [name for name, failure in results.items() if failure]}
@@ -487,6 +568,7 @@ def compare_file(path, datasets):
     others = {other: compare(load(original_path(other)), readback, declared)["heights"] for other in CASES if other != case}
     require(all(others.values()), f"{case}: the heights do not separate the cases")
     return report | {"reported": differences(original, readback), "diagnosis_surface_rounding_667": rounding,
+                     "diagnosis_wind_rounding_80": wind_rounding(original, readback, declared["domain"]),
                      "wrong_case_heights": others, "state": "FAIL" if report["failed"] else "PASS"}
 
 
@@ -504,8 +586,9 @@ def main(argv=None):
     command.add_argument("readbacks", type=Path, nargs="+")
     command.add_argument("--output", type=Path)
     command.add_argument("--datasets", type=Path, default=REGISTRATION.parent)
-    command.add_argument("--open", nargs="+", default=[], metavar="CRITERION",
-                         help="exit 0 although these criteria fail. The report keeps the state FAIL")
+    command.add_argument("--open", nargs="+", default=[], choices=tuple(DIAGNOSES),
+                         help="exit 0 although these criteria fail, if both diagnoses accept the differences. "
+                              "The report keeps the state FAIL")
     args = parser.parse_args(argv)
     if args.command == "prepare":
         reports = [prepare(case, args.calc_etadot.resolve(), args.flex_extract.resolve(), args.output.resolve()) for case in CASES]
@@ -525,8 +608,8 @@ def main(argv=None):
         require(found == required, f"readbacks of {found}, {required} are required")
         require(len({(report["revision"], json.dumps(report["adapter"], sort_keys=True)) for report in reports}) == 1,
                 "readbacks of different revisions or adapters")
-        failed = any(report["state"] == "FAIL" and (report["control"] or set(report["failed"]) - set(args.open)
-                                                    or not report["diagnosis_surface_rounding_667"]["accepted"])
+        failed = any(report["state"] == "FAIL" if report["control"] else
+                     set(report["failed"]) - set(args.open) or not all(report[name]["accepted"] for name in DIAGNOSES.values())
                      for report in reports)
         if args.output:
             args.output.write_text(json.dumps(reports, indent=1) + "\n", encoding="utf-8", newline="\n")

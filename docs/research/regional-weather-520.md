@@ -75,24 +75,49 @@ w\* is 0 in the stable and the neutral case on both sides.
 
 - **Surface fields.** `pbl_derivation.wgsl` has the formulas of `calcpar`, but logarithm, power and quotient of a device round in another way than the
   Fortran runtime. Diagnosis, not a criterion: the [rule of #667](convective-pbl-63.md#device-result-667), with its own unchanged numbers per
-  operation, applied to the column of each case. Every value lies inside of it, with at most 4.2 % of the bound. The wrong flux sign lies outside. The level that a column selects is not compared. This rule
+  operation, applied to the column of each case. Every value lies inside of it, with at most 4.2 % of the bound. The wrong flux sign lies outside. Both programs must be on the same path (level, sublevel,
+  iterations). The device does not give its level, but the height shows it: the next sublevels are 4.3, 9.7 and 10.3 m away, the bounds are 0.09, 0.19
+  and 0.45 m. In the stable case rounding also admits the sublevel at 479.79 m, which is not accepted against 484.12 m of the original. This rule
   was applied **after** the registered criterion had failed, so it cannot replace it.
 - **Wind.** The heights are those of this column, so one distance in `(lower*dz2 + upper*dz1)/(dz1+dz2)` is zero and the value is `u*dz/dz`. WGSL
   allows an error of 2.5 units for a quotient. The MX150 is one step away from 5 or -3 at some heights. WARP has no difference.
 - **Sampled wind**, without a criterion: the scalar query route returns another number than the case in 60 to 270 of 345 to 765 lanes on the MX150 and
   in 15 to 156 on WARP, by at most 9.6e-7 m/s. So WARP does not give equal values between the heights either.
-- **Earlier record.** [#151](pbl-input-equivalence-151.md#what-the-candidate-resolves) reported equal bits of the mixing height. That was the other, older diagnosis kernel.
+  Diagnosis for levels and samples, also chosen after the failure and not a criterion: the [policy of #80](../shared-height-query.md),
+  `abs(a-b) <= 1e-6 + 1e-5*max(abs(a),abs(b))` m/s, against the values of the original. The differences reach at most 1.9 % of it.
+- **Uniform fields.** The registration demands one *word* in all cells, as a part of the surface, wind and density criteria. After the first values this
+  became a criterion of its own for *numbers*, because W has both signs of zero. No result changed: the wind fails by its words anyway.
+- **Earlier record.** [#151](pbl-input-equivalence-151.md#what-the-candidate-resolves) reported equal bits of u\*, 1/L and mixing height. That kernel takes these
+  three as inputs, and its test gives it the values of the original. So they were copied, not derived. The route here derives them.
 
 Refused, as registered: the three controls that change the decoded weather (flux sign, column of another case, one changed cell) in every case, the
 comparison with the other two cases, exchanged analyses, a changed file and the global periodic grid.
 
+## What these cases cannot show
+
+- Both analyses have the same values in every record. Only the time keys of the decoder show exchanged analyses, no value does.
+- U and V have one value at all heights and at 10 m, and the same in all three cases. The wind cannot show a wrong level, time, cell or case, neither with the
+  diagnosis nor with equal words. Heights and density do show the level and the case. The proof of the vertical and temporal interpolation of the wind stays with #118, #184, #188 and #471.
+- The original files also have the logarithm of the surface pressure (152). The check names it and does not compare it, because the regional files have no such
+  record; the pressure itself (134) has equal words. Any other record without a partner is an error.
+
 ## Smallest missing contract
 
 `meteorology.candidate_transformation` and `vertical_coordinate` demand equal values of the surface fields and the wind. No tested adapter gives them,
-and this has no cure in the input. #760 solved the same question for the density pair. A decision of the maintainer is needed for:
+and this has no cure in the input.
 
-1. **Surface fields:** the rule of #667 for the column of the case instead of equal values.
-2. **Wind:** a bound from the operation counts of the vertical preparation and of the sampler.
+**The original does not pass the wind check either.** The gate compares the candidate with the wind of the *case* in equal numbers, but allows the original
+a relative 1e-4. In the [stored exports](../../fixtures/corpus/original-resolved-151-v1/registration.json) the original has another number than the case at one stored height
+(neutral, V = -3.0000002 at 149.6 m) and in 1 of 23, 11 of 45 and 4 of 51 samples (stable, neutral, unstable). So a candidate with every word of
+the original would fail, and WARP, which has -3.0000002 there, too, does.
+
+#760 solved the same question for the density pair. A decision of the maintainer is needed for:
+
+1. **Surface fields:** the rule of #667 for the column of the case instead of equal values, with both programs on the same path.
+2. **Wind:** a bound against the value of the original, not of the case. It can follow from the operation counts of the vertical preparation and of the sampler, as in
+   #625 and #760, or be the policy of #80. W = 0 as a number.
+
+This slice decides neither.
 
 Until then both fields cannot be demonstrated, even with a complete export. `domain_grid` needs neither.
 
@@ -104,9 +129,13 @@ Until then both fields cannot be demonstrated, even with a complete export. `dom
 | `model_heights_m` | `ForwardPblObservation::wind_model_heights_agl_m`, or `WeatherStream::heights()` |
 | `surface` | `WeatherBracket::analyses()[i].pbl_surface()` → `read_grids`: `ustar`, `oli`, `wstar`, `hmix` |
 | `levels` | `uv().read_winds`, `w().read_wind`, `density().read_fields`, each with `read_status` equal to 2. x runs fastest, one plane per height |
-| `samples`: density and gradient | The pair that the step really used: element 4 of `TurbulenceInputs::bindings()`, `vec2<f32>` per lane, in `ForwardTimeLoopDriver::download_pbl_observation`. `ForwardPblLaneObservation` needs the fields `air_density_kg_m3` and `density_gradient_kg_m4` |
-| `samples`: U, V, W | No read-only handoff exists. The first three regions of `ResidentTransportScratch::values` hold U, V and W at the start position of the step until the next step. The struct is in `advection_resident.rs`, which the M1 registration binds, so an accessor there needs a decision. The scalar route of the test here is not the sampler of the transport |
+| `samples`: U, V, W | One more pass of the transport sampler at prescribed query lanes, with its own status and output: `SharedWindKernels::encode_sample` with a `SharedWindStep` (`shared_wind.rs`, not bound), or `StartWindLanes::encode` when #830 is merged |
+| `samples`: density and gradient | `SharedDensitySampler::encode` at the same lanes |
 | `particles`, `release_state` | Lanes of the observer in all steps; release state after #650 |
+
+The gate needs samples at fixed heights, where particles are only by chance. So the buffers of a step do not serve, and no accessor in the bound
+`advection_resident.rs` is needed. The start wind of #830 cannot be read after a step either, because its gate replaces U and V. The extra pass needs an
+owner in the observer, its memory in the plan, and a test that the particles are equal with and without it.
 
 The required heights are the union of the stored heights, the release, the highest particle and all midpoints. The heights are equal now, so only a higher
 particle of the candidate and the [missing midpoints of the original](../input-field-evidence.md#state-of-the-pbl-cases) need a new observation.
@@ -128,4 +157,5 @@ cargo test --locked --features eccodes --test corpus_regional_weather_520 -- --n
 python scripts/corpus/pbl_regional_weather.py compare target/ci-gate/corpus-regional-weather-520/*.json --open surface wind
 ```
 
-`--open` only changes the exit code. The report keeps the state `FAIL` and the failed criteria. CI runs these commands on Lavapipe.
+`--open` only changes the exit code. It takes only `surface` and `wind`, and exit 0 needs all cases and controls, no other failure, and that both diagnoses accept
+the differences. A wrong or incomplete wind therefore still ends with exit 1. The report keeps the state `FAIL` and the failed criteria. CI runs these commands on Lavapipe.

@@ -6,7 +6,7 @@ what the production route makes from it with the stored columns of FLEXPART 11.2
 
 **Result:** the stored heights have the words of the original, and the density pair meets the rule of #760. The registered
 criteria for equal words of the **surface fields and the wind fail** on both local adapters. The differences are rounding (below), but the
-#52 gate accepts equal values only. The verdict of every case stays `INPUT_EQUIVALENCE_NOT_DEMONSTRATED`.
+#52 gate accepted equal values only. Since 2026-12-31 it has [rules for this rounding](#smallest-missing-contract). The verdict of every case stays `INPUT_EQUIVALENCE_NOT_DEMONSTRATED`.
 
 Level of evidence: production loading, preparation and adoption with device readback. No step, no particle, no export of `corpus-run`.
 

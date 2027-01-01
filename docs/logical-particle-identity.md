@@ -46,7 +46,10 @@ The supported step indices are 0 through 2^32 - 1. N * B is at most 2^32,
 so turbulence offsets occupy at most [0, 2^64). The initial release sampling
 process is separately reserved at offset 2^64 with one block per logical
 member, step zero. The turbulent start velocity of a release (#650) is the third
-process: offset 2 * 2^64, one block per logical member, step zero. Distinct supported particle, step, block and process
+process: offset 2 * 2^64, one block per logical member, step zero. The turbulence above the boundary layer
+(#643) is the fourth: offset 3 * 2^64 + s * N + logical_index, one block for each member and step, drawn
+only by particles that start the step above the layer. At most (2^32 - 1) * 2^31 + 2^31 - 1 < 2^63, so it
+ends before 4 * 2^64. Distinct supported particle, step, block and process
 coordinates therefore map injectively into the Philox counter for a fixed
 candidate identity, even when adding the base wraps modulo 2^128.
 

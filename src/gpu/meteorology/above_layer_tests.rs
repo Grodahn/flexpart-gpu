@@ -11,6 +11,7 @@
 //! verdict.
 
 use super::*;
+use crate::constants::{CPA, GA, R_AIR};
 use crate::gpu::{advection_resident::TEST_HEIGHT_RULE, turbulence_inputs::StepNumbers};
 use crate::physics::VelocityToGridScale;
 use crate::simulation::TimeLoopError;
@@ -23,6 +24,8 @@ const METRES_PER_DEGREE: f64 = 111_200.0;
 /// Time between the two analyses \[s\].
 const MEMORY_INTERVAL_S: i64 = 8_192;
 const COMPLETE: u32 = 2;
+const SURFACE_PRESSURE_PA: f32 = 101_325.0;
+const SURFACE_TEMPERATURE_K: f32 = 280.0;
 /// Registered rule of the horizontal velocity: m/s, or relative.
 const HORIZONTAL_RULE: [f64; 2] = [1e-4, 1e-4];
 
@@ -117,6 +120,13 @@ fn snapshots(epochs: [i64; 2]) -> [Snapshot; 2] {
         }
     }
     snapshots
+}
+
+/// Upward heat flux \[W/m2\] that gives w\* with the diagnosis of host fields (`pbl_diagnostics.wgsl`).
+fn heat_flux_w_m2(convective_m_s: f32, mixing_height_m: f32) -> f32 {
+    let density = SURFACE_PRESSURE_PA / (R_AIR * SURFACE_TEMPERATURE_K);
+    let buoyancy_flux = convective_m_s.powi(3) / mixing_height_m;
+    buoyancy_flux * density * CPA * SURFACE_TEMPERATURE_K / GA
 }
 
 /// The first step releases the particles. Each further one takes its weather and its row of random
@@ -227,12 +237,11 @@ fn run_prescribed(
     let wind_grid = WindFieldGrid::new(POINTS, POINTS, 3, 3, 3, 1.0, 1.0, 0.0, 0.0, unused);
     let unused_wind = uniform_wind_field(&wind_grid, 0.0, 0.0, 0.0);
     let mut surface = SurfaceFields::zeros(POINTS, POINTS);
-    surface.surface_pressure_pa.fill(101_325.0);
-    surface.temperature_2m_k.fill(280.0);
+    surface.surface_pressure_pa.fill(SURFACE_PRESSURE_PA);
+    surface.temperature_2m_k.fill(SURFACE_TEMPERATURE_K);
     surface.dewpoint_2m_k.fill(275.0);
     let [friction, convective, inverse_length] = setting.layer;
     surface.friction_velocity_ms.fill(friction);
-    surface.convective_velocity_scale_ms.fill(convective);
     surface.inv_obukhov_length_per_m.fill(inverse_length);
 
     let mut states = Vec::new();
@@ -247,6 +256,8 @@ fn run_prescribed(
             }
         }
         surface.mixing_height_m.fill(now.mixing_height_m);
+        let heat_flux = heat_flux_w_m2(convective, now.mixing_height_m);
+        surface.sensible_heat_flux_w_m2.fill(heat_flux);
         let met = MetTimeBracket {
             canonical: Some(&owners),
             wind_t0: &unused_wind,
@@ -297,11 +308,10 @@ fn run_prescribed(
             let found = [u, w, l, h.abs()];
             let expected = [friction, convective, inverse_length, now.mixing_height_m];
             for (found, expected) in found.into_iter().zip(expected) {
+                // w* goes through a power on the device, the others are interpolated only.
+                let tolerance = if expected == convective { 1e-5 } else { 5e-7 };
                 let error = (found - expected).abs();
-                assert!(
-                    error <= 4.0 * f32::EPSILON * expected.abs(),
-                    "{found} {expected}"
-                );
+                assert!(error <= tolerance * expected.abs(), "{found} {expected}");
             }
         }
     }
@@ -782,7 +792,7 @@ fn test_above_layer_driver_rejects_the_registered_wrong_rules() {
             "no-ground-rule",
             "above-ground",
             height(
-                "return min(mixing_height_m, -height_m);",
+                "return min(below_mixing_height_m, -height_m);",
                 "return height_m;",
             ),
         ),
@@ -790,7 +800,7 @@ fn test_above_layer_driver_rejects_the_registered_wrong_rules() {
             "ground rule without the mixing height",
             "above-ground",
             height(
-                "return min(mixing_height_m, -height_m);",
+                "return min(below_mixing_height_m, -height_m);",
                 "return -height_m;",
             ),
         ),

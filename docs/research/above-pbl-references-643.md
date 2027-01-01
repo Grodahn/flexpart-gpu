@@ -1,8 +1,8 @@
 # Original transport above the boundary layer (#643)
 
 Reference work for [#643](https://github.com/Grodahn/flexpart-gpu/issues/643): what the pinned original does above
-the mixing height, and which state a particle carries out of the boundary layer and back. There is no candidate for
-this step. This document gives no device result and no parity verdict.
+the mixing height, and which state a particle carries out of the boundary layer and back. The candidate has its own
+[report](above-layer-transport-643.md). This document gives no device result and no parity verdict.
 
 - **Reference.** FLEXPART 11.2, commit `d511c8cf8877a7fd1e57c48308706d0930687a62`, environment
   `resolute-eccodes-2.34.1`, `eta=no`, unmodified routines.
@@ -67,7 +67,7 @@ A missing tropopause fails closed. The turbulent state has no tolerance.
 
 - Synthetic constant fields, one thread, no nests, no settling, no mesoscale turbulence, `CBLFLAG=0`. The low tropopause of two
   cases is synthetic. No real tropopause field was read.
-- The random numbers are prescribed. The random address of the candidate stays a decision of #643.
+- The random numbers are prescribed. The random address of the candidate is in the [report of the implementation](above-layer-transport-643.md#random-numbers).
 - The adaptive rows can be compared only after #630. Rows with a fixed local step can be compared before.
 - #643 stays open: the kernel, the driver composition and the device evidence need #642 and #651.
 

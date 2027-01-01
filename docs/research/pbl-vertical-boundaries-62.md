@@ -362,9 +362,8 @@ of the row for one substep of 300 s. The registration had stated four substeps, 
 | the update and the displacement of the pass in which it leaves, and so its state and height after the exit | that the mean wind can carry it above `h` and that no substep follows there |
 | whether the height before or after the Petterssen correction decides: the original tests before it, here it is after it | that its state does not change above `h` |
 
-Above `h` a particle has only its mean displacement. The velocities of `turbulence_above_pbl` and a height at or above the tropopause
-belong to #643, as does the original ground reflection `min(h - eps2, -z)` of a step above the layer (`:447`): the wind transport ends
-such a particle at 0. On the route with host winds the pair still moves a particle above `h`, because nothing would keep it; #117
+At this state a particle above `h` had only its mean displacement. The velocities of `turbulence_above_pbl` and the ground reflection
+`min(h - eps2, -z)` of such a step (`:447`) came with [#643](above-layer-transport-643.md); the rows above compare with zero noise now. On the route with host winds the pair still moves a particle above `h`, because nothing would keep it; #117
 removes that route. One GeForce MX150 and software WGSL, synthetic column, no ensemble, no parity claim.
 
 ## Interface to #630

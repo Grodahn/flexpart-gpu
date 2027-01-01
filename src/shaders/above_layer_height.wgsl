@@ -4,8 +4,11 @@
 // velocity. Each stage then mirrors a height below the ground at the ground, at most up to h:
 // `adv_above_pbl` (advance_mod.f90:438-447) and `petterssen_corr` (761-765) of FLEXPART 11.2. The
 // model top follows, as for every particle. The correction uses the mean wind at the place that the
-// turbulence has reached, because the original stores the position before it samples again. The
-// original writes min(h - 1e-9, -z); binary32 has no such number below h.
+// turbulence has reached, because the original stores the position before it samples again.
+//
+// The original writes min(h - 1e-9, -z), so a particle mirrored up to h is in the layer at its next
+// step. The largest binary32 number below h stands for h - 1e-9. With h itself the rounding of the
+// correction could put the particle above h (docs/research/above-layer-transport-643.md).
 //
 // `pbl_sample_gate.wgsl` marks these particles by a negative mixing height and puts their vertical
 // turbulent velocity [m/s] into `turb_w` for the transport. Every other particle moves as in
@@ -15,7 +18,8 @@
 fn mirrored_at_ground(height_m: f32, mixing_height_m: f32) -> f32 {
     // An invalid height must not become a valid one here. Both stages refuse it.
     if (!finite(height_m) || height_m >= 0.0) { return height_m; }
-    return min(mixing_height_m, -height_m);
+    let below_mixing_height_m = bitcast<f32>(bitcast<u32>(mixing_height_m) - 1u);
+    return min(below_mixing_height_m, -height_m);
 }
 
 fn predicted_height(lane: u32, start_m: f32, wind_m_s: f32) -> f32 {

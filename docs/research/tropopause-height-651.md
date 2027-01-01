@@ -227,9 +227,11 @@ ICON-EU, a prescribed or constant tropopause.
 | Deterministic mode unchanged | No request: equal winds, no pipeline, buffer or plan entry (`test_stream_prepares_the_tropopause_only_on_request`, `test_cohort_plan_counts_the_tropopause_only_on_request`) | met |
 | Handoff to #643 and #113 | [Below](#handoff-and-open-work) | met |
 
-This is a usable field of the weather stream, not a transport result. No particle moves with it.
+This is a usable field of the weather stream, not a transport result. Its consumer is [the step above the layer](above-layer-transport-643.md).
 
 ## Handoff and open work
+
+**#643 has met this handoff** ([report](above-layer-transport-643.md#tropopause)). The list stays as the contract.
 
 - **#643** is the only consumer and owns the check of the status. `PreparedWeather::tropopause` gives it the field of each
   analysis. Its kernel must
@@ -242,12 +244,8 @@ This is a usable field of the weather stream, not a transport result. No particl
      `turbulence_mod.f90:203,210` are false, and the particle would silently get the stratosphere branch.
 
   Open question for #643: the original rounds the position to binary32 before `int()` (`advance_mod.f90:190-192`). A position just below a
-  cell edge can round up to it and read the next column. Without interpolation this changes the value. #643 must decide this knowingly.
-
-  Until then nothing enforces this, because nothing reads the field. #643 also adds the two members that it needs: buffers of the
-  field for its bind group, and the pair in `CanonicalMeteorologyBracket` with its identity, as for the density. They do not exist
-  without a user.
-- **#113**: the missing-physics list of `standard-run` keeps `tropopause_height_as_input_of_the_transport` until #643 reads the field.
+  cell edge can round up to it and read the next column. Without interpolation this changes the value. #643 decided for the rounding of
+  the original.
 - **[#737](https://github.com/Grodahn/flexpart-gpu/issues/737)**: the old or undefined value of the original. The rule itself
   (one deciding level) is the method of the original and stays.
 

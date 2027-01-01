@@ -97,6 +97,21 @@ original are bound to their hashes. A record of the canonical route can [resolve
 The route has no option for the step length or the number of substeps. Both come from the case and the physics profile, and the receipt names them. So a run with another
 integration can never use the evidence of this one. [#630](https://github.com/Grodahn/flexpart-gpu/issues/630) needs such runs and has to register them as cases of their own or extend the registration.
 
+## Qualification of the tools
+
+2027-01-01, revision `d7cd2b0d`, release build, WARP (Dx12) and NVIDIA GeForce MX150 (Vulkan, driver 582.42). Seed indices 0 and 1 of each case, one new run of the original for the heights of all twelve runs.
+**This is no R2 evidence**, because #643 changes the production result.
+
+| Check | Result on both adapters |
+| --- | --- |
+| Files of one process with three realizations against separate processes, and against the evidence runs | equal bytes in all cases |
+| Gate for each of the twelve records | four fields `equivalent`, `representation_differences` open. The only reason is `INITIAL_TURBULENT_STATE` without a #744 record |
+| Ensemble of two members with evidence | six of six `COMPLETE`. The inputs count as not judged |
+| Evidence with exchanged realizations, and that of another case | refused before the first member |
+| Evidence of a program that `cargo test` had linked | refused |
+
+Three realizations in one process need 2.1 to 2.5 s on the MX150, one needs 1.9 to 2.4 s, because most of the time is start and decoding.
+
 ## What stays open
 
 - A bound report needs a paired #53 manifest with a run of the original that had the same evidence as input. `oracle_ensemble.py` has no such entry yet ([#60](https://github.com/Grodahn/flexpart-gpu/issues/60)).

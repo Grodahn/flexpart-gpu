@@ -843,9 +843,10 @@
    "basis": "FLEXPART 11.2 release registration and exact base 775ea6c9 for deterministic transport",
    "paths": [
     "fixtures/turbulence/release-ensemble-650-v1/device-registration.json",
+    "fixtures/turbulence/release-ensemble-650-v1/device-registration-addendum-1.json",
     "fixtures/turbulence/release-ensemble-650-v1/device-results/"
    ],
-   "sha256": "4112aa98bc391d8a824d487fc918cea5e942b75cd2d8e257e83aa132a922f42e",
+   "sha256": "81dd4719fd34b2b1037a1d63041b095a3305228e56d3afe02f6bc9c897e6ea5c",
    "comparison": "The original #650 and #739 rules, executed on MX150 and Lavapipe. No end-to-end dispersion comparison."
   },
   {
@@ -1095,6 +1096,17 @@
    ],
    "sha256": "7e8021d8eea882375132938076660f02575269b37e3cd700241abf76e249b563",
    "comparison": "Input declaration of a composition check, executed on the MX150 (docs/standard-runs.md); no FLEXPART comparison."
+  },
+  {
+   "id": "STANDARD-STAGE-B-650",
+   "title": "Workload of the native stage B run with turbulence and a release within the boundary layer (#650)",
+   "kind": "input_definition",
+   "basis": "project",
+   "paths": [
+    "fixtures/scale/standard-stage-b-650-v1/"
+   ],
+   "sha256": "f139274f1eb486bb6e8bec7d6f44701d5d7b196a1badb15f5ac243fab3235cf5",
+   "comparison": "The workload of #625 with all releases at 10 m above ground, executed on the MX150 (docs/research/release-initialization-650-handoff.md); no FLEXPART comparison."
   },
   {
    "id": "EUROPE-CAMPAIGN-613",

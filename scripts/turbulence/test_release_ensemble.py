@@ -82,6 +82,30 @@ class ReleaseEnsemble(unittest.TestCase):
         used = release.address_ranges(7) | {"second block of a release": (2**64 + 1, 2**64 + 2)}
         self.assertTrue(release.overlaps(used))
 
+    def test_the_stored_device_results_follow_the_registrations(self):
+        """The evaluator itself needs numpy and the raw files."""
+        device = release.FIXTURE / "device-registration.json"
+        addendum = release.load(release.FIXTURE / "device-registration-addendum-1.json")
+        self.assertEqual(addendum["amends"]["sha256"], release.sha256(device))
+        for adapter, retained in addendum["release_columns"]["retained_raw_sha256"].items():
+            with self.subTest(adapter):
+                first = release.load(release.FIXTURE / "device-results" / f"{adapter}.json")
+                result = release.load(release.FIXTURE / "device-results/addendum-1" / f"{adapter}.json")
+                self.assertEqual(first["raw_sha256"], retained)
+                self.assertEqual(result["release_columns"]["retained_raw_sha256"], retained)
+                self.assertEqual(result["device_registration_sha256"], release.sha256(device))
+                self.assertEqual(result["addendum_sha256"],
+                                 release.sha256(release.FIXTURE / "device-registration-addendum-1.json"))
+                self.assertTrue(result["passed"])
+                self.assertEqual(result["statistics"]["tests"], 285)
+                self.assertEqual(result["cells"], first["cells"])
+                for group in ("release", "transport"):
+                    self.assertEqual(result["capture"][group]["key"], addendum["unchanged"]["run_key"])
+                    address = result["addresses"][group]
+                    self.assertEqual(address["agreeing_rows"], 983040)
+                    self.assertLessEqual(address["largest_gap"], addendum["address_check"]["bound"])
+                    self.assertEqual(set(address["rows_at_wrong_addresses"].values()), {0})
+
 
 if __name__ == "__main__":
     unittest.main()

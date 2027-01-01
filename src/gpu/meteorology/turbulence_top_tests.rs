@@ -624,38 +624,39 @@ fn test_turbulence_top_forward_driver_places_below_the_top_and_conserves_mass() 
 fn backward_run(settling: bool) {
     let problem = Problem::new(-1, TOP_M + 200.0);
     let placed_m = placed_m();
-    let mut driver = pollster::block_on(BackwardTimeLoopDriver::new(
-        BackwardTimeLoopConfig {
-            transport_settling: Some(gas_settling(if settling { 1 } else { 2 })),
-            start_timestamp: timestamp(0),
-            end_timestamp: timestamp(-2 * STEP_SECONDS),
-            timestep_seconds: STEP_SECONDS,
-            velocity_to_grid_scale: fixed_columns(),
-            pbl_options: deep_layers(),
-            source_regions: vec![crate::simulation::BackwardSourceRegionConfig {
-                name: "all".into(),
-                lon_min: 0.0,
-                lon_max: 2.0,
-                lat_min: 0.0,
-                lat_max: 2.0,
-                z_min_m: 0.0,
-                z_max_m: 20_000.0,
-            }],
-            receptors: vec![BackwardReceptorConfig {
-                name: "s644".into(),
-                lon: 0.25,
-                lat: 0.0,
-                z_m: f64::from(TOP_M - START_BELOW_TOP_M),
-                particle_count: ACTIVE as u64,
-                mass_kg: 1.0,
-                species_masses_kg: (!settling).then(|| vec![0.5, 0.5]),
-            }],
-            ..Default::default()
-        },
-        problem.grid.clone(),
-        CAPACITY,
-    ))
-    .expect("required backward WGSL adapter");
+    let mut driver =
+        pollster::block_on(BackwardTimeLoopDriver::new_with_prescribed_test_receptors(
+            BackwardTimeLoopConfig {
+                transport_settling: Some(gas_settling(if settling { 1 } else { 2 })),
+                start_timestamp: timestamp(0),
+                end_timestamp: timestamp(-2 * STEP_SECONDS),
+                timestep_seconds: STEP_SECONDS,
+                velocity_to_grid_scale: fixed_columns(),
+                pbl_options: deep_layers(),
+                source_regions: vec![crate::simulation::BackwardSourceRegionConfig {
+                    name: "all".into(),
+                    lon_min: 0.0,
+                    lon_max: 2.0,
+                    lat_min: 0.0,
+                    lat_max: 2.0,
+                    z_min_m: 0.0,
+                    z_max_m: 20_000.0,
+                }],
+                receptors: vec![BackwardReceptorConfig {
+                    name: "s644".into(),
+                    lon: 0.25,
+                    lat: 0.0,
+                    z_m: f64::from(TOP_M - START_BELOW_TOP_M),
+                    particle_count: ACTIVE as u64,
+                    mass_kg: 1.0,
+                    species_masses_kg: (!settling).then(|| vec![0.5, 0.5]),
+                }],
+                ..Default::default()
+            },
+            problem.grid.clone(),
+            CAPACITY,
+        ))
+        .expect("required backward WGSL adapter");
     let mut slot = CanonicalMeteorologySlot::default();
     let source = problem.bracket(driver.meteorology_context());
     let prepared = driver

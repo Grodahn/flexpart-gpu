@@ -296,6 +296,7 @@ fn driver_on(
         mode,
     ))
     .expect("stage-local X scaling is admitted with canonical sources")
+    .test_with_prescribed_release()
 }
 
 /// Device words of the step under test, in lane order before a compaction.

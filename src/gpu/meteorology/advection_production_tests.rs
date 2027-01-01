@@ -431,9 +431,12 @@ fn test_production_forward_backward_resident_petterssen_atomicity() {
                                 config.receptors[0].mass_kg = 1.0 / count as f64;
                                 config.receptors.push(unaffected);
                             }
-                            let mut driver =
-                                pollster::block_on(BackwardTimeLoopDriver::new(config, grid, 130))
-                                    .expect("required backward WGSL adapter");
+                            let mut driver = pollster::block_on(
+                                BackwardTimeLoopDriver::new_with_prescribed_test_receptors(
+                                    config, grid, 130,
+                                ),
+                            )
+                            .expect("required backward WGSL adapter");
                             driver.test_set_active_prefix(count);
                             let prepared = driver
                                 .prepare_canonical_meteorology(
@@ -1091,7 +1094,7 @@ fn test_shared_vector_real_drivers_oracle_replay_and_reuse() {
         };
         let mut reverse = if backward {
             Some(
-                pollster::block_on(BackwardTimeLoopDriver::new(
+                pollster::block_on(BackwardTimeLoopDriver::new_with_prescribed_test_receptors(
                     BackwardTimeLoopConfig {
                         transport_settling: Some(gas_settling(1)),
                         start_timestamp: start.clone(),
@@ -1410,7 +1413,7 @@ fn test_shared_vector_driver_preparation_failures() {
             };
             let mut reverse = if backward {
                 Some(
-                    pollster::block_on(BackwardTimeLoopDriver::new(
+                    pollster::block_on(BackwardTimeLoopDriver::new_with_prescribed_test_receptors(
                         BackwardTimeLoopConfig {
                             transport_settling: Some(gas_settling(1)),
                             start_timestamp: start.into(),
@@ -1818,7 +1821,8 @@ fn test_forward_mass_ledger_production() {
             grid,
             130,
         ))
-        .expect("required production WGSL adapter");
+        .expect("required production WGSL adapter")
+        .test_with_prescribed_release();
         let mut slot = CanonicalMeteorologySlot::default();
         let prepared = driver
             .prepare_canonical_meteorology(

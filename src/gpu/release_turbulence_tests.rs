@@ -210,6 +210,45 @@ fn test_release_turbulence_prescribed_profile_matches_original() {
         }
     }
     assert_eq!(counts, [32, 48]);
+    let common = include_str!("../../fixtures/turbulence/release-state-635-v1/output.txt");
+    let profiles = common
+        .lines()
+        .filter(|line| line.starts_with("P prescribed Baseline "));
+    let states = common
+        .lines()
+        .filter(|line| line.starts_with("I prescribed Baseline "));
+    let mut matched = 0;
+    for (profile, state) in profiles.zip(states) {
+        let profile: Vec<_> = profile.split_whitespace().collect();
+        let state: Vec<_> = state.split_whitespace().collect();
+        assert_eq!(profile[3], state[3]);
+        let value = |word: &str| word.parse::<f32>().unwrap();
+        let mut grids = PblState::new(2, 2);
+        grids.ustar.fill(value(profile[8]));
+        grids.wstar.fill(value(profile[9]));
+        grids.oli.fill(1.0 / value(profile[10]));
+        grids.hmix.fill(value(profile[11]));
+        let grids = std::array::from_fn(|_| PblBuffers::from_state(&context, &grids).unwrap());
+        let release = particle(0, 0.25, 0.5, value(profile[7]), 0);
+        let mut words = params(1, 0, 1, 1, 0);
+        [words[16], words[17], words[12]] =
+            [value(state[4]), value(state[5]), value(state[6])].map(f32::to_bits);
+        let (particles, _, status) =
+            dispatch(&context, &pipeline, &grids, &[release], &[release], words);
+        assert_eq!(status[12], 0);
+        let actual = &particles[0];
+        let expected = [value(state[7]), value(state[8])];
+        for (actual, expected) in [actual.turb_u, actual.turb_v].into_iter().zip(expected) {
+            assert!(
+                (actual - expected).abs() <= 1e-4 * expected.abs(),
+                "{state:?}: {actual}"
+            );
+        }
+        assert_eq!(actual.turb_w.to_bits(), value(state[9]).to_bits());
+        assert_eq!(actual.cbt, 1);
+        matched += 1;
+    }
+    assert_eq!(matched, 9);
     println!(
         "RELEASE-650 prescribed profile: {counts:?}, {:?}",
         GpuAdapterEvidence::from_context(&context)
@@ -257,6 +296,27 @@ fn test_release_turbulence_slot_and_partition_keep_logical_state() {
         assert_eq!(velocity(&payload[0]), velocity(&reference[id]));
         assert_ne!(velocity(&particles[1]), velocity(&resident[1]));
     }
+    // A continuation accidentally entered into the new range would reset its carried state.
+    let mut continued = batch[0];
+    continued.turb_u = 1.5;
+    continued.turb_v = -2.0;
+    continued.turb_w = -0.75;
+    continued.cbt = -1;
+    let (wrong, _, status) = dispatch(
+        &context,
+        &stage.pipeline,
+        &grids,
+        &[continued],
+        &[continued],
+        params(1, 0, 1, 4, 2048),
+    );
+    assert_eq!(status[12], 0);
+    assert_ne!(
+        velocity(&wrong[0]),
+        velocity(&continued),
+        "fault was invisible"
+    );
+    assert_eq!(wrong[0].cbt, 1);
 }
 
 /// One retained capture per adapter, with the original 15 cells and logical address range.

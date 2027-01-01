@@ -71,6 +71,8 @@ pub struct ForwardTimeLoopDriver {
     config: ForwardTimeLoopConfig,
     mode: ForwardTimeLoopMode,
     #[cfg(test)]
+    test_prescribed_release: bool,
+    #[cfg(test)]
     last_operator_trace: std::cell::RefCell<Vec<&'static str>>,
     current_time_seconds: i64,
     end_time_seconds: i64,
@@ -457,6 +459,14 @@ impl ForwardTimeLoopDriver {
             ForwardTimeLoopMode::Standard,
         )
         .await
+        .map(Self::test_with_prescribed_release)
+    }
+
+    /// Keep a test fixture's initial state for independent transport and ledger controls.
+    #[cfg(test)]
+    pub(crate) fn test_with_prescribed_release(mut self) -> Self {
+        self.test_prescribed_release = true;
+        self
     }
 
     /// Validates every input before it creates a context for a caller without one.
@@ -705,6 +715,8 @@ impl ForwardTimeLoopDriver {
 
         Ok(Self {
             config,
+            #[cfg(test)]
+            test_prescribed_release: false,
             mode,
             #[cfg(test)]
             last_operator_trace: Default::default(),

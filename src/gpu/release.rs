@@ -179,6 +179,11 @@ impl ReleaseProducer {
     /// Take over the admitted geometry descriptors of the next batch.
     pub(crate) fn prepare_sampling(&mut self, sampling: Vec<ReleaseSampling>) {
         self.sampling = sampling;
+        self.clear_turbulence_inputs();
+    }
+
+    /// Drop the prepared analysis handles after encoding, before staging the next bracket.
+    pub(crate) fn clear_turbulence_inputs(&mut self) {
         if let Some(turbulence) = &mut self.turbulence {
             turbulence.clear();
         }

@@ -291,7 +291,10 @@ impl ForwardTimeLoopDriver {
         let release = batch
             .as_ref()
             .map_or(&[][..], |(_, batch)| batch.as_slice());
-        if !deterministic && !release.is_empty() {
+        let initialize_release = !deterministic && !release.is_empty();
+        #[cfg(test)]
+        let initialize_release = initialize_release && !self.test_prescribed_release;
+        if initialize_release {
             let surface = canonical.and_then(|met| met.pbl_surface()).ok_or(
                 MeteorologyCompositionError::Missing(
                     "canonical analysis PBL grids for Gaussian turbulent release (#650)",
@@ -403,13 +406,7 @@ impl ForwardTimeLoopDriver {
 
         // ── Phase 3: Encode + submit (non-blocking) ───────────────────
 
-        let SubmittedStep {
-            submission,
-            next_philox_counter,
-            gpu_encode_dur,
-            advection,
-            release_payload,
-        } = self.submit_operators(
+        let submitted = self.submit_operators(
             &prepared_met,
             canonical,
             times,
@@ -417,7 +414,15 @@ impl ForwardTimeLoopDriver {
             forcing,
             profiling,
             release,
-        )?;
+        );
+        self.release_producer.clear_turbulence_inputs();
+        let SubmittedStep {
+            submission,
+            next_philox_counter,
+            gpu_encode_dur,
+            advection,
+            release_payload,
+        } = submitted?;
 
         #[cfg(test)]
         {

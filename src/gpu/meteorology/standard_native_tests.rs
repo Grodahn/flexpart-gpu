@@ -893,3 +893,29 @@ fn test_standard_native_release_turbulence_precedes_first_displacement() {
     );
     println!("RELEASE-650 production first displacement: {released} releases, {continued} continuations, {:?}", GpuAdapterEvidence::from_context(&ctx));
 }
+
+#[test]
+fn test_standard_native_release_turbulence_refuses_above_pbl_before_output() {
+    let ctx = device();
+    let input = "ID=above,START=20240101000000,END=20240101000000,LON=6.8,LAT=50.25,\
+                 Z1=50000,Z2=50000,VERTICAL_REF=agl,PARTICLES=1,MASS_SPECIES='1'";
+    let mut driver = driver_with_release(
+        &ctx,
+        ForwardTimeLoopMode::Standard,
+        input,
+        no_horizontal_motion(),
+    );
+    let weather = Weather::new();
+    let mut slot = CanonicalMeteorologySlot::default();
+    let prepared = driver
+        .prepare_canonical_meteorology(weather.bracket(&ctx), &mut slot)
+        .unwrap();
+    let owners = Arc::clone(prepared.resources());
+    drop(prepared);
+    let queued =
+        pollster::block_on(driver.run_timestep(owners.as_ref(), &ForwardStepForcing::default()))
+            .unwrap();
+    assert_eq!(queued.released_count, 1);
+    pollster::block_on(driver.download_last_release()).expect_err("release above mixing height");
+    pollster::block_on(driver.finalize()).expect_err("no result from a refused release step");
+}

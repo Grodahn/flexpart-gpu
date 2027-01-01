@@ -40,7 +40,7 @@ at that boundary is refused. No adaptive first-step proposal was added.
 | Arithmetic, range, release-pair transport, lane and partition identity | `cargo test --lib release_turbulence -- --nocapture --test-threads=1` | MX150: 48 within-PBL original rows, 32 above-PBL refusals, logical slot/partition control, 48 production releases and 256 continued displacements passed |
 | Registered distribution and #739 atoms | Capture and evaluator below | See results below |
 | Production driver regression | `cargo test --lib gpu::meteorology::advection_production_tests -- --nocapture --test-threads=1` | MX150: 91 passed, 49 failed. Shared legacy-start fixtures need explicit prescribed-state admission or canonical release input |
-| Independent software WGSL | Repeat focused qualification on Lavapipe Vulkan | Pending |
+| Independent software WGSL | Repeat focused qualification on Lavapipe Vulkan | Passed on llvmpipe, Mesa 25.0.7-2+deb13u1 |
 | Deterministic base regression | Compare four existing frozen M2 Stage B workloads and dispatch traces against the exact base | Pending |
 | #744, #151 | Case-bound release distribution evidence, three regenerated R2 candidate exports and same-run vertical heights | Pending |
 
@@ -53,6 +53,25 @@ The registered capture uses the release WGSL stage with payload observation and 
 device probe of the step-zero transport normal address. It uses synthetic registered
 profiles and is distinct from the canonical driver lifecycle test. It cannot itself
 populate a #744 record for an R2 case.
+
+### Registered one-key results
+
+Both captures on source `8942e1f2a00222e5b60cec17c13f06a5affcc2db` used all 983,040 logical IDs.
+All 285 tests and the registered scaled range passed on each adapter. Minimum p-values
+were 0.0024411440 (MX150) and 0.0024416748 (Lavapipe) against 0.001/285. All six
+signed atom tests passed per adapter at 0.001/12. The raw support was exactly [-3, 3].
+The endpoint counts were the same on both adapters, with (negative, positive)
+counts (1333, 1363), (1325, 1249) and (1347, 1313) in u, v and w respectively.
+
+- [MX150 result](../../fixtures/turbulence/release-ensemble-650-v1/device-results/mx150.json)
+- [Lavapipe result](../../fixtures/turbulence/release-ensemble-650-v1/device-results/lavapipe.json)
+
+The reports retain all metrics, counts, bounds, executable and shader identities,
+and raw capture hashes. The corresponding 35,389,440-byte raw files are
+`target/release-650-mx150.raw` and `target/release-650-lavapipe.raw` in the
+implementation worktree, beside the capture logs. The recorded reference negative
+controls remain part of the unmodified phase-1 calibration. Declaration of the key
+preceded both observations. No additional key or statistical retry was used.
 
 ### Reproduction
 

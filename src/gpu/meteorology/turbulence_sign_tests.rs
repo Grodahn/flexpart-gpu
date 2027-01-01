@@ -97,7 +97,8 @@ fn run_problem(
         problem.particles,
         mode,
     ))
-    .expect("required forward WGSL adapter");
+    .expect("required forward WGSL adapter")
+    .test_with_prescribed_release();
     let snapshots = [0, span].map(|offset| analytic_snapshot(START_SECONDS + offset, false));
     let runtimes = snapshots
         .each_ref()

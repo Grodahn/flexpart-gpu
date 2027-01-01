@@ -811,8 +811,12 @@ fn backward_driver() -> BackwardTimeLoopDriver {
         }],
         ..Default::default()
     };
-    pollster::block_on(BackwardTimeLoopDriver::new(config, grid(), PARTICLES))
-        .expect("required backward WGSL adapter")
+    pollster::block_on(BackwardTimeLoopDriver::new_with_prescribed_test_receptors(
+        config,
+        grid(),
+        PARTICLES,
+    ))
+    .expect("required backward WGSL adapter")
 }
 
 fn run_backward(weather: &Weather, surfaces: &[SurfaceFields; 2]) -> States {

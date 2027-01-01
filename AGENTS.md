@@ -311,6 +311,49 @@ These skills govern execution workflow. The GPU contract, scientific requirement
 code-quality rules, and **Issue Definition & Task Slicing** below remain normative.
 Read the linked file directly if named skill invocation is unavailable.
 
+## Opportunistic CodeRabbit review
+
+Default budget: one CodeRabbit review per PR (or its prospective branch), shared
+across agents, sessions, commits, CLI and GitHub. An automatic PR review counts
+toward this budget; a new commit or replenished hourly quota does not reset it.
+
+After implementation and local validation, optionally run `coderabbit review --agent --deep` only if:
+
+- The CLI is installed and authenticated, and `coderabbit usage --agent` reports
+  `includedReviews.state == "available"` and `includedReviews.remaining > 0`.
+- No CodeRabbit PR review is queued, running, or known to be scheduled. Check
+  GitHub checks, review results and prior requests where a PR exists.
+- The PR-wide review budget has not been used. Reuse existing findings; a
+  successful check alone is not proof of a completed review.
+
+Only the task's designated review owner may initiate CodeRabbit. Record CLI
+attempts and their reviewed revision in the shared task/PR handoff so later
+agents can detect them, including reviews performed before PR creation.
+An attempted request counts even if rate-limited or otherwise unsuccessful.
+Do not trigger PR reviews via GitHub comments unless explicitly requested by
+the maintainer; the same budget still applies.
+
+Exception: one additional review is permitted after an independently confirmed,
+serious CodeRabbit finding has been fixed (e.g. a material scientific or
+numerical correctness defect, invalid acceptance evidence, data loss, security
+vulnerability, or production-blocking failure). Document the finding and fix
+before requesting the follow-up. Minor findings, routine fixes, new commits,
+and quota replenishment do not justify another review. Further requests require
+explicit maintainer authorization.
+
+If quota, prior attempts, or applicable review status cannot be established,
+skip CodeRabbit. Never poll or wait for quota or review completion, retry
+rate-limited requests, use paid credits, or initiate review/fix loops.
+A completed, substantive CodeRabbit review of the relevant change counts as the
+independent code review; do not commission another generic independent review
+solely because CodeRabbit performed it. Inspect the review coverage and findings,
+verify them against the code and issue contract, and repair only within the
+authorized scope. After routine fixes, use targeted verification rather than a
+new full review cycle. If CodeRabbit was skipped, failed, or lacks material
+coverage, perform the ordinary independent review or review the uncovered scope.
+CodeRabbit does not replace explicitly required specialist or human reviews,
+tests, pinned-oracle/device evidence, or scientific acceptance gates.
+
 ## Agent Execution Efficiency
 
 Minimize model/tool round trips and command output without weakening correctness or scientific verification.

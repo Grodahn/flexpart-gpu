@@ -79,7 +79,7 @@ CHANGED_AFTER_EXECUTION = {
         "#473: The three components of a vector share one identity for each snapshot. "
         "#541: The metadata carry no values."),
     "src/simulation/timeloop/meteorology.rs": (
-        "721d0353fa6a10e961fc15f52ec0887e5c2dc32f2204ec3cf93155e36ab33660",
+        "bc71c80c9cb532aee4066fb9e3ba424b08cd0f6eb862957927b73d6d77eddad9",
         "#473: The bracket keeps each snapshot reference together with its identity. "
         "#475: Steps resolve from the times that the bracket validated once. "
         "#476: An adopted bracket owns the device verdict on its prepared vector. "

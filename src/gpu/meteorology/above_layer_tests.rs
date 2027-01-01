@@ -315,6 +315,7 @@ fn run_prescribed(
             let expected = [friction, convective, inverse_length, now.mixing_height_m];
             for (found, expected) in found.into_iter().zip(expected) {
                 // w* goes through a power on the device, the others are interpolated only.
+                #[allow(clippy::float_cmp)] // The same value, not a near one.
                 let tolerance = if expected == convective { 1e-5 } else { 5e-7 };
                 let error = (found - expected).abs();
                 assert!(error <= tolerance * expected.abs(), "{found} {expected}");
@@ -413,7 +414,7 @@ impl Case {
 
 struct Original {
     place: Place,
-    /// sigma_w of the next step in the layer \[m/s\].
+    /// `sigma_w` of the next step in the layer \[m/s\].
     next_sigw_m_s: f64,
 }
 
@@ -748,9 +749,13 @@ fn test_above_layer_driver_matches_every_original_step() {
         for (interval, is_accepted) in group.iter().zip(&compared.accepted) {
             assert!(is_accepted, "{}", interval.label);
         }
-        for index in 0..2 {
-            values[0][index].extend(&compared.horizontal[index]);
-            values[1][index].extend(&compared.vertical[index]);
+        for (all, found) in values
+            .iter_mut()
+            .zip([&compared.horizontal, &compared.vertical])
+        {
+            for (all, found) in all.iter_mut().zip(found) {
+                all.extend(found);
+            }
         }
         *kernels.entry(compared.found.kernels).or_default() += group.len();
         adapter = Some(compared.found.adapter);

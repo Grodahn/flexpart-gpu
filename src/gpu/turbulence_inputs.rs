@@ -432,8 +432,7 @@ impl TurbulenceSampling {
             u32::try_from(capacity).map_err(|_| invalid("turbulence sampling capacity"))?;
         let extent = |n: usize| u32::try_from(n).map_err(|_| invalid("turbulence sampling grid"));
         let limits = ctx.device.limits();
-        let bindings = GATE_BINDINGS.len() as u32;
-        if limits.max_storage_buffers_per_shader_stage < bindings {
+        if (limits.max_storage_buffers_per_shader_stage as usize) < GATE_BINDINGS.len() {
             return Err(MeteorologyCompositionError::Unsupported(
                 "turbulence on an adapter without 10 storage buffers per shader stage",
             ));
@@ -838,24 +837,25 @@ pub(super) fn with_prescribed_layer_numbers(source: String) -> String {
     with_prescribed_numbers(source, "params.counter0 / 2u + particle_id", &uses)
 }
 
+#[cfg(not(test))]
 fn gate_source() -> std::borrow::Cow<'static, str> {
-    #[cfg(test)]
-    {
-        let mut source = PBL_SAMPLE_GATE_SHADER.to_owned();
-        if let Some((from, to)) = TEST_GATE_RULE.take() {
-            assert_eq!(source.matches(from).count(), 1, "{from}");
-            source = source.replace(from, to);
-        }
-        let draw = "above_layer_numbers(counter_add(params.counter, stream_index), params.key)";
-        let prescribed = with_prescribed_numbers(
-            source,
-            "params.counter.x + lane",
-            &[(draw, "vec3<f32>(N[0], N[1], N[2])")],
-        );
-        return prescribed.into();
-    }
-    #[cfg(not(test))]
     PBL_SAMPLE_GATE_SHADER.into()
+}
+
+#[cfg(test)]
+fn gate_source() -> std::borrow::Cow<'static, str> {
+    let mut source = PBL_SAMPLE_GATE_SHADER.to_owned();
+    if let Some((from, to)) = TEST_GATE_RULE.take() {
+        assert_eq!(source.matches(from).count(), 1, "{from}");
+        source = source.replace(from, to);
+    }
+    let draw = "above_layer_numbers(counter_add(params.counter, stream_index), params.key)";
+    with_prescribed_numbers(
+        source,
+        "params.counter.x + lane",
+        &[(draw, "vec3<f32>(N[0], N[1], N[2])")],
+    )
+    .into()
 }
 
 // Text of `turbulence_lane_inputs.wgsl` that the next kernels replace, for a run with a wrong rule at

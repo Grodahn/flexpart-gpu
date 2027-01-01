@@ -423,9 +423,9 @@ fn test_turbulence_kernels_do_not_hide_an_overflow() {
 #[test]
 fn test_turbulence_kernels_restore_the_kept_velocities() {
     const ENDED: usize = 7;
-    let ctx = context();
     const SAMPLED_WIND_M_S: f32 = 55.0;
-    let starts_above = |slot: usize| slot % 2 == 0;
+    let ctx = context();
+    let starts_above = |slot: usize| slot.is_multiple_of(2);
     let layers: Vec<_> = (0..CAPACITY)
         .map(|slot| {
             [

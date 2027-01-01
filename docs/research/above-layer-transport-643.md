@@ -75,11 +75,12 @@ base counter + `3 * 2^64 + s * N + logical index`, one block for each step and m
 
 ## Results
 
-MX150, Vulkan, driver 582.42, debug build, revision `5f839f2a`. Fourteen tests passed, the four of #642 among them. The bounds are registered.
+NVIDIA GeForce MX150 (Vulkan, driver 582.42) and WARP (DX12, a software adapter), debug build, revision `24a4c794`. Fourteen tests passed on each, the four of #642 among them. All counts are equal on both
+unless a row names them. The bounds are registered.
 
 | Comparison | Accepted | Wrong rules, each rejected |
 | --- | --- | --- |
-| R: velocities in the gate, 576 rows | all. `ux`, `vy` and `wp` have the bits of the original in 460, 462 and 504 rows | eleven variants of the ten registered rules, 36 to 288 rows each |
+| R: velocities in the gate, 576 rows | all. `ux`, `vy` and `wp` have the bits of the original in 460, 462 and 504 rows, on WARP in all | eleven variants of the ten registered rules, 36 to 288 rows each |
 | S: tropopause in both drivers, 40 rows | all | nearest column 30 rows, the other analysis 40 rows |
 | E: one interval in both drivers, 589 intervals in 15 runs | all, 489 with the fused and 100 with the separated kernels | state overwritten 72 of 72; no ground rule 24 of 24, without `h` in it 12 of 24; noise turned 72 of 72; noise not mirrored backward 18 and 22 of 28; no vertical noise 20 of 28 |
 | Complete excursions, 10 cases with 8 lanes | 252 steps above, 24 exits, 80 returns. Compared with the original: 164 steps above and 88 in the layer, 56 of them after a return. Mass closed | |
@@ -94,11 +95,18 @@ with the two words of the key exchanged, no step has the registered numbers.
 
 The excursions with a mean vertical wind through `h` are not compared in the layer: there the first step of the candidate differs (#630).
 
-**Native weather.** @@NATIVE@@
+**Native weather.** The [standard run on ERA5](../standard-runs.md#run-with-the-density-drift) with 10,000 particles passed twice with equal bytes. 3204 particles differ from the same
+run of `5833305b`, the ledger is equal. This proves the composition and no agreement with 11.2.
 
 ## Deterministic runs
 
-@@DETERMINISTIC@@
+Base `5833305b`, candidate `24a4c794`, two release programs, MX150. The four frozen workloads of stage B with 250,000 particles each (`point`, `spread`, `spread-batches`,
+`spread-device-budget`) have equal plans, equal `particles.bin` and equal `ledger.json`. Plans and receipts differ only in times, free and used host memory
+and the digest of the program. The [#273 check](../../src/gpu/meteorology/deterministic_forward_tests.rs) gives the same trace of passes,
+queries, status words and particles on both revisions.
+
+Six files of the M1 binding changed for the variants with turbulence. Their reasons stand in the
+[registration record](m1-trajectory-registration-292.md).
 
 ## Limits and open work
 

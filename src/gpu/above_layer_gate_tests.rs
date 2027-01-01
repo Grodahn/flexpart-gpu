@@ -5,6 +5,7 @@
 //! numbers, the production draw against host numbers and its statistics, and the refusals. The rules
 //! are those of `above-pbl-643-v1/registration.json` and `above-layer-candidate-643-v1/registration.json`,
 //! registered before the first device value.
+#![allow(clippy::float_cmp)] // State, marks and the rows of the original are exact values.
 
 use super::*;
 use crate::gpu::{
@@ -61,6 +62,7 @@ struct Outcome {
 /// Columns in one row of the declared grid. The population of the statistics needs several rows.
 const COLUMNS: usize = 1_024;
 
+#[allow(clippy::too_many_lines)]
 fn run(ctx: &GpuContext, call: &Call<'_>) -> Outcome {
     let lanes = call.heights_m.len();
     let capacity = u32::try_from(lanes).unwrap();

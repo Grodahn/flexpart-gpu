@@ -13,7 +13,7 @@ import tempfile
 import unittest
 from unittest import mock
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path[:0] = [str(Path(__file__).resolve().parents[1]), str(Path(__file__).resolve().parent)]
 
 from corpus import candidate_ensemble as ensemble  # noqa: E402
 from corpus import ensemble_contract as contract  # noqa: E402
@@ -21,6 +21,7 @@ from corpus.input_equivalence import equivalence_input_paths  # noqa: E402
 
 ROOT, provenance = ensemble.ROOT, ensemble.provenance
 STOCHASTIC, DETERMINISTIC = "WIND-UNI-002-FP112", "ADV-ANA-001-FP112"
+CANONICAL = "PBL-STABLE-004-R2"
 PROOF = ROOT / "fixtures/corpus/proofs/candidate-ensemble-56-v1"
 REVISION = "a" * 40
 SOFTWARE = {"class": "software", "backend": "vulkan"}
@@ -44,7 +45,8 @@ class Runner:
         self.build = {"revision": REVISION, "executable_sha256": ensemble.digest(self.executable)}
         self.executions = []
 
-    def execute(self, project, request, member, directory, log, *, exit_code=0, change=None, after=None):
+    def execute(self, project, request, member, directory, log, *, exit_code=0, change=None, after=None,
+                receipt_change=None):
         """Write one member; ``change`` edits the output and ``after`` the finished directory."""
         self.executions.append(member["member_id"])
         log.write_text(f"synthetic {member['member_id']}\n", encoding="utf-8")
@@ -60,9 +62,20 @@ class Runner:
                   "active_particles": 1, "metrics": {}, "deposited_dry_kg": 0.0, "deposited_wet_kg": 0.0,
                   "particles": [{"lon_deg": identity["philox_key"][0] / 1e8, "lat_deg": 0.0, "z_m": 1.0,
                                  "mass_kg": 1.0}]}
+        if "route" in request:
+            output["execution_path"] = request["route"]["execution_path"]
         if change:
             change(output)
         path.write_text(json.dumps(output), encoding="utf-8")
+        if "route" in request:
+            receipt = dict.fromkeys(ensemble.canonical_route.RECEIPT_FIELDS) | request["route"] | {
+                "schema": "flexpart-gpu.corpus-canonical-run.v2", "case_id": output["case_id"],
+                "case_sha256": ensemble.field_evidence.text_sha256(ROOT / request["case"]["manifest_path"]),
+                "seed_index": member["seed_index"], "files": {path.name: ensemble.digest(path)},
+                "execution": {"program": "corpus-run", **self.build, "runtime_adapter": ADAPTER, "physics_profile_sha256": "p"}}
+            if receipt_change:
+                receipt_change(receipt)
+            path.with_name("run.json").write_text(json.dumps(receipt), encoding="utf-8")
         if after:
             after(directory)
         return 0
@@ -459,6 +472,150 @@ class ConsumerTest(EnsembleTestCase):
                          {"compared": 3, "indistinguishable": [["seed_000", "seed_001"]]})
 
 
+class CanonicalEnsembleTest(EnsembleTestCase):
+    """The revised PBL cases: canonical route only, with its build and the evidence of each realization (#520)."""
+
+    BUILD = {"sources_sha256": "b" * 64, "profile": "release", "opt_level": "3", "target": "test", "features": ["eccodes"],
+             "rustflags": "", "rustc": "rustc test"}
+
+    def request(self, case=CANONICAL, leading=2, policy=SOFTWARE, evidence=None, **identity):
+        return ensemble.resolve_request(ROOT, case, adapter_policy=policy, build=self.runner.build, leading=leading,
+                                        identity=self.BUILD | identity, evidence=evidence)
+
+    def start(self, request=None, folder=None, **special):
+        def execute(project, request, member, directory, log):
+            return self.runner.execute(project, request, member, directory, log, **special.get(member["member_id"], {}))
+        return ensemble.run_ensemble(ROOT, request or self.request(), self.runner.executable, None, execute, evidence=folder)
+
+    def evidence(self, request, change=lambda run: None):
+        """A canonical run with exported inputs for each member, whose results are those of ``Runner``."""
+        from test_candidate_export import Run, export
+        folder, scratch = self.data / "input-evidence", self.data / "scratch"
+        for member in request["members"]:
+            (scratch / member["member_id"]).mkdir(parents=True)
+            self.runner.execute(ROOT, request, member, scratch / member["member_id"], scratch / f"{member['member_id']}.log")
+            result = ensemble.raw_output(request, member, scratch / member["member_id"])
+            run = Run(folder / member["member_id"] / "observation" / CANONICAL, CANONICAL)
+            names = {"revision": REVISION, "executable_sha256": self.runner.build["executable_sha256"], "runtime_adapter": ADAPTER}
+            for document in (run.run, *run.documents):
+                document["execution"] |= names
+            run.run |= {"seed_index": member["seed_index"], "build": self.BUILD}
+            change(run)
+            path = run.write()
+            receipt = json.loads((path / "run.json").read_bytes())
+            (path / "seed_000.json").unlink()
+            del receipt["files"]["seed_000.json"]
+            shutil.copyfile(result, path / result.name)
+            receipt["files"][result.name] = ensemble.digest(result)
+            (path / "run.json").write_text(json.dumps(receipt), encoding="utf-8")
+            export.write_record(path, ensemble.record_path(folder, request, member))
+        return folder
+
+    def test_ensemble_names_its_route_and_build(self):
+        request = self.request(leading=None)
+        self.assertEqual((request["selection"]["count"], request["route"]["execution_path"]), (10, "canonical-forward-timestep"))
+        self.assertEqual(request["route"]["integration"], {"timestep_s": 300.0, "steps": 12, "vertical_substeps": 4})
+        path, index = self.start()
+        self.assertEqual((index["state"], index["schema"]["version"]), ("COMPLETE", 2))
+        self.assertEqual(index["execution"]["qualification"], "CANONICAL_PRODUCTION_ROUTE_INPUTS_NOT_JUDGED")
+        _, members = ensemble.load_complete_ensemble(path, allow_leading_subset=True)
+        execution = members[0]["receipt"]["executions"][0]
+        self.assertEqual(execution["candidate_route"], request["route"])
+        inputs = execution["inputs_sha256"]
+        for name in ("fixtures/corpus/canonical-route-520-v1/registration.json",
+                     f"fixtures/corpus/regional-weather-520-v1/{CANONICAL}/dataset.json"):
+            self.assertIn(name, inputs)
+        self.assertTrue(any("/members/" in name for name in inputs))
+
+    def test_member_of_another_route_or_build_is_refused(self):
+        def receipt(**values):
+            return {"receipt_change": lambda document: document.update(values)}
+        route = self.request()["route"]
+        for special, reason in (
+                ({"change": lambda data: data.update(execution_path="legacy-diagnostic-timestep")}, "unknown execution path: 'legacy-diagnostic-timestep' for PBL-STABLE"),
+                ({"change": lambda data: data.pop("execution_path")}, "KeyError"),
+                (receipt(schema="flexpart-gpu.corpus-canonical-run.v1"), "names neither build nor integration"),
+                (receipt(execution_path="legacy-diagnostic-timestep"), "another route"),
+                (receipt(build=self.BUILD | {"sources_sha256": "c" * 64}), "another route, dataset, build"),
+                (receipt(dataset={"id": "other", "dataset_sha256": "0"}), "another dataset"),
+                (receipt(integration=route["integration"] | {"timestep_s": 150.0}), "another integration"),
+                (receipt(seed_index=0), "belongs to another execution"),
+                (receipt(files={"seed_001.json": "0" * 64}), "names another output"),
+                ({"after": lambda directory: (directory / CANONICAL / "run.json").unlink()}, "run.json")):
+            with self.subTest(reason=reason):
+                self.assert_incomplete(self.start(seed_001=special), reason)
+
+    def test_request_cannot_leave_the_route(self):
+        path, _ = self.start()
+        def old(index):
+            index["schema"]["version"] = 1
+            del index["request"]["route"], index["request"]["evidence"]
+            index["execution"] |= {"execution_path": "legacy-diagnostic-timestep", "qualification": "DIAGNOSTIC_NOT_PRODUCTION_FULL_PHYSICS"}
+            index["ensemble_id"] = contract.derive_ensemble_id(index)
+        rewrite(path, old)
+        self.assert_rejected(path, "the index request differs from the case manifest", allow_leading_subset=True)
+        with self.assertRaisesRegex(ensemble.EnsembleError, "belongs to the canonical route"):
+            ensemble.resolve_request(ROOT, STOCHASTIC, adapter_policy=SOFTWARE, build=self.runner.build, evidence=[])
+
+    def test_evidence_of_every_member_is_bound_before_the_run(self):
+        folder = self.evidence(self.request())
+        described = ensemble.describe_evidence(folder, self.request())
+        request = self.request(evidence=described)
+        path, index = self.start(request, folder)
+        self.assertEqual(index["state"], "COMPLETE", index["members"])
+        # The ensemble keeps its evidence. Each member has its own, and the shared inputs stay equal.
+        shutil.rmtree(folder)
+        _, members = ensemble.load_complete_ensemble(path, allow_leading_subset=True)
+        for member in members:
+            inputs = member["receipt"]["executions"][0]["inputs_sha256"]
+            own = [name for name in inputs if name.startswith("evidence/")]
+            self.assertEqual({name.split("/")[1] for name in own}, {member["member_id"]})
+            # Record, receipt and the documents of twelve steps.
+            self.assertEqual(len(own), 14)
+            case = ROOT / f"fixtures/corpus/cases/{CANONICAL}.json"
+            record = ensemble.record_path(path.parent / "evidence", request, member)
+            needed = equivalence_input_paths(case, json.loads(case.read_bytes()), ROOT / f"fixtures/corpus/fortran/{CANONICAL}",
+                                             field_evidence=record)["candidate"]
+            self.assertLessEqual({provenance.digest(entry) for entry in needed.values()}, set(inputs.values()))
+        step = path.parent / f"evidence/seed_001/observation/{CANONICAL}/resolved_inputs/step_005.json"
+        step.write_bytes(step.read_bytes() + b" ")
+        self.assert_rejected(path, "step_005.json is missing or has another hash", allow_leading_subset=True)
+
+    def test_evidence_of_another_build_or_realization_is_refused_before_the_run(self):
+        folder = self.evidence(self.request())
+        for request, reason in ((self.request(sources_sha256="c" * 64), "another build or route"),
+                                (self.request() | {"build": {"revision": "b" * 40, "executable_sha256": "0" * 64}}, "another build or route")):
+            with self.assertRaisesRegex(ensemble.EnsembleError, reason):
+                ensemble.describe_evidence(folder, request)
+        with self.assertRaisesRegex(ensemble.EnsembleError, "does not cover exactly"):
+            self.request(evidence=ensemble.describe_evidence(folder, self.request(leading=1)))
+        with self.assertRaises(ValueError):
+            ensemble.describe_evidence(folder, self.request(leading=3))
+        first, second = (folder / name for name in ("seed_000", "seed_001"))
+        shutil.rmtree(second)
+        shutil.copytree(first, second)
+        with self.assertRaisesRegex(ensemble.EnsembleError, "another case or realization"):
+            ensemble.describe_evidence(folder, self.request())
+
+    def test_member_with_another_result_than_its_evidence_fails(self):
+        folder = self.evidence(self.request())
+        request = self.request(evidence=ensemble.describe_evidence(folder, self.request()))
+        self.assert_incomplete(self.start(request, folder, seed_001={"change": lambda data: data["particles"][0].update(z_m=2.0)}),
+                               "the evidence belongs to another result")
+
+    def test_program_from_other_sources_is_refused(self):
+        build, stated = self.runner.build, {**self.runner.build, "build": self.BUILD}
+        for answer, reason in (((1, "", "built from another version"), "no build of this checkout: built from another version"),
+                               ((0, json.dumps(stated | {"revision": "c" * 40}), ""), "another revision or executable")):
+            process = mock.Mock(returncode=answer[0], stdout=answer[1], stderr=answer[2])
+            with mock.patch.object(ensemble.subprocess, "run", return_value=process), self.assertRaisesRegex(
+                    ensemble.EnsembleError, reason):
+                ensemble.build_identity(ROOT, self.runner.executable, build)
+        process = mock.Mock(returncode=0, stdout=json.dumps(stated), stderr="")
+        with mock.patch.object(ensemble.subprocess, "run", return_value=process):
+            self.assertEqual(ensemble.build_identity(ROOT, self.runner.executable, build), self.BUILD)
+
+
 class RetainedEnsembleTest(unittest.TestCase):
     """The committed indexes and receipts of the real executions."""
 
@@ -516,7 +673,7 @@ class RetainedEnsembleTest(unittest.TestCase):
         directory, index, _ = self.load("declared")
         request, member = index["request"], index["request"]["members"][0]
         raw = PROOF / "raw/seed_000.json"
-        ensemble.check_output(request, member, raw)
+        ensemble.check_output(ROOT, request, member, raw)
         with tempfile.TemporaryDirectory() as temporary:
             target = ensemble.raw_output(request, member, Path(temporary))
             target.parent.mkdir()

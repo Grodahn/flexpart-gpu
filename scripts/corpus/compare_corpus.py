@@ -41,6 +41,7 @@ import struct
 import sys
 from pathlib import Path
 
+from canonical_route import RouteError, require_route
 from corpus_selection import load_index, reject_superseded
 from decode_oracle_output import verify_release_inventory
 
@@ -421,6 +422,10 @@ def main():
         # Oracle pairing when a decoded summary is available.
         oracle_summary = oracle_summaries.get(case_id)
         if oracle_summary is not None:
+            try:
+                require_route(case_id, [seed.get("execution_path") for seed in seeds])
+            except RouteError as exc:
+                raise SystemExit(f"comparison refused: {exc}") from None
             summary_file = oracle_dir / case_id / "oracle_summary.json"
             entry["oracle_files"] = {str(summary_file.resolve()): sha256(summary_file)}
             for raw_name, raw_hash in oracle_summary.get("raw_sha256", {}).items():

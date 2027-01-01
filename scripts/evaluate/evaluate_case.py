@@ -2014,6 +2014,24 @@ def require_reference_identity(args, case_def, oracle_manifest):
             f"manifest pins {oracle_manifest['pinned_commit']}")
 
 
+def require_comparison_route(args, case_id, execution_paths):
+    """Refuse a comparison of a revised PBL case with seeds of another route than the canonical one (#520).
+
+    Seeds without an original stay readable on every route, because nothing is compared.
+    """
+    if not (getattr(args, "fortran_output", None) or getattr(args, "require_input_equivalence", None)):
+        return
+    sys.path.insert(0, str(REPO_ROOT / "scripts" / "corpus"))
+    try:
+        import canonical_route
+    finally:
+        sys.path.pop(0)
+    try:
+        canonical_route.require_route(case_id, execution_paths)
+    except canonical_route.RouteError as exc:
+        raise invariants.InvariantGateError("EXECUTION_BINDING_MISMATCH", str(exc)) from None
+
+
 def run_corpus_seeds(args, oracle_manifest):
     """Evaluate corpus candidate particle ensembles under the declared seed policy.
 
@@ -2069,6 +2087,7 @@ def run_corpus_seeds(args, oracle_manifest):
         input_hashes[f"candidate_{Path(path).name}"] = report_lib.sha256_file(path)
     if not seeds:
         raise ValueError("corpus-seeds needs at least one seed file")
+    require_comparison_route(args, case_id, [data.get("execution_path") for _, data in seeds])
     _validate_seed_identities(seeds, case_def, case_id)
     notes.append("Particle metrics only: seed files carry particle ensembles, "
                  "no shared concentration grid.")

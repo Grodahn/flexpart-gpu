@@ -13,6 +13,9 @@ for each named field on the artifacts themselves. Requirements: docs/input-field
   rule. At the release height the record also has to name its registration for this height.
 * The surface values and the wind of the candidate may differ from those of the original by the rounding that #151
   registered (``surface_wind_rule.py``), each if the record names its rule.
+* A scored run needs the receipt of the canonical run that exported the inputs of the candidate. It has to be the same
+  route, build, case, dataset and realization with the same result (``canonical_route.py``, #520), and a field is
+  ``equivalent`` only if the documents of all steps of that run give this.
 * Only the initial turbulent velocities may be equal in distribution instead, by the rule of #650
   (``release_distribution.py``, #744).
 
@@ -28,6 +31,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "scripts" / name) for name in ("corpus", "provenance")] + [str(ROOT / "scripts")]
 
+import canonical_route  # noqa: E402
 import density_pair  # noqa: E402
 import oracle_reference  # noqa: E402
 import pbl_case_inputs as inputs  # noqa: E402
@@ -55,6 +59,8 @@ FIELDS = (CANDIDATE, ORACLE, DOMAIN, VERTICAL, REPRESENTATION)
 
 ORIGINAL_ARTIFACTS = ("observation", "registration", "comparison_rule", "original_run")
 RESOLVED_ARTIFACTS = ("original_resolved", "candidate_resolved")
+# Receipt of the run that wrote candidate_resolved. It brings the documents of all other steps.
+RECEIPT = "candidate_receipt"
 ARTIFACTS = {
     ORACLE: ORIGINAL_ARTIFACTS,
     CANDIDATE: ORIGINAL_ARTIFACTS + RESOLVED_ARTIFACTS,
@@ -65,8 +71,8 @@ ARTIFACTS = {
 # Used instead of equal bits: the rounding rules (that for the density pair at the release height needs the first one
 # too), and the artifacts for the initial velocities. A record that names one of the last needs all of them.
 ROUNDING_RULES = {**density_pair.FIXED_PATHS, **surface_wind_rule.FIXED_PATHS}
-OPTIONAL = {VERTICAL: (density_pair.RULE, surface_wind_rule.WIND), CANDIDATE: tuple(ROUNDING_RULES),
-            REPRESENTATION: (*ROUNDING_RULES, *distribution.ARTIFACTS)}
+OPTIONAL = {DOMAIN: (RECEIPT,), VERTICAL: (RECEIPT, density_pair.RULE, surface_wind_rule.WIND), CANDIDATE: (RECEIPT, *ROUNDING_RULES),
+            REPRESENTATION: (RECEIPT, *ROUNDING_RULES, *distribution.ARTIFACTS)}
 # The checks of #151 read their rules from these files, so a record cannot bring other ones.
 FIXED_PATHS = {"registration": inputs.FIXTURE / "registration.json",
                "comparison_rule": inputs.pbl.FIXTURE / "registration.json",
@@ -156,11 +162,35 @@ def load_record(record_path):
     return document
 
 
+def step_documents(receipt_path, receipt):
+    """Path of the exported document of each step, in order. They lie beside the receipt, as the program wrote them."""
+    names = [f"resolved_inputs/step_{step:03}.json" for step in range(receipt["integration"]["steps"])]
+    bind(set(receipt["files"]) == {canonical_route.seed_file(receipt), *names}, "the receipt does not name one document for each step")
+    paths = [Path(receipt_path).parent / name for name in names]
+    for path, name in zip(paths, names):
+        # The program writes LF, and a checkout may not.
+        bind(path.is_file() and text_sha256(path) == receipt["files"][name], f"{name} is missing or has another hash than in the receipt")
+    return paths
+
+
+def read_receipt(path):
+    try:
+        return canonical_route.check_receipt(json.loads(Path(path).read_text(encoding="utf-8")))
+    except (OSError, ValueError) as error:
+        raise BindingError(f"{RECEIPT}: {error}") from None
+
+
 def bound_paths(record_path):
     """All files that a verdict with this record depends on, by label. #53 has to cover them."""
     document = load_record(record_path)
-    return {"field_evidence": Path(record_path).resolve()} | {
+    paths = {"field_evidence": Path(record_path).resolve()} | {
         f"field_evidence.{name}": resolve(record_path, item["path"]) for name, item in document["artifacts"].items()}
+    receipt = paths.get(f"field_evidence.{RECEIPT}")
+    if receipt is not None:
+        steps = step_documents(receipt, read_receipt(receipt))
+        # One of them is candidate_resolved, and #53 takes every file once.
+        paths |= {f"field_evidence.{path.stem}": path for path in steps if path.resolve() not in paths.values()}
+    return paths
 
 
 class Evidence:
@@ -178,7 +208,7 @@ class Evidence:
         self.reference = oracle_reference.resolve_reference(root=ROOT)
         bind(self.record["reference"] == {"revision": self.reference.pinned_commit,
                                           "environment": self.reference.environment}, "the record names another original")
-        self.documents = {}
+        self.documents, self.starts, self.receipt, self.step_list = {}, {}, None, None
 
     def file(self, name):
         """Path of an artifact whose bytes have the bound hash."""
@@ -239,11 +269,8 @@ class Evidence:
         else:
             profile = ROOT / self.case["candidate_physics_profile"]["manifest_path"]
             bind(execution.get("physics_profile_sha256") == text_sha256(profile), f"{name} used another physics profile")
-            if self.producers is not None:
-                scored = self.producers["candidate"]
-                bind((execution["revision"], execution["executable_sha256"], execution["runtime_adapter"])
-                     == (scored["candidate_revision"], scored["candidate_executable_sha256"], scored["runtime_adapter"]),
-                     f"{name} belongs to another execution than the scored run")
+            if self.steps() is not None:
+                bind(execution == self.receipt["execution"], f"{name} belongs to another execution than its receipt")
         for group, names, entries in (("surface", SURFACE, 1), ("levels", (*WIND, *DENSITY), len(document["model_heights_m"]))):
             missing = sorted(set(names) - set(document[group]))
             show(not missing, f"{name} lacks {', '.join(missing)}, which the enabled operators read")
@@ -255,7 +282,46 @@ class Evidence:
             bind(all(a < b for a, b in zip(values, values[1:])), f"{name}: {key} do not increase")
         return document
 
+    def steps(self):
+        """Documents of all steps of the run that exported the inputs, or None for a record without receipt.
+
+        A scored run needs the receipt, and has to be the same run.
+        """
+        if RECEIPT not in self.record["artifacts"]:
+            bind(self.producers is None, f"a scored run needs the {RECEIPT} of its input evidence")
+            return None
+        if self.receipt is None:
+            path = self.file(RECEIPT)
+            receipt = read_receipt(path)
+            bind((receipt["case_id"], receipt["case_sha256"]) == (self.case_id, self.case_sha256), f"{RECEIPT} belongs to another case")
+            steps = step_documents(path, receipt)
+            bind(self.file("candidate_resolved").resolve() in [step.resolve() for step in steps],
+                 f"candidate_resolved is no document of the run in {RECEIPT}")
+            if self.producers is not None:
+                try:
+                    canonical_route.require_same_run(receipt, self.producers["candidate"])
+                except canonical_route.RouteError as error:
+                    raise BindingError(str(error)) from None
+            self.receipt, self.step_list = receipt, [json.loads(step.read_text(encoding="utf-8")) for step in steps]
+        return self.step_list
+
     # ------------------------------------------------------------ one check for each field
+
+    def check_run(self, field):
+        """:meth:`check` with the document of every step. Without receipt the record speaks for its one document."""
+        if field == ORACLE or self.steps() is None:
+            return self.check(field)
+        named, found = self.artifact("candidate_resolved"), []
+        try:
+            for step, document in enumerate(self.steps()):
+                self.documents["candidate_resolved"] = document
+                try:
+                    found.append(self.check(field))
+                except Insufficient as error:
+                    raise Insufficient(f"step {step}: {error}") from None
+        finally:
+            self.documents["candidate_resolved"] = named
+        return f"{found[0]}; so do the documents of all {len(found)} steps"
 
     def check(self, field):
         """Return what the artifacts show for one field, or raise."""
@@ -436,7 +502,11 @@ class Evidence:
             show(document["release_state"]["count"] == case["release"]["particle_count"], f"{side}: incomplete release state")
             states.append(document["release_state"]["turbulent_velocity_sha256"])
         if set(distribution.ARTIFACTS) & set(self.record["artifacts"]):
-            start = distribution.check(self, bind, show)
+            # The steps of one run have one release state, and the ensembles do not depend on the step.
+            state = self.resolved("candidate")["release_state"]["turbulent_velocity_sha256"]
+            if state not in self.starts:
+                self.starts[state] = distribution.check(self, bind, show)
+            start = self.starts[state]
         else:
             show(states[0] == states[1], "the particles start with other turbulent velocities")
             start = "all particles start in the same turbulent state"
@@ -475,7 +545,7 @@ def evaluate(record_path, case_path, oracle_dir, producers=None):
     results = {}
     for field in evidence.record["fields"]:
         try:
-            results[field] = ("equivalent", f"{label}: {evidence.check(field)}.")
+            results[field] = ("equivalent", f"{label}: {evidence.check_run(field)}.")
         except Insufficient as error:
             results[field] = ("not_demonstrated", f"{label} is not sufficient: {error}.")
         except broken as error:

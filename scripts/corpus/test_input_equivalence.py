@@ -52,7 +52,8 @@ def field_status(report, field_id):
 
 def verified_fixture(root, case_path, oracle_dir, candidate_outputs, oracle_outputs, *,
                      revision="abc123", adapter="test-adapter", oracle_revision=None,
-                     oracle_executable="b" * 64, field_evidence=None):
+                     oracle_executable="b" * 64, field_evidence=None, candidate_executable="a" * 64,
+                     seed_index=0, candidate_route=None):
     """Synthetic #53 execution pair with actual #52 input bytes, no model runs."""
     provenance = IE.provenance
     case_doc = IE.load_case(case_path)
@@ -64,25 +65,25 @@ def verified_fixture(root, case_path, oracle_dir, candidate_outputs, oracle_outp
             if path.is_relative_to(base):
                 return path.relative_to(base).as_posix()
         raise ValueError(f"fixture artifact outside roots: {path}")
-    build = provenance.candidate_build_identity(revision, "a" * 64)
+    build = provenance.candidate_build_identity(revision, candidate_executable)
     common = dict(candidate_revision=revision, candidate_build=build,
-                  candidate_executable_sha256="a" * 64, oracle_kind="pristine-oracle",
+                  candidate_executable_sha256=candidate_executable, oracle_kind="pristine-oracle",
                   oracle_revision=oracle_revision or "b" * 40, oracle_executable_sha256=oracle_executable,
                   oracle_profile={"id": provenance.ORACLE_PROFILE_ID, "version": 1})
     executions = []
     selection = {}
     for role, outputs in (("candidate", candidate_outputs), ("oracle", oracle_outputs)):
-        runtime = {"runtime_adapter": adapter} if role == "candidate" else {"cpu_runtime": "fixture"}
+        runtime = {"runtime_adapter": adapter, "candidate_route": candidate_route} if role == "candidate" else {"cpu_runtime": "fixture"}
         selection[f"{role}_keys"] = {label: key(path) for label, path in files[role].items()}
         execution = provenance.build_execution_record(
-            role=role, case=case, realization={"seed_index": 0} if role == "candidate" else {},
+            role=role, case=case, realization={"seed_index": seed_index} if role == "candidate" else {},
             inputs_sha256={key(path): provenance.digest(path) for path in files[role].values()},
             outputs_sha256={key(path): provenance.digest(path) for path in outputs}, **common, **runtime)
         executions.append(execution)
         selection[f"{role}_execution_id"] = execution["execution_id"]
     manifest = provenance.create_run_manifest(
         cases=[case], executions=executions, runtime={"adapter": adapter},
-        candidate={"revision": revision, "worktree_dirty": False, "build": build, "executable_sha256": "a" * 64},
+        candidate={"revision": revision, "worktree_dirty": False, "build": build, "executable_sha256": candidate_executable},
         oracle={"kind": "pristine-oracle", "pinned_commit": common["oracle_revision"], "worktree_dirty": False,
                 "executable_sha256": oracle_executable, "execution_profile": common["oracle_profile"]})
     selection["run_id"] = manifest["run_id"]

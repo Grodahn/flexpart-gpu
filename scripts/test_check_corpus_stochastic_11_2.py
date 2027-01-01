@@ -12,6 +12,7 @@ import oracle_seedable_release as seedable
 from oracle_reference import release_pin
 from write_oracle_run_manifest import require_seedable_case, require_successor_case
 from corpus.audit_corpus_inputs import audit_reference_successor
+from corpus.corpus_selection import load_index
 
 
 class StochasticHandoffTests(unittest.TestCase):
@@ -21,7 +22,14 @@ class StochasticHandoffTests(unittest.TestCase):
         self.proof = checks.ROOT / checks.PROOF
 
     def test_exact_successor_inputs_and_admission(self):
+        index = load_index(checks.ROOT)
         for case in checks.CASES:
+            if case in index["superseded_cases"]:
+                with self.assertRaisesRegex(ValueError, "superseded PBL case"):
+                    require_seedable_case(checks.ROOT, case, self.selection)
+                with self.assertRaisesRegex(ValueError, "superseded PBL case"):
+                    audit_reference_successor(checks.ROOT, case + "-FP112")
+                continue
             require_seedable_case(checks.ROOT, case, self.selection)
             self.assertEqual(audit_reference_successor(checks.ROOT, case + "-FP112")["state"],
                              "ORIGINAL_INPUTS_PRESERVED")

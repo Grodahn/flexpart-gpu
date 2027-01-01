@@ -1466,6 +1466,17 @@
    "comparison": "Historical original reference integrity and exact logical repeatability at the pinned revision in docs/corpus-pbl-retirement.md."
   },
   {
+   "id": "CORPUS-PBL-R2-SEED-848",
+   "title": "Seed-instrument qualification and canonical oracle ensembles for the PBL R2 cases (#848)",
+   "kind": "full_executable",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "fixtures/corpus/proofs/pbl-r2-seed-848-v1/"
+   ],
+   "sha256": "2363da1e573deaa925c8c454ea9570a7b56794cb585dbe78a6654d8d0c05e77a",
+   "comparison": "Exact case, fixture, native options and weather hashes; exact original default and repeat controls at the logical particle and native concentration levels; distinct prescribed identities."
+  },
+  {
    "id": "CORPUS-PBL-R2-151",
    "title": "Corrected inputs of the stable/neutral/unstable PBL cases and what FLEXPART 11.2 resolves for them",
    "kind": "full_executable",

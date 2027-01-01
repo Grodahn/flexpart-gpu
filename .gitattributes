@@ -146,3 +146,7 @@ scripts/turbulence/** text eol=lf
 
 # #520 the regional weather of the PBL cases is bound by the hashes in its manifests.
 fixtures/corpus/regional-weather-520-v1/**/*.grib binary
+
+# The R2 seed admission binds the native weather cache receipt's producer inputs.
+scripts/generate_pbl_grib.py text eol=lf
+reference/oracle-meteorology/synthetic-grib-v2.json text eol=lf

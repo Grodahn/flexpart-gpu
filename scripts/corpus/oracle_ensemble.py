@@ -27,7 +27,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 from agent_validation import corpus_runner  # noqa: E402
 import audit_oracle_stochastic_11_2 as qualification  # noqa: E402
 from check_corpus_reference_11_2 import audit_shared_inputs  # noqa: E402
-from corpus import pbl_history  # noqa: E402
+from corpus import corpus_selection, pbl_history, revised_oracle_admission  # noqa: E402
 from corpus.audit_corpus_inputs import audit_reference_successor  # noqa: E402
 from corpus.ensemble_contract import (  # noqa: E402
     INDEX_NAME, RECEIPT_ERRORS, EnsembleError, check_index_document, corpus_root, count_members,  # noqa: F401
@@ -37,7 +37,8 @@ import oracle_release_build as release  # noqa: E402
 from oracle_reference import release_pin, resolve_reference  # noqa: E402
 import oracle_seedable_release as seedable  # noqa: E402
 from write_oracle_run_manifest import (  # noqa: E402
-    ENVIRONMENT_ADMISSION, ETEX_CASE, digest, provenance, require_instrument_environment)
+    ENVIRONMENT_ADMISSION, ETEX_CASE, digest, provenance, require_instrument_environment,
+    require_seedable_case)
 
 SCHEMA = {"id": "flexpart-gpu.oracle-ensemble-index", "version": 1}
 SCHEMA_PATH = "schemas/oracle-ensemble-index-v1.schema.json"
@@ -115,6 +116,8 @@ def resolve_request(project, case_id, selection="declared"):
     """Derive the complete ensemble request from the registered case manifest."""
     require(re.fullmatch(r"[A-Z0-9][A-Z0-9-]*", case_id) is not None, f"invalid case id: {case_id!r}")
     reference = resolve_reference(root=project)
+    index = corpus_selection.load_index(project)
+    revision = corpus_selection.oracle_case_revision(project, index, case_id, reference.version)
     path = f"fixtures/corpus/cases/{case_id}.json"
     case = {**provenance.case_manifest_identity(project / path), "manifest_path": path}
     document = json.loads((project / path).read_bytes())
@@ -124,9 +127,11 @@ def resolve_request(project, case_id, selection="declared"):
         "id": profile["id"], "version": profile["version"],
         "manifest_path": pin.manifest_path.relative_to(project).as_posix()},
         f"{case_id} is not bound to the FLEXPART {reference.version} execution profile")
-    predecessor = audit_reference_successor(project, case_id)["predecessor"]
+    predecessor = revision["revises"] if revision else audit_reference_successor(project, case_id)["predecessor"]
     require(predecessor != ETEX_CASE, f"{case_id} has its own runner: scripts/etex/original_reference.py")
     declared = oracle_declaration(document)
+    if revision and selection == "prescribed":
+        declared, _, _, _ = revised_oracle_admission.read_admission(project, revision, reference)
     strategy = None
     contract, _ = seedable.contract(project, reference)
     if declared["kind"] == SEEDABLE:
@@ -197,6 +202,15 @@ def check_receipt(project, request, member, receipt):
             and record["instrument_build_sha256"] == inputs.get(prefix + "instrument/build.json")
             and (record["instrument_build_sha256"] is not None) == (kind == SEEDABLE),
             "the run manifest mixes oracle builds")
+    if kind == SEEDABLE:
+        reference = resolve_reference(root=project)
+        index = corpus_selection.load_index(project)
+        if case["case_id"] in index["superseded_cases"].values():
+            _, expected, admission, qualification = require_seedable_case(project, case["case_id"], reference)
+            revised_oracle_admission.verify_native_inputs(case["case_id"], expected, inputs)
+            require(inputs.get(prefix + "instrument/admission.json") == digest(admission)
+                    and inputs.get(prefix + "instrument/case_qualification.json") == digest(qualification),
+                    "the revised-case seed qualification differs from the receipt")
     return execution
 
 

@@ -6,6 +6,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 INDEX = Path("fixtures/corpus/corpus.json")
+CASE_REVISIONS = Path("fixtures/corpus/case-revisions.json")
 
 
 def load_index(root=ROOT):
@@ -25,6 +26,33 @@ def synthetic_cases(index, *, oracle=False):
 def reject_superseded(index, case):
     if case in index["superseded_cases"]:
         raise ValueError(f"{case}: superseded PBL case; see fixtures/corpus/pbl-r1-history.json")
+
+
+def oracle_case_revision(root, index, case, reference_version):
+    """Resolve a scientific revision to its own inputs and reject mixed registrations."""
+    reject_superseded(index, case)
+    revisions = json.loads((root / CASE_REVISIONS).read_bytes())
+    if revisions["schema"] != "flexpart-gpu.case-revisions.v2":
+        raise ValueError("unsupported corpus case revisions")
+    registered = [entry for entry in revisions["case_revisions"] if entry["id"] == case]
+    replaces = {prior for prior, current in index["superseded_cases"].items() if current == case}
+    if not registered and not replaces:
+        return None
+    active = [entry for entry in index["cases"] if entry["id"] == case]
+    if (len(registered) != 1 or len(active) != 1
+            or any(entry["id"] == case for entry in index["reference_successors"])):
+        raise ValueError(f"{case}: missing or ambiguous scientific case revision registration")
+    revision, = registered
+    manifest = f"fixtures/corpus/cases/{case}.json"
+    fixture = f"fixtures/corpus/fortran/{case}"
+    if (revision["reference"] != reference_version or revision["revises"] not in replaces
+            or revision["predecessor_status"] != "superseded"
+            or revision["manifest"] != manifest or revision["fixture"] != fixture
+            or active[0]["candidate"]["fixture"] != manifest
+            or active[0]["oracle"]["fixture"] != fixture + "/"
+            or case not in synthetic_cases(index, oracle=True)):
+        raise ValueError(f"{case}: incompatible scientific case revision registration")
+    return revision
 
 
 def oracle_fixture_case(index, case):

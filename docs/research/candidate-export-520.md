@@ -37,8 +37,12 @@ counters of the random stream, and the entries of the physics profile that this 
 is the same, without documents.
 
 A run needs a checkout without changed tracked files, whose revision it records together with the hash of the executable. The program does not
-know the revision of its own build. It compares the six files that decide what is read with the text that was compiled in, and refuses a
+know the revision of its own build. It compares the seven files that decide what is read with the text that was compiled in, and refuses a
 difference. For all other files the build has to follow the checkout, as for every other candidate evidence.
+
+**More heights.** The highest particle needs a sample of its own, and its height is known after the run only. [A second run](trajectory-heights-151.md) gets such heights with
+`--height-request` and names them in its receipt apart from the registered ones. The tool below refuses such a folder. Since then the receipt also has a digest of
+all positions of each step. The stored runs are older and have none.
 
 The Python tool refuses a folder that is not one complete run bound to the registration. Then it gives each step to
 [`field_evidence.py`](../input-field-evidence.md) with all registered rules. It has no rule of its own.
@@ -102,7 +106,7 @@ State of each field with all registered rules, the same on both adapters and in 
 No registered rule refused a value.
 
 - **Stable, vertical:** particles of the candidate rise to 483.90 m, those of the original to 468.12 m. The original has no sample at 483.90 m and halfway below it. This is a missing
-  observation, not a difference. It needs a new registered run of the original and stays open here. The mixing height is 484.12 m, so other realizations of the stable
+  observation, not a difference. It needed a new registered run of the original ([v3](r2-vertical-sampling-151.md)) and [samples of the candidate](trajectory-heights-151.md) at the same heights. The mixing height is 484.12 m, so other realizations of the stable
   and of the unstable case can also pass the highest height of the original, which lies below the mixing height in all three cases. Only realization 0 was judged.
 - **Representation:** the cases name open limitations. `INITIAL_TURBULENT_STATE` is real: the candidate starts at rest (#650). `DENSITY_GRADIENT_DRIFT` and
   `CONVECTIVE_VELOCITY_SCALE` describe the default route of `corpus-run`. The canonical route has both since #625 and #667, but the case files

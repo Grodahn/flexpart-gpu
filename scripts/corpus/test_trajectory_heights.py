@@ -358,5 +358,46 @@ def samples_of(case_id):
     return {sample["height_m"] for sample in originals(case_id)["samples"]}
 
 
+class StoredQualificationTest(Folder):
+    """The real runs of the stable case at seed index 0. The stored report follows from them again."""
+
+    @classmethod
+    def setUpClass(cls):
+        folder = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(folder.cleanup)
+        cls.runs = Path(folder.name)
+        with zipfile.ZipFile(EVIDENCE / "evidence.zip") as archive:
+            archive.extractall(cls.runs)
+        cls.stored = export.load(EVIDENCE / "report-seed-0.json")
+
+    def test_stored_runs_give_the_stored_report(self):
+        for adapter, highest in (("mx150", COVERED), ("warp", 483.89630126953125)):
+            with self.subTest(adapter=adapter):
+                run, = procedure.check([self.runs / adapter / "seed-0"])["runs"]
+                self.assertIn(run, self.stored["runs"])
+                self.assertEqual(run["additional_heights_m"], [474.3436279296875, highest])
+                self.assertEqual([run["gate"][kind][gate.VERTICAL]["status"] for kind in ("discovery", "observation")],
+                                 ["not_demonstrated", "equivalent"])
+                self.assertFalse(run["is_input_equivalent"])
+
+    def test_the_runs_of_two_adapters_do_not_mix(self):
+        for name, reason in (("requests", "another execution than"), ("plain", "seed files differ"),
+                             ("discovery", "another execution than"), ("observation", "heights of another request")):
+            with self.subTest(name=name):
+                root = self.folder / name
+                shutil.copytree(self.runs / "mx150/seed-0", root)
+                shutil.rmtree(root / name)
+                shutil.copytree(self.runs / "warp/seed-0" / name, root / name)
+                self.refuse(reason, root)
+
+    def test_no_report_names_a_case_input_equivalent(self):
+        for name in ("report-seed-0.json", "report-seed-1.json"):
+            report = export.load(EVIDENCE / name)
+            self.assertEqual(report["procedure_registration_sha256"], gate.text_sha256(procedure.REGISTRATION))
+            for run in report["runs"]:
+                self.assertFalse(run["is_input_equivalent"])
+                self.assertEqual(run["gate"]["observation"][gate.REPRESENTATION]["status"], "not_demonstrated")
+
+
 if __name__ == "__main__":
     unittest.main()

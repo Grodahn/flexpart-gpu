@@ -237,7 +237,7 @@ executions, and the evidence must name the executables, revision and adapter of 
 
 The table is about a scored run. The records name no document of the candidate, because no scored run of the canonical route exists. The
 [export of #520](research/candidate-export-520.md#result) gives such documents for one realization of each case. With them, `meteorology.candidate_transformation` and `domain_grid`
-are equivalent in all three cases and `vertical_coordinate` in two. In the stable case the original has no sample at the height of the highest candidate particle.
+are equivalent in all three cases and `vertical_coordinate` in two. In the stable case the export has no sample at the height of its own highest particle.
 
 | Field | State | Missing | Owner |
 | --- | --- | --- | --- |
@@ -248,6 +248,6 @@ are equivalent in all three cases and `vertical_coordinate` in two. In the stabl
 | `domain_grid` | open | Scored run on the canonical route | #520 |
 | `vertical_coordinate` | open | Scored run on the canonical route | #520 |
 | | | The [rule for the density pair](#density-pair-in-the-vertical-check-760) exists. The canonical route [stores the same heights](research/regional-weather-520.md#comparison) as the original, and the export passes the rule where the original has samples | #520 |
-| | | The original has samples at [all heights](research/pbl-input-equivalence-151.md#further-sample-heights) that the check needs then. A candidate particle above the highest one of the original needs a new observation. **The stable case needs one**: 483.90 m against 468.12 m | #151 |
+| | | Samples of both programs at the highest particle of the run that is judged and halfway below it. [A procedure](research/trajectory-heights-151.md) obtains them. It is qualified as a tool; the final runs wait for #650 and #643 | #151 |
 | `representation_differences` | open | The limitations that the cases name | #667, #625, #520, #650 |
 | | | Initial turbulent state. The rule exists (#744), the candidate has no production initialization and no ensemble | #650 |

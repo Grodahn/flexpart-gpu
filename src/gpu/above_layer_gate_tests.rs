@@ -27,6 +27,8 @@ const MIXING_HEIGHT_M: f32 = 100.0;
 const COMPLETE: u32 = 2;
 /// Turbulent state of the layer, which the gate must keep: along, across \[m/s\] and w/sigw.
 const STATE: [f32; 3] = [0.4, -0.3, 0.8];
+/// Sampled vertical wind. The gate replaces it only in the lane of a particle above the layer.
+const UPWARD_WIND_M_S: f32 = 0.25;
 /// Registered velocity rules: absolute \[m/s\] and relative, along the ground and vertical.
 const HORIZONTAL_RULE: [f64; 2] = [1e-4, 1e-4];
 const VERTICAL_RULE: [f64; 2] = [1e-6, 1e-4];
@@ -118,7 +120,12 @@ fn run(ctx: &GpuContext, call: &Call<'_>) -> Outcome {
     status[0] = 0;
     let wind_status = [&status[..], &status, &status, &[sampling.workgroups()]].concat();
     // A wind along neither axis. It may not turn the velocities above the layer.
-    let winds = [vec![4.0; lanes], vec![-2.0; lanes], vec![0.0; lanes]].concat();
+    let winds = [
+        vec![4.0; lanes],
+        vec![-2.0; lanes],
+        vec![UPWARD_WIND_M_S; lanes],
+    ]
+    .concat();
     let samples = floats(&[0.5, 0.0, 0.0, MIXING_HEIGHT_M].repeat(lanes));
     let density = floats(&[1.0, 0.0].repeat(lanes));
     let winds = floats(&winds);
@@ -700,7 +707,11 @@ fn test_above_layer_gate_refuses_a_column_without_tropopause() {
         let outcome = run(&ctx, &call);
         assert_eq!(outcome.is_refused, outcome.is_fatal);
         // The state of the layer is kept in each case, also that of a refused particle.
-        assert!(outcome.kept.iter().all(|state| *state == STATE));
+        for (kept, height_m) in outcome.kept.iter().zip(&heights_m) {
+            let is_above = *height_m > MIXING_HEIGHT_M;
+            let third = if is_above { STATE[2] } else { UPWARD_WIND_M_S };
+            assert_eq!(*kept, [STATE[0], STATE[1], third]);
+        }
         outcome.is_refused
     };
     let usable = Some((TROPOPAUSE_M, COMPLETE));

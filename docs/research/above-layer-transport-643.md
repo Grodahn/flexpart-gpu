@@ -62,7 +62,8 @@ base counter + `3 * 2^64 + s * N + logical index`, one block for each step and m
 ## Design
 
 - **No further dispatch.** The gate runs in every step with turbulence and already knows the height and `h`. It calculates the velocities and puts them
-  into the particle for the transport. The state of the layer waits in the lanes of the start wind, whose sampled values are not read again.
+  into the particle for the transport. The state of the layer waits in the lanes of the start wind, whose values the step does not read again. The vertical
+  wind of a lane is replaced only above `h`, so the [input observer](candidate-export-520.md) still compares it in every other lane.
   So the run needs no further memory for each particle. New are two tropopause buffers for each analysis, a uniform of 64 bytes for each step, and
   the variants of the two Petterssen pipelines with one more binding. The gate has 10 storage buffers, the transport sampler already has 11.
 - **Deterministic runs** keep pipelines, bindings, dispatches and memory. The height of both stages is now a function in a prepended file,

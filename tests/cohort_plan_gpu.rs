@@ -95,7 +95,7 @@ const TURBULENCE_KEPT: &[Small] = &[(STORAGE_COPIED, &[8]), (READBACK, &[4])];
 /// Uniforms of a turbulence step, each with its upload: reset and particle queries, weights and mixing
 /// height of the PBL grids at the step time, the three samplers, gate and fused kernel. The transport of
 /// the other driver scanned the bracket before, so the start wind adds no scan here.
-const TURBULENCE_UNIFORMS: &[u64] = &[16, 16, 16, 16, 32, 32, 48, 16, 64];
+const TURBULENCE_UNIFORMS: &[u64] = &[16, 16, 16, 16, 32, 32, 48, 64, 64];
 /// Release-time analysis weights, placement range and Philox identity (#650).
 const TURBULENT_RELEASE_UNIFORM: &[u64] = &[80];
 /// Uniform of the PBL derivation of one analysis.
@@ -421,7 +421,10 @@ fn usage_of(resource: &ResourceEstimate) -> BufferUse {
     match (resource.place, resource.name) {
         (
             ResourcePlace::Staging,
-            "particle_readback" | "column_status_readback" | "pbl_selection_readback",
+            "particle_readback"
+            | "column_status_readback"
+            | "pbl_selection_readback"
+            | "tropopause_status_readback",
         ) => READBACK,
         (ResourcePlace::Staging, _) => BufferUse::Upload,
         (
@@ -446,7 +449,9 @@ fn usage_of(resource: &ResourceEstimate) -> BufferUse {
             | "cached_winds"
             | "cached_column_status"
             | "target_heights"
-            | "pbl_derivation_output",
+            | "pbl_derivation_output"
+            | "tropopause_fields"
+            | "loading_tropopause_fields",
         ) => STORAGE_READ,
         (
             _,

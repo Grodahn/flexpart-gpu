@@ -70,7 +70,8 @@ struct Params {
 // height of a lane negative if its particle starts above it.
 @group(0) @binding(4) var<storage, read_write> pbl_samples: array<vec4<f32>>;
 @group(0) @binding(5) var<storage, read> density_samples: array<vec2<f32>>;
-// Regions of `capacity` words: U, V and W [m/s] at the start, replaced by the kept velocities.
+// Regions of `capacity` words: U, V and W [m/s] at the start. The kept velocities replace U and V of
+// every lane, and W of a lane whose particle starts above the layer.
 @group(0) @binding(6) var<storage, read_write> winds: array<f32>;
 // Status of U, V and W, each as `lane_status`, then the workgroups that the sampler finished.
 @group(0) @binding(7) var<storage, read> wind_status: array<u32>;
@@ -146,7 +147,6 @@ fn gate(lane: u32) {
         // Also for an inactive slot, because the velocities of every slot of the prefix are put back.
         winds[lane] = pair.x;
         winds[params.capacity + lane] = pair.y;
-        winds[2u * params.capacity + lane] = particles[lane].turb_w;
     }
     if ((particles[lane].flags & FLAG_ACTIVE) == 0u) { return; }
     if (lane_status[0] == 0u && lane_status[lane + 1u] == LANE_VALID
@@ -161,6 +161,7 @@ fn gate(lane: u32) {
             particles[lane].turb_v = move_m_s.y;
             return;
         }
+        winds[2u * params.capacity + lane] = particles[lane].turb_w;
         if (admit_above_layer(lane)) { return; }
     }
     atomicStore(&gate_permit[1], 1u);

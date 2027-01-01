@@ -12,7 +12,10 @@
 
 use super::*;
 use crate::constants::{CPA, GA, R_AIR};
-use crate::gpu::{advection_resident::TEST_HEIGHT_RULE, turbulence_inputs::StepNumbers};
+use crate::gpu::{
+    advection_resident::TEST_HEIGHT_RULE, release_turbulence::tests::host_numbers,
+    turbulence_inputs::StepNumbers,
+};
 use crate::physics::VelocityToGridScale;
 use crate::simulation::TimeLoopError;
 
@@ -130,7 +133,8 @@ fn heat_flux_w_m2(convective_m_s: f32, mixing_height_m: f32) -> f32 {
 }
 
 /// The first step releases the particles. Each further one takes its weather and its row of random
-/// numbers, which are in the order of the steps and, within one, of the starts.
+/// numbers, which are in the order of the steps and, within one, of the starts. Without numbers the
+/// run draws its own.
 fn run(
     setting: &Setting,
     starts: &[Place],
@@ -144,11 +148,13 @@ fn run(
         ..
     } = *setting;
     let lanes = starts.len();
-    assert_eq!(numbers.len(), lanes * weather.len());
-    // The release step is step zero, so the row of the last step is the first one of the table.
-    let mut table = numbers.to_vec();
-    table.rotate_right(lanes);
-    TEST_STEP_NUMBERS.set(Some(table));
+    if !numbers.is_empty() {
+        assert_eq!(numbers.len(), lanes * weather.len());
+        // The release step is step zero, so the row of the last step is the first one of the table.
+        let mut table = numbers.to_vec();
+        table.rotate_right(lanes);
+        TEST_STEP_NUMBERS.set(Some(table));
+    }
     TEST_LANE_RULE.set(wrong.lane);
     TEST_HEIGHT_RULE.set(wrong.height);
     let result = run_prescribed(
@@ -870,6 +876,69 @@ fn formula(height_m: f64, tropopause_m: f64, interval_s: f64, numbers: StepNumbe
         return [first * scale, second * scale, upwards];
     }
     [0.0, 0.0, first * vertical.sqrt()]
+}
+
+/// Key, counter of the step and identity reach the gate from both drivers: the registered address.
+#[test]
+fn test_above_layer_driver_draws_its_registered_numbers() {
+    const LANES: u32 = 16;
+    const TROPOPAUSE_M: f32 = 4_000.0;
+    let key = ForwardTimeLoopConfig::default().philox_key;
+    assert_eq!(key, BackwardTimeLoopConfig::default().philox_key);
+    for direction in [1, -1] {
+        let setting = Setting {
+            direction,
+            interval_s: INTERVAL_S,
+            offset_s: 0,
+            wind_m_s: [0.0; 2],
+            layer: [FRICTION_VELOCITY_M_S, 0.0, 0.0],
+            tropopause: Some([[(TROPOPAUSE_M, COMPLETE); COLUMNS]; 2]),
+        };
+        // One half uses two numbers, the other one is in the band and uses three.
+        let starts: Vec<_> = (0..LANES)
+            .map(|lane| Place {
+                position: [1.0, 1.0, [900.0, 4_500.0][lane as usize % 2]],
+                state: start(0.0).state,
+            })
+            .collect();
+        let weather = [Weather {
+            mixing_height_m: MIXING_HEIGHT_M,
+            wind_m_s: 0.0,
+        }; 3];
+        let found = run(&setting, &starts, &weather, &[], Wrong::default()).unwrap();
+        let mut agreements = [0; 2];
+        for step in 1..=weather.len() {
+            for lane in 0..LANES as usize {
+                let [from, to] = [step - 1, step].map(|at| &found.states[at][lane]);
+                let id = to.logical_identity().expect("an identity");
+                assert_eq!(from.logical_identity(), Some(id));
+                let id = id.index();
+                let [from, to] = [from, to].map(Place::of);
+                let agrees = |step: u32| {
+                    // Base counter zero, then 3 * 2^64 + step * N + id.
+                    let numbers = host_numbers([step * LANES + id, 0, 3, 0], key);
+                    let numbers = [numbers[0], numbers[1], numbers[2], 0.0, 0.0, 0.0, 0.0];
+                    let (height_m, interval_s) = (from.position[2], INTERVAL_S as f64);
+                    let [east, north, upwards] =
+                        formula(height_m, f64::from(TROPOPAUSE_M), interval_s, numbers);
+                    let rise_m = upwards * interval_s * direction as f64;
+                    let expected = [east, north, rise_m];
+                    let candidate = movement(&from, &to, &setting);
+                    is_step_accepted(candidate, expected, [from.state, to.state])
+                };
+                let step = u32::try_from(step).unwrap();
+                agreements[0] += usize::from(agrees(step));
+                agreements[1] += usize::from(agrees(step - 1));
+            }
+        }
+        println!(
+            "ABOVE-LAYER-643 address {direction}: {} of {} steps agree, {} with the block before",
+            agreements[0],
+            LANES as usize * weather.len(),
+            agreements[1]
+        );
+        assert_eq!(agreements, [LANES as usize * weather.len(), 0]);
+    }
 }
 
 /// Counts of the complete excursions.

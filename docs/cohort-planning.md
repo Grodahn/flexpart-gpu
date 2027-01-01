@@ -136,7 +136,7 @@ counts them from the start, so a run that fits cannot fail there.
 
 | Request | Answer |
 | --- | --- |
-| no `with_pbl_surface()` | refused: the grids at the analyses are the input of the turbulence |
+| no `with_pbl_surface()` | refused: the grids at the analyses are the input of the turbulence. This request includes the tropopause, which a particle above the mixing height needs (#643) |
 | no `with_air_density()` | refused: each particle needs its density pair (#625) |
 | a population that needs a second cohort | refused with the limit, `CohortPlanError::SeveralCohorts` |
 | `with_preparation_between_steps()` | refused: a single driver returns with its step in flight |

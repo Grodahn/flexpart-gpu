@@ -9,8 +9,8 @@
 //!
 //! FLEXPART 11.2 samples this wind once in each pass (`advance_mod.f90:529-545`) and uses it for the
 //! displacement and, over `dxsave` and `dysave` (609-612), for the direction (273).
-//! `pbl_sample_gate.wgsl` owns the turn and reads both buffers. It replaces U, V and W by the
-//! turbulent velocities of the layer, which it keeps for the next update (#643).
+//! `pbl_sample_gate.wgsl` owns the turn and reads both buffers. It replaces U and V by the velocity
+//! that it keeps for the turbulence, and W too in the lane of a particle above the layer (#643).
 
 use super::{
     bind_sample, qualification_pass, sample_pass, storage, uniform, CanonicalGpuField, GpuContext,
@@ -40,7 +40,7 @@ pub(crate) struct StartWindLanes {
     /// Absent in a run with host winds. The buffers then hold one word each, and nobody reads them.
     sampler: Option<StartWindSampler>,
     capacity: u32,
-    /// The sampled wind of the last step, because the gate replaces it. Only on request.
+    /// The sampled wind of the last step, because the gate replaces U and V. Only on request.
     #[cfg(test)]
     sampled: RefCell<Option<wgpu::Buffer>>,
 }

@@ -289,6 +289,11 @@ fn test_transport_top_pinned_production_driver_matrix() {
             order.map(|i| &runtimes[i]),
             usize::from(direction == -1),
         );
+        // The rows are those of the mean wind. So the lanes above the layer get no noise (#643).
+        let points = grid.nx * grid.ny;
+        let (heights_m, complete) = (vec![HIGH_TROPOPAUSE_M; points], vec![2; points]);
+        let _without_noise = WithoutNoise::new();
+        let source = source.with_test_tropopause(ctx, [(&heights_m, &complete); 2]);
         let mut slot = CanonicalMeteorologySlot::default();
         let prepared = if let Some(d) = &forward {
             d.prepare_canonical_meteorology(source, &mut slot)
@@ -635,16 +640,20 @@ fn mixed_lifecycle(
             .each_ref()
             .map(|s| runtime(s, "#214 mixed scenario-5 zero-omega"));
         let mut slot = CanonicalMeteorologySlot::default();
+        // The rows are those of the mean wind. So the lanes above the layer get no noise (#643).
+        let points = snapshots[0].horizontal_grid.nx * snapshots[0].horizontal_grid.ny;
+        let (heights_m, complete) = (vec![HIGH_TROPOPAUSE_M; points], vec![2; points]);
+        let _without_noise = WithoutNoise::new();
+        let context = driver.meteorology_context();
+        let source = bracket_with_initial(
+            context,
+            [&snapshots[1], &snapshots[0]],
+            [&runtimes[1], &runtimes[0]],
+            1,
+        )
+        .with_test_tropopause(context, [(&heights_m, &complete); 2]);
         let prepared = driver
-            .prepare_canonical_meteorology(
-                bracket_with_initial(
-                    driver.meteorology_context(),
-                    [&snapshots[1], &snapshots[0]],
-                    [&runtimes[1], &runtimes[0]],
-                    1,
-                ),
-                &mut slot,
-            )
+            .prepare_canonical_meteorology(source, &mut slot)
             .unwrap();
         let owners = Arc::clone(prepared.resources());
         let adapter = GpuAdapterEvidence::from_context(prepared.context());

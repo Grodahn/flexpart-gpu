@@ -418,21 +418,38 @@ fn test_turbulence_kernels_do_not_hide_an_overflow() {
 }
 
 /// The kernels take the velocities that the gate kept, not those of the transport in the particles, and give
-/// them back to every slot of the dispatch, also to an ended particle (#757).
+/// them back to every slot of the dispatch, also to an ended particle (#757). The gate keeps w/sigw only of
+/// a particle that started above the layer, and nobody else may read that word (#643).
 #[test]
 fn test_turbulence_kernels_restore_the_kept_velocities() {
     const ENDED: usize = 7;
     let ctx = context();
-    let layers = vec![[0.4, 0.8, -0.01, 900.0]; CAPACITY];
+    const SAMPLED_WIND_M_S: f32 = 55.0;
+    let starts_above = |slot: usize| slot % 2 == 0;
+    let layers: Vec<_> = (0..CAPACITY)
+        .map(|slot| {
+            [
+                0.4,
+                0.8,
+                -0.01,
+                if starts_above(slot) { -900.0 } else { 900.0 },
+            ]
+        })
+        .collect();
     let mut own = population();
     for (slot, particle) in (0u16..).zip(&mut own) {
         [particle.turb_u, particle.turb_v] = [0.5 + f32::from(slot), -0.25 * f32::from(slot)];
     }
     own[ENDED].deactivate();
-    let kept: Vec<_> = own.iter().map(|p| [p.turb_u, p.turb_v, p.turb_w]).collect();
+    let mut kept: Vec<_> = own.iter().map(|p| [p.turb_u, p.turb_v, p.turb_w]).collect();
     let mut turned = own.clone();
-    for particle in &mut turned {
-        [particle.turb_u, particle.turb_v, particle.turb_w] = [-particle.turb_v, 99.0, 7.0];
+    for (slot, particle) in turned.iter_mut().enumerate() {
+        [particle.turb_u, particle.turb_v] = [-particle.turb_v, 99.0];
+        if starts_above(slot) {
+            particle.turb_w = 7.0;
+        } else {
+            kept[slot][2] = SAMPLED_WIND_M_S;
+        }
     }
     for path in [Path::Fused, Path::Separated] {
         let run = |start: &[Particle], lanes: &PrescribedPblSamples| {

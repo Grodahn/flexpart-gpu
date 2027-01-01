@@ -37,9 +37,10 @@
 // Air density [kg/m3] and its vertical gradient [kg/m4] of each lane, at the start of the step.
 // (1, 0) without canonical weather; the drift is then the prescribed value of the host alone.
 @group(0) @binding(5) var<storage, read> density_samples: array<vec2<f32>>;
-// Turbulent velocity (along, across) [m/s] and w/sigw of each lane before `pbl_sample_gate.wgsl`
-// replaced the ones in the particle for the transport: three regions, as long as the stride that the
-// host gives.
+// Turbulent velocity (along, across) [m/s] and w/sigw of a lane before `pbl_sample_gate.wgsl` replaced
+// the ones in the particle for the transport: three regions, as long as the stride that the host gives.
+// The gate replaces w/sigw only if the particle starts above the layer. The third region of any other
+// lane still holds the sampled vertical wind.
 @group(0) @binding(6) var<storage, read> kept_velocities: array<f32>;
 
 const LANE_VALID: u32 = 2u;
@@ -66,7 +67,7 @@ fn restore_velocities(lane: u32, stride: u32, gate_workgroups: u32) {
     if (stride == 0u || gate_permit[0] != gate_workgroups) { return; }
     particles[lane].turb_u = kept_velocities[lane];
     particles[lane].turb_v = kept_velocities[stride + lane];
-    particles[lane].turb_w = kept_velocities[2u * stride + lane];
+    if (pbl_samples[lane].w < 0.0) { particles[lane].turb_w = kept_velocities[2u * stride + lane]; }
 }
 
 // Whether the turbulence of the layer acts on a particle at this height after the transport. Never for

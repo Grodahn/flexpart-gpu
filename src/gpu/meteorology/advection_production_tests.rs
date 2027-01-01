@@ -7,6 +7,7 @@
 )]
 #[allow(clippy::wildcard_imports)]
 use super::*;
+use crate::gpu::turbulence_inputs::TEST_STEP_NUMBERS;
 use crate::gpu::{shared_height::*, shared_height_density::*, shared_height_w::*};
 use crate::{
     coords::GridDomain,
@@ -173,6 +174,25 @@ pub(super) fn bracket_with_density<'a>(
     r: [&'a VerticalTransformResult; 2],
 ) -> CanonicalMeteorologyBracket<'a> {
     bracket_with_initial(ctx, s, r, 0)
+}
+
+/// Above every particle of these tests \[m\]. Below it a step above the layer has no vertical velocity.
+const HIGH_TROPOPAUSE_M: f32 = 60_000.0;
+
+/// Zero instead of every random number of the turbulence, as long as it lives.
+struct WithoutNoise(());
+
+impl WithoutNoise {
+    fn new() -> Self {
+        TEST_STEP_NUMBERS.set(Some(vec![[0.0; 7]]));
+        Self(())
+    }
+}
+
+impl Drop for WithoutNoise {
+    fn drop(&mut self) {
+        TEST_STEP_NUMBERS.set(None);
+    }
 }
 
 /// [`bracket_with_density`] with the common heights of the analysis `initial`.
@@ -1128,11 +1148,15 @@ fn test_shared_vector_real_drivers_oracle_replay_and_reuse() {
         } else {
             reverse.as_ref().unwrap().meteorology_context()
         };
+        // The rows are those of the mean wind. So the lanes above the layer get no noise (#643).
+        let columns = (&[HIGH_TROPOPAUSE_M; 9][..], &[2; 9][..]);
+        let _without_noise = WithoutNoise::new();
         let source = bracket_with_density(
             ctx,
             [&snapshots[0], &snapshots[1]],
             [&runtimes[0], &runtimes[1]],
-        );
+        )
+        .with_test_tropopause(ctx, [columns; 2]);
         let mut slot = CanonicalMeteorologySlot::default();
         let mut previous = None;
         for step in 0..2 {

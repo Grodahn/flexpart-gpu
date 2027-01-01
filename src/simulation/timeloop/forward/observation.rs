@@ -210,6 +210,9 @@ impl ForwardTimeLoopDriver {
         let values =
             download_buffer_typed::<[f32; 4]>(ctx, samples, count, "observed PBL values").await?;
 
+        // The sign of the mixing height marks a particle that started the step above the layer (#642).
+        let starts_above: Vec<bool> = values.iter().map(|values| values[3] < 0.0).collect();
+
         let mut lanes = Vec::new();
         for (slot, ((position, reason), values)) in positions
             .into_iter()
@@ -233,7 +236,6 @@ impl ForwardTimeLoopDriver {
                     ustar_m_s,
                     wstar_m_s,
                     inverse_obukhov_length_m_inv,
-                    // #642 marks a particle above the layer with the sign.
                     mixing_height_m: mixing_height_m.abs(),
                 });
             }
@@ -246,12 +248,17 @@ impl ForwardTimeLoopDriver {
             .current;
         let mut lanes_sampled = observer.sample(ctx, met, time, &queries).await?;
         let samples = lanes_sampled.split_off(count);
-        // U and V of the start wind are replaced in the step, W and the density pair are not.
+        // The step replaces U and V of the start wind, above the layer W as well, but never the density pair.
         let pairs =
             download_buffer_typed::<[f32; 2]>(ctx, pairs, count, "observed density pairs").await?;
         let winds =
             download_buffer_typed::<f32>(ctx, winds, 3 * count, "observed start winds").await?;
-        require_words_of_the_step(&lanes_sampled, &pairs, &winds[2 * count..])?;
+        let kept_w: Vec<_> = winds[2 * count..]
+            .iter()
+            .zip(starts_above)
+            .map(|(w, is_replaced)| (!is_replaced).then_some(*w))
+            .collect();
+        require_words_of_the_step(&lanes_sampled, &pairs, &kept_w)?;
 
         let target = self
             .canonical_run_target
@@ -325,11 +332,12 @@ impl ForwardTimeLoopDriver {
     }
 }
 
-/// The pass of the observer has the words of the step in every active particle lane.
+/// The pass of the observer has the words of the step in every active particle lane. `w` is absent in a
+/// lane whose sampled wind the step has replaced.
 fn require_words_of_the_step(
     observed: &[Option<ForwardFieldSample>],
     pairs: &[[f32; 2]],
-    w: &[f32],
+    w: &[Option<f32>],
 ) -> Result<(), MeteorologyCompositionError> {
     let is_equal = observed
         .iter()
@@ -337,12 +345,9 @@ fn require_words_of_the_step(
         .zip(w)
         .all(|((sample, pair), w)| {
             sample.is_none_or(|sample| {
-                let own = [
-                    sample.air_density_kg_m3,
-                    sample.density_gradient_kg_m4,
-                    sample.wind_m_s[2],
-                ];
-                own.map(f32::to_bits) == [pair[0], pair[1], *w].map(f32::to_bits)
+                let density = [sample.air_density_kg_m3, sample.density_gradient_kg_m4];
+                density.map(f32::to_bits) == pair.map(f32::to_bits)
+                    && w.is_none_or(|w| sample.wind_m_s[2].to_bits() == w.to_bits())
             })
         });
     if is_equal && observed.len() == pairs.len() && pairs.len() == w.len() {

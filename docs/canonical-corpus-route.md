@@ -94,5 +94,5 @@ integration can never use the evidence of this one. [#630](https://github.com/Gr
 - A bound report needs a paired #53 manifest with a run of the original that had the same evidence as input. `oracle_ensemble.py` has no such entry yet ([#60](https://github.com/Grodahn/flexpart-gpu/issues/60)).
 - The case files still name limitations of the old route. One change for all of them follows with the release evidence (#744).
 - `physics_profile_sha256` is version 1, which the cases name (#682).
-- The dependencies of Cargo are identified by `Cargo.lock`, the system library ecCodes only by the hash of the executable that links it, if it is linked statically.
+- Crates are identified by `Cargo.lock` only. Shared system libraries, such as ecCodes, are not identified at all. A wrongly decoded weather would change the exported inputs, which the gate compares with the original.
 - Whoever can write the files and all their hashes can forge them. See [the bound](research/trajectory-heights-151.md#a-forged-value).

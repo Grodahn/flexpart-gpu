@@ -11,6 +11,7 @@ import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from corpus import corpus_selection, oracle_ensemble, pbl_history, revised_oracle_admission
+from corpus.ensemble_contract import derive_ensemble_id
 from oracle_reference import resolve_reference
 from oracle_release_build import sha256
 import oracle_seedable_release as seedable
@@ -134,6 +135,13 @@ class RevisedAdmissionTest(unittest.TestCase):
         _, expected, _, _ = revised_oracle_admission.read_admission(self.root, revision, self.selection)
         inputs = {f"{STABLE}/{key}": sha for key, sha in expected.items()}
         revised_oracle_admission.verify_native_inputs(STABLE, expected, inputs)
+        metadata_key = f"{STABLE}/meteo/meteo.json"
+        inputs[metadata_key] = "1" * 64
+        revised_oracle_admission.verify_native_inputs(STABLE, expected, inputs)
+        metadata = inputs.pop(metadata_key)
+        with self.assertRaisesRegex(ValueError, "unqualified consumed Fortran options or weather"):
+            revised_oracle_admission.verify_native_inputs(STABLE, expected, inputs)
+        inputs[metadata_key] = metadata
         inputs[f"{STABLE}/meteo/EN2024010100"] = "0" * 64
         with self.assertRaisesRegex(ValueError, "unqualified consumed Fortran options or weather"):
             revised_oracle_admission.verify_native_inputs(STABLE, expected, inputs)
@@ -153,8 +161,10 @@ class RevisedAdmissionTest(unittest.TestCase):
                 invalid = copy.deepcopy(index)
                 removed = invalid["members"].pop()
                 if duplicate:
-                    invalid["members"].append(dict(removed, execution_id=invalid["members"][0]["execution_id"]))
-                with self.subTest(case=case, duplicate=duplicate), self.assertRaises(ValueError):
+                    invalid["members"].append(dict(removed, member_id=invalid["members"][0]["member_id"]))
+                invalid["ensemble_id"] = derive_ensemble_id(invalid)
+                with (self.subTest(case=case, duplicate=duplicate),
+                      self.assertRaisesRegex(ValueError, "missing, extra, duplicate or reordered")):
                     oracle_ensemble.check_index(self.root, invalid)
 
 

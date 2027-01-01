@@ -2,6 +2,7 @@
 
 import json
 from pathlib import Path
+import re
 
 from oracle_ci_images import load_lock
 from oracle_release_build import sha256
@@ -94,7 +95,13 @@ def read_admission(project, revision, selection):
 def verify_native_inputs(case, expected, inputs):
     """Require the concrete options, pathnames and weather of the qualified case."""
     prefix = f"{case}/"
+    receipt = "meteo/meteo.json"
     selected = {name.removeprefix(prefix): sha for name, sha in inputs.items()
                 if name == prefix + "pathnames" or name.startswith((prefix + "options/", prefix + "meteo/"))}
-    if selected != expected:
+    # The cache verifies the producer and payload maps independently. JSON key
+    # ordering and host newlines are not Fortran input, but its actual digest
+    # remains mandatory in #53 and is rechecked against the cache by #57.
+    actual_receipt = selected.pop(receipt, "")
+    physical = {name: sha for name, sha in expected.items() if name != receipt}
+    if not re.fullmatch(r"[a-f0-9]{64}", actual_receipt) or selected != physical:
         raise ValueError(f"{case}: unqualified consumed Fortran options or weather")

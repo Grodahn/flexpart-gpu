@@ -14,8 +14,11 @@ The #57 runner resolves the approved seedable declaration for explicitly
 requested `--members prescribed` ensembles. The full-executable
 runner checks the case, entire Fortran fixture, consumed options, pathnames
 and weather hashes before executing. The #57 consumer rechecks the run's
-admission and qualification hashes. An input revision calls for a new
-qualification.
+admission and qualification hashes. The weather cache verifies the exact
+producer input and payload maps, and #53 records the byte digest of the
+actual cache receipt for #57 to recheck. JSON key order and line endings in
+that receipt can vary across hosts. AVAILABLE and the GRIB files must
+match the qualified bytes. An input revision calls for a new qualification.
 
 ## Pinned random consumers
 
@@ -73,15 +76,18 @@ Retrieve the exact #630 input lock from registration commit
 [`06a2a626`](https://github.com/Grodahn/flexpart-gpu/commit/06a2a626bd79cb3a93576486054aa1952b5bb795)
 in PR #847. Keep Git's LF bytes when exporting it. With that commit fetched
 and the archive and qualified build available under `FLEXPART_DATA_ROOT`,
-run in Git Bash:
+use a shell on the qualification host. The qualified image must be
+available to Docker. On a shared machine, use its required heavy-job
+launcher for the Python invocation and place temporary files and logs on
+the data drive.
 
 ```bash
-logs=/d/Dev/FLEXPART-GPU/Target/m3-qualification/logs
-inputs=/d/Dev/FLEXPART-GPU/Target/issue-848/registered-inputs.json
+work="$FLEXPART_DATA_ROOT/Target/issue-848"
+mkdir -p "$work"
+inputs="$work/registered-inputs.json"
 git show 06a2a626bd79cb3a93576486054aa1952b5bb795:docs/research/turbulence-timestep-630-original-r2-inputs.json > "$inputs"
-bash /d/Dev/FLEXPART-GPU/Target/m3-qualification/heavy.sh 848-qualify "$logs/848-reproduce.log" \
-  python -B scripts/corpus/qualify_pbl_r2_seed.py --input-lock "$inputs" \
-  --output /d/Dev/FLEXPART-GPU/Target/issue-848/qualification-replay
+python -B scripts/corpus/qualify_pbl_r2_seed.py --input-lock "$inputs" \
+  --output "$work/qualification-replay"
 ```
 
 The expected SHA-256 of the exported lock is recorded as `input_lock_sha256`

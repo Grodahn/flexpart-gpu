@@ -1307,7 +1307,12 @@ fn check_forward_refusal(accepted_steps: usize) {
         next.is_ok()
     );
     assert!(
-        matches!(end, TimeLoopError::MassLedgerRejected { step, .. } if step as usize == accepted_steps),
+        matches!(
+            end,
+            TimeLoopError::MassLedgerRejected { step, .. }
+                | TimeLoopError::TurbulentReleaseStepRejected { step }
+                if step as usize == accepted_steps
+        ),
         "the refused step is reported: {end}"
     );
     assert!(pollster::block_on(driver.finalize()).is_err());

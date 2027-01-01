@@ -1271,8 +1271,11 @@ fn test_standard_native_release_turbulence_refuses_above_pbl_before_output() {
         residents += 1;
     }
     assert_eq!(residents, 16);
+    // The step report is the first reader of the verdict in `standard-run`.
+    let no_report = pollster::block_on(driver.download_mass_ledger_step()).unwrap_err();
     let no_release = pollster::block_on(driver.download_last_release()).unwrap_err();
     if is_queued {
+        assert_named(no_report);
         assert_named(no_release);
     }
     assert_named(pollster::block_on(driver.finalize()).unwrap_err());

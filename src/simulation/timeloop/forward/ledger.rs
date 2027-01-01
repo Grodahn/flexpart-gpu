@@ -682,7 +682,7 @@ impl ForwardTimeLoopDriver {
         let step = self
             .latest_submitted_ledger_step
             .ok_or(TimeLoopError::MassLedgerUnavailable)?;
-        let inventory = self.mass_ledger.download(&self.gpu_context, step).await?;
+        let inventory = self.download_inventory(step).await?;
         Ok((0..self.ledger_species_count())
             .map(|slot| {
                 let mut accounted = inventory.last.airborne[slot].0.map(u64::from);
@@ -704,7 +704,7 @@ impl ForwardTimeLoopDriver {
         let step = self
             .latest_submitted_ledger_step
             .ok_or(TimeLoopError::MassLedgerUnavailable)?;
-        let inventory = self.mass_ledger.download(&self.gpu_context, step).await?;
+        let inventory = self.download_inventory(step).await?;
         let time_seconds = u64::from(step) * self.config.timestep_seconds.unsigned_abs();
         Ok(inventory.observations(
             time_seconds,
@@ -724,7 +724,7 @@ impl ForwardTimeLoopDriver {
         let step = self
             .latest_submitted_ledger_step
             .ok_or(TimeLoopError::MassLedgerUnavailable)?;
-        let device = self.mass_ledger.download(&self.gpu_context, step).await?;
+        let device = self.download_inventory(step).await?;
         Ok(BoundaryInventory(device))
     }
 
@@ -738,7 +738,7 @@ impl ForwardTimeLoopDriver {
         let step = self
             .latest_submitted_ledger_step
             .ok_or(TimeLoopError::MassLedgerUnavailable)?;
-        let inventory = self.mass_ledger.download(&self.gpu_context, step).await?;
+        let inventory = self.download_inventory(step).await?;
         let species: Vec<_> = (0..self.ledger_species_count())
             .map(|slot| MassInventory {
                 injected_kg: inventory.injected[slot].kilograms(),
@@ -796,6 +796,14 @@ impl ForwardTimeLoopDriver {
                 .map_err(|error| self.name_refused_release(error))?;
         }
         self.require_valid_run()
+    }
+
+    /// Read the inventory of one boundary with the verdict of the device about all steps up to it.
+    async fn download_inventory(&self, step: u32) -> Result<DeviceInventory, TimeLoopError> {
+        self.mass_ledger
+            .download(&self.gpu_context, step)
+            .await
+            .map_err(|error| self.name_refused_release(error))
     }
 
     /// Say that the refused step initialized a turbulent release (#650).

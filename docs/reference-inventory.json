@@ -795,6 +795,18 @@
    "comparison": "Exact native concentration and repeated trace bytes, exact integer particle-time accounting, and input audit status. Original observations only."
   },
   {
+   "id": "PHYS-TURBULENCE-TIMESTEP-630-ORIGINAL-R2",
+   "title": "Registration and input binding for the original R2 timetable ensemble (#630)",
+   "kind": "input_definition",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "docs/research/turbulence-timestep-630-original-r2-registration.md",
+    "docs/research/turbulence-timestep-630-original-r2-inputs.json"
+   ],
+   "sha256": "8e0ab3439e9a9f3b6ac98d584648e9b7166deab4a87b464997684685c9a36120",
+   "comparison": "Registered R2 cases, native Fortran input and weather hashes, and admission prerequisites for the original-only execution."
+  },
+  {
    "id": "PHYS-TURBULENCE-BOUNDARY-062",
    "title": "Vertical boundary operations of the turbulence path: original routines and the advance chain, with device classification of five differences (#62)",
    "kind": "direct_routine_oracle",

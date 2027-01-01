@@ -8,6 +8,7 @@ import tempfile
 import zipfile
 
 import candidate_export as candidate
+from decode_oracle_output import sha256
 import original_resolved_heights as original
 
 
@@ -55,7 +56,7 @@ def compare(raw_run):
     registration = load(FIXTURE / "registration.json")
     binding = registration["comparison"]
     archive_path = EVIDENCE / "evidence.zip"
-    require(original.original.observer.sha(archive_path) == binding["candidate_archive_sha256"], "changed #841 archive")
+    require(sha256(archive_path) == binding["candidate_archive_sha256"], "changed #841 archive")
     require(gate.text_sha256(candidate.REGISTRATION) == binding["candidate_registration_sha256"],
             "changed #841 registration")
     for path, digest in binding["rules_sha256"].items():

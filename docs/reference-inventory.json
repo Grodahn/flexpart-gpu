@@ -814,6 +814,17 @@
    "comparison": "Exact registered R2 case, Fortran input and weather identities, particle and substep ledgers, all-native-file byte controls and original-only vertical metrics."
   },
   {
+   "id": "PHYS-EXECUTION-GROUPING-825",
+   "title": "Offline execution grouping estimates from the archived #630 traces (#825 part A)",
+   "kind": "analytical",
+   "basis": "Analytical grouping of original FLEXPART 11.2 trace work",
+   "paths": [
+    "fixtures/turbulence/execution-grouping-825-v1/result.json"
+   ],
+   "sha256": "3c7f8953cf9ea5fdcf763cdbc34d2d535799877de16ce2d7c313446c590a1ade",
+   "comparison": "Reproduce the registered analytical result and match original trace hashes and baseline lane-work counts at widths 32 and 64."
+  },
+  {
    "id": "PHYS-TURBULENCE-BOUNDARY-062",
    "title": "Vertical boundary operations of the turbulence path: original routines and the advance chain, with device classification of five differences (#62)",
    "kind": "direct_routine_oracle",

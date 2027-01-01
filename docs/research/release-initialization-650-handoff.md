@@ -113,13 +113,14 @@ timings describe these deterministic runs and do not measure release initializat
 Build before acquiring the hardware lock. The test binary path is printed by Cargo.
 Use the normal shared-lock procedure in [the hardware campaign guide](../benchmarks.md#hardware-campaign-coordination).
 For MX150 select `WGPU_BACKEND=vulkan`, `FLEXPART_GPU_SOFTWARE=0` and
-`WGPU_FORCE_FALLBACK_ADAPTER=0`. Set `RELEASE_650_CAPTURE` to a new file.
-Run just the ignored capture once with the registered key. Retain the raw data and log.
+`WGPU_FORCE_FALLBACK_ADAPTER=0`. Run the focused controls without
+`RELEASE_650_CAPTURE`. To reproduce the registered capture, set that variable to
+a new file and run the partition control once. Retain the raw data and log.
 
 ```text
 cargo test --locked --lib --no-run
 <test-binary> release_turbulence --nocapture --test-threads=1
-<test-binary> test_release_turbulence_capture_registered_ensemble --ignored --nocapture --test-threads=1
+<test-binary> test_release_turbulence_slot_and_partition_keep_logical_state --nocapture --test-threads=1
 python scripts/turbulence/evaluate_release_device_650.py --raw <raw> --capture-log <log> --executable <test-binary> --revision <source-revision> --adapter mx150 --output <new-json>
 python scripts/check_ci_test_coverage.py --local-commands
 ```

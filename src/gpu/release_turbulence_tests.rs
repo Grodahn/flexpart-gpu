@@ -397,24 +397,25 @@ fn test_release_turbulence_slot_and_partition_keep_logical_state() {
         "fault was invisible"
     );
     assert_eq!(wrong[0].cbt, 1);
+
+    // Statistical acquisition is an explicit output of this test, after the ordinary controls.
+    if let Some(path) = std::env::var_os("RELEASE_650_CAPTURE") {
+        capture_registered_ensemble(&context, &std::path::PathBuf::from(path));
+    }
 }
 
 /// One retained capture per adapter, with the original 15 cells and logical address range.
-#[test]
-#[ignore = "registered one-key capture; requires a new RELEASE_650_CAPTURE path"]
-fn test_release_turbulence_capture_registered_ensemble() {
+fn capture_registered_ensemble(context: &GpuContext, path: &std::path::Path) {
     use std::io::{BufWriter, Write};
 
     const PER_CELL: u32 = 65_536;
     const CELLS: u32 = 15;
-    let path = std::env::var_os("RELEASE_650_CAPTURE").expect("new raw output path");
     let file = std::fs::OpenOptions::new()
         .create_new(true)
         .write(true)
         .open(path)
         .unwrap();
     let mut output = BufWriter::new(file);
-    let context = pollster::block_on(GpuContext::new()).expect("required WGSL adapter");
     let capture = SHADER.replace(
         "payload[member] = particle;",
         "let initial = normal;
@@ -430,7 +431,7 @@ fn test_release_turbulence_capture_registered_ensemble() {
          payload[member] = particle;",
     );
     let pipeline = QueryPass::new(
-        &context,
+        context,
         "registered release capture",
         &capture,
         &[
@@ -451,12 +452,12 @@ fn test_release_turbulence_capture_registered_ensemble() {
         state.wstar.fill(wst);
         state.oli.fill(1.0 / ol);
         state.hmix.fill(height);
-        let grids = std::array::from_fn(|_| PblBuffers::from_state(&context, &state).unwrap());
+        let grids = std::array::from_fn(|_| PblBuffers::from_state(context, &state).unwrap());
         let batch: Vec<_> = (0..PER_CELL)
             .map(|member| particle(u64::from(cell * PER_CELL + member), 0.25, 0.5, z, 0))
             .collect();
         let words = params(PER_CELL, 0, PER_CELL, CELLS * PER_CELL, 0);
-        let (_, payload, status) = dispatch(&context, &pipeline, &grids, &batch, &batch, words);
+        let (_, payload, status) = dispatch(context, &pipeline, &grids, &batch, &batch, words);
         assert!(status.iter().all(|word| *word == 0), "refused cell {cell}");
         for record in payload {
             assert_eq!(record.cbt, 1);
@@ -478,7 +479,7 @@ fn test_release_turbulence_capture_registered_ensemble() {
         output.flush().unwrap();
     }
     let metadata = serde_json::json!({
-        "adapter": GpuAdapterEvidence::from_context(&context),
+        "adapter": GpuAdapterEvidence::from_context(context),
         "production_shader_sha256": crate::content_digest::sha256_hex(SHADER.as_bytes()),
         "capture_shader_sha256": crate::content_digest::sha256_hex(capture.as_bytes()),
         "particles": CELLS * PER_CELL,

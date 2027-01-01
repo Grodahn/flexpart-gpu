@@ -1,4 +1,4 @@
-//! #520, #151: `corpus-run` on the canonical route with the export of its inputs.
+//! #520, #151: `corpus-run` on the canonical route with the export of its inputs, and with a height request.
 //!
 //! The program itself runs, so the binding to executable, revision, case, dataset and adapter is that of a
 //! real export. `fixtures/corpus/candidate-export-520-v1/registration.json` fixes the content. The controls
@@ -7,7 +7,7 @@
 //! An export needs a checkout without changed tracked files. The test fails in any other checkout.
 #![cfg(feature = "eccodes")]
 
-use serde_json::Value;
+use serde_json::{json, Value};
 use std::{
     path::{Path, PathBuf},
     process::{Command, Output},
@@ -149,6 +149,127 @@ fn test_canonical_run_exports_its_inputs_and_stays_the_same() {
             );
         }
     }
+}
+
+/// Request for two heights that the registration lacks, as `trajectory_heights.py` forms it from `receipt`.
+/// The heights are free here: the program does not derive them.
+fn height_request(receipt: &Value, registered: &[f64], added: [f64; 2]) -> Value {
+    let procedure = "fixtures/corpus/trajectory-heights-151-v1/registration.json";
+    let text = std::fs::read_to_string(procedure).expect("registration");
+    let digest = flexpart_gpu::content_digest::sha256_hex(text.replace("\r\n", "\n").as_bytes());
+    let mut required = [registered, &added].concat();
+    required.sort_by(f64::total_cmp);
+    let mut request = json!({"schema": "flexpart-gpu.height-request.v1",
+        "procedure_registration_sha256": digest,
+        "export_registration_sha256": receipt["registration_sha256"],
+        "required_heights_m": required, "additional_heights_m": added});
+    for name in [
+        "case_id",
+        "case_sha256",
+        "seed_index",
+        "dataset",
+        "execution",
+        "adapter",
+    ] {
+        request[name] = receipt[name].clone();
+    }
+    request
+}
+
+/// A request adds its heights, changes nothing else, and counts for the run that it was made for only.
+#[test]
+fn test_height_request_adds_samples_and_changes_nothing_else() {
+    let root = tempfile::tempdir().expect("temporary directory");
+    let (case, weather) = (CASES[0], dataset(CASES[0]));
+    let [first, second, refused] = ["first", "second", "refused"].map(|n| root.path().join(n));
+    succeed(command(case, &weather, &first).arg("--observe-resolved-inputs"));
+    let before = json(first.join(case).join("run.json"));
+    assert!(before["observation"]["height_request"].is_null());
+    let registered: Vec<f64> =
+        serde_json::from_value(json(REGISTRATION)["cases"][case]["sample_heights_m"].clone())
+            .expect("heights");
+    let added = [60.0, 480.5];
+    let request = height_request(&before, &registered, added);
+    let path = root.path().join("request.json");
+    let with_request = |request: &Value, seed: &str, out: &Path| {
+        std::fs::write(&path, request.to_string()).expect("request");
+        let mut command = Command::new(env!("CARGO_BIN_EXE_corpus-run"));
+        command.args(["--case", case, "--seed-index", seed, "--canonical-weather"]);
+        command.arg(&weather).arg("--out-dir").arg(out);
+        command.arg("--observe-resolved-inputs");
+        command.arg("--height-request").arg(&path);
+        command
+    };
+
+    succeed(&mut with_request(&request, "0", &second));
+    let after = json(second.join(case).join("run.json"));
+    assert_eq!(common(&before), common(&after));
+    assert_eq!(rows(&before).1, rows(&after).1);
+    assert_eq!(
+        before["files"]["seed_000.json"],
+        after["files"]["seed_000.json"]
+    );
+    let positions = &before["observation"]["step_positions_sha256"];
+    assert_eq!(positions.as_array().expect("digests").len(), STEPS);
+    assert_eq!(*positions, after["observation"]["step_positions_sha256"]);
+    assert_eq!(
+        after["observation"]["height_request"]["additional_heights_m"],
+        json!(added)
+    );
+    for step in 0..STEPS {
+        let name = format!("resolved_inputs/step_{step:03}.json");
+        let [mut plain, mut more] =
+            [&first, &second].map(|folder| json(folder.join(case).join(&name)));
+        let samples: Vec<Value> = more["samples"].as_array().expect("samples").clone();
+        let (new, old): (Vec<_>, Vec<_>) = samples
+            .into_iter()
+            .partition(|s| added.contains(&s["height_m"].as_f64().expect("height")));
+        assert_eq!(new.len(), added.len());
+        assert_eq!(plain["samples"], Value::from(old), "step {step}");
+        plain["samples"] = Value::Null;
+        more["samples"] = Value::Null;
+        assert_eq!(plain, more, "step {step}");
+    }
+
+    // The real program refuses the request of any other run before it writes a file.
+    let other = |name: &str, entry: &str, value: &str| {
+        let mut request = request.clone();
+        request[name][entry] = value.into();
+        request
+    };
+    let mut short = request.clone();
+    short["additional_heights_m"] = json!([480.5]);
+    for (request, seed, reason) in [
+        (request.clone(), "1", "another seed_index"),
+        (
+            other("execution", "executable_sha256", "0"),
+            "0",
+            "another execution",
+        ),
+        (
+            other("execution", "revision", "0"),
+            "0",
+            "another execution",
+        ),
+        (other("adapter", "driver_info", "0"), "0", "another adapter"),
+        (
+            other("dataset", "dataset_sha256", "0"),
+            "0",
+            "another dataset",
+        ),
+        (short, "0", "required height 60"),
+    ] {
+        let output = run(&mut with_request(&request, seed, &refused));
+        let error = String::from_utf8_lossy(&output.stderr);
+        assert_eq!(output.status.code(), Some(1), "{reason}: {error}");
+        assert!(error.contains(reason), "{reason}: {error}");
+        assert!(!refused.exists(), "{reason}");
+    }
+    // Without observation a request would have no effect.
+    let output = run(command(case, &weather, &refused)
+        .arg("--height-request")
+        .arg(&path));
+    assert_eq!(output.status.code(), Some(2));
 }
 
 #[test]

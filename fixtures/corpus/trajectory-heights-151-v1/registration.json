@@ -1,0 +1,82 @@
+{
+ "schema": "flexpart-gpu.trajectory-heights-registration.v1",
+ "issue": 151,
+ "status": "Registered before the code of the procedure and before the first candidate value at a requested height.",
+ "statement": "A procedure that obtains the samples which the vertical check of #52 requires at heights that only the particles of a run determine. It repeats one run with more observation heights. It defines no rule, no bound and no height of its own, and it gives no verdict about a case.",
+ "known_before": "The highest particles of the stable case at seed index 0 in PR #841: 483.8963317871094 m (MX150) and 483.89630126953125 m (WARP), and that two candidate samples are missing there. No candidate value at a height outside the registration of #520, and no run of seed index 1 on this route, was known.",
+ "baseline": {
+  "registered_heights": {
+   "path": "fixtures/corpus/candidate-export-520-v1/registration.json",
+   "sha256": "71bddd60da7fbffb775f1ea27d20997c14ed1fe72ae99a5d22eb6f1a51ee0cf1"
+  },
+  "original": {
+   "folder": "fixtures/corpus/original-resolved-151-v3",
+   "files_sha256": {
+    "registration.json": "4300f14fd99637b3dd995d31228e9e47cee6faae0518f14d53e7218d24b9f5a7",
+    "observation.json": "7754d952e9b991e8361f2cc6b6a42779053fd9ccf029bd74b69012ea6e4cd750",
+    "PBL-STABLE-004-R2.json": "72cfb26e4052b10717131168212a783f77477a183e5aaceb5bdc0616e7a0867c",
+    "PBL-NEUTRAL-005-R2.json": "0e1fabc5fc428137fe4860b3638d4b52aff31c863a4cea07d4cc7c03c2345a34",
+    "PBL-UNSTABLE-006-R2.json": "c5c720b390498ce523ee9c2dd397f676bb035397bf78690ae0e5105e6b4f6bff"
+   }
+  }
+ },
+ "runs": {
+  "plain": "corpus-run on the canonical route without observation.",
+  "discovery": "The same run with observation at the registered heights. Its documents give the highest particle and the stored heights.",
+  "observation": "The same run with observation at the registered heights and at those of the height request.",
+  "same_for_all": "One executable, revision, adapter, backend, driver, case, dataset, seed index and physics profile."
+ },
+ "selector": {
+  "owner": "scripts/corpus/field_evidence.py: the function that the vertical check itself uses. The procedure calls it with the document of the original and the documents of the candidate and has no other source of heights.",
+  "input": "The stored heights of both programs, the release height of the case, and the higher one of the two highest particles.",
+  "arithmetic": "Binary32 heights. A sample counts only at exactly the required word."
+ },
+ "height_request": {
+  "schema": "schemas/height-request-v1.schema.json",
+  "content": "The required heights and those of them that the registration of #520 lacks, with the identity of the discovery run, of the original document and of this registration. It is a function of these inputs, so the check forms it again and compares.",
+  "in_the_program": "corpus-run reads it only with observation on the canonical route. Before the run it compares case, case version, dataset, seed index, both registrations, revision, executable and adapter with its own. It samples the registered heights in every case and adds the requested ones. The receipt lists the added heights and the hash of the request apart from the hash of the registration, so they never pass as registered heights.",
+  "readers": "A reader of the export that gets no request refuses a folder with requested heights."
+ },
+ "original_samples": {
+  "reuse": "A required height that the baseline original has needs no new run.",
+  "acquisition": "For a missing height the procedure writes a registration in the form of original_resolved_heights.py that extends the baseline. That tool, unchanged, runs the pinned observer, writes the exports and checks them against the first export.",
+  "further_checks": "The new trace without the samples added to the baseline has the hash of the baseline trace. The stored exports follow from the raw trace again. Every baseline sample keeps its words."
+ },
+ "nothing_changes": {
+  "plain_against_discovery": "Equal seed file, final particle words, ledger, counters of the random stream, plan without the rows of the observer, and every other entry of the receipt.",
+  "discovery_against_observation": "The same, and equal digests of the positions of all particles at every step, equal highest particle, equal required heights, equal weather, release state and particle ranges, and equal words of every sample at a registered height in every step."
+ },
+ "fails_if": [
+  "one run is missing, incomplete or refused by candidate_export.py",
+  "any comparison of nothing_changes finds a difference",
+  "the request is not the one that the discovery run gives",
+  "a required height has no sample on one side; no sample is interpolated, extrapolated or taken from a neighbouring height",
+  "the original is neither the baseline nor an extension of it that passes further_checks"
+ ],
+ "gate": "field_evidence.py with all registered rules judges the discovery run and the observation run. No rule and no bound changes. A value that a rule refuses stays refused, and the procedure reports it.",
+ "negative_controls": [
+  "a request of another seed index, adapter, case, dataset, revision or executable, in the program and in the check",
+  "a request with one height less, one more or a changed one",
+  "one required height without a sample, on each side",
+  "another position in one step, another final particle, ledger or counter between two runs",
+  "a changed sample with the old hash, and with a new hash at a registered height",
+  "an interpolated value put into the documents of the discovery run, with new hashes",
+  "an observer that changes the state: another receipt of the run without observation",
+  "a changed sample in an acquired original export"
+ ],
+ "limits": [
+  "The samples cover the required heights of one realization on one adapter. Another realization, adapter, revision or trajectory needs its own run of the procedure.",
+  "Between the required heights nothing is measured. That both samplers are linear there is tested at the midpoints only.",
+  "The run without observation gives no positions of single steps. There the final particles, the ledger and the counters are the witnesses.",
+  "Whoever can write the files and all their hashes can also write false values. The check finds differences between runs and files; it cannot prove that a value was measured."
+ ],
+ "demonstration": {
+  "purpose": "Qualification of the tool on the present production revision, which will change with #650 and #643. It is not the final evidence for the R2 cases. No case becomes INPUT_EQUIVALENT: the release state and the representation stay open.",
+  "adapters": "NVIDIA GeForce MX150 on Vulkan and WARP on DX12, one release build.",
+  "runs": [
+   "seed index 0 of the three cases on both adapters",
+   "seed index 1 of the stable case on both adapters, only to exercise the acquisition of original samples. If its highest particle needs none, the report says that the path was not exercised with a real run. No other seed index replaces it."
+  ],
+  "expected": "Seed index 0: the baseline original covers the stable case if the trajectories are those of PR #841. Whatever the gate says about a new sample is reported."
+ }
+}

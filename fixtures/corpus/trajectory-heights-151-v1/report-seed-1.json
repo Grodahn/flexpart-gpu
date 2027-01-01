@@ -1,0 +1,279 @@
+{
+ "schema": "flexpart-gpu.trajectory-heights-report.v1",
+ "scope": "Sample coverage and gate results of these runs only. No other realization, adapter or revision, and no verdict about a case. The highest particle of the candidate is that at step starts and at the end of the run, not inside a step.",
+ "procedure_registration_sha256": "63cf6568631ace579a83549678913bd4e0e499893d0e46adaf4d87c33765c6af",
+ "runs": [
+  {
+   "case_id": "PBL-STABLE-004-R2",
+   "case_sha256": "f320acf9ff0e64e0256b3ff8275180fef4a0ee662b12eee46e687818194f993b",
+   "seed_index": 1,
+   "dataset": {
+    "dataset_sha256": "4048af95c2c446202380a4ea87697b05333c1889f26b6b6d63bc9b1da56dcba3",
+    "id": "pbl-stable-004-r2-regional"
+   },
+   "execution": {
+    "executable_sha256": "22016a9a35f0f4af69fb1e1ffbb6e77f39d4f9e3f56fa6f7063d4883cc24ddee",
+    "physics_profile_sha256": "7ac529182743e4f6b86460f156c99aec2063b27ad5f2cf37d6601b9af2a985cd",
+    "program": "corpus-run",
+    "revision": "af168b7b1eeb94f5c62a036b990cfcf121df69a8",
+    "runtime_adapter": "Microsoft Basic Render Driver backend=Dx12 type=Cpu"
+   },
+   "adapter": {
+    "adapter_class": "software_wgsl",
+    "backend": "dx12",
+    "device_id": 140,
+    "device_type": "cpu",
+    "driver": "10.0.26100.10248",
+    "driver_info": "",
+    "name": "Microsoft Basic Render Driver",
+    "software_fallback_requested": true,
+    "vendor_id": 5140
+   },
+   "physics_profile": {
+    "not_applied": [
+     {
+      "entry": "time_bounds_behavior",
+      "used": "strict"
+     },
+     {
+      "entry": "pbl_computation_options",
+      "used": "derivation of each analysis (#667)"
+     },
+     {
+      "entry": "synthetic_meteorology",
+      "used": "regional dataset of the case"
+     },
+     {
+      "entry": "langevin.rho_grad_over_rho",
+      "used": "density pair at each particle (#625)"
+     }
+    ],
+    "path": "reference/candidate-physics/candidate-forward-timeloop-v1.json",
+    "sha256": "7ac529182743e4f6b86460f156c99aec2063b27ad5f2cf37d6601b9af2a985cd"
+   },
+   "registration_sha256": "71bddd60da7fbffb775f1ea27d20997c14ed1fe72ae99a5d22eb6f1a51ee0cf1",
+   "particle_words_sha256": "9b8f40fbd07df2e5d0b352a98d098ce2efd4581f43d5c214cd2e88ec3672627f",
+   "ledger_sha256": "44c62c5e7738669f490841186854223689f07906f23dd01dffe3515064b3663a",
+   "receipts_sha256": {
+    "plain": "22ad1a2bb03d520f486e141653058f3b362df052893ac0821b4d2639b282cd06",
+    "discovery": "d28392aac398209088618a9b5388d3e40ac01356385024e2cd00b329e1f5a0ff",
+    "observation": "7d9275b08ed115f115d259d5602d8419c416f10ae060c34f7922fb9d8629d62c"
+   },
+   "height_request_sha256": "ca4288b5fc465d910f85b38089ec50bf1c9405387df8972306a2607eeeeb9295",
+   "original": {
+    "source": "extension",
+    "registration_sha256": "6ccfe28815bafcfff897b472e028b0f8b3dd4c00090e9f11b2ce104544317150",
+    "observation_sha256": "d336725f0dcd3c661fe5c58b3f58f051406ad66cb18ecc8bf0da51c6e3fd27b6",
+    "document_sha256": "dc951dacb56e7145c5a4067f67f3f69e082b37e5044c1270fd7c49c607ec73c8"
+   },
+   "highest_particle_m": {
+    "original": 468.1228332519531,
+    "candidate": 481.8056335449219,
+    "compared": 481.8056335449219,
+    "is_above_original_mixing_height": false
+   },
+   "required_heights": 21,
+   "additional_heights_m": [
+    473.29827880859375,
+    481.8056335449219
+   ],
+   "original_heights_beyond_baseline_m": [
+    473.29827880859375,
+    481.8056335449219
+   ],
+   "gate": {
+    "discovery": {
+     "meteorology.candidate_transformation": {
+      "status": "equivalent",
+      "detail": "u*, 1/L, w* and mixing height differ from the original by registered rounding only, NOT by equal bits, on the same path (level 9, sublevel 4, passes 1, stable); the wind of 38 stored levels and its samples differ by registered rounding only, NOT by equal bits; at the release height the density pair of 3 stored levels and its samples differ by registered rounding only, NOT by equal bits.",
+      "steps_equivalent": 12
+     },
+     "meteorology.oracle_transformation": {
+      "status": "equivalent",
+      "detail": "the decoded weather holds the case values in every cell and both analyses, and calcpar and the particles have the declared u* 0.2532740831375122, 1/L 0.013723579235374928, w* 0.0 and mixing height 484.1166076660156; density is judged by vertical_coordinate.",
+      "steps_equivalent": 12
+     },
+     "domain_grid": {
+      "status": "equivalent",
+      "detail": "both grids are the declared ones in the same coordinates, all particles of both programs stay inside both, and every quantity of the enabled operators has one value in all cells of a level.",
+      "steps_equivalent": 12
+     },
+     "vertical_coordinate": {
+      "status": "not_demonstrated",
+      "detail": "candidate: no sample at 2 of 21 required heights.",
+      "steps_equivalent": 0
+     },
+     "representation_differences": {
+      "status": "not_demonstrated",
+      "detail": "the case names open limitations: DENSITY_GRADIENT_DRIFT, INITIAL_TURBULENT_STATE.",
+      "steps_equivalent": 0
+     }
+    },
+    "observation": {
+     "meteorology.candidate_transformation": {
+      "status": "equivalent",
+      "detail": "u*, 1/L, w* and mixing height differ from the original by registered rounding only, NOT by equal bits, on the same path (level 9, sublevel 4, passes 1, stable); the wind of 38 stored levels and its samples differ by registered rounding only, NOT by equal bits; at the release height the density pair of 3 stored levels and its samples differ by registered rounding only, NOT by equal bits.",
+      "steps_equivalent": 12
+     },
+     "meteorology.oracle_transformation": {
+      "status": "equivalent",
+      "detail": "the decoded weather holds the case values in every cell and both analyses, and calcpar and the particles have the declared u* 0.2532740831375122, 1/L 0.013723579235374928, w* 0.0 and mixing height 484.1166076660156; density is judged by vertical_coordinate.",
+      "steps_equivalent": 12
+     },
+     "domain_grid": {
+      "status": "equivalent",
+      "detail": "both grids are the declared ones in the same coordinates, all particles of both programs stay inside both, and every quantity of the enabled operators has one value in all cells of a level.",
+      "steps_equivalent": 12
+     },
+     "vertical_coordinate": {
+      "status": "equivalent",
+      "detail": "both programs have samples at 21 heights from the ground to 481.8056335449219 m above ground; the wind of 38 stored levels and its samples differ by registered rounding only, NOT by equal bits; the density pair of 10 stored levels and its samples differ by registered rounding only, NOT by equal bits.",
+      "steps_equivalent": 12
+     },
+     "representation_differences": {
+      "status": "not_demonstrated",
+      "detail": "the case names open limitations: DENSITY_GRADIENT_DRIFT, INITIAL_TURBULENT_STATE.",
+      "steps_equivalent": 0
+     }
+    }
+   },
+   "is_input_equivalent": false
+  },
+  {
+   "case_id": "PBL-STABLE-004-R2",
+   "case_sha256": "f320acf9ff0e64e0256b3ff8275180fef4a0ee662b12eee46e687818194f993b",
+   "seed_index": 1,
+   "dataset": {
+    "dataset_sha256": "4048af95c2c446202380a4ea87697b05333c1889f26b6b6d63bc9b1da56dcba3",
+    "id": "pbl-stable-004-r2-regional"
+   },
+   "execution": {
+    "executable_sha256": "22016a9a35f0f4af69fb1e1ffbb6e77f39d4f9e3f56fa6f7063d4883cc24ddee",
+    "physics_profile_sha256": "7ac529182743e4f6b86460f156c99aec2063b27ad5f2cf37d6601b9af2a985cd",
+    "program": "corpus-run",
+    "revision": "af168b7b1eeb94f5c62a036b990cfcf121df69a8",
+    "runtime_adapter": "NVIDIA GeForce MX150 backend=Vulkan type=DiscreteGpu"
+   },
+   "adapter": {
+    "adapter_class": "hardware_gpu",
+    "backend": "vulkan",
+    "device_id": 7312,
+    "device_type": "discrete_gpu",
+    "driver": "NVIDIA",
+    "driver_info": "582.42",
+    "name": "NVIDIA GeForce MX150",
+    "software_fallback_requested": false,
+    "vendor_id": 4318
+   },
+   "physics_profile": {
+    "not_applied": [
+     {
+      "entry": "time_bounds_behavior",
+      "used": "strict"
+     },
+     {
+      "entry": "pbl_computation_options",
+      "used": "derivation of each analysis (#667)"
+     },
+     {
+      "entry": "synthetic_meteorology",
+      "used": "regional dataset of the case"
+     },
+     {
+      "entry": "langevin.rho_grad_over_rho",
+      "used": "density pair at each particle (#625)"
+     }
+    ],
+    "path": "reference/candidate-physics/candidate-forward-timeloop-v1.json",
+    "sha256": "7ac529182743e4f6b86460f156c99aec2063b27ad5f2cf37d6601b9af2a985cd"
+   },
+   "registration_sha256": "71bddd60da7fbffb775f1ea27d20997c14ed1fe72ae99a5d22eb6f1a51ee0cf1",
+   "particle_words_sha256": "01aae0512ce68d85f22269a05c0a066ab06fe6384fc518f6d839f153b21fc719",
+   "ledger_sha256": "44c62c5e7738669f490841186854223689f07906f23dd01dffe3515064b3663a",
+   "receipts_sha256": {
+    "plain": "fe6f0b46447e5412386e753f1ffcf3c7707e262e68ed4d66210f1feb96dbebee",
+    "discovery": "c38cae4c550f16d07bf379daf71ee88f60068c04bf3602dc8a2cee984e631d2d",
+    "observation": "5a137d5a86f4d4cca29c5b9693108b74a976fc93dbbe9b540bf3d8a04dc06ee0"
+   },
+   "height_request_sha256": "b4ca24d55297ec0c61a4b8f1d7df3159959d615f01a15d5468625b736f83e5c4",
+   "original": {
+    "source": "extension",
+    "registration_sha256": "6ccfe28815bafcfff897b472e028b0f8b3dd4c00090e9f11b2ce104544317150",
+    "observation_sha256": "d336725f0dcd3c661fe5c58b3f58f051406ad66cb18ecc8bf0da51c6e3fd27b6",
+    "document_sha256": "dc951dacb56e7145c5a4067f67f3f69e082b37e5044c1270fd7c49c607ec73c8"
+   },
+   "highest_particle_m": {
+    "original": 468.1228332519531,
+    "candidate": 481.80572509765625,
+    "compared": 481.80572509765625,
+    "is_above_original_mixing_height": false
+   },
+   "required_heights": 21,
+   "additional_heights_m": [
+    473.29833984375,
+    481.80572509765625
+   ],
+   "original_heights_beyond_baseline_m": [
+    473.29833984375,
+    481.80572509765625
+   ],
+   "gate": {
+    "discovery": {
+     "meteorology.candidate_transformation": {
+      "status": "equivalent",
+      "detail": "u*, 1/L, w* and mixing height differ from the original by registered rounding only, NOT by equal bits, on the same path (level 9, sublevel 4, passes 1, stable); the wind of 38 stored levels and its samples differ by registered rounding only, NOT by equal bits; at the release height the density pair of 3 stored levels and its samples differ by registered rounding only, NOT by equal bits.",
+      "steps_equivalent": 12
+     },
+     "meteorology.oracle_transformation": {
+      "status": "equivalent",
+      "detail": "the decoded weather holds the case values in every cell and both analyses, and calcpar and the particles have the declared u* 0.2532740831375122, 1/L 0.013723579235374928, w* 0.0 and mixing height 484.1166076660156; density is judged by vertical_coordinate.",
+      "steps_equivalent": 12
+     },
+     "domain_grid": {
+      "status": "equivalent",
+      "detail": "both grids are the declared ones in the same coordinates, all particles of both programs stay inside both, and every quantity of the enabled operators has one value in all cells of a level.",
+      "steps_equivalent": 12
+     },
+     "vertical_coordinate": {
+      "status": "not_demonstrated",
+      "detail": "candidate: no sample at 2 of 21 required heights.",
+      "steps_equivalent": 0
+     },
+     "representation_differences": {
+      "status": "not_demonstrated",
+      "detail": "the case names open limitations: DENSITY_GRADIENT_DRIFT, INITIAL_TURBULENT_STATE.",
+      "steps_equivalent": 0
+     }
+    },
+    "observation": {
+     "meteorology.candidate_transformation": {
+      "status": "equivalent",
+      "detail": "u*, 1/L, w* and mixing height differ from the original by registered rounding only, NOT by equal bits, on the same path (level 9, sublevel 4, passes 1, stable); the wind of 38 stored levels and its samples differ by registered rounding only, NOT by equal bits; at the release height the density pair of 3 stored levels and its samples differ by registered rounding only, NOT by equal bits.",
+      "steps_equivalent": 12
+     },
+     "meteorology.oracle_transformation": {
+      "status": "equivalent",
+      "detail": "the decoded weather holds the case values in every cell and both analyses, and calcpar and the particles have the declared u* 0.2532740831375122, 1/L 0.013723579235374928, w* 0.0 and mixing height 484.1166076660156; density is judged by vertical_coordinate.",
+      "steps_equivalent": 12
+     },
+     "domain_grid": {
+      "status": "equivalent",
+      "detail": "both grids are the declared ones in the same coordinates, all particles of both programs stay inside both, and every quantity of the enabled operators has one value in all cells of a level.",
+      "steps_equivalent": 12
+     },
+     "vertical_coordinate": {
+      "status": "equivalent",
+      "detail": "both programs have samples at 21 heights from the ground to 481.80572509765625 m above ground; the wind of 38 stored levels and its samples differ by registered rounding only, NOT by equal bits; the density pair of 10 stored levels and its samples differ by registered rounding only, NOT by equal bits.",
+      "steps_equivalent": 12
+     },
+     "representation_differences": {
+      "status": "not_demonstrated",
+      "detail": "the case names open limitations: DENSITY_GRADIENT_DRIFT, INITIAL_TURBULENT_STATE.",
+      "steps_equivalent": 0
+     }
+    }
+   },
+   "is_input_equivalent": false
+  }
+ ]
+}

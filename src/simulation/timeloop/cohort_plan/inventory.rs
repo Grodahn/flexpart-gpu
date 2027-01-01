@@ -12,6 +12,7 @@ use crate::gpu::meteorology::shared_wind::cell_index_order::CellIndexOrderBytes;
 use crate::gpu::pbl_sample::PBL_SAMPLE_BYTES;
 use crate::gpu::release::ReleaseSampling;
 use crate::gpu::release_turbulence::RELEASE_TURBULENCE_UNIFORM_BYTES;
+use crate::gpu::turbulence_inputs::GATE_UNIFORM_BYTES;
 use crate::particles::Particle;
 use crate::simulation::timeloop::forward::LedgerBufferBytes;
 use crate::simulation::timeloop::sampling_order::TransportSamplingOrder;
@@ -52,10 +53,14 @@ const STEP_CONTROL_ALLOWANCE: u64 = 8_192;
 /// preparation [bytes].
 const PREPARATION_CONTROL_ALLOWANCE: u64 = 4_096;
 /// Allowance for permit, verdict and the eight uniform buffers of a turbulence step [bytes].
-/// The step needs 428 bytes, with uploads, before release initialization. A release uses
-/// another uniform and its upload, both covered by the same turbulence-only allowance.
+/// The step needs 396 bytes, with uploads, and the uniform of its gate with upload (#643), before
+/// release initialization. A release uses another uniform and its upload, both covered by the same
+/// turbulence-only allowance. One more word stands in for a missing tropopause.
 const TURBULENCE_CONTROL_ALLOWANCE: u64 = 1_024;
-const _: () = assert!(428 + 2 * RELEASE_TURBULENCE_UNIFORM_BYTES <= TURBULENCE_CONTROL_ALLOWANCE);
+const _: () = assert!(
+    396 + WORD + 2 * (GATE_UNIFORM_BYTES + RELEASE_TURBULENCE_UNIFORM_BYTES)
+        <= TURBULENCE_CONTROL_ALLOWANCE
+);
 
 /// Who holds a resource, which decides how often a resident batch needs it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]

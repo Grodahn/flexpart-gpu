@@ -538,8 +538,8 @@ impl<S: WeatherSource> WeatherStream<S> {
     /// does (#667, #651).
     ///
     /// Only turbulence reads them. It also needs the tropopause, because any particle can get above the
-    /// mixing height (#643), so this includes [`Self::with_tropopause`]. The derivation runs once for each prepared analysis, on its native
-    /// columns. Without this call the stream creates no pipeline, upload, buffer or dispatch for it and
+    /// mixing height (#643), so this includes [`Self::with_tropopause`]. The derivation runs once for each
+    /// prepared analysis, on its native columns. Without this call the stream creates no pipeline, upload, buffer or dispatch for it and
     /// requires nothing more of the analyses. The plan of the cohorts must contain it, see
     /// [`MeteorologyResidency::with_pbl_surface`](super::cohort_plan::MeteorologyResidency::with_pbl_surface).
     ///

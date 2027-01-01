@@ -49,7 +49,7 @@ ELSEWHERE = {
     "scripts/scale/test_m1_scale_readback.py": LOCAL,
     "scripts/scale/test_m1_step_cost.py": LOCAL,
     "scripts/test_compare_concentrations.py": LOCAL,
-    "scripts/turbulence/test_release_device_650.py": LOCAL,
+    "scripts/turbulence/test_release_device_650.py": "era5-etex-decoder.yml runs it",
 }
 
 

@@ -13,7 +13,7 @@ Missing are:
 | Observation at fixed heights on this route | The observer of #821 reads particle lanes only | yes |
 | Physics profile that describes the canonical route | The cases bind version 1. Version 2 is [#682](https://github.com/Grodahn/flexpart-gpu/issues/682) and has not started | no |
 | Canonical route as default, and its consumers | `run-corpus.sh`, `candidate_ensemble.py`, `agent_validation.py`, the evaluator and integration tests start a build without ecCodes and know only the old route names | no. This is a package of its own |
-| Release state | [#650](https://github.com/Grodahn/flexpart-gpu/issues/650) | no |
+| Release state | [#650](https://github.com/Grodahn/flexpart-gpu/issues/650), implemented after this slice | no |
 
 So this slice adds an explicit route for one case and one realization. The default route and all its outputs keep their bytes.
 

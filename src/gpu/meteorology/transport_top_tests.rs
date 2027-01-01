@@ -536,6 +536,7 @@ fn test_transport_top_pinned_production_driver_matrix() {
         "transport_top_fixture_assign",
         "advection_predictor_query",
         "advection_corrector",
+        "mean_wind_height",
         "advection_step_guard",
         "advection_step_commit",
         "pass_completion",

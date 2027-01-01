@@ -182,7 +182,7 @@ corpus runner still uses the legacy diagnostic step with a constant of zero. The
 driver in #520; the canonical turbulence inputs belong to #113.
 
 Two further differences are no input of the weather. The original draws a turbulent velocity at release and the
-candidate starts at rest (#650). Local and outer time steps are compared in #630.
+candidate now does so, too (#650). Local and outer time steps are compared in #630.
 
 ## What has to happen before the gate can pass
 

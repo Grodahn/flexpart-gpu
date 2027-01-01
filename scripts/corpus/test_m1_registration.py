@@ -79,7 +79,7 @@ CHANGED_AFTER_EXECUTION = {
         "#473: The three components of a vector share one identity for each snapshot. "
         "#541: The metadata carry no values."),
     "src/simulation/timeloop/meteorology.rs": (
-        "4557361b9345b11f98e040195d092810416c0d56cfb5e2a0105c33cc970826c8",
+        "721d0353fa6a10e961fc15f52ec0887e5c2dc32f2204ec3cf93155e36ab33660",
         "#473: The bracket keeps each snapshot reference together with its identity. "
         "#475: Steps resolve from the times that the bracket validated once. "
         "#476: An adopted bracket owns the device verdict on its prepared vector. "
@@ -88,15 +88,18 @@ CHANGED_AFTER_EXECUTION = {
         "#113: It can also hold the surface input of the PBL diagnosis, with the same rule, "
         "and records the diagnosis for the drivers. "
         "#667: It takes finished PBL grids of its two analyses instead of deriving them from surface fields. "
-        "#113 P7: Comment only. Runs with turbulence can also take canonical weather alone."),
+        "#113 P7: Comment only. Runs with turbulence can also take canonical weather alone. "
+        "#643: A bracket can also hold the tropopause height, with the same rule: without it "
+        "its identity and resources are the same."),
     "src/gpu/meteorology/era5_forward_tests.rs": (
-        "e2bb38e26397ee965ca6937d08fccd58afe550144a768f9e5ee6c9c27fffd679",
+        "07a5c8802518fc76b9d46cb1a67ba69f7f22999267d12db77a17c63579625550",
         "#471: The recorded shader list names the new sampler. No input admission changed. "
         "#476: The list also names the qualification kernel. "
         "#505: The list also names the shaders of the exact mass sums. "
         "#530, #511: It names the shaders of the completion counters and of the release. The expected trace has no "
         "publication. "
-        "#599: Error scopes are guards since the wgpu upgrade. No check changed."),
+        "#599: Error scopes are guards since the wgpu upgrade. No check changed. "
+        "#643: The list names the file with the height rule of the two Petterssen stages. No check changed."),
     "src/shaders/forward_mass_ledger.wgsl": (
         "c4aeb6384bb3e8ab7ff01c913b0a93e250faf7333db3d12d08d19ddbc5f7d4b9",
         "#505: The closure clauses and the tolerance are the same. They compare exact sums of the stored masses "
@@ -137,7 +140,7 @@ CHANGED_AFTER_EXECUTION = {
         "#599: Error scopes are guards since the wgpu upgrade. A wait names its own submission. No kernel changed. "
         "#113: Device grids of the PBL diagnosis can be blended. No existing function changed."),
     "src/gpu/advection_resident.rs": (
-        "163f81829608b489d4d99e496adeb6efc33f814abec679fe8c0eeab542dd172f",
+        "84ddb1f9595105858bae2ed2d32a6fe09589d4867115e21cea343077dd27996a",
         "#471: Both stages use one U/V/W sampler for the two bracketing levels. Control words, order of the stages, "
         "predictor, corrector and guard are the same. "
         "#476: The prepared winds are checked once per bracket, and each stage reads the verdict. "
@@ -148,25 +151,29 @@ CHANGED_AFTER_EXECUTION = {
         "#548: The large intermediate buffers belong to the run. Passes and their order are the same. "
         "#599: Error scopes are guards since the wgpu upgrade. No pass changed. "
         "#644: A step lends its heights and control words to the turbulence. No pass changed. "
-        "#618: A run can select another order of the slots in the sampler. No existing function changed."),
+        "#618: A run can select another order of the slots in the sampler. No existing function changed. "
+        "#643: A run with turbulence has its own variants of the two Petterssen stages. A deterministic run keeps its "
+        "stages, buffers and bindings; the height rule moved into a prepended file."),
     "src/shaders/advection_predictor_query.wgsl": (
-        "ab48e41b95d08d398c945e6dfd774519d4445bd886bd1e2a24a552afdea20c08",
+        "045150646f520aaba781e697dda0f3aaceea4658d25f5bf511bfc644afb9ee94",
         "#530: It counts its finished workgroups. "
         "#511: It writes an empty retirement record or the record of this step. "
         "#538: A fraction that rounds to 1.0 becomes the start of the next cell. Every other position keeps its bits. "
-        "#548: The owner word also names the step. No arithmetic changed."),
+        "#548: The owner word also names the step. No arithmetic changed. "
+        "#643: The height comes from a prepended function. Without turbulence it has the same arithmetic."),
     "src/shaders/advection_corrector.wgsl": (
-        "ad00f6234f6138c7749440f5803153a3aff8d637e6f106460d155bf10a586657",
+        "550b080f55ed6a33a97660a24316b6d97c310c3627a3784198519911c0da39df",
         "#530: The same counter. "
         "#511: It updates the particle in place and writes nothing after a failure. "
         "#538: The same carry. "
-        "#548: It checks that owner word. No arithmetic changed."),
+        "#548: It checks that owner word. No arithmetic changed. "
+        "#643: The same for its height."),
     "src/shaders/advection_step_guard.wgsl": (
         "8697363f6e2635b10acda482a9d7cbb43d823305fb651240a4af94f87bf105af",
         "#530: The same counter. "
         "#511: It ends every trajectory of the one population after a failure."),
     "src/simulation/timeloop/forward/operators.rs": (
-        "f9587dd83d16cff247d47732d766603a7c323aad275fe8ce3e5c869fffaf9596",
+        "7c2c5e104666e1092aedd407eea5728c51671fe321b151603b07eeb8a4a32e8c",
         "#471: The scalar sampling kernels are no longer built in every step. "
         "#476: The step passes the verdict of its bracket and reports its submission. "
         "#510: It also passes the status of the run. "
@@ -177,7 +184,8 @@ CHANGED_AFTER_EXECUTION = {
         "#641: The turbulence step has no minimum height any more. Deterministic runs do not execute it. "
         "#644: The model top also applies after the turbulence. Deterministic runs do not execute this pass. "
         "#113: One function records the PBL diagnosis, also from canonical surface fields. The registered route runs no PBL diagnosis. It also "
-        "samples the boundary-layer values of the turbulence before the transport. Deterministic runs record none of this."),
+        "samples the boundary-layer values of the turbulence before the transport. Deterministic runs record none of this. "
+        "#643: A step with turbulence passes its length, random address and turbulent stages. A deterministic run passes none."),
     "src/gpu/shared_height.rs": (
         "a0adabaeee903c08c3fed671b4aaf33505575cc769d954efd9bb40fe2a3e05ea",
         "#476: The prepared buffers record whether a raw handle was lent. Kernel, inputs and values are the same. "
@@ -221,7 +229,8 @@ SHADERS_AFTER_EXECUTION = {"src/shaders/shared_height_wind_sample.wgsl",  # #471
                            "src/shaders/forward_mass_combine.wgsl",  # #505
                            "src/shaders/pass_completion.wgsl",  # #530
                            "src/shaders/transport_particle_query.wgsl",  # #530
-                           "src/shaders/forward_release.wgsl"}  # #511
+                           "src/shaders/forward_release.wgsl",  # #511
+                           "src/shaders/mean_wind_height.wgsl"}  # #643
 
 # The #270 route stopped running this shader in #511. Its binding remains in Git after #693.
 SHADERS_RETIRED_AFTER_EXECUTION = {registration.PUBLICATION_SHADER}

@@ -680,6 +680,7 @@ fn test_production_forward_backward_resident_petterssen_atomicity() {
     let shaders = [
         "advection_predictor_query",
         "advection_corrector",
+        "mean_wind_height",
         "advection_step_guard",
         "advection_step_commit",
         "pass_completion",
@@ -1258,6 +1259,7 @@ fn test_shared_vector_real_drivers_oracle_replay_and_reuse() {
         "shared_height_wind_qualification",
         "advection_predictor_query",
         "advection_corrector",
+        "mean_wind_height",
         "advection_step_guard",
         "advection_step_commit",
         "pass_completion",
@@ -1994,6 +1996,10 @@ fn test_forward_mass_ledger_production() {
         (
             "advection_corrector",
             include_bytes!("../../shaders/advection_corrector.wgsl").as_slice(),
+        ),
+        (
+            "mean_wind_height",
+            include_bytes!("../../shaders/mean_wind_height.wgsl").as_slice(),
         ),
         (
             "advection_step_guard",

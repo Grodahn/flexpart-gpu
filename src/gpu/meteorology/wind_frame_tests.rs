@@ -440,8 +440,10 @@ fn frame_evidence(
                 Direction::Backward => "BackwardTimeLoopDriver FixedRunScale at the start latitude",
             },
             shaders: concat!(
+                include_str!("../../shaders/above_layer_turbulence.wgsl"),
                 include_str!("../../shaders/pbl_sample_gate.wgsl"),
                 include_str!("../../shaders/advection_predictor_query.wgsl"),
+                include_str!("../../shaders/above_layer_height.wgsl"),
                 include_str!("../../shaders/advection_corrector.wgsl")
             ),
             table: FRAME_TABLE,

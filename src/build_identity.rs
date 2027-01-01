@@ -4,8 +4,9 @@
 //! A program adds its own sources. Evidence names a revision, and [`BuildIdentity::revision`] gives one only if the
 //! sources of the build are those of the clean revision. A stale, changed or unknown build gets none.
 //!
-//! Not covered: the contents of the crates that `Cargo.lock` pins, the system libraries, and a profile that an
-//! environment variable of Cargo changes beyond the optimization level. The hash of the executable covers them.
+//! Not covered: the contents of the crates that `Cargo.lock` pins, and a profile that an environment variable of Cargo
+//! changes beyond the optimization level. The hash of the executable covers them. Shared system libraries are not
+//! identified.
 
 pub mod inputs;
 

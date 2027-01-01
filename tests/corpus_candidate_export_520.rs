@@ -7,6 +7,10 @@
 //! A canonical run needs a checkout without changed tracked files. The tests fail in any other checkout.
 #![cfg(feature = "eccodes")]
 
+#[path = "support/compiler_report.rs"]
+mod compiler_report;
+
+use flexpart_gpu::build_identity::inputs::{digest, is_library_input};
 use serde_json::{json, Value};
 use std::{
     path::{Path, PathBuf},
@@ -391,60 +395,144 @@ fn test_receipt_names_route_build_and_integration() {
         .contains(&json!("eccodes")));
 }
 
-/// Sources in the newest report of the compiler for `krate`, whose outputs end with `output`.
-fn compiled_sources(krate: &str, output: &str) -> Vec<String> {
-    let folder = Path::new(env!("CARGO_BIN_EXE_corpus-run")).with_file_name("deps");
-    let reports = std::fs::read_dir(folder)
-        .expect("reports")
-        .filter_map(|entry| {
-            let path = entry.expect("entry").path();
-            let name = path.file_name()?.to_str()?;
-            if !name.starts_with(&format!("{krate}-")) || path.extension()? != "d" {
-                return None;
-            }
-            let text = std::fs::read_to_string(&path).ok()?;
-            // The same crate as a test program or only checked is another build.
-            let rule = text
-                .lines()
-                .find(|line| {
-                    line.split_once(": ")
-                        .is_some_and(|(made, _)| made.ends_with(output))
-                })?
-                .to_string();
-            Some((path.metadata().ok()?.modified().ok()?, rule))
-        });
-    let (_, rule) = reports.max_by_key(|(time, _)| *time).expect("a report");
-    let (_, files) = rule.split_once(": ").expect("one rule");
-    let files = files.replace("\\ ", "\0");
-    files
-        .split_whitespace()
-        .map(|file| file.replace('\0', " "))
-        .collect()
-}
-
 /// Every file of the repository that the compiler read for this program is part of its identity.
 #[test]
 fn test_build_identity_covers_what_the_compiler_read() {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .canonicalize()
-        .expect("root");
-    let program = compiled_sources("corpus_run", std::env::consts::EXE_SUFFIX);
-    assert!(program.len() >= 6, "{program:?}");
-    let library = compiled_sources("flexpart_gpu", ".rlib");
-    let mut covered = 0;
-    for file in program.iter().chain(&library) {
-        let path = root.join(file).canonicalize().expect("file");
-        let Ok(name) = path.strip_prefix(&root) else {
-            continue;
-        };
-        let name = name.to_str().expect("UTF-8").replace('\\', "/");
-        let is_program =
-            name.starts_with("src/bin/corpus-run") || name == "fixtures/corpus/corpus.json";
+    let executable = Path::new(env!("CARGO_BIN_EXE_corpus-run"));
+    let output = run(Command::new(executable).arg("--build-identity"));
+    assert!(output.status.success());
+    let stated: Value = serde_json::from_slice(&output.stdout).expect("identity");
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let (program, library) =
+        compiler_report::compiled_sources(root, PACKAGE, executable, &stated["build"])
+            .expect("the reports of this build");
+    // The digest in the identity of the program covers each of these, or no library report would fit.
+    assert!(
+        program.contains("src/bin/corpus-run/canonical.rs"),
+        "{program:?}"
+    );
+    for name in &library {
         assert!(
-            is_program || flexpart_gpu::build_identity::inputs::is_library_input(&name),
+            is_library_input(name),
             "{name} is compiled, but not part of the identity"
         );
-        covered += 1;
     }
-    assert!(covered > 200, "only {covered} files");
+    assert!(library.len() > 200, "only {} files", library.len());
+}
+
+const PACKAGE: &str = env!("CARGO_PKG_NAME");
+
+/// A repository with a target folder in one of the two layouts of Cargo.
+struct Target {
+    folder: tempfile::TempDir,
+    has_folder_for_each_unit: bool,
+}
+
+impl Target {
+    fn new(has_folder_for_each_unit: bool) -> Self {
+        let target = Self {
+            folder: tempfile::tempdir().expect("folder"),
+            has_folder_for_each_unit,
+        };
+        for name in ["src/lib.rs", "src/new.json", "src/bin/corpus-run.rs"] {
+            target.write(name, name);
+        }
+        target.write("target/debug/build/other/output", "");
+        target.write("target/debug/corpus-run.exe", "the program");
+        target
+    }
+
+    fn root(&self) -> &Path {
+        self.folder.path()
+    }
+
+    fn write(&self, name: &str, text: &str) {
+        let path = self.root().join(name);
+        std::fs::create_dir_all(path.parent().expect("parent")).expect("folder");
+        std::fs::write(path, text).expect("file");
+    }
+
+    /// One unit: its output, and the report that names `sources` and the digest of the library.
+    fn unit(&self, hash: &str, output: &str, content: &str, sources: &str, sha256: &str) {
+        let folder = if self.has_folder_for_each_unit {
+            format!("target/debug/build/{PACKAGE}/{hash}/out")
+        } else {
+            "target/debug/deps".into()
+        };
+        self.write(&format!("{folder}/{output}"), content);
+        let variables = [
+            ("SOURCES_SHA256", sha256),
+            ("PROFILE", "debug"),
+            ("OPT_LEVEL", "0"),
+            ("TARGET", "test"),
+            ("FEATURES", "eccodes"),
+            ("RUSTFLAGS", ""),
+            ("RUSTC", "rustc test"),
+        ]
+        .map(|(name, value)| format!("# env-dep:FLEXPART_BUILD_{name}={value}\n"));
+        let report = format!("D:\\old\\{output}: {sources}\n\n{}", variables.concat());
+        self.write(&format!("{folder}/{hash}.d"), &report);
+    }
+
+    /// The report of the program, and what the library and the program of this state say about themselves.
+    fn program(&self) -> Value {
+        let source = "src/bin/corpus-run.rs";
+        self.unit("p", "corpus_run.exe", "the program", source, "");
+        let own = digest([(source, source.as_bytes())]);
+        json!({"sources_sha256": digest([("library", &b"new"[..]), ("program", own.as_bytes())]),
+            "profile": "debug", "opt_level": "0", "target": "test", "features": ["eccodes"],
+            "rustflags": "", "rustc": "rustc test"})
+    }
+
+    fn read(&self, stated: &Value) -> Result<(Vec<String>, Vec<String>), String> {
+        let executable = self.root().join("target/debug/corpus-run.exe");
+        let found = compiler_report::compiled_sources(self.root(), PACKAGE, &executable, stated)?;
+        Ok((found.0.into_iter().collect(), found.1.into_iter().collect()))
+    }
+}
+
+/// A report of another build is never used, whatever its name and its time, and a missing one is no success.
+#[test]
+fn test_reports_are_those_of_the_program_and_its_library() {
+    const LIBRARY: &str = "libflexpart_gpu-1.rlib";
+    for has_folder_for_each_unit in [false, true] {
+        let target = Target::new(has_folder_for_each_unit);
+        let stated = target.program();
+        let refused = |target: &Target, reason: &str| {
+            let error = target.read(&stated).expect_err(reason);
+            assert!(error.contains(reason), "{error}");
+        };
+        refused(&target, "no report describes the library");
+        target.unit("l", LIBRARY, "library", "src/lib.rs src/new.json", "new");
+        let sources = ["src/lib.rs", "src/new.json"].map(String::from).to_vec();
+        let expected = (vec!["src/bin/corpus-run.rs".to_string()], sources);
+        assert_eq!(target.read(&stated), Ok(expected.clone()));
+
+        // Later reports of an older program, an older library and the same library for other tests.
+        target.unit("q", "corpus_run-2.exe", "old program", "src/lib.rs", "");
+        target.unit("m", "libflexpart_gpu-2.rlib", "old", "src/lib.rs", "old");
+        target.unit(
+            "n",
+            "libflexpart_gpu-3.rlib",
+            "x",
+            "src/lib.rs src/new.json",
+            "new",
+        );
+        assert_eq!(target.read(&stated), Ok(expected));
+
+        // The program read a file that it does not list, so it states another digest.
+        let list = "src/bin/corpus-run.rs src/new.json";
+        target.unit("p", "corpus_run.exe", "the program", list, "");
+        refused(&target, "the program lists other sources");
+        target.program();
+        target.unit("o", "libflexpart_gpu-4.rlib", "y", "src/lib.rs", "new");
+        refused(&target, "disagree");
+        target.unit("r", "corpus_run-3.exe", "the program", list, "");
+        refused(&target, "2 reports describe the program");
+        for name in ["corpus_run-3.exe", "corpus_run.exe"] {
+            let hash = if name == "corpus_run.exe" { "p" } else { "r" };
+            target.unit(hash, name, "another program", list, "");
+        }
+        refused(&target, "0 reports describe the program");
+    }
 }

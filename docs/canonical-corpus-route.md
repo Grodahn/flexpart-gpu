@@ -87,6 +87,13 @@ path, because Cargo then adds the features of the test dependencies. Both have t
 `candidate_ensemble.py` refuses evidence of another build, route, case or realization before the first member, and a member with another result after it. It copies the evidence into the
 ensemble. Without `--evidence` the ensemble is complete too, but its index says `evidence: null`, and nothing can be scored with it. The index has [version 2](../schemas/candidate-ensemble-index-v2.schema.json) for these cases.
 
+### The corpus index comes first
+
+`fixtures/corpus/corpus.json` is an input of every member and a source of `corpus-run`. `evaluate_case.py` and `compare_corpus.py` refuse a score as long as it says `INPUT_EQUIVALENCE_NOT_DEMONSTRATED` for
+the case. So every change of the index or of the status of a case comes **before** the release build of the final runs (#60). The new word must not claim equal inputs, because only the #52 report of each member decides that.
+
+After a later change, members stay verifiable if the former index is registered in `fixtures/corpus/pbl-r1-history.json`, and every output keeps its hash. A new member then needs a new build and new evidence.
+
 ## Limitations that the case files name
 
 The case files describe the diagnostic route: no density term, another convective velocity scale, a start at rest. They keep their bytes, because evidence and admission of the
@@ -115,6 +122,8 @@ Three realizations in one process need 2.1 to 2.5 s on the MX150, one needs 1.9 
 ## What stays open
 
 - A bound report needs a paired #53 manifest with a run of the original that had the same evidence as input. `oracle_ensemble.py` has no such entry yet ([#60](https://github.com/Grodahn/flexpart-gpu/issues/60)).
+- The gate accepts only the pristine executable of the original as the scored one. The members of a [seeded ensemble](research/pbl-r2-oracle-seed-admission-848.md) come from the instrument with the seed, another executable, so each of them is
+  refused. This needs a registered relation between the two programs.
 - The #744 record of each case. Without it the limitation `INITIAL_TURBULENT_STATE` stays open.
 - `physics_profile_sha256` is version 1, which the cases name (#682).
 - Crates are identified by `Cargo.lock` only. Shared system libraries, such as ecCodes, are not identified at all. A wrongly decoded weather would change the exported inputs, which the gate compares with the original.

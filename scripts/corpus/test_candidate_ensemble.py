@@ -4,6 +4,7 @@
 ``Runner`` is synthetic: it tests request, receipt and index handling only.
 ``RetainedEnsembleTest`` checks the committed receipts of the real corpus-run executions.
 """
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -559,6 +560,29 @@ class CanonicalEnsembleTest(EnsembleTestCase):
         self.assert_rejected(path, "the index request differs from the case manifest", allow_leading_subset=True)
         with self.assertRaisesRegex(ensemble.EnsembleError, "belongs to the canonical route"):
             ensemble.resolve_request(ROOT, STOCHASTIC, adapter_policy=SOFTWARE, build=self.runner.build, evidence=[])
+
+    def test_member_stays_valid_after_a_change_of_the_corpus_index(self):
+        """Its former index has to be registered, and every output of the canonical run keeps its hash."""
+        path, _ = self.start()
+        former, consumed = (ROOT / ensemble.pbl_history.INDEX).read_bytes(), ensemble.consumed_inputs
+        changed = mock.patch.object(ensemble, "consumed_inputs", lambda project, request: consumed(project, request) | {
+            ensemble.pbl_history.INDEX: "0" * 64})
+
+        def registered(root, expected):
+            self.assertEqual(expected, hashlib.sha256(former).hexdigest())
+            return former
+        with changed:
+            self.assert_rejected(path, "unrecognized historical binding", allow_leading_subset=True)
+            with mock.patch.object(ensemble.pbl_history, "historical_index", registered):
+                _, members = ensemble.load_complete_ensemble(path, allow_leading_subset=True)
+                self.assertEqual(len(members), 2)
+                for name in ("run.json", "seed_001.json"):
+                    output = path.parent / f"members/seed_001/{CANONICAL}/{name}"
+                    before = output.read_bytes()
+                    output.write_bytes(before + b" ")
+                    self.assert_rejected(path, "historical member output hash mismatch", allow_leading_subset=True)
+                    output.write_bytes(before)
+                ensemble.load_complete_ensemble(path, allow_leading_subset=True)
 
     def test_evidence_of_every_member_is_bound_before_the_run(self):
         folder = self.evidence(self.request())

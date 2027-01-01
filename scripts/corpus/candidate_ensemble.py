@@ -388,9 +388,9 @@ def verify_member(project, request, member, directory):
         expected[index] = provenance.hash_bytes(committed_index)
         require(inputs == expected, "changed input after execution")
         provenance.verify_manifest_integrity(receipt)
-        # Input paths were rehashed above. The only output is the member file.
+        # Input paths were rehashed above, so only the outputs are left.
         require(execution["outputs_sha256"] == {
-            output.relative_to(directory).as_posix(): digest(output),
+            path.relative_to(directory).as_posix(): digest(path) for path in member_outputs(request, member, directory)
         }, "historical member output hash mismatch")
     data = check_output(project, request, member, output)
     if "route" in request:

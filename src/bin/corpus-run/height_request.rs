@@ -12,6 +12,10 @@ use serde_json::{json, Value};
 use std::{fs, path::Path};
 
 const SCHEMA: &str = "flexpart-gpu.height-request.v1";
+/// Most heights that a request may add. Each one costs a query of the observer in every step. Both programs store 38
+/// heights in the registered cases. With release, highest particle and all midpoints the selector can require 155
+/// heights, so a longer request is an error of its maker.
+const MAX_ADDED_HEIGHTS: usize = 256;
 const PROCEDURE: &str = "fixtures/corpus/trajectory-heights-151-v1/registration.json";
 
 /// A request whose form is checked. It has no effect before [`Self::admit`].
@@ -56,9 +60,15 @@ impl HeightRequest {
             document["procedure_registration_sha256"] == text_sha256(&procedure),
             "the height request belongs to another registration of the procedure"
         );
+        let additional_agl_m = heights(&document, "additional_heights_m")?;
+        ensure!(
+            additional_agl_m.len() <= MAX_ADDED_HEIGHTS,
+            "the height request adds {} heights, more than {MAX_ADDED_HEIGHTS}",
+            additional_agl_m.len()
+        );
         Ok(Self {
             required_agl_m: heights(&document, "required_heights_m")?,
-            additional_agl_m: heights(&document, "additional_heights_m")?,
+            additional_agl_m,
             sha256: text_sha256(&text),
             document,
         })
@@ -146,6 +156,22 @@ mod tests {
         let receipt = request.receipt();
         assert_eq!(receipt["additional_heights_m"], json!([62.5, 75.0]));
         assert_eq!(receipt["sha256"], request.sha256);
+    }
+
+    #[test]
+    fn test_request_has_a_largest_number_of_additions() {
+        let with = |count: u16| {
+            let added: Vec<f32> = (0..count).map(|index| 200.0 + f32::from(index)).collect();
+            request(|document| {
+                document["additional_heights_m"] = json!(added);
+                document["required_heights_m"] = json!(added);
+            })
+        };
+        let largest = with(256).expect("request");
+        let all = largest.admit(&identity(), &REGISTERED).expect("admitted");
+        assert_eq!(all.len(), REGISTERED.len() + MAX_ADDED_HEIGHTS);
+        let error = with(257).err().expect("refused").to_string();
+        assert!(error.contains("adds 257 heights, more than 256"), "{error}");
     }
 
     #[test]

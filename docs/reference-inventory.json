@@ -1672,6 +1672,28 @@
    "comparison": "Tool qualification on a revision that will change, judged by scripts/corpus/field_evidence.py with the registered rules (scripts/corpus/test_trajectory_heights.py). No final R2 evidence; no case is INPUT_EQUIVALENT."
   },
   {
+   "id": "CORPUS-CANONICAL-ROUTE-520",
+   "title": "Binding of scored runs of the revised PBL cases to their route, build, case, dataset and realization (#520)",
+   "kind": "input_definition",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "fixtures/corpus/canonical-route-520-v1/"
+   ],
+   "sha256": "5d76f0f77cea305848bee3aab1aa15b2b830b922fcbb1528e5f74a2b793366d6",
+   "comparison": "Registration only. It names the route and the rule which realizations need input evidence; no result and no tolerance."
+  },
+  {
+   "id": "CORPUS-LIMITATION-RESOLUTIONS-520",
+   "title": "Evidence that resolves the limitations which the revised PBL cases name (#520)",
+   "kind": "input_definition",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "fixtures/corpus/limitation-resolutions-520-v1/"
+   ],
+   "sha256": "9f64a779be9a2ec0188212b056ab48c41f843955c9f31a0764a6d447445f6d0c",
+   "comparison": "Registration only. It names the evidence that each limitation needs and existing proofs by hash; no result and no tolerance."
+  },
+  {
    "id": "CORPUS-DEPO-007-008",
    "title": "Dry and wet deposition corpus cases (FLEXPART 11.2)",
    "kind": "full_executable",

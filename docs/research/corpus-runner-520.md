@@ -1,7 +1,7 @@
 # Canonical corpus observation for the three revised PBL cases (#520)
 
-**Continued in [candidate-export-520.md](candidate-export-520.md):** `corpus-run --canonical-weather` now runs one realization of an R2 case on
-the canonical route and exports its inputs. This page keeps the inventory of the runner and the first qualification of the observer.
+**Historical inventory.** The R2 cases now take the canonical route by default: [canonical-corpus-route.md](../canonical-corpus-route.md). The export of
+their inputs is in [candidate-export-520.md](candidate-export-520.md). This page keeps the state before both and the first qualification of the observer.
 
 This slice adds an opt-in observer of the canonical forward turbulence step and
 an explicit corpus admission failure for unresolved production evidence. The

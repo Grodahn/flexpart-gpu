@@ -65,15 +65,24 @@ def oracle_fixture_case(index, case):
     raise ValueError(f"{case}: unknown synthetic oracle case")
 
 
+def build_features(case):
+    """Cargo features that the candidate needs: only a build with ecCodes reads the weather of the canonical route (#520)."""
+    import canonical_route  # only the runner asks; other callers import this module as part of a package
+
+    return "eccodes" if canonical_route.is_registered(case) else ""
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("route", choices=("candidate", "oracle", "oracle-fixture"))
+    parser.add_argument("route", choices=("candidate", "candidate-features", "oracle", "oracle-fixture"))
     parser.add_argument("case", nargs="?")
     args = parser.parse_args()
     index = load_index()
     try:
         if args.route == "oracle-fixture":
             print(oracle_fixture_case(index, args.case))
+        elif args.route == "candidate-features":
+            print(build_features(args.case))
         elif args.case is None:
             print(" ".join(synthetic_cases(index, oracle=args.route == "oracle")))
         elif args.route == "candidate":

@@ -177,12 +177,11 @@ missing](../input-field-evidence.md).
 | `vertical_coordinate` | 8 fixed heights | 37 sigma levels | original side exported: wind and density pair at [all required heights](#further-sample-heights) | the same samples of the candidate. Its [stored heights](regional-weather-520.md#comparison) equal those of the original, and the [rule for the wind](../input-field-evidence.md#surface-values-and-wind-of-the-candidate-151) exists |
 | `representation_differences` | see the case file | see the case file | limitations are named with their owners | each named limitation |
 
-The original adds the density quotient to its vertical drift. The candidate has a producer for it (#625), but the
-corpus runner still uses the legacy diagnostic step with a constant of zero. The runner moves to the canonical
-driver in #520; the canonical turbulence inputs belong to #113.
+The original adds the density quotient to its vertical drift. So does the candidate since the corpus runner takes the
+[canonical step](../canonical-corpus-route.md) for these cases (#625, #520).
 
-Two further differences are no input of the weather. The original draws a turbulent velocity at release and the
-candidate now does so, too (#650). Local and outer time steps are compared in #630.
+Two further differences are no input of the weather. Both programs draw turbulent velocities at release, the candidate
+since #650; equal distribution in the case itself still needs its record (#744). Local and outer time steps are compared in #630.
 
 ## What has to happen before the gate can pass
 

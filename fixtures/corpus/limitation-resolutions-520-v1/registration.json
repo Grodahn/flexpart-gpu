@@ -1,0 +1,128 @@
+{
+ "schema": "flexpart-gpu.limitation-resolutions.v1",
+ "issues": [
+  520,
+  151,
+  625,
+  667,
+  650,
+  744
+ ],
+ "status": "Registered before the code that reads it. No number is registered here.",
+ "statement": "The revised PBL cases name limitations of the diagnostic route. The case files keep their bytes, because evidence of the original is bound to them. A limitation named here does not block the field representation_differences for a record that names this file, if the evidence listed for the limitation is in the same record. It is not removed from the case, and it blocks every other record as before.",
+ "known_before": "Exported inputs of the canonical route for seed indices 0 and 1 of each case, which the gate had refused for the open limitations. No record with this file, no #744 record of a case, and no comparison of results was known.",
+ "rule": {
+  "case": "The hash of the case is the one below. Another version of the case needs another registration.",
+  "route": "The record has the receipt of the canonical run that exported the inputs. canonical_route.check_receipt admits only the registered route, dataset, integration and a release build, and a scored run has to be the same run.",
+  "every_step": "The condition holds in the document of every step of that run.",
+  "other_checks": "The four other fields have to follow from the same record, as without this file. A resolution replaces none of them.",
+  "unknown": "A limitation without an entry, and one whose evidence is missing, stays open."
+ },
+ "cases": {
+  "PBL-STABLE-004-R2": {
+   "case_sha256": "f320acf9ff0e64e0256b3ff8275180fef4a0ee662b12eee46e687818194f993b",
+   "limitations": [
+    "DENSITY_GRADIENT_DRIFT",
+    "INITIAL_TURBULENT_STATE"
+   ]
+  },
+  "PBL-NEUTRAL-005-R2": {
+   "case_sha256": "7a43a63ecdbbfa3825da8236d450836b73fb0fa7265ab6f500edd9fcf00f9cec",
+   "limitations": [
+    "DENSITY_GRADIENT_DRIFT",
+    "INITIAL_TURBULENT_STATE"
+   ]
+  },
+  "PBL-UNSTABLE-006-R2": {
+   "case_sha256": "20200218cdfe2588d30192a96c7de1df3d200568e30bfd33cec0fa22551d4398",
+   "limitations": [
+    "CONVECTIVE_VELOCITY_SCALE",
+    "DENSITY_GRADIENT_DRIFT",
+    "INITIAL_TURBULENT_STATE"
+   ]
+  }
+ },
+ "resolutions": {
+  "DENSITY_GRADIENT_DRIFT": {
+   "limitation": "The diagnostic route gives the drift a quotient of zero.",
+   "artifacts": [
+    "candidate_receipt"
+   ],
+   "condition": "The canonical step read a density gradient other than zero at every sampled height. vertical_coordinate compares it with the original.",
+   "basis": "The canonical step refuses turbulence without the density pair and refuses a prescribed quotient. Each particle reads the pair and the kernel forms the quotient (#625).",
+   "proof": [
+    {
+     "path": "fixtures/turbulence/density-drift-625-v1/registration.json",
+     "sha256": "25efe95b647c03f4462b1fed99c05206ab08002e2ef886913ffb6a6b675d47e7"
+    },
+    {
+     "path": "fixtures/turbulence/density-drift-625-v1/oracle.json",
+     "sha256": "6e3adbb2553a50db7c49c30f70d64bc8c380af1a5d530b062f762abb83415c5d"
+    },
+    {
+     "path": "fixtures/turbulence/density-drift-625-v1/report.json",
+     "sha256": "5ff5b7d46223d9ebdbcf3825aee9dd7c133346d9bdb8dd6196d26188eabbeda5"
+    }
+   ],
+   "tests": [
+    "src/gpu/density_drift_tests.rs",
+    "src/gpu/meteorology/turbulence_density_tests.rs"
+   ],
+   "not_shown": "The gate does not see the drift itself. That the kernel adds the term as the original does is shown by the named device tests, one pass in each step (#630)."
+  },
+  "CONVECTIVE_VELOCITY_SCALE": {
+   "limitation": "The diagnostic route derives the value with dry density.",
+   "artifacts": [
+    "candidate_receipt"
+   ],
+   "condition": "The canonical step read a positive value in an unstable case. meteorology.candidate_transformation compares it with the value of the original.",
+   "basis": "The canonical step derives the value on the device as calcpar does (#667).",
+   "proof": [
+    {
+     "path": "fixtures/turbulence/convective-pbl-63-v1/device-registration-667.json",
+     "sha256": "5b4645317b1d677c47299355e30b66128b606ebe5be28805220641b762bff2e2"
+    },
+    {
+     "path": "fixtures/turbulence/calcpar-real-667-v1/registration.json",
+     "sha256": "4fbf0141a7271b340c7a70d4bd2f3a629bd2125130a860167e3548c10d17b5fa"
+    },
+    {
+     "path": "fixtures/turbulence/calcpar-real-667-v1/oracle.json",
+     "sha256": "f8f48cf67c3ff4df104a3f8af2acf3074f4fd837a266d54a607ebcaac45b3d9e"
+    }
+   ],
+   "tests": [
+    "src/gpu/meteorology/calcpar_oracle_tests.rs",
+    "src/gpu/meteorology/calcpar_real_tests.rs"
+   ],
+   "not_shown": "Nothing beyond the named tests. The value itself is compared."
+  },
+  "INITIAL_TURBULENT_STATE": {
+   "limitation": "The diagnostic route starts at rest.",
+   "artifacts": [
+    "candidate_receipt",
+    "release_distribution",
+    "release_rule",
+    "original_release_receipt",
+    "original_release_ensemble",
+    "candidate_release_ensemble"
+   ],
+   "condition": "The #744 record passes release_distribution.check. Equal bits of both programs, or velocities other than zero, are not enough.",
+   "basis": "The canonical step draws the velocities at release as initialise_mod does (#650).",
+   "proof": [
+    {
+     "path": "fixtures/turbulence/release-ensemble-650-v1/registration.json",
+     "sha256": "f61d8979549847b07c1deda0c876a83bd898b633eb54ebc004b3278216ebb9b2"
+    },
+    {
+     "path": "fixtures/turbulence/release-ensemble-650-v1/oracle.json",
+     "sha256": "c587a124c0b23fa9d30754a6c1d068828b5c0dcf7f57c7e529a2953405f12148"
+    }
+   ],
+   "tests": [
+    "scripts/corpus/test_release_distribution.py"
+   ],
+   "not_shown": "See docs/input-field-evidence.md#initial-turbulent-velocities-744: the program that wrote the candidate ensemble."
+  }
+ }
+}

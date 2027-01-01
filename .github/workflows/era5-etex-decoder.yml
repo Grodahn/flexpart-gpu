@@ -100,7 +100,7 @@ jobs:
           VK_ICD_FILENAMES=$(find /usr/share/vulkan/icd.d -name 'lvp_icd*.json' -print -quit)
           test -n "$VK_ICD_FILENAMES"
           export VK_ICD_FILENAMES
-          cargo test --locked --features eccodes --bin corpus-run canonical
+          cargo test --locked --features eccodes --bin corpus-run
           cargo test --locked --features eccodes --test corpus_candidate_export_520 -- --nocapture
       - name: Build calc_etadot from the pinned flex_extract source (#578)
         run: |

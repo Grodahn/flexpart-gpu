@@ -481,7 +481,7 @@
    "owner": 64,
    "verdict": "BLOCKED",
    "class": "UNQUALIFIED_SCOPE",
-   "basis": "corpus-run still uses the legacy diagnostic timestep, so no production-path evidence exists for this family. #117 removes CPU meteorology code and does not cover this; the physics owner has to prove the production path, and #132 tracks the legacy path.",
+   "basis": "corpus-run takes the canonical production step for these cases since #520 (docs/canonical-corpus-route.md). Only the tools are qualified: no final run exists, because #643 changes the result, and the physics owner has to prove the production path.",
    "checks": [
     {
      "family": "CORPUS-PBL-004-006",
@@ -490,7 +490,8 @@
     }
    ],
    "related_issues": [
-    132
+    520,
+    643
    ]
   },
   {

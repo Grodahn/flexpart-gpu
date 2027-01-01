@@ -33,7 +33,7 @@ This is about inputs only. It says nothing about transport parity.
 | `meteorology.candidate_transformation` | the above, resolved inputs of both programs | Readback from `corpus-run`: u\*, 1/L, w\* and mixing height equal the original, wind equals the case (equal bits, or the [rules of #151](#surface-values-and-wind-of-the-candidate-151)), density and its gradient at the release height equal the original (equal bits, or the [density rule](#density-pair-at-the-release-height-760)) |
 | `domain_grid` | original run, resolved inputs of both programs | Both grids are the declared ones in geographic degrees. All positions of all particles of both programs lie inside **both** grids and outside the polar grid of the original. Every quantity of the enabled operators has one value in all cells. Uniform fields alone are refused |
 | `vertical_coordinate` | original run, #63 rule, resolved inputs of both programs, optional [density rule](#density-pair-in-the-vertical-check-760) and [wind rule](#surface-values-and-wind-of-the-candidate-151) | Heights above ground. Wind, density and density gradient agree at the ground, the release, the highest particle, at every stored height of either program below it, and halfway between |
-| `representation_differences` | all of the above | No open limitation in the case, **and** the four other fields follow from the same record, all fields are constant between analyses that cover the run, all particles start in the same turbulent state (equal bits, or [equal distribution](#initial-turbulent-velocities-744)), and every declared difference has a check |
+| `representation_differences` | all of the above | No open limitation in the case, or each one [resolved by the record](#limitations-of-the-diagnostic-route-520), **and** the four other fields follow from the same record, all fields are constant between analyses that cover the run, all particles start in the same turbulent state (equal bits, or [equal distribution](#initial-turbulent-velocities-744)), and every declared difference has a check |
 
 The [form for resolved inputs](../schemas/resolved-inputs-v1.schema.json) is the same for both programs. The
 original [writes it](research/pbl-input-equivalence-151.md#further-sample-heights) for the PBL cases, the
@@ -212,6 +212,23 @@ The rule is about normalized numbers at 0.05 to 0.95 h. The PBL cases release at
 so two of them lie below the lowest registered height. The numbers do not depend on the height, but sigma does. Its
 arithmetic is a separate rule of #500 and #650.
 
+## Limitations of the diagnostic route (#520)
+
+The revised PBL cases name limitations that the diagnostic route has and the canonical one has not. Their files keep their bytes. A record resolves a limitation if it names the artifact
+`limitation_resolutions`, which is always the [registration](../fixtures/corpus/limitation-resolutions-520-v1/registration.json), and holds the evidence that this file demands.
+Without the artifact every named limitation blocks the field, as before. All earlier records and reports keep their verdicts.
+
+| Limitation | Evidence in the record | Also required |
+| --- | --- | --- |
+| `DENSITY_GRADIENT_DRIFT` | receipt of the canonical run; in every step a density gradient other than zero at every sampled height | `vertical_coordinate` from the same record compares it with the original |
+| `CONVECTIVE_VELOCITY_SCALE` | receipt of the canonical run; in every step a positive value | `meteorology.candidate_transformation` from the same record compares it with the original |
+| `INITIAL_TURBULENT_STATE` | receipt and all five artifacts of the [#744 record](#initial-turbulent-velocities-744) | the #744 check passes. Equal bits or velocities other than zero are not enough |
+
+[`limitation_resolutions.py`](../scripts/corpus/limitation_resolutions.py) refuses another version of the case and a changed proof file. A limitation without an entry stays open.
+
+**Not shown by the gate:** that the kernel adds the density term to the drift as the original does. The record shows the input, and the receipt the route. The term itself is shown by the
+device tests that the registration names, for one pass in each step ([#625](research/density-drift-625.md#implementation)).
+
 ## Use
 
 ```bash
@@ -229,25 +246,29 @@ For a bound report, the selection of the [#53 binding](run-provenance.md#52-inpu
 `field_evidence` with the path of the record. The record and its artifacts are then required inputs of both
 executions, and the evidence must name the executables, revision and adapter of the scored pair.
 
+A record for a scored run also names the artifact `candidate_receipt`, the receipt of the run that exported the inputs. The gate compares
+[each of its entries](canonical-corpus-route.md#what-is-bound) with the scored run and checks the documents of all steps. A bound record with a
+candidate document and without a receipt gives `integrity_error`. Without a binding the receipt is optional, so the stored records keep their result.
+
 ## State of the PBL cases
 
 [Records](../fixtures/corpus/field-evidence-673-v1/) exist for `PBL-STABLE-004-R2`, `PBL-NEUTRAL-005-R2` and
 `PBL-UNSTABLE-006-R2`. They use the #151 observation and the archived manifests of its original runs. The verdict stays
 `INPUT_EQUIVALENCE_NOT_DEMONSTRATED`.
 
-The table is about a scored run. The records name no document of the candidate, because no scored run of the canonical route exists. The
+The table is about a scored run. The records name no document of the candidate. Since #520 a scored run can use the canonical route with
+[its own evidence](canonical-corpus-route.md#ensemble-with-evidence), but the final runs wait for #643. The
 [export of #520](research/candidate-export-520.md#result) gives such documents for one realization of each case. With them, `meteorology.candidate_transformation` and `domain_grid`
 are equivalent in all three cases and `vertical_coordinate` in two. In the stable case the export has no sample at the height of its own highest particle.
 
 | Field | State | Missing | Owner |
 | --- | --- | --- | --- |
 | `meteorology.oracle_transformation` | demonstrated | - | - |
-| `meteorology.candidate_transformation` | open | Scored run on the canonical route. Its [export](research/candidate-export-520.md) exists | #520 |
+| `meteorology.candidate_transformation` | open | Final runs on the canonical route. Its [export](research/candidate-export-520.md) exists | #151 |
 | | | The [rules for rounding](#surface-values-and-wind-of-the-candidate-151) of u\*, 1/L, w\*, mixing height and wind exist. The export passes them | #520, #151 |
-| | | Density pair: the default route of the runner uses a constant quotient of zero, the canonical one the pair | #520 |
-| `domain_grid` | open | Scored run on the canonical route | #520 |
-| `vertical_coordinate` | open | Scored run on the canonical route | #520 |
+| `domain_grid` | open | Final runs on the canonical route | #151 |
+| `vertical_coordinate` | open | Final runs on the canonical route | #151 |
 | | | The [rule for the density pair](#density-pair-in-the-vertical-check-760) exists. The canonical route [stores the same heights](research/regional-weather-520.md#comparison) as the original, and the export passes the rule where the original has samples | #520 |
 | | | Samples of both programs at the higher one of the two highest particles, and midway between it and the next lower knot (stored height, release height or ground). [A procedure](research/trajectory-heights-151.md) obtains them. It is qualified as a tool; the final runs wait for #650 and #643 | #151 |
-| `representation_differences` | open | The limitations that the cases name | #667, #625, #520, #650 |
+| `representation_differences` | open | A record of the canonical route resolves [the limitations that the cases name](#limitations-of-the-diagnostic-route-520), except the initial turbulent state | #520, #650 |
 | | | Initial turbulent state. The rule exists (#744) and the forward candidate has the [production initialization](research/release-initialization-650-handoff.md). Its ensemble for the case is missing | #650 |

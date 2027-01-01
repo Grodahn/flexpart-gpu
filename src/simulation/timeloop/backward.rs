@@ -621,6 +621,14 @@ impl BackwardTimeLoopDriver {
             })
             .transpose()?;
         let timestamp = format_timestamp_seconds(self.current_time_seconds)?;
+        if !legacy_diagnostic && self.release_manager.has_due_release(&timestamp)? {
+            return Err(
+                crate::gpu::meteorology::MeteorologyCompositionError::Unsupported(
+                    "Gaussian turbulent release initialization for backward receptors (#650, #113)",
+                )
+                .into(),
+            );
+        }
         let release_report = self.inject_logical_receptors(&timestamp)?;
 
         let interpolation_alpha = interpolation_alpha(

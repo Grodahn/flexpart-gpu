@@ -4,10 +4,19 @@ use bytemuck::{Pod, Zeroable};
 use wgpu::util::DeviceExt;
 
 use super::advection_resident::ResidentTransportStatus;
-use super::meteorology::resident::{uniform, QueryPass};
+use super::meteorology::{
+    pbl_surface::CanonicalPblSurface,
+    resident::{uniform, QueryPass},
+    MeteorologyCompositionError,
+};
+use super::release_turbulence::ReleaseTurbulence;
 use super::retirement_records::RetirementRecords;
 use super::{GpuContext, ParticleBuffers};
-use crate::{particles::Particle, physics::PhiloxCounter};
+use crate::{
+    meteorology::temporal::RequestedSampleTime,
+    particles::Particle,
+    physics::{PhiloxCounter, PhiloxKey},
+};
 
 /// Geometry and sample coordinates paired with an admitted particle template.
 #[repr(C)]
@@ -148,6 +157,7 @@ pub(crate) struct ReleaseProducer {
     placement: QueryPass,
     base_counter: PhiloxCounter,
     sampling: Vec<ReleaseSampling>,
+    turbulence: Option<ReleaseTurbulence>,
 }
 
 impl ReleaseProducer {
@@ -162,12 +172,37 @@ impl ReleaseProducer {
             ),
             base_counter,
             sampling: Vec::new(),
+            turbulence: None,
         }
     }
 
     /// Take over the admitted geometry descriptors of the next batch.
     pub(crate) fn prepare_sampling(&mut self, sampling: Vec<ReleaseSampling>) {
         self.sampling = sampling;
+        if let Some(turbulence) = &mut self.turbulence {
+            turbulence.clear();
+        }
+    }
+
+    /// Select release-time analysis inputs for the next Gaussian release batch.
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn prepare_turbulence(
+        &mut self,
+        ctx: &GpuContext,
+        surface: &CanonicalPblSurface,
+        time: RequestedSampleTime,
+        particles: &ParticleBuffers,
+        slots: std::ops::Range<usize>,
+        key: PhiloxKey,
+        counter: PhiloxCounter,
+    ) -> Result<(), MeteorologyCompositionError> {
+        if self.turbulence.is_none() {
+            self.turbulence = Some(ReleaseTurbulence::new(ctx)?);
+        }
+        if let Some(turbulence) = &mut self.turbulence {
+            turbulence.prepare(ctx, surface, time, particles, slots, key, counter)?;
+        }
+        Ok(())
     }
 
     /// Encode the sampling of a batch and return its device payload, without submitting.
@@ -211,5 +246,8 @@ impl ReleaseProducer {
             count,
             encoder,
         );
+        if let Some(turbulence) = &self.turbulence {
+            turbulence.encode(ctx, payload, particles, status, records, encoder);
+        }
     }
 }

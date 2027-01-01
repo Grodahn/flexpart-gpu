@@ -3,6 +3,25 @@
 Track physics-affecting changes to flexpart-gpu. Every PR that modifies
 shaders, physics kernels, or advection logic must add an entry here.
 
+## Gaussian turbulent velocities at release (#650)
+
+The canonical forward driver samples the two derived PBL analyses at the position and
+synchronization time of each newly placed particle. As in FLEXPART 11.2
+`initialise_mod.f90:705,734-781`, it takes the mixing-height maximum of eight values and
+evaluates Hanna at release height. The horizontal velocities are limited normal draws
+scaled by their respective standard deviations in the wind-aligned frame. The vertical
+draw is normalized by sigma_w and the initial reflection sign is +1.
+
+The device uses the run key and one Philox block at relative address
+`2 * 2^64 + logical_id`, at step zero. The first horizontal displacement consumes the
+initialized pair through the existing frame conversion. The release step leaves a
+pre-transport state in the existing release payload. It adds one dispatch and an
+80-byte uniform per canonical turbulent release batch.
+
+Scope and evidence are recorded in [the #650 implementation handoff](research/release-initialization-650-handoff.md).
+Above-PBL, backward and terminal-boundary turbulent releases require further qualification.
+The pending adaptive first-step proposal belongs to #630.
+
 ## The mean wind may carry a particle out of the boundary layer (#642)
 
 **Impact**: every run with turbulence in which a particle is above the mixing height, forward and backward. A particle that stays in the layer

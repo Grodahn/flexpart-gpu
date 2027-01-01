@@ -20,7 +20,10 @@ use crate::meteorology::{temporal::TemporalBracket, HorizontalGrid};
 use std::sync::Arc;
 
 /// Exact kernel source, retained for scientific execution hashes.
-pub const PBL_SAMPLE_SHADER: &str = include_str!("../shaders/pbl_particle_sample.wgsl");
+pub const PBL_SAMPLE_SHADER: &str = concat!(
+    include_str!("../shaders/pbl_sample_profile.wgsl"),
+    include_str!("../shaders/pbl_particle_sample.wgsl"),
+);
 /// Storage bindings of the kernel, as many as the transport sampler needs.
 const STORAGE_BUFFERS: u32 = 11;
 /// u*, w*, 1/L and mixing height of one lane, one word each.
@@ -122,7 +125,7 @@ impl PblSamples {
 }
 
 /// The grids that the kernel reads, in the order of its bindings.
-fn bound_grids(pbl: &PblBuffers) -> [&wgpu::Buffer; 4] {
+pub(super) fn bound_grids(pbl: &PblBuffers) -> [&wgpu::Buffer; 4] {
     [&pbl.ustar, &pbl.wstar, &pbl.oli, &pbl.hmix]
 }
 

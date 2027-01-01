@@ -973,8 +973,8 @@ impl ForwardTimeLoopDriver {
 
     /// Read back the most recently accepted release batch before transport or deposition.
     /// This explicitly requested validation transfer observes the particles that the device
-    /// sampled for the release and then put into the population.
-    /// Call after each successful canonical step, including the terminal release boundary.
+    /// sampled for the release and then put into the population. For a Gaussian release,
+    /// this includes the initialized state before transport. Call after a successful step.
     ///
     /// # Errors
     /// Rejects missing canonical admission, an uncommitted step, a failed device ledger

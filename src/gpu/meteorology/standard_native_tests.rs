@@ -35,15 +35,24 @@ struct Record {
 
 /// The driver of `forward_driver`, with all particles in the first step and steps over two brackets.
 fn driver(ctx: &Arc<GpuContext>, mode: ForwardTimeLoopMode) -> ForwardTimeLoopDriver {
-    let mut transport = gas_settling(1);
-    transport.species[0].particle_density_kg_m3 = None;
-    let species = transport.species.clone();
     let input = format!(
         "ID=s113p7,START=20240101000000,END=20240101000000,LON=6.8,LAT=50.25,Z1=5,Z2=145,\
          VERTICAL_REF=agl,PARTICLES={PARTICLES},MASS_SPECIES='48'"
     );
+    driver_with_release(ctx, mode, &input, no_horizontal_motion())
+}
+
+fn driver_with_release(
+    ctx: &Arc<GpuContext>,
+    mode: ForwardTimeLoopMode,
+    input: &str,
+    velocity_to_grid_scale: crate::physics::VelocityToGridScale,
+) -> ForwardTimeLoopDriver {
+    let mut transport = gas_settling(1);
+    transport.species[0].particle_density_kg_m3 = None;
+    let species = transport.species.clone();
     let path = std::path::Path::new("s113p7/RELEASES");
-    let declared = crate::config::ReleaseConfig::parse_many(&input, path).unwrap();
+    let declared = crate::config::ReleaseConfig::parse_many(input, path).unwrap();
     let releases =
         crate::config::ReleaseConfig::normalize_forward_mass(&declared, &species).unwrap();
     let config = ForwardTimeLoopConfig {
@@ -51,7 +60,7 @@ fn driver(ctx: &Arc<GpuContext>, mode: ForwardTimeLoopMode) -> ForwardTimeLoopDr
         start_timestamp: timestamp(0),
         end_timestamp: timestamp(TRANSPORT_STEPS * STEP),
         timestep_seconds: STEP,
-        velocity_to_grid_scale: no_horizontal_motion(),
+        velocity_to_grid_scale,
         sync_particle_store_each_step: false,
         collect_deposition_probabilities_each_step: false,
         ..Default::default()
@@ -771,4 +780,116 @@ fn test_standard_native_admission_leaves_the_deterministic_run_unchanged() {
     });
     let equal = states[0] == states[1];
     assert!(equal, "the particles differ");
+}
+
+/// Compare motion driven by both newly initialized and carried pairs over two weather brackets.
+#[test]
+fn test_standard_native_release_turbulence_precedes_first_displacement() {
+    const HORIZONTAL_SCALE: f32 = 1.0e-6;
+    let ctx = device();
+    let mut snapshots = snapshots();
+    for snapshot in &mut snapshots {
+        for (field, speed) in [
+            (FieldId::WindU, 3.0),
+            (FieldId::WindU10m, 3.0),
+            (FieldId::WindV, 4.0),
+            (FieldId::WindV10m, 4.0),
+        ] {
+            field_mut(snapshot, field).values.fill(speed);
+        }
+    }
+    let inputs = [0, STEP, SPAN_SECONDS].map(|offset| {
+        let instant = timestamp(offset);
+        format!(
+            "ID=r{offset},START={instant},END={instant},LON=6.8,LAT=50.25,Z1=50,Z2=55,\
+             VERTICAL_REF=agl,PARTICLES=16,MASS_SPECIES='16'"
+        )
+    });
+    let mut driver = driver_with_release(
+        &ctx,
+        ForwardTimeLoopMode::Standard,
+        &inputs.join("\n"),
+        crate::physics::VelocityToGridScale {
+            x_grid_per_meter: HORIZONTAL_SCALE,
+            y_grid_per_meter: HORIZONTAL_SCALE,
+            ..crate::physics::VelocityToGridScale::IDENTITY
+        },
+    );
+    let stream = stream(&ctx, snapshots).with_pbl_surface().unwrap();
+    let mut stream = pollster::block_on(stream.with_air_density()).unwrap();
+    let forcing = ForwardStepForcing::default();
+    let mut prior = vec![<crate::particles::Particle as bytemuck::Zeroable>::zeroed(); PARTICLES];
+    let mut released = 0;
+    let mut continued = 0;
+    while let Some(bracket) = pollster::block_on(stream.next_bracket()).unwrap() {
+        let later = bracket.analyses()[1].epoch();
+        let mut slot = CanonicalMeteorologySlot::default();
+        let prepared = driver
+            .prepare_canonical_meteorology(bracket.canonical().unwrap(), &mut slot)
+            .unwrap();
+        let owners = Arc::clone(prepared.resources());
+        drop(prepared);
+        while driver.current_time_seconds() < later {
+            let time = driver.current_time_seconds() - START_SECONDS;
+            let report =
+                pollster::block_on(driver.run_timestep(owners.as_ref(), &forcing)).unwrap();
+            let payload = pollster::block_on(driver.download_last_release()).unwrap();
+            let expected = if [0, STEP, SPAN_SECONDS].contains(&time) {
+                16
+            } else {
+                0
+            };
+            assert_eq!(report.released_count, expected);
+            assert_eq!(payload.len(), expected);
+            let final_particles = pollster::block_on(driver.test_raw_particles());
+            let mut saw_initialized_displacement = false;
+            for (slot, (before, after)) in prior.iter().zip(&final_particles).enumerate() {
+                let fresh = report.released_slots.iter().position(|&s| s == slot);
+                let before = fresh.map_or(before, |member| &payload[member]);
+                if !before.is_active() || !after.is_active() {
+                    continue;
+                }
+                if fresh.is_some() {
+                    assert_eq!(before.cbt, 1);
+                    assert!(before.turb_w.abs() <= 3.0);
+                } else {
+                    continued += 1;
+                }
+                let offset = STEP as f32 * HORIZONTAL_SCALE;
+                let x = 3.0 + 0.6 * before.turb_u - 0.8 * before.turb_v;
+                let y = 4.0 + 0.8 * before.turb_u + 0.6 * before.turb_v;
+                let actual = [
+                    (after.cell_x - before.cell_x) as f32 + after.pos_x - before.pos_x,
+                    (after.cell_y - before.cell_y) as f32 + after.pos_y - before.pos_y,
+                ];
+                assert!(
+                    (actual[0] - x * offset).abs() <= 3e-6,
+                    "step {time}, slot {slot}: {actual:?}, expected {:?}",
+                    [x * offset, y * offset]
+                );
+                assert!(
+                    (actual[1] - y * offset).abs() <= 3e-6,
+                    "step {time}, slot {slot}: {actual:?}, expected {:?}",
+                    [x * offset, y * offset]
+                );
+                if fresh.is_some() && (actual[0] - 3.0 * offset).abs() > 3e-6 {
+                    saw_initialized_displacement = true;
+                }
+            }
+            if expected != 0 {
+                assert!(
+                    saw_initialized_displacement,
+                    "step {time} used the zero-state displacement"
+                );
+            }
+            released += payload.len();
+            prior = final_particles;
+        }
+    }
+    assert_eq!(released, PARTICLES);
+    assert!(
+        continued > PARTICLES,
+        "continued lanes across the bracket transition"
+    );
+    println!("RELEASE-650 production first displacement: {released} releases, {continued} continuations, {:?}", GpuAdapterEvidence::from_context(&ctx));
 }

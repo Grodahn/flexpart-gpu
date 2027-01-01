@@ -195,6 +195,15 @@ impl ReleaseManager {
         })
     }
 
+    /// Whether a release would add any members at this synchronization boundary.
+    pub(crate) fn has_due_release(&self, timestamp: &str) -> Result<bool, ReleaseError> {
+        let now = parse_timestamp_seconds(timestamp)?;
+        Ok(self
+            .states
+            .iter()
+            .any(|state| state.target_emitted_count(now) > state.released_count))
+    }
+
     /// Prepare a forward source batch without publishing slots or advancing the schedule.
     pub(crate) fn prepare_batch(
         &self,

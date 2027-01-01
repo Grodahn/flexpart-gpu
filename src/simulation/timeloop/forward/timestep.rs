@@ -4,6 +4,7 @@ use super::forcing::PreparedForcing;
 use super::meteorology::{admit_native_turbulence, PreparedMeteorology};
 use super::operators::SubmittedStep;
 use super::ForwardTimeLoopDriver;
+use crate::gpu::meteorology::{MeteorologyCompositionError, MeteorologyTimeSelection};
 use crate::release::ReleaseStepReport;
 use crate::simulation::timeloop::config::ForwardTimeLoopMode;
 use crate::simulation::timeloop::error::TimeLoopError;
@@ -290,6 +291,31 @@ impl ForwardTimeLoopDriver {
         let release = batch
             .as_ref()
             .map_or(&[][..], |(_, batch)| batch.as_slice());
+        if !deterministic && !release.is_empty() {
+            let surface = canonical.and_then(|met| met.pbl_surface()).ok_or(
+                MeteorologyCompositionError::Missing(
+                    "canonical analysis PBL grids for Gaussian turbulent release (#650)",
+                ),
+            )?;
+            // The original exits at the terminal ledger boundary before calling init_particle.
+            let Some(MeteorologyTimeSelection::Instantaneous(release_time)) =
+                times.map(|times| times.current)
+            else {
+                return Err(MeteorologyCompositionError::Unsupported(
+                    "Gaussian turbulent release requires a transport interval (#650)",
+                )
+                .into());
+            };
+            self.release_producer.prepare_turbulence(
+                &self.gpu_context,
+                surface,
+                release_time,
+                &self.particle_buffers,
+                self.next_production_slot..self.next_production_slot + release.len(),
+                self.config.philox_key,
+                self.config.initial_philox_counter,
+            )?;
+        }
         let release_report = if legacy_diagnostic {
             let report = self
                 .release_manager

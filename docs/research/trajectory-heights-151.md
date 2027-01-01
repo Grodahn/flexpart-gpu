@@ -110,6 +110,8 @@ One release executable of revision `af168b7b` (`22016a9a...`) on a GeForce MX150
 
 - The samples cover the required heights of **one** realization on **one** adapter. The two adapters have different highest particles, in the last digit only, and need
   different samples. An ensemble needs the procedure for each realization that is to be judged, or a registered decision which ones are.
+- The highest particle of the candidate is that at the start of a step and at the end of the run, as the registration of #520 says. Positions inside a step, such as the second
+  stage of the transport, are not read back. The export of the original contains its local steps. #630 has to look at this again.
 - Between the required heights nothing is measured. The midpoints test that both samplers are linear there.
 - The run without observation has no positions of single steps. Its witnesses are the final particles, the ledger and the counters.
 - Whoever can write the files and all their hashes can write false values. That values come from the device is shown by [the tests of the observer](candidate-export-520.md#why-these-are-device-values), not here.

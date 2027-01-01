@@ -1,5 +1,8 @@
 # Offline execution grouping registration (#825, part A)
 
+See the [subsequent tail correction](execution-grouping-825-registration-amendment.md)
+for the amended hindsight bound. The original protocol follows below.
+
 This registration uses the three complete [original #630 R1 traces](turbulence-timestep-630.md#reproduce)
 from FLEXPART 11.2 at `d511c8cf8877a7fd1e57c48308706d0930687a62`.
 The existing [receipt](../../fixtures/turbulence/timestep-630-v1/summary.json)

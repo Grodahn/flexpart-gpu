@@ -12,6 +12,9 @@ therefore remain unknown. The [registered campaign](turbulence-timestep-630-regi
 was committed at `6626edaa` before execution. The research uses the #500-corrected
 main at `dda921cb`.
 
+The [#825 offline grouping study](execution-grouping-825.md) uses these
+archived traces to estimate lane padding under different execution orders.
+
 ## What the original does
 
 FLEXPART 11.2 at `d511c8cf8877a7fd1e57c48308706d0930687a62`, built with

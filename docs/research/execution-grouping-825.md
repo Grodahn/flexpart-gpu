@@ -11,9 +11,23 @@ grouping preserves weather-sampling locality or predicts work.
 ## Evidence and trace coverage
 
 The [registration](execution-grouping-825-registration.md) was committed at
-`4a0429c8` before calculation on base `a9e04125`. The [tail correction](execution-grouping-825-registration-amendment.md)
-at `aaacbbdc` corrects the hindsight bound before its recalculation and
-retains the originally registered ascending comparator.
+`4a0429c8` on base `a9e04125` at 13:06:00 UTC on 2027-01-01. The saved first
+pass with the ascending hindsight comparator was written by 13:08:29 UTC
+according to the local file timestamps. The [tail correction](execution-grouping-825-registration-amendment.md)
+was committed at `aaacbbdc` at 13:09:28 UTC. The earliest retained corrected
+output was created at 13:09:58 UTC according to the same timestamps. Commit
+`8e06d103` first recorded the results in Git at 13:15:27 UTC. This chronology
+places the amendment after the first pass and before the earliest retained
+corrected output.
+
+Each group is charged for its full width, including any empty slots in the
+final group. Ascending actual work can leave the heaviest lanes in that
+partial group, raising the sum of group maxima. Descending actual work packs
+the heaviest lanes into full groups first and attains the minimum by placing
+the smallest lanes in the tail. The analysis retains the originally
+registered ascending order as a separate comparator. Comparing the retained
+outputs confirmed identical per-interval padding for the baseline, control
+and all predictor orders across all registered samples, widths and cadences.
 The [result](../../fixtures/turbulence/execution-grouping-825-v1/result.json)
 binds the [original #630 archives](turbulence-timestep-630.md#reproduce) by
 ZIP and member SHA-256, with the original summary digest and FLEXPART 11.2

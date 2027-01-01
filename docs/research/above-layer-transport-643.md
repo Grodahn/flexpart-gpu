@@ -22,10 +22,11 @@ only its mean displacement (#642). The original and its rows are in [the referen
   the sum of the steps in the layer (273). So the gate does not turn them. The X scale of the latitude applies to the sum (#743).
 - **Direction of time.** The noise is made with a positive step length. The displacement has the sign of the run, so noise and drift are
   mirrored backward, as in the original.
-- **Ground.** `min(h - 1e-9, -z)`, in the step and again in the correction. The largest binary32 number below `h` stands for `h - 1e-9`, at most
-  0.5 mm lower. The first version used `h` itself. Then the registered comparison of complete excursions failed in two of eight lanes: the correction of a
-  uniform wind of 8 m/s is not zero but has a rounding error of some 1e-5 m, so the particle stood one binary32 step above `h` and stayed out of the layer. The
-  original places it below `h` on purpose. The comparison and its bounds did not change. The model top applies as before.
+- **Ground.** `min(h - 1e-9, -z)`, in the step and again in the correction. `h (1 - 2^-20)` stands for `h - 1e-9`, 0.8 mm lower at 800 m. The original places
+  the particle below `h` on purpose, so that its next step is in the layer. The correction of a uniform wind is zero there, but here it has a rounding error
+  of up to some 1e-4 m in the registered case of 8 m/s. Two earlier versions failed the registered comparison of complete excursions in two of eight lanes, because the
+  particle stood above `h` after the correction: `h` itself on the MX150, and the next smaller binary32 number on WARP. The comparison and its bounds did not
+  change. The model top applies as before.
 - **State.** Along and across velocity, `w/sigw` and the sign keep their bits. The next step that starts in the layer goes on with them.
 - **Second wind.** The correction samples at the place that the turbulence has reached, as the original does after a step above the layer.
   In the layer it still samples at the place of the mean vertical wind only (#630).
@@ -74,7 +75,26 @@ base counter + `3 * 2^64 + s * N + logical index`, one block for each step and m
 
 ## Results
 
-@@RESULTS@@
+MX150, Vulkan, driver 582.42, debug build, revision `5f839f2a`. Fourteen tests passed, the four of #642 among them. The bounds are registered.
+
+| Comparison | Accepted | Wrong rules, each rejected |
+| --- | --- | --- |
+| R: velocities in the gate, 576 rows | all. `ux`, `vy` and `wp` have the bits of the original in 460, 462 and 504 rows | eleven variants of the ten registered rules, 36 to 288 rows each |
+| S: tropopause in both drivers, 40 rows | all | nearest column 30 rows, the other analysis 40 rows |
+| E: one interval in both drivers, 589 intervals in 15 runs | all, 489 with the fused and 100 with the separated kernels | state overwritten 72 of 72; no ground rule 24 of 24, without `h` in it 12 of 24; noise turned 72 of 72; noise not mirrored backward 18 and 22 of 28; no vertical noise 20 of 28 |
+| Complete excursions, 10 cases with 8 lanes | 252 steps above, 24 exits, 80 returns. Compared with the original: 164 steps above and 88 in the layer, 56 of them after a return. Mass closed | |
+| Numbers, 65,536 particles | all equal to an own host calculation of the registered address | number of the turbulence of the layer used again: 185 standard errors |
+| Their distribution, 15 statistics | 0.09 to 2.31 standard errors, bound 5 | |
+| Address in both drivers, 16 lanes, 3 steps | 48 of 48 steps in each direction | the block of the step before: 0 of 48 |
+| No tropopause, status 0 or 3, height NaN | the run ends, forward and backward | status not read: the step goes on |
+| Cohorts and slots, 65,536 particles | equal bits in order, shuffled, and split into partitions of 30,011 and 7,001 | |
+
+The wiring of the drivers was changed for a trial, one rule at a time. With the other analysis all 40 rows of S fail. With the number of the next step, or
+with the two words of the key exchanged, no step has the registered numbers.
+
+The excursions with a mean vertical wind through `h` are not compared in the layer: there the first step of the candidate differs (#630).
+
+**Native weather.** @@NATIVE@@
 
 ## Deterministic runs
 

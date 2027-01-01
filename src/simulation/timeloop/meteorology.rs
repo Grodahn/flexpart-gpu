@@ -13,9 +13,10 @@ use crate::gpu::{
     GpuContext, SurfaceFieldBuffer,
 };
 use crate::gpu::{
-    shared_height::PreparedSharedHeightUv,
+    shared_height::{PreparedBuffer, PreparedSharedHeightUv},
     shared_height_density::{PreparedSharedHeightDensity, SharedHeightDensityIdentity},
     shared_height_w::PreparedSharedHeightW,
+    tropopause::{PreparedTropopause, TROPOPAUSE_ALGORITHM_ID},
 };
 use crate::meteorology::{
     temporal::{RequestedSampleTime, ValidatedTemporalSeries},
@@ -97,6 +98,10 @@ pub struct CanonicalMeteorologyIdentity {
     /// them (#113).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub pbl_surface: Option<[FieldId; PBL_SURFACE_FIELDS.len()]>,
+    /// Derivation of the tropopause height from the same sources; absent unless the run asked for it
+    /// (#643).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tropopause: Option<&'static str>,
 }
 
 /// Caller-owned, canonical-valid source pair and its exact derived #30 geometry.
@@ -133,6 +138,7 @@ struct PreparedCanonicalVector {
     uv: [Arc<PreparedSharedHeightUv>; 2],
     w: [Arc<PreparedSharedHeightW>; 2],
     density: Option<[Arc<PreparedSharedHeightDensity>; 2]>,
+    tropopause: Option<[Arc<PreparedTropopause>; 2]>,
 }
 
 impl PreparedCanonicalVector {
@@ -141,13 +147,17 @@ impl PreparedCanonicalVector {
         fn same<T>(a: &[Arc<T>; 2], b: &[Arc<T>; 2]) -> bool {
             a.iter().zip(b).all(|(a, b)| Arc::ptr_eq(a, b))
         }
-        same(&self.uv, &other.uv)
-            && same(&self.w, &other.w)
-            && match (&self.density, &other.density) {
+        fn same_optional<T>(a: Option<&[Arc<T>; 2]>, b: Option<&[Arc<T>; 2]>) -> bool {
+            match (a, b) {
                 (Some(own), Some(other)) => same(own, other),
                 (None, None) => true,
                 _ => false,
             }
+        }
+        same(&self.uv, &other.uv)
+            && same(&self.w, &other.w)
+            && same_optional(self.density.as_ref(), other.density.as_ref())
+            && same_optional(self.tropopause.as_ref(), other.tropopause.as_ref())
     }
 }
 
@@ -221,11 +231,13 @@ impl<'source> CanonicalMeteorologyBracket<'source> {
                 motion_provenance: [motions[0].clone(), motions[1].clone()],
                 density: None,
                 pbl_surface: None,
+                tropopause: None,
             },
             prepared_vector: Some(PreparedCanonicalVector {
                 uv,
                 w,
                 density: None,
+                tropopause: None,
             }),
             pbl_surface: None,
             sources,
@@ -259,6 +271,26 @@ impl<'source> CanonicalMeteorologyBracket<'source> {
         Ok(self)
     }
 
+    /// [`Self::with_tropopause`] with declared heights and status of both analyses, for a test.
+    #[cfg(test)]
+    pub(crate) fn with_test_tropopause(
+        self,
+        context: &GpuContext,
+        columns: [(&[f32], &[u32]); 2],
+    ) -> Self {
+        let vector = self.prepared_vector.as_ref().expect("prepared winds");
+        let density = vector.density.as_ref().expect("air density");
+        let prescribed = [0, 1].map(|i| {
+            let (heights, status) = columns[i];
+            let source = density[i].test_source();
+            Arc::new(PreparedTropopause::test_prescribed(
+                context, source, heights, status,
+            ))
+        });
+        self.with_tropopause(prescribed)
+            .expect("declared tropopause")
+    }
+
     /// Take the PBL grids that were derived from the same two analyses (#113, #667).
     ///
     /// Only a run with turbulence asks for them. The drivers then read no host surface field. A
@@ -282,6 +314,39 @@ impl<'source> CanonicalMeteorologyBracket<'source> {
             prepared,
         )?);
         self.identity.pbl_surface = Some(PBL_SURFACE_FIELDS);
+        Ok(self)
+    }
+
+    /// Add the tropopause height of the same two analyses (#643).
+    ///
+    /// Only the turbulence above the mixing height reads it. Without it the device refuses the first
+    /// particle that starts a step there. A column without a tropopause is admitted: the device checks
+    /// the status of each column that a particle reads.
+    /// # Errors
+    /// Rejects a bracket without prepared winds, fields that were not derived from exactly its U/V
+    /// owners, and fields whose device status nobody has read.
+    pub fn with_tropopause(
+        mut self,
+        tropopause: [Arc<PreparedTropopause>; 2],
+    ) -> Result<Self, MeteorologyCompositionError> {
+        let vector = self
+            .prepared_vector
+            .as_mut()
+            .ok_or(MeteorologyCompositionError::Missing(
+                "prepared winds for the tropopause",
+            ))?;
+        if !tropopause.iter().zip(&vector.uv).all(|(t, uv)| t.uses(uv)) {
+            return Err(MeteorologyCompositionError::Incompatible(
+                "tropopause belongs to another prepared U/V member",
+            ));
+        }
+        if !tropopause.iter().all(|t| t.is_confirmed()) {
+            return Err(MeteorologyCompositionError::IncompletePreparation(
+                "tropopause height",
+            ));
+        }
+        vector.tropopause = Some(tropopause);
+        self.identity.tropopause = Some(TROPOPAUSE_ALGORITHM_ID);
         Ok(self)
     }
 
@@ -367,6 +432,7 @@ impl<'source> CanonicalMeteorologyBracket<'source> {
                 motion_provenance: [motions[0].clone(), motions[1].clone()],
                 density: None,
                 pbl_surface: None,
+                tropopause: None,
             },
             sources,
         })
@@ -493,6 +559,18 @@ impl<'source> CanonicalMeteorologyResources<'source> {
             .ok_or(MeteorologyCompositionError::Missing(
                 "prepared air density and its gradient",
             ))
+    }
+
+    /// Height and column status of the tropopause at the analysis that a step above the boundary layer
+    /// reads, if the bracket was built with it (#643).
+    ///
+    /// FLEXPART 11.2 takes the field `memind(1)` (interpol_mod.f90:1150): the analysis at or before the
+    /// step in the direction of time (getfields_mod.f90:155-187). That is the earlier one of the bracket
+    /// forward and the later one backward. It is no interpolation and not the nearer one.
+    pub(crate) fn tropopause(&self, is_backward: bool) -> Option<[&wgpu::Buffer; 2]> {
+        let vector = self.bracket.prepared_vector.as_ref()?;
+        let analysis = &vector.tropopause.as_ref()?[usize::from(is_backward)];
+        Some(analysis.resident().map(PreparedBuffer::read_only))
     }
 
     /// Canonical input of the PBL diagnosis, if the bracket was built with it (#113).

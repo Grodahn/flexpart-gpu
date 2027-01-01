@@ -1,5 +1,5 @@
-//! Boundary-layer values, density pair and start wind of the turbulence step at the particles
-//! (#113 P6, #625, #757).
+//! Boundary-layer values, density pair and start wind of the turbulence step at the particles, and the
+//! turbulent velocity of a step above the layer (#113 P6, #625, #757, #643).
 //!
 //! In each step, before the transport moves a particle, [`TurbulenceSampling::encode`] records
 //!
@@ -8,7 +8,8 @@
 //! 3. with canonical weather, the density sampler of #647 at the same lanes and time,
 //! 4. with canonical weather, the wind at the same lanes and time (`start_wind.rs`),
 //! 5. the gate, which refuses the step if an active particle has no valid sample. With a start wind
-//!    it also turns the turbulent velocity of each particle into that wind, for the transport only.
+//!    it also turns the turbulent velocity of each particle into that wind, for the transport only, and
+//!    gives a particle above the layer the velocities of `above_layer_turbulence.wgsl`.
 //!
 //! Both samplers mark a lane as valid in the same word, so one of them would hide that the other did
 //! not run. Therefore the samples are cleared in each step, and the gate also demands the values that
@@ -21,13 +22,15 @@
 //!
 //! The mixing height is the border of a regime and no wall (#642). The gate marks a particle that starts
 //! above it, and the kernels leave such a particle alone, as well as one that the wind has carried
-//! above it. The rule is in `turbulence_lane_inputs.wgsl`. Turbulence above the layer: #643.
+//! above it. The rule is in `turbulence_lane_inputs.wgsl`. With canonical weather, [`AboveLayerStep`] has
+//! what the step above the layer needs, and [`TurbulenceSampling::above_layer`] the two stages of the
+//! transport that know its vertical velocity (#643).
 //!
 //! The kernels read [`TurbulenceInputs`]. Two owners exist: this sampling, and
 //! [`PrescribedPblSamples`] for a test of a kernel alone. Neither exists in a run without
 //! turbulence.
 
-use super::advection_resident::ResidentTransportStatus;
+use super::advection_resident::{AboveLayerStages, AboveLayerTransport, ResidentTransportStatus};
 use super::meteorology::{
     resident::{
         uniform, QueryPass, ResidentQueryBatch, ResidentQueryBatchParts, ResidentQueryKernelParts,
@@ -41,12 +44,28 @@ use super::pbl_sample::{PblAnalyses, PblSampler, PblSamples};
 use super::{workgroups_1d, GpuBufferError, GpuContext, ParticleBuffers, PblBuffers};
 use crate::coords::GridDomain;
 use crate::meteorology::{temporal::TemporalBracket, HorizontalGrid, LongitudeDomain};
+use crate::particle_identity::LogicalParticlePopulation;
+use crate::physics::{LogicalPhiloxLayout, ParticlePhiloxProcess, PhiloxCounter, PhiloxKey};
 use std::cell::Cell;
 use std::sync::{mpsc, Arc};
 use wgpu::util::DeviceExt;
 
 /// Kernel source of the gate, retained for scientific execution hashes.
-pub const PBL_SAMPLE_GATE_SHADER: &str = include_str!("../shaders/pbl_sample_gate.wgsl");
+pub const PBL_SAMPLE_GATE_SHADER: &str = concat!(
+    include_str!("../shaders/philox_core.wgsl"),
+    include_str!("../shaders/hanna_profiles.wgsl"),
+    include_str!("../shaders/langevin_update.wgsl"),
+    include_str!("../shaders/above_layer_turbulence.wgsl"),
+    include_str!("../shaders/pbl_sample_gate.wgsl"),
+);
+/// Access of the storage bindings of the gate: `true` is read-only.
+const GATE_BINDINGS: [bool; 10] = [
+    false, true, false, false, false, true, false, true, true, true,
+];
+/// Words of the gate parameters, a uniform of each step.
+const GATE_PARAMETER_WORDS: usize = 16;
+/// Size of these parameters, for the memory plan.
+pub(crate) const GATE_UNIFORM_BYTES: u64 = GATE_PARAMETER_WORDS as u64 * WORD_BYTES;
 /// Finished workgroups of the gate and its refusal.
 const PERMIT_WORDS: u64 = 2;
 const WORD_BYTES: u64 = 4;
@@ -125,7 +144,7 @@ impl<'a> TurbulenceInputs<'a> {
         self.fatal_word
     }
 
-    /// Words between both components of the kept velocities, or 0 if the particles hold them.
+    /// Words between two components of the kept velocities, or 0 if the particles hold them.
     #[must_use]
     pub const fn pair_stride(&self) -> u32 {
         self.pair_stride
@@ -203,11 +222,11 @@ impl PrescribedPblSamples {
         }
     }
 
-    /// Keep the velocities (along, across) \[m/s\] in the lanes, as the gate of a run does.
+    /// Keep the velocities (along, across) \[m/s\] and w/sigw in the lanes, as the gate of a run does.
     #[cfg(test)]
-    pub(crate) fn with_kept_pairs(self, ctx: &GpuContext, pairs: &[[f32; 2]]) -> Self {
-        assert_eq!(pairs.len(), self.lanes, "one velocity pair for each lane");
-        let words: Vec<f32> = [0, 1]
+    pub(crate) fn with_kept_velocities(self, ctx: &GpuContext, pairs: &[[f32; 3]]) -> Self {
+        assert_eq!(pairs.len(), self.lanes, "the velocities of each lane");
+        let words: Vec<f32> = [0, 1, 2]
             .into_iter()
             .flat_map(|k| pairs.iter().map(move |pair| pair[k]))
             .collect();
@@ -251,11 +270,28 @@ pub(crate) struct DensitySource<'a> {
     pub(crate) time: MeteorologyTimeSelection,
 }
 
+/// What a particle above the boundary layer needs in a step (#643).
+#[derive(Clone, Copy)]
+pub(crate) struct AboveLayerStep<'a> {
+    /// Height and column status of the tropopause at the analysis at or before the start of the step in
+    /// the direction of time. Without it the gate refuses the first particle above the layer.
+    pub(crate) tropopause: Option<[&'a wgpu::Buffer; 2]>,
+    /// Length of the step, positive in both directions of time \[s\].
+    pub(crate) dt_seconds: f32,
+    /// Random identity of the run: key and counter before its first step.
+    pub(crate) philox_key: PhiloxKey,
+    pub(crate) philox_counter: PhiloxCounter,
+    /// Number of this step in the run.
+    pub(crate) step: u32,
+}
+
 /// Fields of a step with canonical weather. A run has the same ones in every step.
 #[derive(Clone, Copy, Default)]
 pub(crate) struct LaneFields<'a> {
     pub(crate) density: Option<DensitySource<'a>>,
     pub(crate) wind: Option<StartWindSource<'a>>,
+    /// Present exactly with the wind.
+    pub(crate) above_layer: Option<AboveLayerStep<'a>>,
 }
 
 /// Grids that the sampler reads in a step.
@@ -304,6 +340,11 @@ pub(crate) struct TurbulenceSampling {
     density: DensityLanes,
     wind: StartWindLanes,
     gate: QueryPass,
+    /// Transport stages of a run with canonical wind. The legacy transport knows no particle above h.
+    above_layer: Option<AboveLayerStages>,
+    /// Stand-in for the tropopause of a run without one. The gate does not read it.
+    no_tropopause: wgpu::Buffer,
+    grid_size: [u32; 2],
     permit: wgpu::Buffer,
     capacity: u32,
     /// Copy of the fatal word for a path whose steps no device audit checks.
@@ -389,6 +430,14 @@ impl TurbulenceSampling {
     ) -> Result<Self, MeteorologyCompositionError> {
         let capacity =
             u32::try_from(capacity).map_err(|_| invalid("turbulence sampling capacity"))?;
+        let extent = |n: usize| u32::try_from(n).map_err(|_| invalid("turbulence sampling grid"));
+        let limits = ctx.device.limits();
+        let bindings = GATE_BINDINGS.len() as u32;
+        if limits.max_storage_buffers_per_shader_stage < bindings {
+            return Err(MeteorologyCompositionError::Unsupported(
+                "turbulence on an adapter without 10 storage buffers per shader stage",
+            ));
+        }
         let samples = PblSamples::new(ctx, capacity)?;
         let buffer = |label, words: u64, usage| {
             ctx.device.create_buffer(&wgpu::BufferDescriptor {
@@ -405,12 +454,14 @@ impl TurbulenceSampling {
             samples,
             density: DensityLanes::new(ctx, capacity, has_density)?,
             wind: StartWindLanes::new(ctx, capacity, has_wind)?,
-            gate: QueryPass::new(
-                ctx,
-                "PBL sample gate",
-                &gate_source(),
-                &[false, true, false, false, false, true, false, true],
+            gate: QueryPass::new(ctx, "PBL sample gate", &gate_source(), &GATE_BINDINGS),
+            above_layer: has_wind.then(|| AboveLayerStages::new(ctx)).transpose()?,
+            no_tropopause: buffer(
+                "turbulence without a tropopause",
+                1,
+                wgpu::BufferUsages::STORAGE,
             ),
+            grid_size: [extent(grid.nx)?, extent(grid.ny)?],
             permit: buffer(
                 "turbulence permit",
                 PERMIT_WORDS,
@@ -481,20 +532,12 @@ impl TurbulenceSampling {
             encoder,
         )?;
         encoder.clear_buffer(&self.permit, 0, None);
-        let wind_workgroups = if self.wind.is_sampled() {
-            self.workgroups()
-        } else {
-            0
-        };
-        let params = uniform(
-            ctx,
-            &[
-                self.capacity,
-                active_count,
-                fatal_word(self.capacity),
-                wind_workgroups,
-            ],
-        );
+        let params = self.gate_parameters(particles, active_count, fields.above_layer.as_ref())?;
+        let params = uniform(ctx, &params);
+        let [tropopause, columns] = fields
+            .above_layer
+            .and_then(|step| step.tropopause)
+            .unwrap_or([&self.no_tropopause; 2]);
         self.gate.encode(
             ctx,
             &[
@@ -506,12 +549,76 @@ impl TurbulenceSampling {
                 self.density.values.values(),
                 self.wind.winds(),
                 self.wind.status(),
+                tropopause,
+                columns,
                 &params,
             ],
             self.gate_lanes(),
             encoder,
         );
         Ok(())
+    }
+
+    /// `Params` of `pbl_sample_gate.wgsl`.
+    fn gate_parameters(
+        &self,
+        particles: &ParticleBuffers,
+        active_count: u32,
+        above_layer: Option<&AboveLayerStep<'_>>,
+    ) -> Result<[u32; GATE_PARAMETER_WORDS], MeteorologyCompositionError> {
+        if above_layer.is_some() != self.wind.is_sampled() {
+            return Err(invalid(
+                "the step above the boundary layer belongs to canonical winds",
+            ));
+        }
+        let [nx, ny] = self.grid_size;
+        let mut words = [0; GATE_PARAMETER_WORDS];
+        words[..6].copy_from_slice(&[
+            self.capacity,
+            active_count,
+            fatal_word(self.capacity),
+            0,
+            nx,
+            ny,
+        ]);
+        let Some(step) = above_layer else {
+            return Ok(words);
+        };
+        words[3] = self.workgroups();
+        if !step.dt_seconds.is_finite() || step.dt_seconds <= 0.0 {
+            return Err(invalid("length of the step above the boundary layer"));
+        }
+        if let Some(buffers) = step.tropopause {
+            let bytes = u64::from(nx) * u64::from(ny) * WORD_BYTES;
+            if buffers.iter().any(|buffer| buffer.size() != bytes) {
+                return Err(invalid("tropopause of another grid"));
+            }
+            words[6] = 1;
+        }
+        // Diagnostic buffers address their slots, as the kernels of the layer do.
+        let identities = particles.logical_population();
+        let population = match identities {
+            Some(population) => population,
+            None => LogicalParticlePopulation::new(u64::from(self.capacity))
+                .map_err(|_| invalid("particle slots beyond the random numbers"))?,
+        };
+        let process = ParticlePhiloxProcess::AboveLayerTurbulence;
+        let layout = LogicalPhiloxLayout::new(population, process)
+            .map_err(|_| invalid("random numbers above the boundary layer"))?;
+        words[7] = identities.map_or(0, LogicalParticlePopulation::count);
+        words[8..10].copy_from_slice(&step.philox_key);
+        words[10] = step.dt_seconds.to_bits();
+        words[12..].copy_from_slice(&layout.step_counter(step.philox_counter, step.step));
+        Ok(words)
+    }
+
+    /// Stages and samples for the canonical transport of this step, after [`Self::encode`] in the same
+    /// encoder. Absent in a run with host winds.
+    pub(crate) fn above_layer(&self) -> Option<AboveLayerTransport<'_>> {
+        self.above_layer.as_ref().map(|stages| AboveLayerTransport {
+            stages,
+            pbl_samples: self.samples.values(),
+        })
     }
 
     /// Workgroups of a complete gate or wind sample. Both have one invocation for each slot and the
@@ -672,12 +779,82 @@ thread_local! {
         const { Cell::new(None) };
 }
 
+/// Random numbers that a run takes instead of its own ones, in the order of the table of the original:
+/// a step in the layer uses the entries 0 and 1 for the horizontal velocities and 3 to 6 for its four
+/// substeps, a step above the layer starts at entry 0.
+#[cfg(test)]
+pub(crate) type StepNumbers = [f32; 7];
+
+// Rows for (number of the step in the run) * (particles) + (slot), counted again from the first row at
+// the end. The gate and the kernels that are built next read them, for a run with counter zero. A run
+// builds several kernels, so the test clears it.
+#[cfg(test)]
+thread_local! {
+    pub(crate) static TEST_STEP_NUMBERS: std::cell::RefCell<Option<Vec<StepNumbers>>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+/// Put [`TEST_STEP_NUMBERS`] into a shader: `row` is the index of the row there. Each text of `uses` is
+/// replaced by the second one, in which `N[k]` is entry `k` of the row.
+#[cfg(test)]
+fn with_prescribed_numbers(source: String, row: &str, uses: &[(&str, &str)]) -> String {
+    TEST_STEP_NUMBERS.with_borrow(|numbers| {
+        let Some(numbers) = numbers else {
+            return source;
+        };
+        let mut source = source;
+        let row = format!("TEST_NUMBERS[({row}) % {}u][", numbers.len());
+        for (from, to) in uses {
+            assert_eq!(source.matches(from).count(), 1, "{from}");
+            source = source.replace(from, &to.replace("N[", &row));
+        }
+        let rows: Vec<_> = numbers
+            .iter()
+            .map(|row| {
+                let row = row.map(|number| format!("{number:?}"));
+                format!("array<f32, 7>({})", row.join(", "))
+            })
+            .collect();
+        let (count, rows) = (rows.len(), rows.join(", "));
+        source
+            + &format!(
+                "\nvar<private> TEST_NUMBERS: array<array<f32, 7>, {count}> = array({rows});"
+            )
+    })
+}
+
+/// [`with_prescribed_numbers`] for a kernel of the layer with four substeps, which takes two blocks of
+/// random numbers for each particle.
+#[cfg(test)]
+pub(super) fn with_prescribed_layer_numbers(source: String) -> String {
+    let uses = [
+        ("eta_uv.x", "N[0]"),
+        ("eta_uv.y", "N[1]"),
+        (
+            "eta_w01.x, eta_w01.y, eta_w23.x, eta_w23.y",
+            "N[3], N[4], N[5], N[6]",
+        ),
+    ];
+    with_prescribed_numbers(source, "params.counter0 / 2u + particle_id", &uses)
+}
+
 fn gate_source() -> std::borrow::Cow<'static, str> {
     #[cfg(test)]
-    if let Some((from, to)) = TEST_GATE_RULE.take() {
-        assert_eq!(PBL_SAMPLE_GATE_SHADER.matches(from).count(), 1, "{from}");
-        return PBL_SAMPLE_GATE_SHADER.replace(from, to).into();
+    {
+        let mut source = PBL_SAMPLE_GATE_SHADER.to_owned();
+        if let Some((from, to)) = TEST_GATE_RULE.take() {
+            assert_eq!(source.matches(from).count(), 1, "{from}");
+            source = source.replace(from, to);
+        }
+        let draw = "above_layer_numbers(counter_add(params.counter, stream_index), params.key)";
+        let prescribed = with_prescribed_numbers(
+            source,
+            "params.counter.x + lane",
+            &[(draw, "vec3<f32>(N[0], N[1], N[2])")],
+        );
+        return prescribed.into();
     }
+    #[cfg(not(test))]
     PBL_SAMPLE_GATE_SHADER.into()
 }
 
@@ -735,6 +912,10 @@ fn run_status_bytes(capacity: u32) -> u64 {
 #[cfg(test)]
 #[path = "turbulence_inputs_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "above_layer_gate_tests.rs"]
+mod above_layer_gate_tests;
 
 #[cfg(test)]
 #[path = "density_drift_tests.rs"]

@@ -44,6 +44,8 @@ impl LangevinDispatchKernel {
     pub fn new(ctx: &GpuContext) -> Self {
         let workgroup_size_x = runtime_workgroup_size(ctx, WorkgroupKernel::Langevin);
         let shader_source = render_shader_with_workgroup_size(SHADER_TEMPLATE, workgroup_size_x);
+        #[cfg(test)]
+        let shader_source = super::turbulence_inputs::with_prescribed_layer_numbers(shader_source);
         let shader = ctx.load_shader("langevin_shader", &shader_source);
         let bind_group_layout =
             ctx.device

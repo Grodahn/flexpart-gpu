@@ -6,15 +6,15 @@
 //! uploaded. Nothing else is uploaded and no height is derived again.
 //!
 //! Above the boundary layer the original reads the value at the grid point `int(x), int(y)` of the
-//! analysis at or before the time in the direction of integration, without interpolation. That
-//! belongs to the consumer (#643). See `docs/research/tropopause-height-651.md`.
+//! analysis at or before the time in the direction of integration, without interpolation. The consumer
+//! `above_layer_turbulence.wgsl` owns that rule (#643). See `docs/research/tropopause-height-651.md`.
 //!
 //! Encoding never submits, polls or downloads. Status of a column, written last:
 //! 0 = not executed, 1 = started, 2 = height is valid, 3 = invalid input, 4 = no tropopause.
 //!
 //! Status 4 is a fact about a column and no failure of the preparation: the original continues, and a
-//! particle may never read this column. The consumer (#643) must check the status of each column that
-//! it reads and end the run at one without status 2 (#737).
+//! particle may never read this column. The consumer checks the status of each column that it reads and
+//! ends the run at one without status 2 (#737).
 
 use super::{
     buffers::GpuBufferError,
@@ -255,6 +255,32 @@ impl TropopausePreparer {
         pass.dispatch_workgroups(parameters.columns.div_ceil(WORKGROUP_SIZE), 1, 1);
         drop(pass);
         Ok(output)
+    }
+}
+
+#[cfg(test)]
+impl PreparedTropopause {
+    /// Declared heights and status of an analysis, as if the device had derived and confirmed them.
+    pub(crate) fn test_prescribed(
+        ctx: &GpuContext,
+        source: &SharedHeightDensitySource,
+        heights: &[f32],
+        status: &[u32],
+    ) -> Self {
+        let buffer = |words: &[u8]| {
+            let descriptor = wgpu::util::BufferInitDescriptor {
+                label: Some("prescribed tropopause"),
+                contents: words,
+                usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_SRC,
+            };
+            PreparedBuffer::new(ctx.device.create_buffer_init(&descriptor))
+        };
+        Self {
+            source: source.clone(),
+            height: buffer(bytemuck::cast_slice(heights)),
+            status: buffer(bytemuck::cast_slice(status)),
+            missing: OnceLock::from(0),
+        }
     }
 }
 

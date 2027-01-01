@@ -334,6 +334,17 @@ impl WeatherBracket {
                 ))
             }
         };
+        let bracket = match (&lower.tropopause, &upper.tropopause) {
+            (None, None) => bracket,
+            (Some(lower), Some(upper)) => {
+                bracket.with_tropopause([Arc::clone(lower), Arc::clone(upper)])?
+            }
+            _ => {
+                return Err(MeteorologyCompositionError::Missing(
+                    "tropopause of one analysis",
+                ))
+            }
+        };
         match (&lower.pbl, &upper.pbl) {
             (None, None) => Ok(bracket),
             (Some(lower), Some(upper)) => {
@@ -523,27 +534,30 @@ impl<S: WeatherSource> WeatherStream<S> {
         Ok(self)
     }
 
-    /// Also derive u\*, 1/L, w\* and the mixing height of each analysis as FLEXPART 11.2 does (#667).
+    /// Also derive u\*, 1/L, w\*, the mixing height and the tropopause of each analysis as FLEXPART 11.2
+    /// does (#667, #651).
     ///
-    /// Only turbulence reads them. The derivation runs once for each prepared analysis, on its native
+    /// Only turbulence reads them. It also needs the tropopause, because any particle can get above the
+    /// mixing height (#643), so this includes [`Self::with_tropopause`]. The derivation runs once for each prepared analysis, on its native
     /// columns. Without this call the stream creates no pipeline, upload, buffer or dispatch for it and
     /// requires nothing more of the analyses. The plan of the cohorts must contain it, see
     /// [`MeteorologyResidency::with_pbl_surface`](super::cohort_plan::MeteorologyResidency::with_pbl_surface).
     ///
     /// # Errors
     /// Rejects a stream that has already prepared an analysis, and an unusable device.
-    pub fn with_pbl_surface(mut self) -> Result<Self, WeatherError> {
+    pub fn with_pbl_surface(self) -> Result<Self, WeatherError> {
         if !self.records.is_empty() || self.failed {
             return Err(WeatherError::LatePblRequest);
         }
-        let context = &self.context;
+        let mut this = self.with_tropopause()?;
+        let context = &this.context;
         let preparer = with_device_errors(&context.device, || PblSurfacePreparer::new(context));
-        self.pbl = Some(
+        this.pbl = Some(
             preparer
                 .map_err(MeteorologyCompositionError::ResidentDevice)
                 .map_err(WeatherError::Device)?,
         );
-        Ok(self)
+        Ok(this)
     }
 
     /// Also derive the tropopause height of each analysis as FLEXPART 11.2 does (#651).

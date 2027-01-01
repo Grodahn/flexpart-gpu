@@ -219,7 +219,7 @@ Under the MX150 lock set each of `FLEXPART_GPU_PROFILE`, `FLEXPART_GPU_PBL_CPU`,
 `FLEXPART_GPU_VALIDATION`, `FLEXPART_GPU_COMPACTION` and `FLEXPART_GPU_SOFTWARE` to 0.
 Run `standard-run simulate <workload> <FLEXPART_DATA_ROOT>/Prepared/ERA5/m1-scale-b-pbl-fluxes/dataset.json <new-output-directory>`.
 The retained run is under `target/release-650-native-smoke-admitted`. It demonstrates
-admission and lifecycle on real input. The run was repeated at `e27d742e` (with the same ledger and particle bytes).
+admission and lifecycle on real input. The run was repeated at `e27d742e` with the same ledger and particle bytes.
 The workload of #625 on the same dataset ends at step 0 with the error that names the release.
 
 For #151, regenerate the stable, neutral and unstable R2 candidate exports through

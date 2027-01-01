@@ -115,7 +115,8 @@ and all three cases stay `INPUT_EQUIVALENCE_NOT_DEMONSTRATED`.
 The [v3 sampling extension](r2-vertical-sampling-151.md) covers the higher stable seed-0 maxima from PR #841 and the original
 mixing-height endpoints and midpoints for all three cases.
 
-**If a candidate particle rises above the highest one of the original**, the gate reports missing samples of the original. Then:
+**If a candidate particle rises above the highest one of the original**, the gate reports missing samples of the original.
+[`trajectory_heights.py original`](trajectory-heights-151.md#procedure) writes the registration for steps 1 and 2 from the runs of the candidate. By hand:
 
 1. Copy the registration to a new folder with the next version. Append the highest particle of the candidate to `highest_particles_m` of the case.
    This number only selects heights.

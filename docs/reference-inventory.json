@@ -1628,6 +1628,17 @@
    "comparison": "Device readbacks of corpus-run at revision f8ca7728, judged by scripts/corpus/field_evidence.py with the registered rules (scripts/corpus/test_candidate_export.py). One realization, no scored run. vertical_coordinate is open in the stable case, representation_differences in all; no case is INPUT_EQUIVALENT."
   },
   {
+   "id": "CORPUS-TRAJECTORY-HEIGHTS-151",
+   "title": "Procedure for the sample heights that the particles of one run determine (#151): registration and tool qualification",
+   "kind": "paired_candidate_evidence",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "fixtures/corpus/trajectory-heights-151-v1/"
+   ],
+   "sha256": "32dfb62215dd9a7edc934c242e592c17fbec83503839db8e4dca4b5c3d34c46c",
+   "comparison": "Tool qualification on a revision that will change, judged by scripts/corpus/field_evidence.py with the registered rules (scripts/corpus/test_trajectory_heights.py). No final R2 evidence; no case is INPUT_EQUIVALENT."
+  },
+  {
    "id": "CORPUS-DEPO-007-008",
    "title": "Dry and wet deposition corpus cases (FLEXPART 11.2)",
    "kind": "full_executable",

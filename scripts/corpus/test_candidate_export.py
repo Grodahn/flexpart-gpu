@@ -15,6 +15,7 @@ import zipfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import candidate_export as export  # noqa: E402
+import r2_vertical_sampling  # noqa: E402
 
 gate, ROOT = export.gate, export.ROOT
 EVIDENCE = export.REGISTRATION.parent
@@ -203,6 +204,10 @@ class StoredEvidenceTest(unittest.TestCase):
                         self.assertFalse(run["is_input_equivalent"])
                         revisions.add((run["execution"]["revision"], run["execution"]["executable_sha256"]))
         self.assertEqual(len(revisions), 1, "both adapters used one executable")
+
+    def test_v3_original_sampling_gives_the_stored_comparison(self):
+        stored = r2_vertical_sampling.load(r2_vertical_sampling.REPORT)
+        self.assertEqual(r2_vertical_sampling.compare(raw_run=None), stored)
 
 
 if __name__ == "__main__":

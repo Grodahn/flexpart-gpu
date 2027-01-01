@@ -108,7 +108,7 @@ No registered rule refused a value.
 - **Stable, vertical:** particles of the candidate rise to 483.90 m, those of the original to 468.12 m. The original has no sample at 483.90 m and midway between it and the next lower knot. This is a missing
   observation, not a difference. It needed a new registered run of the original ([v3](r2-vertical-sampling-151.md)) and [samples of the candidate](trajectory-heights-151.md) at the same heights. The mixing height is 484.12 m, so other realizations of the stable
   and of the unstable case can also pass the highest height of the original, which lies below the mixing height in all three cases. Only realization 0 was judged.
-- **Representation:** the cases name open limitations. `INITIAL_TURBULENT_STATE` is real: the candidate starts at rest (#650). `DENSITY_GRADIENT_DRIFT` and
+- **Representation:** the cases name open limitations. `INITIAL_TURBULENT_STATE` is real in these exports: their candidate started at rest. Since [#650](release-initialization-650-handoff.md) a new export starts with turbulent velocities. `DENSITY_GRADIENT_DRIFT` and
   `CONVECTIVE_VELOCITY_SCALE` describe the default route of `corpus-run`. The canonical route has both since #625 and #667, but the case files
   say it for the case. A change there needs new hashes of the cases and belongs to the package that makes the canonical route the default.
 

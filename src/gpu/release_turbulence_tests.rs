@@ -171,6 +171,8 @@ fn test_release_turbulence_prescribed_profile_matches_original() {
         .map(|lines| grid_buffers(&context, lines))
         .collect();
     let mut counts = [0, 0];
+    let mut original_velocities = Vec::new();
+    let mut device_velocities = Vec::new();
     for line in ORIGINAL_OUTPUT
         .lines()
         .filter(|line| line.starts_with("P "))
@@ -206,10 +208,21 @@ fn test_release_turbulence_prescribed_profile_matches_original() {
             }
             assert_eq!(state.turb_w.to_bits(), float(row[21]).to_bits(), "{line}");
             assert_eq!(state.cbt, 1);
+            original_velocities.extend([19, 20, 21].map(|column| f64::from(float(row[column]))));
+            device_velocities.extend([state.turb_u, state.turb_v, state.turb_w].map(f64::from));
             assert_eq!(velocity(state), velocity(&payload[0]));
         }
     }
     assert_eq!(counts, [32, 48]);
+    if let Ok(revision) = std::env::var("FLEXPART_GPU_CANDIDATE_REVISION") {
+        report_prescribed_comparison(
+            &context,
+            revision,
+            &shader,
+            &original_velocities,
+            &device_velocities,
+        );
+    }
     let common = include_str!("../../fixtures/turbulence/release-state-635-v1/output.txt");
     let profiles = common
         .lines()
@@ -252,6 +265,73 @@ fn test_release_turbulence_prescribed_profile_matches_original() {
     println!(
         "RELEASE-650 prescribed profile: {counts:?}, {:?}",
         GpuAdapterEvidence::from_context(&context)
+    );
+}
+
+/// Bind the registered P rows to the shader that consumes their prescribed noise.
+fn report_prescribed_comparison(
+    context: &GpuContext,
+    revision: String,
+    shader: &str,
+    original: &[f64],
+    candidate: &[f64],
+) {
+    use crate::content_digest::sha256_hex;
+    use crate::gpu::evidence::{
+        compare_finite_values, ComparisonPolicy, GpuCalculationEvidence, GpuCalculationPath,
+        GpuCandidateEvidence, GpuEvidenceSchema, GpuExecutionEvidence, GpuExecutionStatus,
+        PinnedOracleEvidence,
+    };
+
+    let original_receipt: serde_json::Value = serde_json::from_str(include_str!(
+        "../../fixtures/turbulence/release-ensemble-650-v1/oracle.json"
+    ))
+    .unwrap();
+    let inputs = serde_json::json!({
+        "registered_profiles_sha256": sha256_hex(ORIGINAL_INPUT.as_bytes()),
+        "prescribed_numbers_source_sha256": sha256_hex(ORIGINAL_OUTPUT.as_bytes()),
+        "section": "P",
+    });
+    let evidence = GpuCalculationEvidence {
+        schema: GpuEvidenceSchema::default(),
+        case_id: "RELEASE-650-P".into(),
+        candidate: GpuCandidateEvidence {
+            implementation_id: "turbulent-release-with-prescribed-normals".into(),
+            revision,
+            shader_sha256: sha256_hex(shader.as_bytes()),
+            input_sha256: sha256_hex(&serde_json::to_vec(&inputs).unwrap()),
+        },
+        execution: GpuExecutionEvidence {
+            status: GpuExecutionStatus::Passed,
+            calculation_path: GpuCalculationPath::WgslDevice,
+            adapter: Some(GpuAdapterEvidence::from_context(context)),
+            failure: None,
+            skip_reason: None,
+        },
+        oracle: Some(PinnedOracleEvidence {
+            implementation_id: "FLEXPART-11.2 initialise_mod::init_particle, section P".into(),
+            revision: "d511c8cf8877a7fd1e57c48308706d0930687a62".into(),
+            executable_sha256: original_receipt["driver_executable_sha256"][0]
+                .as_str()
+                .unwrap()
+                .into(),
+            output_sha256: original_receipt["sha256"]
+                ["fixtures/turbulence/release-ensemble-650-v1/output.txt"]
+                .as_str()
+                .unwrap()
+                .into(),
+        }),
+        comparison: compare_finite_values(
+            original,
+            candidate,
+            ComparisonPolicy::new(0.0, 1e-4).unwrap(),
+        )
+        .unwrap(),
+    };
+    evidence.require_paired_pass().unwrap();
+    println!(
+        "RELEASE-650 PAIRED {}",
+        serde_json::to_string(&evidence).unwrap()
     );
 }
 

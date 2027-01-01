@@ -37,11 +37,14 @@ at that boundary is refused. No adaptive first-step proposal was added.
 | Check | Command or retained artifact | Progress |
 | --- | --- | --- |
 | Frozen phase-1 registration and negative controls | `python scripts/turbulence/test_release_ensemble.py` | Eight offline tests passed |
-| Arithmetic, range, release-pair transport, lane and partition identity | `cargo test --lib release_turbulence -- --nocapture --test-threads=1` | MX150: 48 within-PBL original rows, 32 above-PBL refusals, logical slot/partition control, 48 production releases and 256 continued displacements passed |
+| Arithmetic, range, release-pair transport, lane and partition identity | `cargo test --lib release_turbulence -- --nocapture --test-threads=1` | MX150 and Lavapipe: 48 within-PBL original rows, nine #635 releases, 32 above-PBL refusals, negative controls, logical slot/partition control, 48 production releases and 256 continued displacements |
 | Registered distribution and #739 atoms | Capture and evaluator below | See results below |
-| Production driver regression | `cargo test --lib gpu::meteorology::advection_production_tests -- --nocapture --test-threads=1` | MX150: 91 passed, 49 failed. Shared legacy-start fixtures need explicit prescribed-state admission or canonical release input |
+| Production driver regression | `cargo test --lib gpu::meteorology::advection_production_tests -- --nocapture --test-threads=1` | MX150 normal mode: 141 passed after moving independent transport controls to explicit test-only prescribed starts. The focused release checks and #308 verified injection pass in all three modes. |
 | Independent software WGSL | Repeat focused qualification on Lavapipe Vulkan | Passed on llvmpipe, Mesa 25.0.7-2+deb13u1 |
-| Deterministic base regression | Compare four existing frozen M2 Stage B workloads and dispatch traces against the exact base | Pending |
+| Deterministic base regression | Compare four existing frozen M2 Stage B workloads and dispatch traces against the exact base | All four Stage B workloads and the #273 dispatch comparison passed on MX150. |
+| Production resource accounting | `cargo test --test cohort_plan_gpu test_cohort_plan_covers_device_memory_of_a_run_with_turbulence -- --nocapture` | MX150: passed for 20,000 and 43,680 particles |
+| Native weather smoke | `standard-run simulate`, #625 workload with fixed 10 m AGL release | MX150: complete, 10,000 particles over 6 h. [Evidence](../../fixtures/turbulence/release-ensemble-650-v1/device-results/native-smoke.json) |
+| Host verification | `cargo fmt --all -- --check`, `cargo clippy --locked --offline --lib`, navigation and CI coverage audits, #744 offline replay | Passed. Clippy emitted repository warnings. |
 | #744, #151 | Case-bound release distribution evidence, three regenerated R2 candidate exports and same-run vertical heights | Pending |
 
 The first displacement assertion initially failed because the fixture prescribed
@@ -73,6 +76,30 @@ implementation worktree, beside the capture logs. The recorded reference negativ
 controls remain part of the unmodified phase-1 calibration. Declaration of the key
 preceded both observations. No additional key or statistical retry was used.
 
+### Deterministic evidence
+
+The four frozen Stage B workloads (point, spread, spread-batches, and
+spread-device-budget) on dataset `m1-scale-b` completed on MX150 Vulkan driver 582.42.
+Base and candidate have identical particle and ledger files, production plans,
+cohort and batch execution, transport order, particle-step counts, and sampled
+device allocation and reservation peaks.
+[Comparison and receipt hashes](../../fixtures/turbulence/release-ensemble-650-v1/device-results/deterministic-stage-b.json).
+No Europe campaign was run.
+
+Build `m1-scale-run` with `cargo build --offline --locked --release --features eccodes --bin m1-scale-run`
+in both worktrees using the pinned [Windows ecCodes package](../windows-eccodes.md).
+From the checkout root and under the hardware lock, run:
+
+```text
+<runner> simulate fixtures/scale/deterministic-stage-b-<workload>-v1.json <prepared-b>/dataset.json <new-output-directory>
+```
+
+The local dataset was `FLEXPART_DATA_ROOT/Target/issue-579/windows-acceptance-cde1a048/prepared-b`.
+The [#273 dispatch receipt](../../fixtures/turbulence/release-ensemble-650-v1/device-results/deterministic-dispatch.json) also records identical trace, query and particle words, failure variant and ledger against the exact base. Run `cargo test --lib test_deterministic_forward_device_dispatch_and_repeatability -- --nocapture` in both checkouts.
+
+The original receipts and logs are under `target/release-650-stage-b`. The output
+timings describe these deterministic runs and do not measure release initialization overhead.
+
 ### Reproduction
 
 Build before acquiring the hardware lock. The test binary path is printed by Cargo.
@@ -95,14 +122,26 @@ For the independent software capture use the same commands with
 
 ### Outstanding production and input evidence
 
-The legacy-start driver fixtures cover the mass ledger, transport ordering,
-horizontal frame, PBL boundaries and backward continuations. Preserve their
-assertions. Give them an explicit validation-only way to supply their prescribed
-initial state, or migrate those whose assertion depends on an actual release to
-admitted canonical weather. Keep the public production refusal and preserve historical
-M1 bindings and M2 registrations. Run the existing normal, validation and compaction
-matrices and their audits. Also run the frozen Stage B point, spread, spread-batches
-and spread-device-budget workloads on both revisions.
+The initial driver run recorded 49 failures where independent fixtures entered
+the stricter release admission. The rerun kept those assertions and supplied
+their existing initial states through explicit test-only admission. The #308
+integration now derives canonical PBL inputs and leaves an outgoing interval
+for the same final release at +4 s. The release time, mass, per-ID coordinates
+and fresh/persisted byte comparisons retain their assertions.
+
+Repeat the full hosted software matrices and audits before merge. The ignored
+#459 timeout target still needs its prescribed backward production setup resolved
+with #113. No backward or multi-cohort operational claim is made. A turbulent
+release at the terminal ledger-only boundary is refused on this route.
+
+To reproduce the native smoke, use the `workload` in `device-results/native-smoke.json`
+as the workload file. Build the runner with
+`cargo build --offline --locked --release --features eccodes --bin standard-run`.
+Under the MX150 lock set each of `FLEXPART_GPU_PROFILE`, `FLEXPART_GPU_PBL_CPU`,
+`FLEXPART_GPU_VALIDATION`, `FLEXPART_GPU_COMPACTION` and `FLEXPART_GPU_SOFTWARE` to 0.
+Run `standard-run simulate <workload> <FLEXPART_DATA_ROOT>/Prepared/ERA5/m1-scale-b-pbl-fluxes/dataset.json <new-output-directory>`.
+The retained run is under `target/release-650-native-smoke-admitted`. It demonstrates
+admission and lifecycle on real input.
 
 For #151, regenerate the stable, neutral and unstable R2 candidate exports through
 `corpus-run --canonical-weather` at the new candidate revision. First obtain each

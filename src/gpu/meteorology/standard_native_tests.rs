@@ -912,10 +912,13 @@ fn test_standard_native_release_turbulence_refuses_above_pbl_before_output() {
         .unwrap();
     let owners = Arc::clone(prepared.resources());
     drop(prepared);
-    let queued =
-        pollster::block_on(driver.run_timestep(owners.as_ref(), &ForwardStepForcing::default()))
-            .unwrap();
-    assert_eq!(queued.released_count, 1);
+    match pollster::block_on(driver.run_timestep(owners.as_ref(), &ForwardStepForcing::default())) {
+        Ok(queued) => assert_eq!(queued.released_count, 1),
+        Err(TimeLoopError::MassLedgerRejected {
+            code: 1, step: 0, ..
+        }) => {}
+        Err(other) => panic!("expected device refusal of the release, got {other:?}"),
+    }
     pollster::block_on(driver.download_last_release()).expect_err("release above mixing height");
     pollster::block_on(driver.finalize()).expect_err("no result from a refused release step");
 }

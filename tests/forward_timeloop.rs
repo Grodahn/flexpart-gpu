@@ -793,6 +793,10 @@ fn test_forward_timeloop_preparation_errors_preserve_release_and_retry_state() {
 #[test]
 fn test_forward_timeloop_verified_release_injection_production() {
     use flexpart_gpu::config::SpeciesConfig;
+    use flexpart_gpu::gpu::meteorology::pbl_surface::preparation::{
+        PblSurfacePreparer, PblSurfaceSource,
+    };
+    use flexpart_gpu::gpu::shared_height_density::SharedHeightDensitySource;
     use flexpart_gpu::gpu::{shared_height::*, shared_height_w::*};
     use flexpart_gpu::meteorology::{
         vertical::*, FieldId, SignConvention, Snapshot, TemporalKind, Unit, VerticalStaggering,
@@ -886,9 +890,10 @@ fn test_forward_timeloop_verified_release_injection_production() {
         .iter()
         .flat_map(|r| &r.lanes)
         .all(|lane| lane.relative_residual <= 1e-6));
+    // The last release still belongs to +4 s. Give that release an outgoing transport interval.
     let config = ForwardTimeLoopConfig {
         start_timestamp: "20240101000000".into(),
-        end_timestamp: "20240101000004".into(),
+        end_timestamp: "20240101000006".into(),
         timestep_seconds: 2,
         transport_settling: Some(TransportSettlingConfig {
             species: species.clone(),
@@ -968,7 +973,7 @@ fn test_forward_timeloop_verified_release_injection_production() {
                 FieldId::WindV10m,
                 0.125,
                 SignConvention::PositiveNorthward,
-                surface_template,
+                surface_template.clone(),
             ),
         ] {
             field.id = id;
@@ -977,9 +982,24 @@ fn test_forward_timeloop_verified_release_injection_production() {
             field.values.fill(value);
             s.fields.push(field);
         }
+        for (id, value) in [
+            (FieldId::SurfaceStressEastward, 0.2),
+            (FieldId::SurfaceStressNorthward, 0.1),
+            (FieldId::SensibleHeatFlux, 32.0),
+            (FieldId::SurfaceSolarRadiation, 80.0),
+        ] {
+            let spec = flexpart_gpu::meteorology::FIELD_SPECS
+                .iter()
+                .find(|field| field.id == id)
+                .unwrap();
+            let mut field = surface_template.clone();
+            (field.id, field.unit, field.sign) = (id, spec.unit, spec.sign);
+            field.values.fill(value);
+            s.fields.push(field);
+        }
         s
     };
-    let snapshots = [snapshot(start), snapshot(start + 4)];
+    let snapshots = [snapshot(start), snapshot(start + 6)];
     let native = NativeVerticalMotion {
         kind: NativeVerticalMotionKind::PressureVelocityOmega,
         unit: NativeVerticalMotionUnit::PascalPerSecond,
@@ -1056,8 +1076,19 @@ fn test_forward_timeloop_verified_release_injection_production() {
                 .unwrap();
             Arc::new(wp.prepare(ctx, &s, &mut encoder).unwrap())
         });
+        let pbl_preparer = PblSurfacePreparer::new(ctx);
+        let pbl = [0, 1].map(|i| {
+            let columns =
+                SharedHeightDensitySource::upload(ctx, &snapshots[i], views[i], Arc::clone(&uv[i]))
+                    .unwrap();
+            let source = PblSurfaceSource::upload(ctx, &snapshots[i], &columns).unwrap();
+            Arc::new(pbl_preparer.prepare(ctx, source, &mut encoder).unwrap())
+        });
         ctx.queue.submit(Some(encoder.finish()));
         let density = bracket_density::prepared_density(ctx, snapshots.each_ref(), views, &uv);
+        for analysis in &pbl {
+            pollster::block_on(analysis.release_native_uploads(ctx)).unwrap();
+        }
         let bracket = CanonicalMeteorologyBracket::from_shared_height_vector(
             snapshots.each_ref(),
             views,
@@ -1065,6 +1096,7 @@ fn test_forward_timeloop_verified_release_injection_production() {
             w,
         )
         .and_then(|bracket| bracket.with_air_density(density))
+        .and_then(|bracket| bracket.with_pbl_surface(pbl))
         .unwrap();
         let prepared = driver
             .prepare_canonical_meteorology(bracket, &mut slot)
@@ -1078,10 +1110,10 @@ fn test_forward_timeloop_verified_release_injection_production() {
             surface_t0: &surface,
             surface_t1: &surface,
             time_t0_seconds: start,
-            time_t1_seconds: start + 4,
+            time_t1_seconds: start + 6,
         };
         let mut observed = Vec::new();
-        for tick in [start, start + 2, start + 4] {
+        for tick in [start, start + 2, start + 4, start + 6] {
             let report = pollster::block_on(driver.run_timestep(&met, &forcing)).unwrap();
             let batch = pollster::block_on(driver.download_last_release()).unwrap();
             assert_eq!(report.released_count, batch.len());

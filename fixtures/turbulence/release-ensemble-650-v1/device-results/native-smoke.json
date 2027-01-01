@@ -1,0 +1,132 @@
+{
+  "state": "COMPLETE",
+  "adapter": {
+    "adapter_class": "hardware_gpu",
+    "backend": "vulkan",
+    "device_id": 7312,
+    "device_type": "discrete_gpu",
+    "driver": "NVIDIA",
+    "driver_info": "582.42",
+    "name": "NVIDIA GeForce MX150",
+    "software_fallback_requested": false,
+    "vendor_id": 4318
+  },
+  "executable_sha256": "db71a951f18417838f6d4f9d917e0a2f38d6511b36d3f7ba1acca1ed66f2d785",
+  "dataset": {
+    "analyses_of_the_run": 3,
+    "grid": {
+      "dx_deg": 0.25,
+      "dy_deg": 0.25,
+      "longitude_domain": "minus180_to180",
+      "nx": 121,
+      "ny": 81,
+      "xlon0_deg": -10.0,
+      "ylat0_deg": 40.0
+    },
+    "identity": {
+      "dataset_sha256": "e3fd201b16a20b62452e1b8561ceb28df5dbb7fe1f6882f266a33c1921aa57b2",
+      "id": "m1-scale-b-pbl-fluxes"
+    },
+    "model_levels": 137
+  },
+  "final_state": {
+    "active": 10000,
+    "active_mass_kg": 1000.0000149011612,
+    "height_m_agl": {
+      "maximum": 2915.375732421875,
+      "median": 520.3887329101562,
+      "minimum": 0.0130767822265625
+    },
+    "particles": 10000,
+    "with_turbulent_velocity": 10000
+  },
+  "ledger.json": {
+    "bytes": 17681,
+    "sha256": "7a8eb6a0458960c7e68c0e154ea3de742b4065c7d6b7ae3b3d8df602f114c316"
+  },
+  "particles.bin": {
+    "bytes": 960000,
+    "sha256": "05166cd2f7b71e738635bd5ef2f04877718612c9c989c07c02e7db98f21e596f"
+  },
+  "mass_balance_at_the_end": {
+    "species": [
+      {
+        "airborne_kg": 1000.0000149011612,
+        "decayed_kg": 0.0,
+        "dry_kg": 0.0,
+        "horizontal_exit_kg": 0.0,
+        "injected_kg": 1000.0000149011612,
+        "maximum_age_exit_kg": 0.0,
+        "minimum_mass_and_maximum_age_exit_kg": 0.0,
+        "minimum_mass_exit_kg": 0.0,
+        "wet_kg": 0.0
+      }
+    ],
+    "total": {
+      "airborne_kg": 1000.0000149011612,
+      "decayed_kg": 0.0,
+      "dry_kg": 0.0,
+      "horizontal_exit_kg": 0.0,
+      "injected_kg": 1000.0000149011612,
+      "maximum_age_exit_kg": 0.0,
+      "minimum_mass_and_maximum_age_exit_kg": 0.0,
+      "minimum_mass_exit_kg": 0.0,
+      "wet_kg": 0.0
+    }
+  },
+  "scope": "Six-hour native ERA5 production smoke, using the #625 workload with fixed 10 m AGL release.",
+  "candidate_revision": "9e2df633f20549c7c3ccdf9ba9522e296755ae39",
+  "receipt_sha256": "2ee9da1c4423797fd2a8b0783da0c69fedd020b8fcd0358fe02e80120f62a8f5",
+  "workload_sha256": "a93d22f829e378b71e945df574ebf5c24e2a7399329e45469de8cfc812f2fd27",
+  "workload": {
+    "schema": "flexpart-gpu.standard-workload.v1",
+    "id": "M3-STAGE-B-650-WITHIN-PBL-SMOKE",
+    "simulation": {
+      "dataset": {
+        "id": "m1-scale-b-pbl-fluxes",
+        "dataset_sha256": "e3fd201b16a20b62452e1b8561ceb28df5dbb7fe1f6882f266a33c1921aa57b2"
+      },
+      "start_utc": "1994-10-24T09:00:00Z",
+      "end_utc": "1994-10-24T15:00:00Z",
+      "dt_seconds": 900,
+      "physics": {
+        "model": "gaussian_pbl_turbulence",
+        "x_displacement_scaling": "stage_local_latitude",
+        "density_drift": "sampled_at_particle",
+        "vertical_substeps": 4,
+        "philox_key": [
+          3737844653,
+          305419896
+        ]
+      },
+      "particles": 10000,
+      "mass_kg": 1000.0,
+      "species": {
+        "file": "fixtures/corpus/fortran/ADV-ANA-001/SPECIES/SPECIES_024",
+        "sha256": "bca206e6b79baefbad0478d0e95ae21ef50a5958ee0463df159d3d0a63386020"
+      },
+      "release": {
+        "id": "DOMAIN-BOX-PBL",
+        "lon_deg": [
+          -6.0,
+          14.0
+        ],
+        "lat_deg": [
+          43.0,
+          57.0
+        ],
+        "z_m_agl": [
+          10.0,
+          10.0
+        ],
+        "sampling_seed": 113
+      }
+    },
+    "resources": {
+      "host_budget_bytes": 4000000000,
+      "host_reserve_bytes": 1000000000,
+      "gpu_budget_bytes": 1500000000,
+      "gpu_reserve_bytes": 600000000
+    }
+  }
+}

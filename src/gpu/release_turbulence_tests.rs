@@ -405,3 +405,71 @@ fn test_release_turbulence_capture_registered_ensemble() {
     });
     println!("RELEASE-650 CAPTURE {metadata}");
 }
+
+#[test]
+fn test_release_turbulence_rejects_wrong_profile_and_components() {
+    let context = pollster::block_on(GpuContext::new()).expect("required WGSL adapter");
+    let lines: Vec<_> = ORIGINAL_INPUT.lines().skip(17).take(8).collect();
+    let grids = grid_buffers(&context, &lines);
+    let row: Vec<_> = ORIGINAL_OUTPUT
+        .lines()
+        .find(|line| line.starts_with("P 6 "))
+        .unwrap()
+        .split_whitespace()
+        .collect();
+    let epoch = row[3].parse::<i32>().unwrap();
+    let released = particle(0, float(row[4]), float(row[5]), float(row[6]), epoch);
+    let mut words = params(1, 0, 1, 1, u32::try_from(epoch).unwrap());
+    [words[16], words[17], words[12]] =
+        [float(row[16]), float(row[17]), float(row[18])].map(f32::to_bits);
+    let prescribed = SHADER.replace(
+        "release_normals(particle.logical_id - 1u)",
+        "bitcast<vec3<f32>>(vec3<u32>(release.key, release.process_base.x))",
+    );
+    let expected = [float(row[19]), float(row[20]), float(row[21])];
+    for (name, correct, wrong) in [
+        (
+            "earlier profile",
+            "release.time.xyz",
+            "vec3<f32>(0.0, 1.0, 1.0)",
+        ),
+        (
+            "wrong horizontal scale",
+            "normal.x * hanna.sigu",
+            "normal.x * hanna.sigw",
+        ),
+        (
+            "swapped noise components",
+            "normal.x * hanna.sigu",
+            "normal.y * hanna.sigu",
+        ),
+        (
+            "physical vertical state",
+            "normal.z);",
+            "normal.z * hanna.sigw);",
+        ),
+    ] {
+        assert_eq!(prescribed.matches(correct).count(), 1);
+        let shader = prescribed.replace(correct, wrong);
+        let pipeline = QueryPass::new(
+            &context,
+            name,
+            &shader,
+            &[
+                false, true, true, true, true, true, true, true, true, false, false, true,
+            ],
+        );
+        let (particles, _, status) =
+            dispatch(&context, &pipeline, &grids, &[released], &[released], words);
+        assert_eq!(status[12], 0);
+        let actual = &particles[0];
+        let horizontal_matches = [actual.turb_u, actual.turb_v]
+            .into_iter()
+            .zip(expected)
+            .all(|(value, reference)| (value - reference).abs() <= 1e-4 * reference.abs());
+        assert!(
+            !horizontal_matches || actual.turb_w.to_bits() != expected[2].to_bits(),
+            "{name}"
+        );
+    }
+}

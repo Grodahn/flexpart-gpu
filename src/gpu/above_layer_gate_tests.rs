@@ -268,6 +268,9 @@ fn is_accepted(row: &Row, candidate: [f32; 3]) -> bool {
     })
 }
 
+/// Rows of prescribed numbers in one shader.
+const NUMBERS_PER_SHADER: usize = 48;
+
 /// Velocities of all rows, in their order, with the replaced text of the gate if there is one.
 fn run_rows(
     ctx: &GpuContext,
@@ -275,9 +278,17 @@ fn run_rows(
     rule: Option<(&'static str, &'static str)>,
 ) -> Vec<[f32; 3]> {
     let mut velocities = vec![[f32::NAN; 3]; rows.len()];
-    for dt_s in [1.0_f32, 75.0, 300.0, 900.0] {
+    let groups = [1.0_f32, 75.0, 300.0, 900.0].map(|dt_s| {
         let group: Vec<_> = (0..rows.len()).filter(|i| rows[*i].dt_s == dt_s).collect();
         assert_eq!(group.len(), 144);
+        (dt_s, group)
+    });
+    // The numbers are constants of the shader. The compiler of DX12 does not accept 144 rows of them.
+    let parts = groups.iter().flat_map(|(dt_s, group)| {
+        let parts = group.chunks(NUMBERS_PER_SHADER);
+        parts.map(|part| (*dt_s, part.to_vec()))
+    });
+    for (dt_s, group) in parts {
         let numbers = group.iter().map(|i| {
             let [first, second, third] = rows[*i].numbers;
             [first, second, third, 9.0, 9.0, 9.0, 9.0]

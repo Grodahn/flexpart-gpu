@@ -798,7 +798,7 @@ fn test_above_layer_driver_rejects_the_registered_wrong_rules() {
             "no-ground-rule",
             "above-ground",
             height(
-                "return min(below_mixing_height_m, -height_m);",
+                "return min(mixing_height_m * BELOW_MIXING_HEIGHT, -height_m);",
                 "return height_m;",
             ),
         ),
@@ -806,7 +806,7 @@ fn test_above_layer_driver_rejects_the_registered_wrong_rules() {
             "ground rule without the mixing height",
             "above-ground",
             height(
-                "return min(below_mixing_height_m, -height_m);",
+                "return min(mixing_height_m * BELOW_MIXING_HEIGHT, -height_m);",
                 "return -height_m;",
             ),
         ),

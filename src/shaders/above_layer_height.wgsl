@@ -7,19 +7,20 @@
 // turbulence has reached, because the original stores the position before it samples again.
 //
 // The original writes min(h - 1e-9, -z), so a particle mirrored up to h is in the layer at its next
-// step. The largest binary32 number below h stands for h - 1e-9. With h itself the rounding of the
-// correction could put the particle above h (docs/research/above-layer-transport-643.md).
+// step. h (1 - 2^-20) stands for h - 1e-9: the rounding error of the correction must not put the
+// particle above h (docs/research/above-layer-transport-643.md).
 //
 // `pbl_sample_gate.wgsl` marks these particles by a negative mixing height and puts their vertical
 // turbulent velocity [m/s] into `turb_w` for the transport. Every other particle moves as in
 // `mean_wind_height.wgsl`; its turbulence acts after the transport.
+const BELOW_MIXING_HEIGHT: f32 = 1.0 - 1.0 / 1048576.0;
+
 @group(0) @binding(PBL_SAMPLES_BINDING) var<storage, read> pbl_samples: array<vec4<f32>>;
 
 fn mirrored_at_ground(height_m: f32, mixing_height_m: f32) -> f32 {
     // An invalid height must not become a valid one here. Both stages refuse it.
     if (!finite(height_m) || height_m >= 0.0) { return height_m; }
-    let below_mixing_height_m = bitcast<f32>(bitcast<u32>(mixing_height_m) - 1u);
-    return min(below_mixing_height_m, -height_m);
+    return min(mixing_height_m * BELOW_MIXING_HEIGHT, -height_m);
 }
 
 fn predicted_height(lane: u32, start_m: f32, wind_m_s: f32) -> f32 {

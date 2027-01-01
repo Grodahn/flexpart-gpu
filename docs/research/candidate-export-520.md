@@ -40,7 +40,7 @@ A run needs a checkout without changed tracked files, whose revision it records 
 know the revision of its own build. It compares the seven files that decide what is read with the text that was compiled in, and refuses a
 difference. For all other files the build has to follow the checkout, as for every other candidate evidence.
 
-**More heights.** The highest particle needs a sample of its own, and its height is known after the run only. [A second run](trajectory-heights-151.md) gets such heights with
+**More heights.** The higher one of the two highest particles needs a sample of its own, and its height is known after the run only. [A second run](trajectory-heights-151.md) gets such heights with
 `--height-request` and names them in its receipt apart from the registered ones. The tool below refuses such a folder. Since then the receipt also has a digest of
 all positions of each step. The stored runs are older and have none.
 
@@ -105,7 +105,7 @@ State of each field with all registered rules, the same on both adapters and in 
 **No case is `INPUT_EQUIVALENT`.** "By rounding" means that the values differ from the original in the last digits, inside the bounds that were registered before.
 No registered rule refused a value.
 
-- **Stable, vertical:** particles of the candidate rise to 483.90 m, those of the original to 468.12 m. The original has no sample at 483.90 m and halfway below it. This is a missing
+- **Stable, vertical:** particles of the candidate rise to 483.90 m, those of the original to 468.12 m. The original has no sample at 483.90 m and midway between it and the next lower knot. This is a missing
   observation, not a difference. It needed a new registered run of the original ([v3](r2-vertical-sampling-151.md)) and [samples of the candidate](trajectory-heights-151.md) at the same heights. The mixing height is 484.12 m, so other realizations of the stable
   and of the unstable case can also pass the highest height of the original, which lies below the mixing height in all three cases. Only realization 0 was judged.
 - **Representation:** the cases name open limitations. `INITIAL_TURBULENT_STATE` is real: the candidate starts at rest (#650). `DENSITY_GRADIENT_DRIFT` and

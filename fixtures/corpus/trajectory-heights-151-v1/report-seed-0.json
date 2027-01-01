@@ -1,6 +1,6 @@
 {
  "schema": "flexpart-gpu.trajectory-heights-report.v1",
- "scope": "Sample coverage and gate results of these runs only. No other realization, adapter or revision, and no verdict about a case.",
+ "scope": "Sample coverage and gate results of these runs only. No other realization, adapter or revision, and no verdict about a case. The highest particle of the candidate is that at step starts and at the end of the run, not inside a step.",
  "procedure_registration_sha256": "63cf6568631ace579a83549678913bd4e0e499893d0e46adaf4d87c33765c6af",
  "runs": [
   {

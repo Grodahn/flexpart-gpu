@@ -194,6 +194,29 @@ class ProcedureTest(Folder):
                 runs.changes["plain"] = {name: DIGEST(0)}
                 self.refuse(f"differ in {name}", runs.write())
 
+    def test_a_plain_run_with_traces_of_an_observer_is_refused(self):
+        controls = {"has documents": lambda receipt: receipt["files"].update({"resolved_inputs/step_000.json": DIGEST(0)}),
+                    "plans an observer": lambda receipt: receipt["plan"]["resources"].append({"name": "observer_lanes"})}
+        for reason, change in controls.items():
+            with self.subTest(reason=reason):
+                root = Runs(self.folder / reason).write()
+                path = root / "plain" / STABLE / "run.json"
+                receipt = export.load(path)
+                change(receipt)
+                path.write_text(json.dumps(receipt), encoding="utf-8")
+                self.refuse(f"run without observation {reason}", root)
+
+    def test_a_discovery_run_without_positions_is_refused(self):
+        runs = Runs(self.folder / "runs")
+        runs.discovery.run["observation"]["step_positions_sha256"] = []
+        self.refuse("discovery run has no positions", runs.write())
+
+    def test_evidence_that_the_gate_cannot_bind_is_refused(self):
+        root = Runs(self.folder / "runs").write()
+        broken = dict.fromkeys(gate.FIELDS, ("integrity_error", "foreign artifact"))
+        with unittest.mock.patch.object(gate, "evaluate", lambda *_: broken):
+            self.refuse("the gate refuses the evidence of the discovery run.*foreign artifact", root)
+
     def test_a_changed_sample_is_refused_or_judged(self):
         root = Runs(self.folder / "bytes").write()
         path = root / "observation" / STABLE / "resolved_inputs/step_003.json"
@@ -393,6 +416,7 @@ class StoredQualificationTest(Folder):
     def test_no_report_names_a_case_input_equivalent(self):
         for name in ("report-seed-0.json", "report-seed-1.json"):
             report = export.load(EVIDENCE / name)
+            self.assertEqual(report["scope"], procedure.SCOPE)
             self.assertEqual(report["procedure_registration_sha256"], gate.text_sha256(procedure.REGISTRATION))
             for run in report["runs"]:
                 self.assertFalse(run["is_input_equivalent"])

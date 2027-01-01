@@ -1606,7 +1606,7 @@
    "paths": [
     "fixtures/corpus/trajectory-heights-151-v1/"
    ],
-   "sha256": "7896b41e77d9e4dfdfc9a17606fa59744324ca5ebed4be441465bab86c683032",
+   "sha256": "32dfb62215dd9a7edc934c242e592c17fbec83503839db8e4dca4b5c3d34c46c",
    "comparison": "Tool qualification on a revision that will change, judged by scripts/corpus/field_evidence.py with the registered rules (scripts/corpus/test_trajectory_heights.py). No final R2 evidence; no case is INPUT_EQUIVALENT."
   },
   {

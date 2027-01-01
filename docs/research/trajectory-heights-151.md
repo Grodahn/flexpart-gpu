@@ -1,7 +1,8 @@
 # Sample heights that the particles of a run determine (#151)
 
-The vertical check of #52 compares both programs at the highest particle and halfway below it, among other heights. These two heights are known
-after a run only. The candidate samples at heights that are fixed before the run, so both exports of the stable case in PR #841 lack them.
+The vertical check of #52 compares both programs at the higher one of their two highest particles, and midway between it and the next lower knot
+(stored height, release height or ground), among other heights. These two heights are known after a run only.
+The candidate samples at heights that are fixed before the run, so both exports of the stable case in PR #841 lack them.
 Every change of the production physics moves them again. This procedure obtains the samples without a new list of fixed heights.
 
 [Registration](../../fixtures/corpus/trajectory-heights-151-v1/registration.json), committed before the code and before the first new candidate value.
@@ -80,12 +81,24 @@ A difference ends the check. A required height without a sample ends it too. The
 | Other position in one step, other final particle, ledger or counter | the check |
 | Observer that changes the state | the check, against the run without observation |
 | Foreign executable in the observation run | the check |
-| Changed sample | the hash in the receipt. With a new hash: at a registered height the discovery run, at an added height only the rule of the gate |
+| Changed sample | the hash in the receipt. With a new hash: at a registered height the discovery run, at an added height the rule of the gate, see [the bound](#a-forged-value) |
 | Interpolated value in the discovery run | the list of heights. The rules of the gate would accept the value, so they cannot be this control |
 | Changed sample in an acquired original | the raw trace |
 
 The tests are in [`test_trajectory_heights.py`](../../scripts/corpus/test_trajectory_heights.py) with constructed runs, in `corpus-run` and in
 [`corpus_candidate_export_520.rs`](../../tests/corpus_candidate_export_520.rs).
+
+## A forged value
+
+Whoever can write the files and all their hashes can write false values. At a registered height the discovery run refuses them. At an added height
+the gate still bounds them: it compares each sample with the exact interpolation of the candidate's own stored levels (18 epsilon for density, gradient
+and wind, epsilon = 2^-23), and these levels have to equal those of the discovery run. In the review of PR #845 a forgery by 16 ulp passed and one by 64 ulp was
+refused, for density, gradient and U; the device itself is about 2 ulp from the exact interpolation. So a false value that passes is at most
+about 20 ulp wrong and cannot hide a physical difference. What is lost is the proof that the value was measured.
+
+**Rule for the final R2 evidence:** repeat the observation run with the same request, executable and adapter, and compare the hashes of all its documents.
+`run` into a second folder does this, because an equal discovery run gives an equal request. The folders `requests` and `observation` of both have to be
+equal in every byte (`diff -r`). A difference, also in the request, refuses the evidence. The qualification below has no such repetition.
 
 ## Result
 
@@ -114,7 +127,8 @@ One release executable of revision `af168b7b` (`22016a9a...`) on a GeForce MX150
   stage of the transport, are not read back. The export of the original contains its local steps. #630 has to look at this again.
 - Between the required heights nothing is measured. The midpoints test that both samplers are linear there.
 - The run without observation has no positions of single steps. Its witnesses are the final particles, the ledger and the counters.
-- Whoever can write the files and all their hashes can write false values. That values come from the device is shown by [the tests of the observer](candidate-export-520.md#why-these-are-device-values), not here.
+- A file cannot prove that its values were measured; [the bound](#a-forged-value) limits what a false one can hide.
+  That values come from the device is shown by [the tests of the observer](candidate-export-520.md#why-these-are-device-values), not here.
 - Above the mixing height of the original, particles are moved without the density pair that the observer samples. The gate asks for it there all the same. The report and a new
   registration name such heights. A rule for them belongs to #643 and #151.
 - The program compares only seven of its source files with the checkout (#520). Here the equal hash of the executable covers all three runs, but not the way from the revision to the executable.

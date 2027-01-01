@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Samples at the heights that only the particles of one run determine (#151).
 
-The vertical check of #52 needs both programs at the highest particle and halfway below it. These heights are known
-after a run. So one realization runs three times, and the last run also samples the heights that the second one showed:
+The vertical check of #52 needs both programs at the higher one of their two highest particles, and midway between it
+and the next lower knot (stored height, release height or ground). These heights are known after a run. So one
+realization runs three times, and the last run also samples the heights that the second one showed:
 
     trajectory_heights.py run --program target/release/corpus-run --output RUNS [--case ID] [--seed-index N]
     trajectory_heights.py original RUNS... --output FOLDER         only if the original lacks a sample
@@ -35,7 +36,8 @@ REQUEST_SCHEMA = ROOT / "schemas/height-request-v1.schema.json"
 WEATHER = ROOT / "fixtures/corpus/regional-weather-520-v1"
 KINDS = ("plain", "discovery", "observation")
 REFUSALS = (ValueError, KeyError, TypeError, AttributeError, OSError, subprocess.CalledProcessError)
-SCOPE = "Sample coverage and gate results of these runs only. No other realization, adapter or revision, and no verdict about a case."
+SCOPE = ("Sample coverage and gate results of these runs only. No other realization, adapter or revision, and no verdict about a case. "
+         "The highest particle of the candidate is that at step starts and at the end of the run, not inside a step.")
 
 
 def write(path, document):

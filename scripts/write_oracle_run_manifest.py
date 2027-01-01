@@ -25,6 +25,7 @@ import run_provenance as provenance
 from oracle_build_cache import atomic_json
 import oracle_release_build as release
 from oracle_ci_images import lock_path, locked_image
+from corpus import corpus_selection, revised_oracle_admission
 from oracle_environment import committed_build, require_committed_products, require_environment_build
 from oracle_reference import release_pin, require_run_reference, resolve_reference
 import oracle_seedable_release as seedable
@@ -476,12 +477,21 @@ def qualified_meteo(project, fixture, image, environment=None):
     return directory, inputs
 
 
+STOCHASTIC_ADMISSIONS = Path("docs/corpus-stochastic-admissions-11.2-v1.json")
+
+
 def require_seedable_case(project, case, selection):
     """Admit only input-locked cases under the unchanged #323 instrument."""
     seedable.contract(project, selection)
     if case == "WIND-UNI-002":
-        return
-    admission_path = project / "docs/corpus-stochastic-admissions-11.2-v1.json"
+        return None
+    index = json.loads((project / corpus_selection.INDEX).read_bytes())
+    if "superseded_cases" in index:
+        corpus_selection.reject_superseded(index, case)
+    if case in index.get("superseded_cases", {}).values():
+        revision = corpus_selection.oracle_case_revision(project, index, case, selection.version)
+        return revised_oracle_admission.read_admission(project, revision, selection)
+    admission_path = project / STOCHASTIC_ADMISSIONS
     admissions = json.loads(admission_path.read_bytes())
     entry = admissions["cases"].get(case)
     if (admissions["schema"] != "flexpart-gpu.corpus-stochastic-admissions.v1"
@@ -490,6 +500,7 @@ def require_seedable_case(project, case, selection):
             or entry["case_manifest_sha256"] != digest(project / f"fixtures/corpus/cases/{case}.json")
             or entry["fixture_sha256"] != tree_hashes(project / f"fixtures/corpus/fortran/{case}")):
         raise ValueError("seedable 11.2 instrument case is not qualified")
+    return None
 
 
 ENVIRONMENT_ADMISSION = "docs/corpus-stochastic-environment-admission-11.2-v1.json"
@@ -679,8 +690,7 @@ def qualified_corpus(args):
             raise ValueError("rejection control requires an invalid identity")
     fixture_case = args.fixture_case or args.case
     require_successor_case(project, args.case, fixture_case, selection)
-    if mode:
-        require_seedable_case(project, fixture_case, selection)
+    revision_admission = require_seedable_case(project, fixture_case, selection) if mode else None
     if args.case != fixture_case and not mode and fixture_case != "ADV-ANA-001":
         raise ValueError("stochastic successor requires explicit seedable mode")
     qualification_case = fixture_case == profile["qualified_corpus_case"]
@@ -718,6 +728,11 @@ def qualified_corpus(args):
         raise ValueError("qualified corpus execution requires fresh output directories")
     meteo, meteo_inputs = qualified_meteo(project, fixture, status["docker_image_id"], selection.environment)
     inputs = qualified_inputs(project, case, fixture, rundir, meteo, meteo_inputs, selection, metadata)
+    if revision_admission is not None:
+        _, native, admission_path, qualification_path = revision_admission
+        revised_oracle_admission.verify_native_inputs(case, native, inputs)
+        inputs[f"{case}/instrument/admission.json"] = digest(admission_path)
+        inputs[f"{case}/instrument/case_qualification.json"] = digest(qualification_path)
     manifest_in_container = "/workspace/flexpart-gpu/" + selection.manifest_path.relative_to(project).as_posix()
     script_in_container = "/workspace/flexpart-gpu/scripts/write_oracle_run_manifest.py"
     runtime_settings = dict(profile["runtime_environment"])
@@ -728,9 +743,8 @@ def qualified_corpus(args):
         inputs[f"{case}/instrument/contract.json"] = digest(project / seedable.CONTRACT)
         inputs[f"{case}/instrument/patch"] = instrument["identity"]["patch_sha256"]
         inputs[f"{case}/instrument/environment_admission.json"] = digest(project / ENVIRONMENT_ADMISSION)
-        if fixture_case != "WIND-UNI-002":
-            inputs[f"{case}/instrument/admission.json"] = digest(
-                project / "docs/corpus-stochastic-admissions-11.2-v1.json")
+        if fixture_case != "WIND-UNI-002" and revision_admission is None:
+            inputs[f"{case}/instrument/admission.json"] = digest(project / STOCHASTIC_ADMISSIONS)
     command = release_container(status["docker_image_id"], [
         (project, "/workspace/flexpart-gpu", True), (meteo, "/oracle-meteo", True),
         (build_dir / "artifacts", "/oracle-build", True),
@@ -794,6 +808,11 @@ exec /oracle-build/FLEXPART
     if instrument:
         seedable.validate_instrument(build_dir, instrument["identity"], build)
         require_instrument_environment(project, selection, metadata, build, instrument)
+        if revision_admission is not None:
+            if (inputs[f"{case}/instrument/admission.json"] != digest(admission_path)
+                    or inputs[f"{case}/instrument/case_qualification.json"] != digest(qualification_path)
+                    or revision_admission != require_seedable_case(project, fixture_case, selection)):
+                raise ValueError("revised case qualification changed during execution")
         kind = provenance.ORACLE_SEEDABLE
         strategy = {"id": "flexpart-11.2-validation-seed-offset", "version": 1,
                     "contract_sha256": inputs[f"{case}/instrument/contract.json"],

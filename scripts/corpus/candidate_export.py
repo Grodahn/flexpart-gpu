@@ -3,13 +3,16 @@
 
     candidate_export.py FOLDER... [--without-observer ROOT] [--output REPORT.json]
 
-Each FOLDER is the case folder of one run with ``--canonical-weather`` and ``--observe-resolved-inputs``.
+Each FOLDER is the case folder of one run on the canonical route with ``--observe-resolved-inputs``.
 :func:`check` refuses a folder that is not one complete run bound to the registration. :func:`report` then makes one
 record for every step, with all registered rules, and lets ``field_evidence.py`` decide each field. This module has no
 rule and no bound. A field counts as ``equivalent`` only if every step gives this result.
 
 A run with the heights of a height request (#151) holds more than the registered heights. Only ``trajectory_heights.py``
 reads such a folder, because it has the request. Here it is refused.
+
+Receipts of version 1 stay readable, with the verdict that they always had. They name neither build nor integration, so
+only a receipt of version 2 can be the input evidence of a scored run (:func:`write_record`, #520).
 
 With ``--without-observer`` each run is also compared with ``ROOT/<case>``, the same run without observation.
 
@@ -28,12 +31,12 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts/corpus"))
 
+import canonical_route as route  # noqa: E402
 import field_evidence as gate  # noqa: E402
 
 REGISTRATION = ROOT / "fixtures/corpus/candidate-export-520-v1/registration.json"
-RECEIPT_SCHEMA = "flexpart-gpu.corpus-canonical-run.v1"
+FIRST_RECEIPT_SCHEMA = "flexpart-gpu.corpus-canonical-run.v1"
 REPORT_SCHEMA = "flexpart-gpu.candidate-export-report.v1"
-EXECUTION = {"program", "revision", "executable_sha256", "runtime_adapter", "physics_profile_sha256"}
 f32 = gate.inputs.pbl.f32
 
 
@@ -82,19 +85,37 @@ def added_heights(observation, request):
     return heights
 
 
+def step_count(run):
+    """Transport steps that the receipt names."""
+    return run["transport_steps"] if run["schema"] == FIRST_RECEIPT_SCHEMA else run["integration"]["steps"]
+
+
+def check_receipt(run, registered, folder):
+    """The receipt names the registered route, case and dataset, and identifies its program."""
+    case_id = run.get("case_id")
+    if run.get("schema") != FIRST_RECEIPT_SCHEMA:
+        try:
+            route.check_receipt(run)
+        except route.RouteError as error:
+            raise ExportError(f"{folder}: {error}") from None
+        return
+    need(case_id in registered["cases"], f"{folder} is no canonical run of a registered case")
+    entry, execution = registered["cases"][case_id], run["execution"]
+    need(run["case_sha256"] == entry["case_sha256"], "the run used another version of the case")
+    need(run["dataset"] == {"id": entry["dataset_id"], "dataset_sha256": entry["dataset_sha256"]}, "the run used another dataset")
+    need(run["execution_path"] == registered["route"]["name"], "the run took another route")
+    need(set(execution) == route.EXECUTION_FIELDS and all(execution.values()) and execution["program"] == "corpus-run",
+         "the execution is not identified")
+
+
 def check(folder, request=None):
     """Receipt and documents of one run, in the order of the steps. ``request`` is the height request that it has to name."""
     folder, registered = Path(folder), registration()
     run = load(folder / "run.json")
-    case_id = run.get("case_id")
-    need(run.get("schema") == RECEIPT_SCHEMA and case_id in registered["cases"], f"{folder} is no canonical run of a registered case")
+    check_receipt(run, registered, folder)
+    case_id = run["case_id"]
     case, entry = load(ROOT / f"fixtures/corpus/cases/{case_id}.json"), registered["cases"][case_id]
-    need(run["case_sha256"] == entry["case_sha256"], "the run used another version of the case")
-    need(run["dataset"] == {"id": entry["dataset_id"], "dataset_sha256": entry["dataset_sha256"]}, "the run used another dataset")
     need(run["registration_sha256"] == gate.text_sha256(REGISTRATION), "the run belongs to another registration")
-    need(run["execution_path"] == registered["route"]["name"], "the run took another route")
-    need(set(run["execution"]) == EXECUTION and all(run["execution"].values()) and run["execution"]["program"] == "corpus-run",
-         "the execution is not identified")
 
     # The receipt is written last, with the hash of every other file.
     steps = case["integration"]["steps"]
@@ -113,7 +134,7 @@ def check(folder, request=None):
     need(seed["active_particles"] == case["release"]["particle_count"] and seed["budget_status"] == "closed", "the run lost particles")
 
     observation = run["observation"] or {}
-    need(run["transport_steps"] == steps == len(run["philox_counters"]) - 1, "the run has another number of steps than the case")
+    need(step_count(run) == steps == len(run["philox_counters"]) - 1, "the run has another number of steps than the case")
     expected = [{"step": step, "time_s": step * case["integration"]["dt_s"], "particles": case["release"]["particle_count"]}
                 for step in range(steps)]
     need(observation.get("steps") == expected, "not every step was observed with all particles")
@@ -122,7 +143,7 @@ def check(folder, request=None):
     for name, document in zip(names, documents):
         gate.validate(document, gate.RESOLVED_SCHEMA, name)
         need(document["side"] == "candidate" and document["execution"] == execution, f"{name} belongs to another execution")
-        need((document["case_id"], document["case_sha256"]) == (case_id, entry["case_sha256"]), f"{name} belongs to another case")
+        need((document["case_id"], document["case_sha256"]) == (case_id, run["case_sha256"]), f"{name} belongs to another case")
         need([sample["height_m"] for sample in document["samples"]] == heights, f"{name} has other sample heights")
         need(all(math.isfinite(value) and f32(value) == value for value in numbers(document)), f"{name} holds a number that is not binary32")
         need({**document, "samples": None} == {**documents[0], "samples": None}, f"{name} differs in more than the samples")
@@ -148,19 +169,48 @@ def require_passive(observed, plain):
     require_equal_runs(a, b)
 
 
+def rule_paths(case_id):
+    """Path of every artifact that does not depend on the run: the original of #151 and all registered rules."""
+    record = load(ROOT / f"fixtures/corpus/field-evidence-673-v1/{case_id}/record.json")
+    paths = {name: item["path"] for name, item in record["artifacts"].items()}
+    return paths | {name: path.relative_to(ROOT).as_posix() for name, path in gate.ROUNDING_RULES.items()}
+
+
+def original_document(case_id, folder=None):
+    return Path(folder or ROOT / "fixtures/corpus/original-resolved-151-v2").resolve() / f"{case_id}.json"
+
+
+def write_record(folder, target, original_folder=None):
+    """Write the record ``target`` for the input evidence of a scored run: the run in ``folder`` with its receipt.
+
+    The caller has checked the run. The record states no result. ``folder`` and an original outside of the repository
+    have to lie below the folder of the record, so that the evidence can move as a whole.
+    """
+    folder, target = Path(folder).resolve(), Path(target).resolve()
+    run = load(folder / "run.json")
+    need(run["schema"] != FIRST_RECEIPT_SCHEMA, "a receipt of version 1 is no input evidence of a scored run")
+    need(not target.exists(), f"{target} exists")
+    case_id = run["case_id"]
+    record = gate.make_record(case_id, gate.FIELDS, rule_paths(case_id))
+    for name, path in (("candidate_resolved", folder / "resolved_inputs/step_000.json"), (gate.RECEIPT, folder / "run.json"),
+                       ("original_resolved", original_document(case_id, original_folder))):
+        base = target.parent if path.is_relative_to(target.parent) else ROOT
+        need(path.is_relative_to(base), f"{path} is neither below the record nor in the repository")
+        record["artifacts"][name] = {"path": path.relative_to(base).as_posix(), "sha256": gate.text_sha256(path)}
+    target.write_text(json.dumps(record, indent=1) + "\n", encoding="utf-8", newline="\n")
+    return record
+
+
 def evaluate(case_id, folder, name, original_folder=None):
     """Result of the gate for one document, with every registered rule."""
-    fixtures = "fixtures/corpus"
-    artifacts = load(ROOT / f"{fixtures}/field-evidence-673-v1/{case_id}/record.json")["artifacts"]
-    paths = {key: item["path"] for key, item in artifacts.items()}
-    original = Path(original_folder or ROOT / fixtures / "original-resolved-151-v2").resolve() / f"{case_id}.json"
+    paths = rule_paths(case_id)
+    original = original_document(case_id, original_folder)
     copies = {"candidate_resolved": Path(folder) / name}
     if original.is_relative_to(ROOT):
         paths["original_resolved"] = original.relative_to(ROOT).as_posix()
     else:
         copies["original_resolved"] = original
         paths.pop("original_resolved", None)
-    paths |= {key: path.relative_to(ROOT).as_posix() for key, path in gate.ROUNDING_RULES.items()}
     record = gate.make_record(case_id, gate.FIELDS, paths)
     with tempfile.TemporaryDirectory() as temporary:
         for key, source in copies.items():
@@ -169,7 +219,7 @@ def evaluate(case_id, folder, name, original_folder=None):
             record["artifacts"][key] = {"path": document.name, "sha256": gate.text_sha256(document)}
         path = Path(temporary) / "record.json"
         path.write_text(json.dumps(record), encoding="utf-8")
-        found = gate.evaluate(path, ROOT / f"{fixtures}/cases/{case_id}.json", ROOT / f"{fixtures}/fortran/{case_id}")
+        found = gate.evaluate(path, ROOT / f"fixtures/corpus/cases/{case_id}.json", ROOT / f"fixtures/corpus/fortran/{case_id}")
     # The hash of the record contains nothing but the hashes of its artifacts.
     return {field: {"status": status, "detail": detail.partition(": ")[2] if detail.startswith("Evidence record ") else detail}
             for field, (status, detail) in found.items()}

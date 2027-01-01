@@ -4,7 +4,7 @@
 //! real export. `fixtures/corpus/candidate-export-520-v1/registration.json` fixes the content. The controls
 //! on changed sources and missing passes are in `src/gpu/meteorology/standard_native_tests.rs`.
 //!
-//! An export needs a checkout without changed tracked files. The test fails in any other checkout.
+//! A canonical run needs a checkout without changed tracked files. The tests fail in any other checkout.
 #![cfg(feature = "eccodes")]
 
 use serde_json::{json, Value};
@@ -13,6 +13,7 @@ use std::{
     process::{Command, Output},
 };
 
+const ROUTE_REGISTRATION: &str = "fixtures/corpus/canonical-route-520-v1/registration.json";
 const REGISTRATION: &str = "fixtures/corpus/candidate-export-520-v1/registration.json";
 const CASES: [&str; 3] = [
     "PBL-STABLE-004-R2",
@@ -292,10 +293,6 @@ fn test_canonical_run_refuses_foreign_inputs_and_a_missing_adapter() {
         &mut command(case, &root.path().join("missing.json"), &out),
         "missing.json",
     );
-    refused(
-        &mut command("WIND-UNI-002", &dataset(case), &out),
-        "no registered canonical run",
-    );
 
     // Another version of the case, which is valid by itself.
     let text = std::fs::read_to_string(format!("fixtures/corpus/cases/{case}.json")).expect("case");
@@ -314,4 +311,115 @@ fn test_canonical_run_refuses_foreign_inputs_and_a_missing_adapter() {
         command(case, &dataset(case), &out).env("WGPU_BACKEND", "metal"),
         "no WGSL adapter",
     );
+}
+
+/// Several realizations of one process are those of separate processes, with the registered dataset.
+#[test]
+fn test_realizations_of_one_process_are_those_of_separate_processes() {
+    let root = tempfile::tempdir().expect("temporary directory");
+    let (case, shared) = (CASES[0], root.path().join("shared"));
+    let start = |selection: [&str; 2], out: &Path| {
+        let mut command = Command::new(env!("CARGO_BIN_EXE_corpus-run"));
+        command.args(["--case", case]).args(selection);
+        succeed(command.arg("--out-dir").arg(out));
+    };
+    start(["--seeds", "3"], &shared);
+    let mut results = std::collections::BTreeSet::new();
+    for seed in 0..3 {
+        let separate = root.path().join(format!("separate-{seed}"));
+        start(["--seed-index", &seed.to_string()], &separate);
+        let [one, other] = [&shared, &separate].map(|folder| folder.join(case));
+        let name = format!("seed_{seed:03}.json");
+        let bytes = [&one, &other].map(|folder| std::fs::read(folder.join(&name)).expect("seed"));
+        assert_eq!(bytes[0], bytes[1], "{name}");
+        let receipt = json(one.join(format!("run_{seed:03}.json")));
+        assert_eq!(receipt, json(other.join("run.json")), "{name}");
+        assert_eq!(receipt["seed_index"], seed);
+        assert_eq!(
+            receipt["files"][&name],
+            flexpart_gpu::content_digest::sha256_hex(&bytes[0])
+        );
+        assert!(results.insert(receipt["particle_words_sha256"].to_string()));
+    }
+    assert_eq!(
+        std::fs::read_dir(shared.join(case))
+            .expect("folder")
+            .count(),
+        6
+    );
+}
+
+/// The receipt binds route, dataset, build and integration, and the program states the same build.
+#[test]
+fn test_receipt_names_route_build_and_integration() {
+    let root = tempfile::tempdir().expect("temporary directory");
+    let case = CASES[2];
+    succeed(&mut command(case, &dataset(case), root.path()));
+    let receipt = json(root.path().join(case).join("run.json"));
+    let registration = json(ROUTE_REGISTRATION);
+    let (route, entry) = (&registration["route"], &registration["cases"][case]);
+    assert_eq!(receipt["schema"], route["receipt_schema"]);
+    assert_eq!(receipt["execution_path"], route["execution_path"]);
+    assert_eq!(receipt["case_sha256"], entry["case_sha256"]);
+    for name in ["id", "dataset_sha256"] {
+        assert_eq!(receipt["dataset"][name], entry["dataset"][name]);
+    }
+    let text = std::fs::read_to_string(ROUTE_REGISTRATION).expect("registration");
+    let digest = flexpart_gpu::content_digest::sha256_hex(text.replace("\r\n", "\n").as_bytes());
+    assert_eq!(receipt["route_registration_sha256"], digest);
+    let manifest = json(format!("fixtures/corpus/cases/{case}.json"));
+    let profile = json(
+        manifest["candidate_physics_profile"]["manifest_path"]
+            .as_str()
+            .expect("profile"),
+    );
+    assert_eq!(
+        receipt["integration"],
+        json!({"timestep_s": STEP_SECONDS, "steps": STEPS,
+            "vertical_substeps": profile["langevin"]["vertical_substeps_per_timestep"]})
+    );
+    let output = run(Command::new(env!("CARGO_BIN_EXE_corpus-run")).arg("--build-identity"));
+    assert!(output.status.success());
+    let program: Value = serde_json::from_slice(&output.stdout).expect("identity");
+    assert_eq!(program["build"], receipt["build"]);
+    for name in ["revision", "executable_sha256"] {
+        assert_eq!(program[name], receipt["execution"][name]);
+    }
+    assert!(program["build"]["features"]
+        .as_array()
+        .expect("features")
+        .contains(&json!("eccodes")));
+}
+
+/// Every file of the repository that the compiler read for this program is part of its identity.
+#[test]
+fn test_build_identity_covers_what_the_compiler_read() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .canonicalize()
+        .expect("root");
+    let report = Path::new(env!("CARGO_BIN_EXE_corpus-run")).with_extension("d");
+    let report = std::fs::read_to_string(report).expect("dependency report");
+    let (_, files) = report.split_once(": ").expect("one rule");
+    let files = files.trim().replace("\\ ", "\0");
+    let mut covered = 0;
+    for file in files.split_whitespace() {
+        let path = Path::new(&file.replace('\0', " "))
+            .canonicalize()
+            .expect("file");
+        let Ok(name) = path.strip_prefix(&root) else {
+            continue;
+        };
+        let name = name.to_str().expect("UTF-8").replace('\\', "/");
+        if path.is_dir() || name.starts_with("target/") {
+            continue;
+        }
+        let is_program =
+            name.starts_with("src/bin/corpus-run") || name == "fixtures/corpus/corpus.json";
+        assert!(
+            is_program || flexpart_gpu::build_identity::inputs::is_library_input(&name),
+            "{name} is compiled, but not part of the identity"
+        );
+        covered += 1;
+    }
+    assert!(covered > 200, "only {covered} files");
 }

@@ -313,21 +313,39 @@ Read the linked file directly if named skill invocation is unavailable.
 
 ## Opportunistic CodeRabbit review
 
-After implementation and local validation, optionally run one `coderabbit review --agent --deep` for the current changes only if:
+Default budget: one CodeRabbit review per PR (or its prospective branch), shared
+across agents, sessions, commits, CLI and GitHub. An automatic PR review counts
+toward this budget; a new commit or replenished hourly quota does not reset it.
+
+After implementation and local validation, optionally run `coderabbit review --agent --deep` only if:
 
 - The CLI is installed and authenticated, and `coderabbit usage --agent` reports
   `includedReviews.state == "available"` and `includedReviews.remaining > 0`.
-- No automatic or manually triggered CodeRabbit PR review is queued or running
-  for the corresponding PR. Check the GitHub CodeRabbit check and review status
-  where a PR exists; skip if an imminent PR review is known to be scheduled.
-- No completed CodeRabbit review already covers the current changes; reuse its
-  findings instead. A successful check alone is not proof of a completed review.
+- No CodeRabbit PR review is queued, running, or known to be scheduled. Check
+  GitHub checks, review results and prior requests where a PR exists.
+- The PR-wide review budget has not been used. Reuse existing findings; a
+  successful check alone is not proof of a completed review.
 
-If quota or applicable review status cannot be established, skip CodeRabbit.
-Never wait, retry rate-limited requests, use paid credits, or initiate automatic
-re-review loops. Verify findings independently; repair only within the authorized
-task scope. CodeRabbit never replaces mandatory reviews, tests, or scientific
-acceptance gates.
+Only the task's designated review owner may initiate CodeRabbit. Record CLI
+attempts and their reviewed revision in the shared task/PR handoff so later
+agents can detect them, including reviews performed before PR creation.
+An attempted request counts even if rate-limited or otherwise unsuccessful.
+Do not trigger PR reviews via GitHub comments unless explicitly requested by
+the maintainer; the same budget still applies.
+
+Exception: one additional review is permitted after an independently confirmed,
+serious CodeRabbit finding has been fixed (e.g. a material scientific or
+numerical correctness defect, invalid acceptance evidence, data loss, security
+vulnerability, or production-blocking failure). Document the finding and fix
+before requesting the follow-up. Minor findings, routine fixes, new commits,
+and quota replenishment do not justify another review. Further requests require
+explicit maintainer authorization.
+
+If quota, prior attempts, or applicable review status cannot be established,
+skip CodeRabbit. Never poll or wait for quota or review completion, retry
+rate-limited requests, use paid credits, or initiate review/fix loops.
+Verify findings independently; repair only within the authorized task scope.
+CodeRabbit never replaces mandatory reviews, tests, or scientific acceptance gates.
 
 ## Agent Execution Efficiency
 

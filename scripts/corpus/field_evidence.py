@@ -121,6 +121,12 @@ def required_heights(stored, release, top):
     return {*knots, *(f32((a + b) / 2) for a, b in zip(knots, knots[1:]))}
 
 
+def comparison_heights(original, candidate, release):
+    """Highest particle of both documents, and the heights at which both need a sample. #151 plans further runs with it."""
+    top = max(document["particles"]["height_m"][1] for document in (original, candidate))
+    return top, required_heights([z for document in (original, candidate) for z in document["model_heights_m"]], release, top)
+
+
 def validate(document, schema_path, label):
     schema = json.loads(schema_path.read_text(encoding="utf-8"))
     try:
@@ -381,11 +387,10 @@ class Evidence:
         references = {case["domain"]["wind_heights_ref"], case["release"]["vertical_ref"], case["output_grid"]["heights_ref"]}
         show(references == {"agl"}, "the heights of the case are not all above ground")
         release = case["release"]["geometry"]["z_m"]
-        top = max(document["particles"]["height_m"][1] for document in (original, candidate))
+        top, heights = comparison_heights(original, candidate, release)
         show(top >= release, "the particle heights do not contain the release")
         for side, document in (("original", original), ("candidate", candidate)):
             show(document["model_heights_m"][-1] >= top, f"{side}: particles rise above the stored heights")
-        heights = required_heights([z for document in (original, candidate) for z in document["model_heights_m"]], release, top)
         sampled = [self.samples(document) for document in (original, candidate)]
         for side, values in zip(("original", "candidate"), sampled):
             show(heights <= set(values), f"{side}: no sample at {len(heights - set(values))} of {len(heights)} required heights")

@@ -8,6 +8,9 @@ Each FOLDER is the case folder of one run with ``--canonical-weather`` and ``--o
 record for every step, with all registered rules, and lets ``field_evidence.py`` decide each field. This module has no
 rule and no bound. A field counts as ``equivalent`` only if every step gives this result.
 
+A run with the heights of a height request (#151) holds more than the registered heights. Only ``trajectory_heights.py``
+reads such a folder, because it has the request. Here it is refused.
+
 With ``--without-observer`` each run is also compared with ``ROOT/<case>``, the same run without observation.
 
 The exit code says whether the export is sound (0) or not (2). It never says that a field is equivalent.
@@ -68,8 +71,19 @@ def numbers(value):
         yield value
 
 
-def check(folder):
-    """Receipt and documents of one run, in the order of the steps."""
+def added_heights(observation, request):
+    """Heights that the run sampled beside the registered ones: those of exactly the file ``request``."""
+    found = observation.get("height_request")
+    if request is None:
+        need(found is None, "the run sampled the heights of a request, which are not registered")
+        return []
+    heights = load(request)["additional_heights_m"]
+    need(found == {"sha256": gate.text_sha256(request), "additional_heights_m": heights}, "the run sampled the heights of another request")
+    return heights
+
+
+def check(folder, request=None):
+    """Receipt and documents of one run, in the order of the steps. ``request`` is the height request that it has to name."""
     folder, registered = Path(folder), registration()
     run = load(folder / "run.json")
     case_id = run.get("case_id")
@@ -103,27 +117,35 @@ def check(folder):
     expected = [{"step": step, "time_s": step * case["integration"]["dt_s"], "particles": case["release"]["particle_count"]}
                 for step in range(steps)]
     need(observation.get("steps") == expected, "not every step was observed with all particles")
+    heights = sorted({*entry["sample_heights_m"], *added_heights(observation, request)})
     documents = [load(folder / name) for name in names]
     for name, document in zip(names, documents):
         gate.validate(document, gate.RESOLVED_SCHEMA, name)
         need(document["side"] == "candidate" and document["execution"] == execution, f"{name} belongs to another execution")
         need((document["case_id"], document["case_sha256"]) == (case_id, entry["case_sha256"]), f"{name} belongs to another case")
-        need([sample["height_m"] for sample in document["samples"]] == entry["sample_heights_m"], f"{name} has other sample heights")
+        need([sample["height_m"] for sample in document["samples"]] == heights, f"{name} has other sample heights")
         need(all(math.isfinite(value) and f32(value) == value for value in numbers(document)), f"{name} holds a number that is not binary32")
         need({**document, "samples": None} == {**documents[0], "samples": None}, f"{name} differs in more than the samples")
     return run, documents
+
+
+def require_equal_runs(a, b):
+    """Two receipts describe the same run, apart from what an observer adds: its documents, its plan rows and its entry."""
+    seeds = [{name: value for name, value in run["files"].items() if not name.startswith("resolved_inputs/")} for run in (a, b)]
+    need(seeds[0] == seeds[1], "the seed files differ")
+    rows = [[row for row in run["plan"]["resources"] if not row["name"].startswith("observer_")] for run in (a, b)]
+    need(rows[0] == rows[1], "the plans differ in more than the rows of the observer")
+    for name in sorted((set(a) | set(b)) - {"observation", "files", "plan"}):
+        need(a.get(name) == b.get(name), f"the runs differ in {name}")
 
 
 def require_passive(observed, plain):
     """The run with the observer and the one without it are the same run. ``plain`` needs only its receipt."""
     a, b = (load(Path(folder) / "run.json") for folder in (observed, plain))
     need(a["observation"] and b["observation"] is None, "one run with and one without observation are required")
-    other = {name for name in a["files"] if name.startswith("resolved_inputs/")}
-    need({name: value for name, value in a["files"].items() if name not in other} == b["files"], "the seed files differ")
-    rows = [row for row in a["plan"]["resources"] if not row["name"].startswith("observer_")]
-    need(rows == b["plan"]["resources"], "the plans differ in more than the rows of the observer")
-    for name in sorted((set(a) | set(b)) - {"observation", "files", "plan"}):
-        need(a.get(name) == b.get(name), f"the runs differ in {name}")
+    need(not any(name.startswith("resolved_inputs/") for name in b["files"]), "the run without observation has documents")
+    need(not any(row["name"].startswith("observer_") for row in b["plan"]["resources"]), "the run without observation plans an observer")
+    require_equal_runs(a, b)
 
 
 def evaluate(case_id, folder, name, original_folder=None):
@@ -131,14 +153,20 @@ def evaluate(case_id, folder, name, original_folder=None):
     fixtures = "fixtures/corpus"
     artifacts = load(ROOT / f"{fixtures}/field-evidence-673-v1/{case_id}/record.json")["artifacts"]
     paths = {key: item["path"] for key, item in artifacts.items()}
-    original_folder = original_folder or ROOT / fixtures / "original-resolved-151-v2"
-    paths["original_resolved"] = (original_folder / f"{case_id}.json").relative_to(ROOT).as_posix()
+    original = Path(original_folder or ROOT / fixtures / "original-resolved-151-v2").resolve() / f"{case_id}.json"
+    copies = {"candidate_resolved": Path(folder) / name}
+    if original.is_relative_to(ROOT):
+        paths["original_resolved"] = original.relative_to(ROOT).as_posix()
+    else:
+        copies["original_resolved"] = original
+        paths.pop("original_resolved", None)
     paths |= {key: path.relative_to(ROOT).as_posix() for key, path in gate.ROUNDING_RULES.items()}
     record = gate.make_record(case_id, gate.FIELDS, paths)
     with tempfile.TemporaryDirectory() as temporary:
-        document = Path(temporary) / "candidate.json"
-        shutil.copyfile(Path(folder) / name, document)
-        record["artifacts"]["candidate_resolved"] = {"path": document.name, "sha256": gate.text_sha256(document)}
+        for key, source in copies.items():
+            document = Path(temporary) / f"{key}.json"
+            shutil.copyfile(source, document)
+            record["artifacts"][key] = {"path": document.name, "sha256": gate.text_sha256(document)}
         path = Path(temporary) / "record.json"
         path.write_text(json.dumps(record), encoding="utf-8")
         found = gate.evaluate(path, ROOT / f"{fixtures}/cases/{case_id}.json", ROOT / f"{fixtures}/fortran/{case_id}")
@@ -147,9 +175,9 @@ def evaluate(case_id, folder, name, original_folder=None):
             for field, (status, detail) in found.items()}
 
 
-def report(folder, original_folder=None):
+def report(folder, original_folder=None, request=None):
     """What the gate says about each field, over all steps of one run."""
-    run, documents = check(folder)
+    run, documents = check(folder, request)
     case_id, top = run["case_id"], registration()["cases"][run["case_id"]]["original_top_m"]
     # Equal documents give an equal result.
     results, by_step = {}, []

@@ -5,7 +5,8 @@
 //! inputs that this route used, in the form of `schemas/resolved-inputs-v1.schema.json`.
 //!
 //! `fixtures/corpus/candidate-export-520-v1/registration.json` fixes what is exported. No number of the case
-//! or of the original goes into the export, except the heights to sample. All files are written after the
+//! or of the original goes into the export, except the heights to sample. A run may add the heights of a
+//! [`height_request`] to the registered ones. All files are written after the
 //! complete run is confirmed. **Removal:** `docs/research/candidate-export-520.md`.
 
 use super::{
@@ -29,9 +30,9 @@ use flexpart_gpu::{
         },
         weather::{PreparedDatasetSource, WeatherStream},
         CanonicalMeteorologySlot, FieldRange, ForwardDepositionOperators, ForwardFieldSample,
-        ForwardInputObservation, ForwardInputObserver, ForwardStepForcing, ForwardTimeLoopConfig,
-        ForwardTimeLoopDriver, ForwardTimeLoopMode, ForwardWeatherObservation,
-        ForwardXDisplacementScaling, TransportSettlingConfig,
+        ForwardInputObservation, ForwardInputObserver, ForwardLaneObservation, ForwardStepForcing,
+        ForwardTimeLoopConfig, ForwardTimeLoopDriver, ForwardTimeLoopMode,
+        ForwardWeatherObservation, ForwardXDisplacementScaling, TransportSettlingConfig,
     },
     validation::{
         candidate_physics::CandidatePhysicsProfile,
@@ -47,6 +48,9 @@ use std::{
     path::{Path, PathBuf},
     sync::Arc,
 };
+
+mod height_request;
+use height_request::HeightRequest;
 
 /// Route name in the seed file. Consumers of the diagnostic route refuse it.
 const CANONICAL_PATH: &str = "canonical-forward-timestep";
@@ -85,10 +89,14 @@ const LEVELS: [&str; 5] = [
 ];
 
 /// Text of the files that decide what the export reads, as compiled into this program.
-const COMPILED: [(&str, &str); 6] = [
+const COMPILED: [(&str, &str); 7] = [
     (
         "src/bin/corpus-run/canonical.rs",
         include_str!("canonical.rs"),
+    ),
+    (
+        "src/bin/corpus-run/height_request.rs",
+        include_str!("height_request.rs"),
     ),
     (
         "src/simulation/timeloop/forward/input_observer.rs",
@@ -122,6 +130,8 @@ pub(super) struct Request<'a> {
     pub(super) weather: &'a Path,
     pub(super) out_dir: &'a Path,
     pub(super) is_observed: bool,
+    /// Heights to observe beside the registered ones.
+    pub(super) height_request: Option<&'a Path>,
 }
 
 #[derive(Deserialize)]
@@ -481,6 +491,18 @@ fn degrees(first: f64, spacing: f64, cell: i32, fraction: f32) -> f32 {
     value
 }
 
+/// Hash of the words of all positions of one step, in slot order.
+fn positions_sha256(lanes: &[ForwardLaneObservation]) -> String {
+    let words = lanes.iter().flat_map(|lane| {
+        let [x, y] = lane.cells_xy.map(i32::cast_unsigned);
+        let [along_x, along_y] = lane.fractions_xy.map(f32::to_bits);
+        let slot = u32::try_from(lane.slot).expect("a slot is a lane of the device");
+        [slot, x, y, along_x, along_y, lane.height_agl_m.to_bits()]
+    });
+    let bytes: Vec<u8> = words.flat_map(u32::to_le_bytes).collect();
+    sha256_hex(&bytes)
+}
+
 /// Smallest and largest number, in the order of the document.
 fn extent(values: impl Iterator<Item = f32>) -> [f64; 2] {
     let start = [f64::INFINITY, f64::NEG_INFINITY];
@@ -626,12 +648,39 @@ pub(super) fn run(context: &ProcessContext, request: &Request<'_>) -> Result<Pat
         "{} exists; an export needs a new folder",
         folder.display()
     );
+    let added = request
+        .height_request
+        .map(HeightRequest::read)
+        .transpose()?;
     let admission = Admission::of(request)?;
     let grid = admission.source.grid().clone();
     let settings = Settings::of(request, &grid)?;
     let particles = request.manifest.release.particle_count;
     let ctx = context.get().map_err(|error| anyhow!(error))?;
-    let heights = request.is_observed.then_some(&admission.heights_agl_m[..]);
+    let profile_path = &request.manifest.candidate_physics_profile.manifest_path;
+    let profile = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join(profile_path))?;
+    let profile_sha256 = text_sha256(&profile);
+    let adapter = json!(GpuAdapterEvidence::from_context(&ctx));
+    let execution = json!({"program": "corpus-run", "revision": admission.revision,
+        "executable_sha256": admission.executable_sha256, "runtime_adapter": adapter_provenance(&ctx),
+        "physics_profile_sha256": profile_sha256});
+    let mut heights_agl_m = admission.heights_agl_m;
+    if let Some(added) = &added {
+        let identity = [
+            ("case_id", json!(request.case_id)),
+            ("case_sha256", json!(text_sha256(request.case_text))),
+            ("seed_index", json!(request.seed_index)),
+            ("dataset", admission.dataset.clone()),
+            (
+                "export_registration_sha256",
+                json!(admission.registration_sha256),
+            ),
+            ("execution", execution.clone()),
+            ("adapter", adapter.clone()),
+        ];
+        heights_agl_m = added.admit(&identity, &heights_agl_m)?;
+    }
+    let heights = request.is_observed.then_some(&heights_agl_m[..]);
     let observed_heights = u32::try_from(heights.map_or(0, <[f32]>::len))?;
     let plan = plan(
         &ctx,
@@ -652,13 +701,6 @@ pub(super) fn run(context: &ProcessContext, request: &Request<'_>) -> Result<Pat
         &ctx,
         revision,
     )?;
-    let profile_path = &request.manifest.candidate_physics_profile.manifest_path;
-    let profile = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join(profile_path))?;
-    let profile_sha256 = text_sha256(&profile);
-    let execution = json!({"program": "corpus-run", "revision": revision,
-        "executable_sha256": admission.executable_sha256, "runtime_adapter": seed.adapter,
-        "physics_profile_sha256": profile_sha256});
-
     let mut files = vec![(
         PathBuf::from(format!("seed_{:03}.json", request.seed_index)),
         serde_json::to_vec(&seed)?,
@@ -681,8 +723,11 @@ pub(super) fn run(context: &ProcessContext, request: &Request<'_>) -> Result<Pat
             json!({"step": step.step_index, "time_s": step.sample_epoch_seconds - settings.start,
                 "particles": step.lanes.len()})
         });
+        let positions = observed.steps.iter().map(|s| positions_sha256(&s.lanes));
         observation = json!({"wind_sample": "fourth pass, at the start time of each step",
-            "device_bytes": observed.device_bytes, "steps": steps.collect::<Vec<_>>()});
+            "device_bytes": observed.device_bytes, "steps": steps.collect::<Vec<_>>(),
+            "step_positions_sha256": positions.collect::<Vec<_>>(),
+            "height_request": added.as_ref().map(HeightRequest::receipt)});
     }
     let hashes: Map<_, _> = files
         .iter()
@@ -696,7 +741,7 @@ pub(super) fn run(context: &ProcessContext, request: &Request<'_>) -> Result<Pat
     let receipt = json!({"schema": RECEIPT_SCHEMA, "case_id": request.case_id,
         "case_sha256": text_sha256(request.case_text), "seed_index": request.seed_index,
         "execution_path": CANONICAL_PATH, "execution": execution,
-        "adapter": GpuAdapterEvidence::from_context(&ctx),
+        "adapter": adapter,
         "registration_sha256": admission.registration_sha256, "dataset": admission.dataset,
         "physics_profile": {"path": profile_path, "sha256": profile_sha256, "not_applied": not_applied},
         "plan": plan, "transport_steps": settings.steps,
@@ -741,6 +786,34 @@ mod tests {
             assert!(error.to_string().contains(path), "{error}");
         }
         assert!(require_current_build(root, &[("src/missing.rs", "")]).is_err());
+    }
+
+    /// The digest changes with one word of one particle.
+    #[test]
+    fn test_positions_digest_covers_every_word() {
+        let lane = |slot, cells_xy, fractions_xy, height_agl_m| ForwardLaneObservation {
+            slot,
+            cells_xy,
+            fractions_xy,
+            height_agl_m,
+            ustar_m_s: 0.0,
+            wstar_m_s: 0.0,
+            inverse_obukhov_length_m_inv: 0.0,
+            mixing_height_m: 0.0,
+        };
+        let next = f32::from_bits(50.0_f32.to_bits() + 1);
+        let digests = [
+            lane(0, [3, 4], [0.25, 0.5], 50.0),
+            lane(1, [3, 4], [0.25, 0.5], 50.0),
+            lane(0, [4, 4], [0.25, 0.5], 50.0),
+            lane(0, [3, 5], [0.25, 0.5], 50.0),
+            lane(0, [3, 4], [0.5, 0.5], 50.0),
+            lane(0, [3, 4], [0.25, 0.25], 50.0),
+            lane(0, [3, 4], [0.25, 0.5], next),
+        ]
+        .map(|lane| positions_sha256(&[lane]));
+        let different: std::collections::BTreeSet<_> = digests.iter().collect();
+        assert_eq!(different.len(), digests.len());
     }
 
     /// Every binary32 number survives the way through the document.

@@ -40,9 +40,7 @@ def original_preservation(registration, documents, raw_run):
 def coverage(case, observed, before, after):
     """Count exact binary32 samples missing on each side under the gate's derivation."""
     release = original.original.inputs.case_document(case)["release"]["geometry"]["z_m"]
-    top = max(document["particles"]["height_m"][1] for document in (observed, before))
-    levels = set(observed["model_heights_m"]) | set(before["model_heights_m"])
-    required = gate.required_heights(levels, release, top)
+    _, required = gate.comparison_heights(before, observed, release)
     return {
         "required_height_count": len(required),
         "original_missing_before_m": sorted(required - gate.Evidence.samples(before).keys()),

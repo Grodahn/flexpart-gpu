@@ -21,7 +21,8 @@
 //!
 //! `--canonical-weather DATASET.json` runs one realization of a revised PBL case on the canonical production
 //! route instead, with the regional weather of the case (#520). With `--observe-resolved-inputs` it also
-//! exports the inputs that this route used. Both need the feature `eccodes`; see `corpus-run/canonical.rs`.
+//! exports the inputs that this route used, and `--height-request REQUEST.json` adds heights that an earlier run
+//! of the same program made necessary (#151, `scripts/corpus/trajectory_heights.py`). They need the feature `eccodes`; see `corpus-run/canonical.rs`.
 //!
 //! Usage:
 //!   cargo run --release --bin corpus-run -- --case WIND-UNI-002 --seeds 10
@@ -184,6 +185,8 @@ struct Arguments {
     observe_resolved_inputs: bool,
     /// Dataset manifest of a run on the canonical production route.
     canonical_weather: Option<PathBuf>,
+    /// Heights that an earlier run of the same program made necessary.
+    height_request: Option<PathBuf>,
 }
 
 fn parse_args() -> Arguments {
@@ -192,6 +195,7 @@ fn parse_args() -> Arguments {
     let mut list = false;
     let mut observe_resolved_inputs = false;
     let mut canonical_weather = None;
+    let mut height_request = None;
     let mut seeds: Option<usize> = None;
     let mut seed_index: Option<u32> = None;
     let mut out_dir = PathBuf::from("target/corpus/candidate");
@@ -209,6 +213,10 @@ fn parse_args() -> Arguments {
             "--canonical-weather" => {
                 let value = args.next().expect("--canonical-weather needs a value");
                 canonical_weather = Some(PathBuf::from(value));
+            }
+            "--height-request" => {
+                let value = args.next().expect("--height-request needs a value");
+                height_request = Some(PathBuf::from(value));
             }
             "--seeds" => {
                 let value = args.next().expect("--seeds needs a value");
@@ -254,6 +262,7 @@ fn parse_args() -> Arguments {
         fixtures,
         observe_resolved_inputs,
         canonical_weather,
+        height_request,
     }
 }
 
@@ -1339,6 +1348,7 @@ fn run_canonical_case(arguments: &Arguments, weather: &Path) {
                 weather,
                 out_dir: &arguments.out_dir,
                 is_observed: arguments.observe_resolved_inputs,
+                height_request: arguments.height_request.as_deref(),
             };
             canonical::run(&ProcessContext::default(), &request)
         };
@@ -1355,6 +1365,12 @@ fn run_canonical_case(arguments: &Arguments, weather: &Path) {
 fn main() {
     env_logger::init();
     let arguments = parse_args();
+    if arguments.height_request.is_some()
+        && !(arguments.observe_resolved_inputs && arguments.canonical_weather.is_some())
+    {
+        eprintln!("--height-request needs --canonical-weather and --observe-resolved-inputs");
+        std::process::exit(2);
+    }
     if let Some(weather) = &arguments.canonical_weather {
         run_canonical_case(&arguments, weather);
         return;
@@ -1367,6 +1383,7 @@ fn main() {
         fixtures,
         observe_resolved_inputs,
         canonical_weather: _,
+        height_request: _,
     } = arguments;
     if observe_resolved_inputs {
         eprintln!("{}", resolved_input_admission(&cases));

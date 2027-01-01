@@ -129,8 +129,9 @@ def resolve_request(project, case_id, selection="declared"):
         f"{case_id} is not bound to the FLEXPART {reference.version} execution profile")
     predecessor = revision["revises"] if revision else audit_reference_successor(project, case_id)["predecessor"]
     require(predecessor != ETEX_CASE, f"{case_id} has its own runner: scripts/etex/original_reference.py")
-    declared = (revised_oracle_admission.read_admission(project, revision, reference)[0]
-                if revision else oracle_declaration(document))
+    declared = oracle_declaration(document)
+    if revision and selection == "prescribed":
+        declared, _, _, _ = revised_oracle_admission.read_admission(project, revision, reference)
     strategy = None
     contract, _ = seedable.contract(project, reference)
     if declared["kind"] == SEEDABLE:

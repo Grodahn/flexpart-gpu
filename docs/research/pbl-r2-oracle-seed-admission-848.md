@@ -9,8 +9,9 @@ migration.
 [The case-specific admission](../../fixtures/corpus/proofs/pbl-r2-seed-848-v1/admission.json)
 binds the explicit #51 stochastic declaration to the revised case hash and
 [qualification receipt](../../fixtures/corpus/proofs/pbl-r2-seed-848-v1/qualification.json).
-The case's default single-run oracle remains pristine. The #57 ensemble
-runner resolves the approved seedable declaration, and the full-executable
+The case's default oracle and #57 `declared` selection remain pristine.
+The #57 runner resolves the approved seedable declaration for explicitly
+requested `--members prescribed` ensembles. The full-executable
 runner checks the case, entire Fortran fixture, consumed options, pathnames
 and weather hashes before executing. The #57 consumer rechecks the run's
 admission and qualification hashes. An input revision calls for a new
@@ -65,3 +66,23 @@ and `Target/m3-qualification/logs/848-ensembles.log`.
 This qualification establishes the seed identity mechanism on these
 three inputs. It does not establish statistical independence or agreement
 with another model.
+
+## Reproduce the qualification
+
+Retrieve the exact #630 input lock from registration commit
+[`06a2a626`](https://github.com/Grodahn/flexpart-gpu/commit/06a2a626bd79cb3a93576486054aa1952b5bb795)
+in PR #847. Keep Git's LF bytes when exporting it. With that commit fetched
+and the archive and qualified build available under `FLEXPART_DATA_ROOT`,
+run in Git Bash:
+
+```bash
+logs=/d/Dev/FLEXPART-GPU/Target/m3-qualification/logs
+inputs=/d/Dev/FLEXPART-GPU/Target/issue-848/registered-inputs.json
+git show 06a2a626bd79cb3a93576486054aa1952b5bb795:docs/research/turbulence-timestep-630-original-r2-inputs.json > "$inputs"
+bash /d/Dev/FLEXPART-GPU/Target/m3-qualification/heavy.sh 848-qualify "$logs/848-reproduce.log" \
+  python -B scripts/corpus/qualify_pbl_r2_seed.py --input-lock "$inputs" \
+  --output /d/Dev/FLEXPART-GPU/Target/issue-848/qualification-replay
+```
+
+The expected SHA-256 of the exported lock is recorded as `input_lock_sha256`
+in the qualification receipt. The replay writes into a new directory.

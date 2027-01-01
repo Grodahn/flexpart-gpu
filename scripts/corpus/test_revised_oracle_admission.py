@@ -63,7 +63,9 @@ class RevisedAdmissionTest(unittest.TestCase):
             self.assertEqual(request["oracle_kind"], oracle_ensemble.SEEDABLE)
             self.assertEqual([row["requested_identity"] for row in request["members"]],
                              approved["prescribed_identities"])
-            self.assertEqual(len(oracle_ensemble.resolve_request(self.root, case)["members"]), 1)
+            default = oracle_ensemble.resolve_request(self.root, case)
+            self.assertEqual(default["oracle_kind"], oracle_ensemble.PRISTINE)
+            self.assertEqual([row["requested_identity"] for row in default["members"]], [None])
 
     def test_pbl_r2_retired_r1_is_rejected(self):
         for case in CASES:

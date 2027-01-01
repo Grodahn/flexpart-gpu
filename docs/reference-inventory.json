@@ -796,16 +796,22 @@
   },
   {
    "id": "PHYS-TURBULENCE-TIMESTEP-630-ORIGINAL-R2",
-   "title": "Registration and input binding for the original R2 timestep ensemble (#630)",
-   "kind": "input_definition",
+   "title": "Registered original R2 timestep ensemble and passive observer controls (#630)",
+   "kind": "full_executable",
    "basis": "FLEXPART 11.2",
    "paths": [
     "docs/research/turbulence-timestep-630-original-r2-registration.md",
     "docs/research/turbulence-timestep-630-original-r2-inputs.json",
-    "docs/research/turbulence-timestep-630-original-r2-preflight.json"
+    "docs/research/turbulence-timestep-630-original-r2-preflight.json",
+    "docs/research/turbulence-timestep-630-original-r2-results.md",
+    "docs/research/turbulence-timestep-630-original-r2-summary.json",
+    "docs/research/turbulence-timestep-630-original-r2-native-bytes.json",
+    "scripts/turbulence/observe_original_r2_630.py",
+    "scripts/turbulence/summarize_original_r2_630.py",
+    "scripts/turbulence/verify_original_r2_full_bytes.py"
    ],
-   "sha256": "76b076b39c4cea5d57d85a0c07d990b3e9c6ea20f1967cc175fd1748460b6c71",
-   "comparison": "Registered R2 cases, native Fortran input and weather hashes, and admission prerequisites for the original-only execution."
+   "sha256": "0bef93ada59c62ed0e632127501e339d78e7358e01827ec411bde9a6c930d813",
+   "comparison": "Exact registered R2 case, Fortran input and weather identities, particle and substep ledgers, all-native-file byte controls and original-only vertical metrics."
   },
   {
    "id": "PHYS-TURBULENCE-BOUNDARY-062",

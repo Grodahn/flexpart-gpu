@@ -1,0 +1,233 @@
+{
+  "schema": "flexpart-gpu.original-r2-630-byte-control-summary.v1",
+  "raw_receipt": "Target/issue-630-original-r2/native-byte-controls-v1/receipt.json",
+  "raw_receipt_sha256": "03cf14ee4200f76fc272b23cbbf310fd926bb7ce3a42d10fa643f353696ee65b",
+  "original_observation_receipt_sha256": "d7c49b95f28780462a4b01fca1c698b18518ea7c82dd3c993659d856dcc7b929",
+  "input_lock_sha256": "0622ced9b527353b3f17330a68e149fb2202cbd43d85e7151a8999c5740aa5c5",
+  "driver_sha256": "f96f7d8f6519e4555f724525e0d2270a45b5eb6c892b4a3d7234cb9609d3a8ff",
+  "pairs": 36,
+  "cases": {
+    "PBL-STABLE-004-R2": {
+      "1": {
+        "receipt_sha256": "a70e16d69f0b24f88ef3f1cbf624aa8872b63cc4af5052b3ce0081d85e0f5686",
+        "exact_comparisons": [
+          "unobserved"
+        ],
+        "totals_nc_sha256": "711fef796b66b28141ff458b5c9163a912f5a30d8dd3c9b9d59b0acc1afb4816"
+      },
+      "2": {
+        "receipt_sha256": "6427aa444de8b04d92f5a37649a1e1b1a7322c0ffcf990be40cfc93e366ca502",
+        "exact_comparisons": [
+          "unobserved"
+        ],
+        "totals_nc_sha256": "f09b36324727829350b4480a3883783fd76708d5f5a6ff2c610bb5b408e0e140"
+      },
+      "3": {
+        "receipt_sha256": "574baf2f567fd018fccc182bb4fc712076b141cfdf632f4c93b21c1b39fc7ad5",
+        "exact_comparisons": [
+          "repeat",
+          "trace-only",
+          "unobserved"
+        ],
+        "totals_nc_sha256": "2e8eb17fa1c9c50f76ade3ea370378f282183b383e2ba569150bb6f54cb93c5f"
+      },
+      "4": {
+        "receipt_sha256": "c85b1ddc02ce44a6f5f66685ef32a47f2b7e54b11fc64f70f2208c61350b6a08",
+        "exact_comparisons": [
+          "unobserved"
+        ],
+        "totals_nc_sha256": "094fcab5b82be646c6ce7030df0758118b45c4729de62604db68177d8107ca9c"
+      },
+      "5": {
+        "receipt_sha256": "2a9219e1451ed61bed11691922e45c5e0668636e773e20f06656a5ec060e8100",
+        "exact_comparisons": [
+          "unobserved"
+        ],
+        "totals_nc_sha256": "35c3b402f6743c55fe9d659d6e9549a174ce66949dde904903d22e25a28c382a"
+      },
+      "6": {
+        "receipt_sha256": "283ad770fbf4dd5bf6cf169aad3180201277ab6b3f7785698d3e9f7c14c7578d",
+        "exact_comparisons": [
+          "unobserved"
+        ],
+        "totals_nc_sha256": "7eb032bd91b629727e520737aa2144da7102da075062aa4fd5a3cd597d5c07ce"
+      },
+      "7": {
+        "receipt_sha256": "fa1c091d2ce2de12556601f3190014409d450c7919b0d2abe72924c3d07cda0b",
+        "exact_comparisons": [
+          "unobserved"
+        ],
+        "totals_nc_sha256": "2e9eda46513b5c10042790a8d3029cf6181ce64dff9bb63d5c9db97b4203fbf2"
+      },
+      "8": {
+        "receipt_sha256": "42c68a9a52f81d67740ee2240d6ab7c37ea705381d38388beb1edc684f996fe6",
+        "exact_comparisons": [
+          "unobserved"
+        ],
+        "totals_nc_sha256": "0f15fbe8f7eed28aa1e466a2644d252b34cfb66824ba4c89656e04a301f8ef0d"
+      },
+      "9": {
+        "receipt_sha256": "c899b76ba958b767c3ced39844e0cc2a326bc03f63312ab769dbdea16f63f6c5",
+        "exact_comparisons": [
+          "unobserved"
+        ],
+        "totals_nc_sha256": "719803f6418148ab985d7ee649ff1e7e49fb65947b72ffa2476f058f8dd83002"
+      },
+      "10": {
+        "receipt_sha256": "d241797b0eaf7ee6ba05bc7c481dadfda310d2c6daf93e933277ab6a78e08b57",
+        "exact_comparisons": [
+          "unobserved"
+        ],
+        "totals_nc_sha256": "c74ce7f7b04d9e38734d7c8be8648b83af07d6d98ed6caee2bc0c6ad052f02b7"
+      }
+    },
+    "PBL-NEUTRAL-005-R2": {
+      "1": {
+        "receipt_sha256": "a758a7d1cac446f5dc2b110bdc6294be187988ee3b54a81a0c886c5d4d814aa8",
+        "exact_comparisons": [
+          "unobserved"
+        ],
+        "totals_nc_sha256": "9dab712797187c790ccdcb2fbea8c71c0f075c7b1aa08dccff3618309c397705"
+      },
+      "2": {
+        "receipt_sha256": "9fa58ccf950fb93ba3de02086ca6281ebe4abfe9dd8b11d3c7eeb0bdffdd47db",
+        "exact_comparisons": [
+          "unobserved"
+        ],
+        "totals_nc_sha256": "98ca309bc3e4b8b970bccab07c2c991611fdf016a45a286942ae2d71b0906c10"
+      },
+      "3": {
+        "receipt_sha256": "20d50de57d68d2f6cd0097e1cc8b079e80bd9c99df68b2538e062bd68010c464",
+        "exact_comparisons": [
+          "repeat",
+          "trace-only",
+          "unobserved"
+        ],
+        "totals_nc_sha256": "4daf91af7489bb720e251a0289e4a008975740e96c4a4f445e90dbeaaad0cb09"
+      },
+      "4": {
+        "receipt_sha256": "1738adbe16021f21b474c52006ca5c1953da40551a5b28e8f70520663e46a67e",
+        "exact_comparisons": [
+          "unobserved"
+        ],
+        "totals_nc_sha256": "8a84a310be84c622691139d35bcece59677353a1dbdda5476c28cfd86428102a"
+      },
+      "5": {
+        "receipt_sha256": "cc339d12e17c9ee72541595f3047905c9d6a08a25785ccdda0eea2f3a18eab74",
+        "exact_comparisons": [
+          "unobserved"
+        ],
+        "totals_nc_sha256": "935310d1f62742daeb4a415d6a70e88c976f844915bba36dab387b5632d593a2"
+      },
+      "6": {
+        "receipt_sha256": "b3602858a5f4ad9ef4a1089f8d061d88aa6f6c9c93dcbb149821634420d47734",
+        "exact_comparisons": [
+          "unobserved"
+        ],
+        "totals_nc_sha256": "17cad7d5abbf6191b3f3980d8277a06308e1b443743d8e43a6abeaa489fbe04a"
+      },
+      "7": {
+        "receipt_sha256": "154449906a956e92bc470ea7fdac3c6dd33ec8cc99e1d2bd22555510ab033e63",
+        "exact_comparisons": [
+          "unobserved"
+        ],
+        "totals_nc_sha256": "310e2810963eee49c914e06f0969026c9ea3506b095411cad78063cdebb62a58"
+      },
+      "8": {
+        "receipt_sha256": "ca0ef5b0b03002997d7303351867374fc276f94f295f7fa26337c1d44b8ad5b4",
+        "exact_comparisons": [
+          "unobserved"
+        ],
+        "totals_nc_sha256": "16480edc965ab877e00a83ab17c0dd89aec55b4df2794ff61de400a574d248a6"
+      },
+      "9": {
+        "receipt_sha256": "09622d052dcbc3fdc7b17c0f55acae37006eb76c65577ebe34b7069b04871d14",
+        "exact_comparisons": [
+          "unobserved"
+        ],
+        "totals_nc_sha256": "e8313a7d9740722d768d1c462f6bc2f9caddc7290a62bc5b2805e20d5141e2d1"
+      },
+      "10": {
+        "receipt_sha256": "df8e2473be3f90e6f906bd482aa7b51bc780a133c82f83e4b0519f3233f55555",
+        "exact_comparisons": [
+          "unobserved"
+        ],
+        "totals_nc_sha256": "d88c855f54ff712adc077b975ee7274826bbaa8fe2dfa763c0cedd6ba5f3135c"
+      }
+    },
+    "PBL-UNSTABLE-006-R2": {
+      "1": {
+        "receipt_sha256": "95f5bdd07f8aad66ef5daafe4b09d2ce5c17f8cd9396a8130fdb314d7b50d82e",
+        "exact_comparisons": [
+          "unobserved"
+        ],
+        "totals_nc_sha256": "8050599a5cab7c437d8f38c5725bbdeba227c3d3fcb74659624b6e173df5f72a"
+      },
+      "2": {
+        "receipt_sha256": "ab8b2495c0a3a581832534553d2791984e932650327c12859992e59e4427eae6",
+        "exact_comparisons": [
+          "unobserved"
+        ],
+        "totals_nc_sha256": "44ff7c0f016a072ef711955015c9d50909d269aae77817f55f5e2f48631ead36"
+      },
+      "3": {
+        "receipt_sha256": "62b704c447f0629e46a61542f10ef09b0cbdf7688aef4cba46f7b707b90b9e0a",
+        "exact_comparisons": [
+          "repeat",
+          "trace-only",
+          "unobserved"
+        ],
+        "totals_nc_sha256": "34dd09119b30340258281e8e112c318e27bd1011ccdf8ba39cc29a0f9576e119"
+      },
+      "4": {
+        "receipt_sha256": "fa6f4567a682054ae1bf0796a24b852395aeaa3fda513c79466bfe3b944326e9",
+        "exact_comparisons": [
+          "unobserved"
+        ],
+        "totals_nc_sha256": "b68200bcebf394ef47d3b2722f4df638c179dde180dc5c048864bf7e7ece1bcd"
+      },
+      "5": {
+        "receipt_sha256": "07e1318266f0e96fe5f0a8d6f20d470b3507d000354fb7a79bb911da442da5c0",
+        "exact_comparisons": [
+          "unobserved"
+        ],
+        "totals_nc_sha256": "51960a139d23f596b7346264be180857cb0f327b2f370361875e26285c5fe416"
+      },
+      "6": {
+        "receipt_sha256": "614421721ce92000b7cba984958ea6d4b0cd43a00ac25f52ddb6d3a41dde5a41",
+        "exact_comparisons": [
+          "unobserved"
+        ],
+        "totals_nc_sha256": "79d7d44ce567ad759d3ecd57d2392189a095108fcb62a0cd9766c27d87106b7c"
+      },
+      "7": {
+        "receipt_sha256": "bdfb388d2372f40c8425199adaadbdac40abc31f0c03f9bf52f60c7e8233200d",
+        "exact_comparisons": [
+          "unobserved"
+        ],
+        "totals_nc_sha256": "3832108e5be8bae579d14c777a95187f0d0d96d9827fdaaebd158f6e72a19889"
+      },
+      "8": {
+        "receipt_sha256": "2ad18e5619bf6b0ba5517be6f34840c98e7d471f7d682ec13b24deaa5f11c38c",
+        "exact_comparisons": [
+          "unobserved"
+        ],
+        "totals_nc_sha256": "e71ec8f1b9cdb71653b1e555e79b8b3577e8d7d84e060df593993482918227d1"
+      },
+      "9": {
+        "receipt_sha256": "82afaccbf9edd85d3bfb57006ffe1d215ca0dd89d99c9475563392a40dc41d61",
+        "exact_comparisons": [
+          "unobserved"
+        ],
+        "totals_nc_sha256": "16e135f99687020917b213bfc50d460e2b38f1e104ebf0d0d2f8e51a7a890157"
+      },
+      "10": {
+        "receipt_sha256": "5e26413da24313f540dfdde55e8272c61abc81ad550e8ff60c9e3fb37dcfd16e",
+        "exact_comparisons": [
+          "unobserved"
+        ],
+        "totals_nc_sha256": "a22c0a763b42713c27492acb31ac6c5f56ba889653a7ff464db160192b8b0611"
+      }
+    }
+  }
+}

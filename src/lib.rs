@@ -4,6 +4,7 @@
 #[cfg(test)]
 extern crate self as flexpart_gpu;
 
+pub mod build_identity;
 pub mod config;
 pub mod content_digest;
 pub mod coords;

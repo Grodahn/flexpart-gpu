@@ -1,10 +1,12 @@
 //! Corpus candidate runner (Issue #6, point 2).
 //!
-//! Executes versioned corpus cases from `fixtures/corpus/cases/*.json`
-//! through the legacy diagnostic timestep (`ForwardTimeLoopDriver`) or, for
-//! `ADV-ANA-001`, through the isolated production WGSL advection kernel
-//! (turbulence disabled by construction). Writes raw per-seed particle
-//! outputs and machine-readable metrics under `target/corpus/candidate/`.
+//! Executes versioned corpus cases from `fixtures/corpus/cases/*.json`. The revised PBL cases take the canonical
+//! production route with their regional weather (#520, `corpus-run/canonical.rs`), which needs the feature
+//! `eccodes`. The other cases take the legacy diagnostic timestep (`ForwardTimeLoopDriver`) or, for
+//! `ADV-ANA-001`, the isolated production WGSL advection kernel (turbulence disabled by construction), until they
+//! have weather for the canonical route (#682). `--route legacy-diagnostic` selects the diagnostic route for a
+//! revised case too. The seed file names the route, and a scored comparison of a revised case refuses this one.
+//! Writes raw per-seed particle outputs and machine-readable metrics under `target/corpus/candidate/`.
 //!
 //! Raw outputs are run artifacts, never references. Provenance (hashes,
 //! revisions, build, adapter, seeds) is recorded by `scripts/run-corpus.sh`
@@ -19,14 +21,16 @@
 //! `scripts/corpus/candidate_ensemble.py` can attribute one process to one
 //! ensemble member (#56). It selects an identity and never derives one.
 //!
-//! `--canonical-weather DATASET.json` runs one realization of a revised PBL case on the canonical production
-//! route instead, with the regional weather of the case (#520). With `--observe-resolved-inputs` it also
-//! exports the inputs that this route used, and `--height-request REQUEST.json` adds heights that an earlier run
-//! of the same program made necessary (#151, `scripts/corpus/trajectory_heights.py`). They need the feature `eccodes`; see `corpus-run/canonical.rs`.
+//! `--observe-resolved-inputs` also exports the inputs that the canonical route used in the one realization of
+//! `--seed-index`, and `--height-request REQUEST.json` adds heights that an earlier run of the same program made
+//! necessary (#151, `scripts/corpus/trajectory_heights.py`). `--canonical-weather DATASET.json` reads the dataset of
+//! the case from another place. `--build-identity` prints the revision and the build of this program, or fails if
+//! the checkout has other sources.
 //!
 //! Usage:
 //!   cargo run --release --bin corpus-run -- --case WIND-UNI-002 --seeds 10
-//!   cargo run --release --bin corpus-run -- --all --seeds 2 --out-dir target/corpus/candidate
+//!   cargo run --release --features eccodes --bin corpus-run -- --case PBL-STABLE-004-R2 --seeds 10
+//!   cargo run --release --features eccodes --bin corpus-run -- --all --seeds 2 --out-dir target/corpus/candidate
 
 use std::cell::OnceCell;
 use std::fs;
@@ -57,6 +61,11 @@ use serde::{Deserialize, Serialize};
 #[cfg(feature = "eccodes")]
 #[path = "corpus-run/canonical.rs"]
 mod canonical;
+#[path = "corpus-run/program.rs"]
+mod program;
+#[path = "corpus-run/route.rs"]
+mod route;
+use route::{Registration, Route};
 
 const R_EARTH_M: f64 = 6_371_000.0;
 
@@ -69,7 +78,7 @@ const ISOLATED_ADVECTION_PATH: &str = "isolated-advection-kernel";
 /// Execution path of every driver case: `run_legacy_diagnostic_timestep`.
 ///
 /// It is a diagnostic route, not the canonical production step (#520 owns the
-/// migration). A migrated runner must record another path here.
+/// migration of the remaining cases).
 const LEGACY_DIAGNOSTIC_PATH: &str = "legacy-diagnostic-timestep";
 
 #[derive(Serialize)]
@@ -183,10 +192,14 @@ struct Arguments {
     out_dir: PathBuf,
     fixtures: PathBuf,
     observe_resolved_inputs: bool,
-    /// Dataset manifest of a run on the canonical production route.
+    /// Route of all selected cases, if the command names one.
+    route: Option<Route>,
+    /// Another place of the dataset of the case.
     canonical_weather: Option<PathBuf>,
     /// Heights that an earlier run of the same program made necessary.
     height_request: Option<PathBuf>,
+    /// Print the identity of the program instead of a run.
+    build_identity: bool,
 }
 
 fn parse_args() -> Arguments {
@@ -194,6 +207,8 @@ fn parse_args() -> Arguments {
     let mut all = false;
     let mut list = false;
     let mut observe_resolved_inputs = false;
+    let mut build_identity = false;
+    let mut route = None;
     let mut canonical_weather = None;
     let mut height_request = None;
     let mut seeds: Option<usize> = None;
@@ -210,6 +225,11 @@ fn parse_args() -> Arguments {
             "--all" => all = true,
             "--list" => list = true,
             "--observe-resolved-inputs" => observe_resolved_inputs = true,
+            "--build-identity" => build_identity = true,
+            "--route" => {
+                let value = args.next().expect("--route needs a value");
+                route = Some(Route::named(&value).unwrap_or_else(|reason| refuse(&reason)));
+            }
             "--canonical-weather" => {
                 let value = args.next().expect("--canonical-weather needs a value");
                 canonical_weather = Some(PathBuf::from(value));
@@ -261,8 +281,10 @@ fn parse_args() -> Arguments {
         out_dir,
         fixtures,
         observe_resolved_inputs,
+        route,
         canonical_weather,
         height_request,
+        build_identity,
     }
 }
 
@@ -1290,74 +1312,111 @@ fn run_driver_case(
     Ok(())
 }
 
-/// Explain why a request for production evidence cannot enter the diagnostic path.
-fn resolved_input_admission(cases: &[String]) -> String {
-    const R2_CASES: [&str; 3] = [
-        "PBL-STABLE-004-R2",
-        "PBL-NEUTRAL-005-R2",
-        "PBL-UNSTABLE-006-R2",
-    ];
-    let [case] = cases else {
-        return "--observe-resolved-inputs requires exactly one revised M3 PBL case".into();
-    };
-    if !R2_CASES.contains(&case.as_str()) {
-        return format!("{case}: --observe-resolved-inputs is scoped to the revised M3 PBL cases");
-    }
-    format!(
-        "{case}: the diagnostic route has no production inputs to observe (#520). \
-         Select the canonical route with --canonical-weather and the dataset of the case."
-    )
+/// End the process for a command that no build or not this build can run.
+fn refuse(reason: &str) -> ! {
+    eprintln!("{reason}");
+    std::process::exit(2);
 }
 
-/// Run one realization on the canonical production route, or end the process with the reason.
+/// Route of every selected case, or the reason why the command as a whole cannot run.
 ///
-/// Code 2 is a command that no build or not this build can run, code 1 a run that failed.
-fn run_canonical_case(arguments: &Arguments, weather: &Path) {
-    let refuse = |reason: &str| -> ! {
-        eprintln!("--canonical-weather {reason}");
-        std::process::exit(2);
+/// It is decided before the first case, so that no run starts that cannot end.
+fn select_routes(arguments: &Arguments, registration: &Registration) -> Result<Vec<Route>, String> {
+    let routes = arguments
+        .cases
+        .iter()
+        .map(|case_id| Route::of_case(case_id, arguments.route, registration))
+        .collect::<Result<Vec<_>, _>>()?;
+    let case_id = &arguments.cases[0];
+    let one_case = match &routes[..] {
+        [route] => Some(*route),
+        _ => None,
     };
-    let ([case_id], Some(seed_index)) = (&arguments.cases[..], arguments.seed_index) else {
-        refuse("requires exactly one --case and its --seed-index");
-    };
-    if arguments.seeds.is_some() {
-        refuse("excludes --seeds");
+    if arguments.canonical_weather.is_some() && one_case != Some(Route::Canonical) {
+        return Err(format!(
+            "--canonical-weather is the dataset of one --case on the canonical route, not of {case_id}"
+        ));
     }
-    #[cfg(not(feature = "eccodes"))]
-    {
-        let _ = (case_id, seed_index, weather);
-        refuse("needs a build with the feature eccodes");
-    }
-    #[cfg(feature = "eccodes")]
-    {
-        let run = || -> anyhow::Result<PathBuf> {
-            let path = arguments.fixtures.join(format!("{case_id}.json"));
-            let text = read_text(&path).map_err(anyhow::Error::msg)?;
-            let manifest = load_case_manifest(&path, &text).map_err(anyhow::Error::msg)?;
-            anyhow::ensure!(
-                manifest.case_id == *case_id,
-                "{} declares another case",
-                path.display()
+    if arguments.observe_resolved_inputs {
+        if !registration.cases.contains_key(case_id) {
+            return Err(format!(
+                "{case_id}: --observe-resolved-inputs is scoped to the revised M3 PBL cases"
+            ));
+        }
+        if one_case == Some(Route::Diagnostic) {
+            return Err(format!(
+                "{case_id}: the diagnostic route has no production inputs to observe (#520)"
+            ));
+        }
+        if one_case.is_none() || arguments.seed_index.is_none() {
+            return Err(
+                "--observe-resolved-inputs needs exactly one --case and its --seed-index".into(),
             );
-            let request = canonical::Request {
-                case_id,
-                case_text: &text,
-                manifest: &manifest,
-                profile: &CandidatePhysicsProfile::load(&manifest.candidate_physics_profile)?,
-                seed_index,
-                weather,
-                out_dir: &arguments.out_dir,
-                is_observed: arguments.observe_resolved_inputs,
-                height_request: arguments.height_request.as_deref(),
-            };
-            canonical::run(&ProcessContext::default(), &request)
-        };
-        match run() {
-            Ok(folder) => eprintln!("{case_id}: wrote {}", folder.display()),
-            Err(error) => {
-                eprintln!("{case_id}: canonical run failed: {error:#}");
-                std::process::exit(1);
-            }
+        }
+    } else if arguments.height_request.is_some() {
+        return Err("--height-request needs --observe-resolved-inputs".into());
+    }
+    if arguments.seed_index.is_some() && arguments.seeds.is_some() {
+        return Err("--seed-index excludes --seeds".into());
+    }
+    let canonical = routes.iter().position(|route| *route == Route::Canonical);
+    if let (Some(index), false) = (canonical, cfg!(feature = "eccodes")) {
+        return Err(format!(
+            "{}: the canonical route needs a build with the feature eccodes, which reads its weather. \
+             --route legacy-diagnostic selects the diagnostic route, which no scored comparison accepts",
+            arguments.cases[index]
+        ));
+    }
+    Ok(routes)
+}
+
+/// Realizations of one case on the canonical production route.
+#[cfg(feature = "eccodes")]
+fn run_canonical_case(
+    process_context: &ProcessContext,
+    arguments: &Arguments,
+    (case_id, case_text): (&str, &str),
+    manifest: &ValidationCaseManifest,
+) -> anyhow::Result<PathBuf> {
+    let seed_indices =
+        resolve_seed_indices(case_id, manifest, arguments.seeds, arguments.seed_index)
+            .map_err(anyhow::Error::msg)?;
+    let request = canonical::Request {
+        case_id,
+        case_text,
+        manifest,
+        profile: &CandidatePhysicsProfile::load(&manifest.candidate_physics_profile)?,
+        seed_indices: &seed_indices.collect::<Vec<_>>(),
+        receipts: if arguments.seed_index.is_some() {
+            canonical::Receipts::One
+        } else {
+            canonical::Receipts::PerRealization
+        },
+        weather: arguments.canonical_weather.as_deref(),
+        out_dir: &arguments.out_dir,
+        is_observed: arguments.observe_resolved_inputs,
+        height_request: arguments.height_request.as_deref(),
+    };
+    canonical::run(process_context, &request)
+}
+
+/// Unreachable after [`select_routes`]. Another route would be a silent substitution.
+#[cfg(not(feature = "eccodes"))]
+fn run_canonical_case(
+    _: &ProcessContext,
+    _: &Arguments,
+    _: (&str, &str),
+    _: &ValidationCaseManifest,
+) -> anyhow::Result<PathBuf> {
+    anyhow::bail!("the canonical route needs a build with the feature eccodes")
+}
+
+fn print_build_identity() {
+    match program::Program::of_this_checkout() {
+        Ok(program) => println!("{}", serde_json::json!(program)),
+        Err(error) => {
+            eprintln!("no evidence with this program: {error:#}");
+            std::process::exit(1);
         }
     }
 }
@@ -1365,40 +1424,31 @@ fn run_canonical_case(arguments: &Arguments, weather: &Path) {
 fn main() {
     env_logger::init();
     let arguments = parse_args();
-    if arguments.height_request.is_some()
-        && !(arguments.observe_resolved_inputs && arguments.canonical_weather.is_some())
-    {
-        eprintln!("--height-request needs --canonical-weather and --observe-resolved-inputs");
-        std::process::exit(2);
-    }
-    if let Some(weather) = &arguments.canonical_weather {
-        run_canonical_case(&arguments, weather);
+    if arguments.build_identity {
+        print_build_identity();
         return;
     }
+    for case in &arguments.cases {
+        assert!(
+            !active_index().superseded_cases.contains_key(case),
+            "{case}: superseded PBL case; see fixtures/corpus/pbl-r1-history.json"
+        );
+    }
+    let registration = Registration::read(Path::new(env!("CARGO_MANIFEST_DIR")))
+        .unwrap_or_else(|error| panic!("{error:#}"));
+    let routes = select_routes(&arguments, &registration).unwrap_or_else(|reason| refuse(&reason));
     let Arguments {
         cases,
         seeds: cli_seeds,
         seed_index,
         out_dir,
         fixtures,
-        observe_resolved_inputs,
-        canonical_weather: _,
-        height_request: _,
-    } = arguments;
-    if observe_resolved_inputs {
-        eprintln!("{}", resolved_input_admission(&cases));
-        std::process::exit(2);
-    }
+        ..
+    } = &arguments;
+    let (cli_seeds, seed_index) = (*cli_seeds, *seed_index);
     let revision = candidate_revision();
-    for case in &cases {
-        assert!(
-            !active_index().superseded_cases.contains_key(case),
-            "{case}: superseded PBL case; see fixtures/corpus/pbl-r1-history.json"
-        );
-    }
-    fs::create_dir_all(&out_dir).expect("create output directory");
     let process_context = ProcessContext::default();
-    for case_id in &cases {
+    for (case_id, route) in cases.iter().zip(routes) {
         let fixture_path = fixtures.join(format!("{case_id}.json"));
         let text = fs::read_to_string(&fixture_path)
             .unwrap_or_else(|_| panic!("read fixture {}", fixture_path.display()));
@@ -1411,8 +1461,20 @@ fn main() {
                 manifest.case_id
             );
         }
+        if route == Route::Canonical {
+            let run = run_canonical_case(&process_context, &arguments, (case_id, &text), &manifest);
+            match run {
+                Ok(folder) => eprintln!("{case_id}: wrote {}", folder.display()),
+                Err(error) => {
+                    eprintln!("{case_id}: canonical run failed: {error:#}");
+                    std::process::exit(1);
+                }
+            }
+            continue;
+        }
+        fs::create_dir_all(out_dir).expect("create output directory");
         let execution_case =
-            resolve_execution_case(case_id, &manifest, &fixtures).unwrap_or_else(|e| panic!("{e}"));
+            resolve_execution_case(case_id, &manifest, fixtures).unwrap_or_else(|e| panic!("{e}"));
         let candidate_profile = CandidatePhysicsProfile::load(&manifest.candidate_physics_profile)
             .unwrap_or_else(|e| panic!("{}: {e}", manifest.case_id));
         // ADV-ANA-001 still uses the isolated advection kernel, but its inputs
@@ -1423,7 +1485,7 @@ fn main() {
                 resolve_seed_indices(case_id, &manifest, None, seed_index)
                     .unwrap_or_else(|e| panic!("{e}"));
             }
-            run_advective_case(&process_context, case_id, &manifest, &out_dir, &revision)
+            run_advective_case(&process_context, case_id, &manifest, out_dir, &revision)
                 .expect("advective case failed");
         } else {
             // Declared ensemble count is authoritative; --seeds and
@@ -1438,7 +1500,7 @@ fn main() {
                     &manifest,
                     &candidate_profile,
                     seed,
-                    &out_dir,
+                    out_dir,
                     &revision,
                 )
                 .unwrap_or_else(|e| panic!("{case_id} seed {seed} failed: {e}"));

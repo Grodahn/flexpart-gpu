@@ -1,5 +1,8 @@
 # Export of the inputs that the candidate used (#520, #151)
 
+**Since then:** the canonical route is the default of the three cases, a run can hold several realizations, and its receipt has version 2, which names build and
+integration. [canonical-corpus-route.md](../canonical-corpus-route.md) owns this. This page describes the export and its first runs, whose receipts have version 1.
+
 ## Decision before coding
 
 **The present `corpus-run` cannot run the R2 cases on the canonical regional route.** All driver cases call
@@ -23,7 +26,7 @@ quantities, heights, times, the wind sample that is read, the controls and what 
 ## How to run
 
 ```text
-corpus-run --case PBL-STABLE-004-R2 --seed-index 0 --canonical-weather fixtures/corpus/regional-weather-520-v1/PBL-STABLE-004-R2/dataset.json --observe-resolved-inputs --out-dir <folder>
+corpus-run --case PBL-STABLE-004-R2 --seed-index 0 --observe-resolved-inputs --out-dir <folder>
 python scripts/corpus/candidate_export.py <folder>/PBL-STABLE-004-R2 --without-observer <folder of the same runs without the switch>
 ```
 
@@ -36,9 +39,8 @@ schema has no place for: route, dataset, memory plan, observed steps, hash of ev
 counters of the random stream, and the entries of the physics profile that this route does not use. Without `--observe-resolved-inputs` the run
 is the same, without documents.
 
-A run needs a checkout without changed tracked files, whose revision it records together with the hash of the executable. The program does not
-know the revision of its own build. It compares the seven files that decide what is read with the text that was compiled in, and refuses a
-difference. For all other files the build has to follow the checkout, as for every other candidate evidence.
+A run needs a checkout without changed tracked files, whose revision it records together with the hash of the executable. It is refused if the program was
+[built from other sources](../canonical-corpus-route.md#build). The stored runs are older: their program compared seven of its source files only.
 
 **More heights.** The higher one of the two highest particles needs a sample of its own, and its height is known after the run only. [A second run](trajectory-heights-151.md) gets such heights with
 `--height-request` and names them in its receipt apart from the registered ones. The tool below refuses such a folder. Since then the receipt also has a digest of
@@ -130,9 +132,7 @@ repeated: the 72 documents and the final particles have equal values on each ada
 - U, V and W are the same constants in the three cases, at all heights and times. The export cannot show a wrong case, height, time or cell of the wind. The library tests do that with
   synthetic weather.
 - The ledger is the same in all cases, because each releases 1 kg and loses nothing.
-- A record binds to the executable and revision of a scored pair. No scored pair of the canonical route exists: `candidate_ensemble.py` and the evaluator know only
-  the old route names. So these documents are evidence for the export, not for a score.
-- The gate does not read the route of a run. It must refuse a scored run of the diagnostic route with a record of the canonical one, before such records count.
+- These documents are evidence for the export, not for a score. The gate accepts receipts of version 2 only, [bound to the scored run](../canonical-corpus-route.md#what-is-bound).
 - `physics_profile_sha256` is version 1, which the cases name. The receipt lists what the canonical route does instead. #682 has to close this.
 - Local steps (#630), release state (#650), statistics and transport are not covered. This is no parity claim.
 
@@ -148,5 +148,5 @@ particle above the layer with a negative mixing height. The observer removes thi
 
 ## Removal
 
-The observer and the route `--canonical-weather` exist for the input evidence of #151. When the canonical route becomes the default of `corpus-run` (#520), the flag and the
-composition here merge into it. If no qualified case uses the export when #520 closes, remove observer, plan rows, switch and tool together.
+The observer exists for the input evidence of #151. If no qualified case uses the export when #520 closes, remove observer, plan rows, switch and tool together.
+`--canonical-weather` is now only the place of the registered dataset, for tests with another one.

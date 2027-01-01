@@ -1,0 +1,63 @@
+{
+ "schema": "flexpart-gpu.canonical-route-registration.v1",
+ "issues": [
+  520,
+  151,
+  52
+ ],
+ "status": "Registered before the code of the binding and before the first realization of an ensemble on this route.",
+ "statement": "Scored comparisons of the revised PBL cases use only realizations of the canonical production route. Every record names the route, build, case, dataset and realization that it describes, and a record of one of them is never used for another.",
+ "known_before": "The exported inputs of seed index 0 of each case on the MX150 and WARP (candidate-export-520-v1, trajectory-heights-151-v1). No other realization of these cases on this route, no ensemble value and no comparison with an ensemble of the original was known.",
+ "route": {
+  "execution_path": "canonical-forward-timestep",
+  "qualification": "CANONICAL_PRODUCTION_ROUTE_INPUTS_NOT_JUDGED",
+  "receipt_schema": "flexpart-gpu.corpus-canonical-run.v2",
+  "note": "The qualification word names the route. It says nothing about equal inputs, which the #52 gate decides, or about agreement with the original."
+ },
+ "cases": {
+  "PBL-STABLE-004-R2": {
+   "case_sha256": "f320acf9ff0e64e0256b3ff8275180fef4a0ee662b12eee46e687818194f993b",
+   "dataset": {
+    "id": "pbl-stable-004-r2-regional",
+    "path": "fixtures/corpus/regional-weather-520-v1/PBL-STABLE-004-R2/dataset.json",
+    "dataset_sha256": "4048af95c2c446202380a4ea87697b05333c1889f26b6b6d63bc9b1da56dcba3"
+   }
+  },
+  "PBL-NEUTRAL-005-R2": {
+   "case_sha256": "7a43a63ecdbbfa3825da8236d450836b73fb0fa7265ab6f500edd9fcf00f9cec",
+   "dataset": {
+    "id": "pbl-neutral-005-r2-regional",
+    "path": "fixtures/corpus/regional-weather-520-v1/PBL-NEUTRAL-005-R2/dataset.json",
+    "dataset_sha256": "f7d811026cb0e3712426122cf41c5878114a18555a5fbed01719b77b4fe1fd45"
+   }
+  },
+  "PBL-UNSTABLE-006-R2": {
+   "case_sha256": "20200218cdfe2588d30192a96c7de1df3d200568e30bfd33cec0fa22551d4398",
+   "dataset": {
+    "id": "pbl-unstable-006-r2-regional",
+    "path": "fixtures/corpus/regional-weather-520-v1/PBL-UNSTABLE-006-R2/dataset.json",
+    "dataset_sha256": "0654eb8bb3acab3f1f1c8917ee52962595f4c44843b273eb573e2cbfc176b30b"
+   }
+  }
+ },
+ "bindings": {
+  "rule": "Each entry of a scored run is equal to that of its input evidence. A missing entry is an integrity error, as another value is. No default and no older receipt replaces it.",
+  "route": "Execution path of both, which is the registered one.",
+  "case": "Case id, and SHA-256 of the LF text of the case file.",
+  "dataset": "Id and dataset_sha256 of the registered weather.",
+  "realization": "Seed index.",
+  "build": "Revision, SHA-256 of the executable, and the digest of the build inputs that the program carries. The digest is that of the checkout at the revision. Release profile, no changed and no untracked build input.",
+  "adapter": "Runtime adapter.",
+  "integration": "Step length, number of steps and vertical substeps, so that a run with another integration is another run.",
+  "result": "SHA-256 of the seed file. The observer changes no result, so the run that exported the inputs gives the scored file byte by byte on the same adapter.",
+  "steps": "The evidence covers the documents of all steps of its run. A field is equivalent only if each document gives this result."
+ },
+ "evidence_rule": {
+  "choice": "each",
+  "rule": "Each realization of the candidate in a scored ensemble has its own input evidence and its own bound #52 report. Evidence of one realization says nothing about another one.",
+  "reason": "The particles of a realization decide up to which height both programs have to read equal values (#52, #151), and this height differs between realizations. The ensemble comparison of #58 already demands a bound report with the verdict INPUT_EQUIVALENT for every member of both ensembles.",
+  "original": "One bound run of the original can serve several realizations of the candidate. The choice of the original runs belongs to the scored comparison (#151, #60)."
+ },
+ "history": "Receipts of version 1 and the evidence made from them keep their bytes, their version and their verdict. They stay readable, and no scored comparison accepts them.",
+ "limits": "The registration decides no scientific tolerance, no number of realizations and no verdict."
+}

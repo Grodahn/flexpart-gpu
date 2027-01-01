@@ -77,6 +77,9 @@ class Runs:
         self.observation.run["observation"]["height_request"] = {"sha256": gate.text_sha256(self.path),
                                                                  "additional_heights_m": request["additional_heights_m"]}
 
+    def seed_changed(self):
+        self.observation.seed["metrics"] = "other"
+
     def write(self, change=lambda runs: None, request=lambda document: None):
         """All files. ``change`` acts on the observation run after its samples exist, ``request`` on the request."""
         document = procedure.request_for(self.write_discovery())
@@ -110,6 +113,20 @@ class ProcedureTest(Folder):
                          dict.fromkeys(gate.FIELDS, "equivalent") | {gate.REPRESENTATION: "not_demonstrated"})
         self.assertEqual({name for name in gate.FIELDS if before[name]["status"] != after[name]["status"]}, {gate.VERTICAL})
         self.assertFalse(report["is_input_equivalent"])
+
+    def test_record_is_the_evidence_of_the_observation_run(self):
+        root = Runs(self.folder / "runs").write()
+        (path, fields), = procedure.record([root])
+        self.assertEqual(path, root / f"{STABLE}.record.json")
+        self.assertEqual({name: status for name, (status, _) in fields.items()},
+                         dict.fromkeys(gate.FIELDS, "equivalent") | {gate.REPRESENTATION: "not_demonstrated"})
+        artifacts = export.load(path)["artifacts"]
+        self.assertEqual(artifacts["candidate_receipt"]["path"], f"observation/{STABLE}/run.json")
+        # Runs that the procedure refuses give no record.
+        other = Runs(self.folder / "other").write(change=lambda runs: runs.seed_changed())
+        with self.assertRaisesRegex(ValueError, "the seed files differ"):
+            list(procedure.record([other]))
+        self.assertFalse((other / f"{STABLE}.record.json").exists())
 
     def test_heights_follow_from_the_selector_of_the_gate(self):
         for case_id, top in zip(CASES, (COVERED, 1409.85791015625, 2054.67431640625)):

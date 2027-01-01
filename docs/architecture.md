@@ -72,8 +72,8 @@ Both modes use the same resident advection. The backward driver always uses the 
 
 `run_legacy_diagnostic_timestep` is a different route. It uploads two wind brackets and advects with
 one interpolation factor. It takes no canonical meteorology and is not evidence for the production
-route. `corpus-run`, `fortran-validation`, `bench-timeloop` and one benchmark still use it until their
-inputs provide a canonical bracket (#520). `run_timestep` never falls back to it: input without a
+route. `fortran-validation`, `bench-timeloop`, one benchmark and the cases of `corpus-run` without native weather still use it
+until their inputs provide a canonical bracket (#520, #682). The revised PBL cases take the [canonical route](canonical-corpus-route.md). `run_timestep` never falls back to it: input without a
 canonical bracket is an error.
 
 ## CPU / GPU Boundary

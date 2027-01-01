@@ -155,6 +155,7 @@
           "attribution"
         ],
         "properties": {
+          "candidate_route": {"type": "object", "description": "Only for a run on the canonical corpus route (#520): route, dataset, build and integration. Part of execution_id where it exists."},
           "execution_id": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
           "role": {"enum": ["candidate", "oracle", "validation"]},
           "case_id": {"type": "string", "minLength": 1},

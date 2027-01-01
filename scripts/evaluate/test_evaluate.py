@@ -443,6 +443,36 @@ class SeedIdentityTest(unittest.TestCase):
                     seeds, case_def, "DETERMINISTIC-001"
                 )
 
+    def test_revised_pbl_case_is_compared_on_the_canonical_route_only(self):
+        oracle_manifest = evaluate_case.load_oracle_manifest(str(evaluate_case.DEFAULT_ORACLE_MANIFEST))
+        case = evaluate_case.REPO_ROOT / "fixtures/corpus/cases/PBL-STABLE-004-R2.json"
+        philox = json.loads(case.read_text(encoding="utf-8"))["stochastic"]["candidate_philox"]
+        with tempfile.TemporaryDirectory() as directory:
+            seed = Path(directory) / "seed_000.json"
+            _demo_seed(seed, 0, 0.0)
+            data = json.loads(seed.read_text(encoding="utf-8"))
+            data |= {"case_id": "PBL-STABLE-004-R2", "philox_key": philox["base_key"], "philox_counter": philox["base_counter"]}
+            options = {"case_def": str(case), "candidate_seeds": [str(seed)]}
+            paired = {"fortran_output": str(Path(directory) / "missing")}
+
+            def evaluate(path, **more):
+                document = data if path is None else data | {"execution_path": path}
+                seed.write_text(json.dumps(document), encoding="utf-8")
+                return evaluate_case.run_corpus_seeds(_namespaced(**options, **more), oracle_manifest)
+            for path in ("legacy-diagnostic-timestep", "isolated-advection-kernel", None):
+                with self.subTest(path=path), self.assertRaisesRegex(
+                        evaluate_case.invariants.InvariantGateError, "compared only on the route canonical-forward-timestep") as caught:
+                    evaluate(path, **paired)
+                self.assertEqual(caught.exception.error_id, "EXECUTION_BINDING_MISMATCH")
+            # The canonical route passes this check and meets the next one.
+            with self.assertRaisesRegex(FileNotFoundError, "does not exist"):
+                evaluate("canonical-forward-timestep", **paired)
+            # A report about the candidate alone compares nothing, so the other route stays readable.
+            try:
+                evaluate("legacy-diagnostic-timestep")
+            except evaluate_case.invariants.InvariantGateError as error:
+                self.assertNotIn("compared only on the route", str(error))
+
     def test_nonexistent_oracle_directory_rejected(self):
         oracle_manifest = evaluate_case.load_oracle_manifest(
             str(evaluate_case.DEFAULT_ORACLE_MANIFEST))

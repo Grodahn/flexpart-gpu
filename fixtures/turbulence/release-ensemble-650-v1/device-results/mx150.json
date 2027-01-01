@@ -6,7 +6,7 @@
   "raw_sha256": "7cca82c232265504dccbf3423df5e17bdab5a2f2d00a2c42f518398627d09dbb",
   "capture_log_sha256": "e6a34d21e008d225e5b3b3cb4513ad64b2e759b615333e0fba0f381650e8df14",
   "registration_sha256": "f61d8979549847b07c1deda0c876a83bd898b633eb54ebc004b3278216ebb9b2",
-  "device_registration_sha256": "d609ba30ebb20ba230061c1e615fc1a8aeaca53e6aae4261d60f9130cd3fe4bf",
+  "device_registration_sha256": "1f88e84c3fa1723ba8c74bd8a66ffae49c491544bac2e87f58db8e95afe6ae00",
   "reference_output_sha256": "2f0491b3cdc02744f12d8b4806a7f01c82ad1636b1a2e92d811feeb579ca3118",
   "run_key": [
     3737180555,

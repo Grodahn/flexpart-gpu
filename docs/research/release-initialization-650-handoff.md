@@ -83,6 +83,11 @@ and raw capture hashes. The corresponding 35,389,440-byte raw files are
 implementation worktree, beside the capture logs. The recorded reference negative
 controls remain part of the unmodified phase-1 calibration. Declaration of the key
 preceded both observations. No additional key or statistical retry was used.
+The first reports hashed a CRLF working copy of the device registration
+(`d609ba30ebb20ba230061c1e615fc1a8aeaca53e6aae4261d60f9130cd3fe4bf`).
+Re-evaluating the retained raw captures against the LF bytes committed before the
+capture changed only the device registration digest in each report. The raw
+captures, metrics, and verdicts are identical.
 
 ### Deterministic evidence
 

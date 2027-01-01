@@ -490,48 +490,100 @@ fn capture_registered_ensemble(context: &GpuContext, path: &std::path::Path) {
 #[test]
 fn test_release_turbulence_rejects_wrong_profile_and_components() {
     let context = pollster::block_on(GpuContext::new()).expect("required WGSL adapter");
-    let lines: Vec<_> = ORIGINAL_INPUT.lines().skip(17).take(8).collect();
-    let grids = grid_buffers(&context, &lines);
-    let row: Vec<_> = ORIGINAL_OUTPUT
-        .lines()
-        .find(|line| line.starts_with("P 6 "))
-        .unwrap()
-        .split_whitespace()
+    let lines: Vec<_> = ORIGINAL_INPUT.lines().skip(17).take(32).collect();
+    let profiles: Vec<_> = lines
+        .chunks_exact(8)
+        .map(|lines| grid_buffers(&context, lines))
         .collect();
-    let epoch = row[3].parse::<i32>().unwrap();
-    let released = particle(0, float(row[4]), float(row[5]), float(row[6]), epoch);
-    let mut words = params(1, 0, 1, 1, u32::try_from(epoch).unwrap());
-    [words[16], words[17], words[12]] =
-        [float(row[16]), float(row[17]), float(row[18])].map(f32::to_bits);
     let prescribed = SHADER.replace(
         "release_normals(particle.logical_id - 1u)",
         "bitcast<vec3<f32>>(vec3<u32>(release.key, release.process_base.x))",
     );
-    let expected = [float(row[19]), float(row[20]), float(row[21])];
-    for (name, correct, wrong) in [
+    // P6 is between analyses and P8 is exactly at the maximum mixing height.
+    // P46 is unstable, where changing the Obukhov length changes horizontal sigmas.
+    type ProfileMutation = (
+        &'static str,
+        u32,
+        bool,
+        &'static [(&'static str, &'static str)],
+    );
+    let controls: [ProfileMutation; 8] = [
         (
-            "earlier profile",
-            "release.time.xyz",
-            "vec3<f32>(0.0, 1.0, 1.0)",
+            "first_analysis_only",
+            6,
+            false,
+            &[("release.time.xyz", "vec3<f32>(0.0, 1.0, 1.0)")],
+        ),
+        (
+            "interpolated_mixing_height",
+            8,
+            true,
+            &[
+                ("max(max(n00.w, n10.w), max(n01.w, n11.w))", "dot(p, vec4<f32>(n00.w, n10.w, n01.w, n11.w))"),
+                ("max(lower.value.w, upper.value.w)", "temporal(lower.value.www, upper.value.www, time).x"),
+            ],
+        ),
+        (
+            "nearest_point",
+            6,
+            false,
+            &[("p.x * n00.xyz + p.y * n10.xyz + p.z * n01.xyz + p.w * n11.xyz", "n00.xyz")],
+        ),
+        (
+            "interpolated_obukhov_length",
+            46,
+            false,
+            &[
+                ("p.x * n00.xyz + p.y * n10.xyz + p.z * n01.xyz + p.w * n11.xyz",
+                 "vec3<f32>((p.x * n00 + p.y * n10 + p.z * n01 + p.w * n11).xy, dot(p, 1.0 / vec4<f32>(n00.z, n10.z, n01.z, n11.z)))"),
+                ("ol = 1.0 / profile.z", "ol = profile.z"),
+            ],
+        ),
+        (
+            "layer_without_edge",
+            8,
+            true,
+            &[("particle.pos_z > profile.w", "particle.pos_z >= profile.w")],
         ),
         (
             "wrong horizontal scale",
-            "normal.x * hanna.sigu",
-            "normal.x * hanna.sigw",
+            6,
+            false,
+            &[("normal.x * hanna.sigu", "normal.x * hanna.sigw")],
         ),
         (
             "swapped noise components",
-            "normal.x * hanna.sigu",
-            "normal.y * hanna.sigu",
+            6,
+            false,
+            &[("normal.x * hanna.sigu", "normal.y * hanna.sigu")],
         ),
         (
             "physical vertical state",
-            "normal.z);",
-            "normal.z * hanna.sigw);",
+            6,
+            false,
+            &[("normal.z);", "normal.z * hanna.sigw);")],
         ),
-    ] {
-        assert_eq!(prescribed.matches(correct).count(), 1);
-        let shader = prescribed.replace(correct, wrong);
+    ];
+    for (name, fixture_id, refuses_release, replacements) in controls {
+        let prefix = format!("P {fixture_id} ");
+        let row: Vec<_> = ORIGINAL_OUTPUT
+            .lines()
+            .find(|line| line.starts_with(&prefix))
+            .unwrap()
+            .split_whitespace()
+            .collect();
+        let profile = row[2].parse::<usize>().unwrap() - 1;
+        let epoch = row[3].parse::<i32>().unwrap();
+        let released = particle(0, float(row[4]), float(row[5]), float(row[6]), epoch);
+        let mut words = params(1, 0, 1, 1, u32::try_from(epoch).unwrap());
+        [words[16], words[17], words[12]] =
+            [float(row[16]), float(row[17]), float(row[18])].map(f32::to_bits);
+        let expected = [float(row[19]), float(row[20]), float(row[21])];
+        let mut shader = prescribed.clone();
+        for (correct, wrong) in replacements {
+            assert_eq!(shader.matches(correct).count(), 1, "{name}");
+            shader = shader.replace(correct, wrong);
+        }
         let pipeline = QueryPass::new(
             &context,
             name,
@@ -540,9 +592,18 @@ fn test_release_turbulence_rejects_wrong_profile_and_components() {
                 false, true, true, true, true, true, true, true, true, false, false, true,
             ],
         );
-        let (particles, _, status) =
-            dispatch(&context, &pipeline, &grids, &[released], &[released], words);
-        assert_eq!(status[12], 0);
+        let (particles, _, status) = dispatch(
+            &context,
+            &pipeline,
+            &profiles[profile],
+            &[released],
+            &[released],
+            words,
+        );
+        assert_eq!(status[12], u32::from(refuses_release), "{name}");
+        if refuses_release {
+            continue;
+        }
         let actual = &particles[0];
         let horizontal_matches = [actual.turb_u, actual.turb_v]
             .into_iter()

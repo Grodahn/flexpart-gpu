@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "schemas/height-request-v1.schema.json",
+  "title": "FLEXPART-GPU request for observation heights of one run v1",
+  "description": "Issue #151. Written by scripts/corpus/trajectory_heights.py from one discovery run and read by corpus-run --height-request. It is no registration: the program samples the registered heights in every case. All heights are binary32 numbers in metres above ground.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "procedure_registration_sha256", "export_registration_sha256", "case_id", "case_sha256", "seed_index", "dataset", "execution", "adapter", "selector", "discovery", "original", "required_heights_m", "additional_heights_m"],
+  "properties": {
+    "schema": {"const": "flexpart-gpu.height-request.v1"},
+    "procedure_registration_sha256": {"$ref": "#/$defs/sha256"},
+    "export_registration_sha256": {"$ref": "#/$defs/sha256", "description": "Registration with the heights that every observed run samples."},
+    "case_id": {"type": "string", "minLength": 1},
+    "case_sha256": {"$ref": "#/$defs/sha256"},
+    "seed_index": {"type": "integer", "minimum": 0},
+    "dataset": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "dataset_sha256"],
+      "properties": {"id": {"type": "string", "minLength": 1}, "dataset_sha256": {"$ref": "#/$defs/sha256"}}
+    },
+    "execution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["program", "revision", "executable_sha256", "runtime_adapter", "physics_profile_sha256"],
+      "properties": {
+        "program": {"const": "corpus-run"},
+        "revision": {"type": "string", "minLength": 1},
+        "executable_sha256": {"$ref": "#/$defs/sha256"},
+        "runtime_adapter": {"type": "string", "minLength": 1},
+        "physics_profile_sha256": {"$ref": "#/$defs/sha256"}
+      }
+    },
+    "adapter": {"type": "object", "description": "Adapter, backend and driver as in the receipt of the discovery run."},
+    "selector": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "version"],
+      "properties": {"path": {"const": "scripts/corpus/field_evidence.py"}, "version": {"type": "integer", "minimum": 1}}
+    },
+    "discovery": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["receipt_sha256", "particle_words_sha256", "highest_particle_m"],
+      "properties": {
+        "receipt_sha256": {"$ref": "#/$defs/sha256"},
+        "particle_words_sha256": {"$ref": "#/$defs/sha256"},
+        "highest_particle_m": {"type": "number", "minimum": 0}
+      }
+    },
+    "original": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["document_sha256", "highest_particle_m"],
+      "properties": {
+        "document_sha256": {"$ref": "#/$defs/sha256"},
+        "highest_particle_m": {"type": "number", "minimum": 0}
+      }
+    },
+    "required_heights_m": {"$ref": "#/$defs/heights"},
+    "additional_heights_m": {"$ref": "#/$defs/heights", "description": "Required heights that the registration lacks. Empty if it has all of them."}
+  },
+  "$defs": {
+    "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "heights": {"type": "array", "items": {"type": "number", "minimum": 0}}
+  }
+}

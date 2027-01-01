@@ -240,7 +240,7 @@ candidate document and without a receipt gives `integrity_error`. Without a bind
 `INPUT_EQUIVALENCE_NOT_DEMONSTRATED`.
 
 The table is about a scored run. The records name no document of the candidate. Since #520 a scored run can use the canonical route with
-[its own evidence](canonical-corpus-route.md#ensemble-with-evidence), but the final runs wait for #650 and #643. The
+[its own evidence](canonical-corpus-route.md#ensemble-with-evidence), but the final runs wait for #643. The
 [export of #520](research/candidate-export-520.md#result) gives such documents for one realization of each case. With them, `meteorology.candidate_transformation` and `domain_grid`
 are equivalent in all three cases and `vertical_coordinate` in two. In the stable case the export has no sample at the height of its own highest particle.
 

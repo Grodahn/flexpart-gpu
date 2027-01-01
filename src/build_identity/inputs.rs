@@ -9,7 +9,7 @@ use std::{fmt::Write, fs, io, path::Path};
 /// Files and folders that decide what the library does, below the repository root.
 ///
 /// `tests/corpus_candidate_export_520.rs` compares them with the files that the compiler reports.
-pub const LIBRARY_INPUTS: [&str; 8] = [
+pub const LIBRARY_INPUTS: [&str; 12] = [
     "Cargo.lock",
     "Cargo.toml",
     "build.rs",
@@ -18,7 +18,12 @@ pub const LIBRARY_INPUTS: [&str; 8] = [
     // Embedded by the native ERA5 decoder (`src/io/era5_etex/native.rs`).
     "fixtures/etex/native-mini/request.json",
     "fixtures/etex/native-mini/request-next-day.json",
+    "fixtures/etex/native-mini/era5-19941023-151821-lnsp.request.json",
+    "fixtures/etex/native-mini/era5-19941024-000306-lnsp.request.json",
     "fixtures/meteorology/era5-etex-native-omega-v2.decision.json",
+    // Embedded by `src/reference/mod.rs` and the vertical sampling.
+    "fixtures/interpolation/contract-v2.json",
+    "reference/flexpart-11.2.json",
 ];
 
 /// Programs are no part of the library. Each one covers its own sources, so an edit there rebuilds no library.

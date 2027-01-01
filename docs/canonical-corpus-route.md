@@ -6,7 +6,7 @@ names, and how its input evidence is bound to it. The [registration](../fixtures
 owns the names and the rules and was committed before the code.
 
 **State:** the tools are qualified. No case is `INPUT_EQUIVALENT`, and no score of these cases exists.
-[PR #844](https://github.com/Grodahn/flexpart-gpu/pull/844) (release) and [#643](https://github.com/Grodahn/flexpart-gpu/issues/643) (turbulence above the layer) change the production result, so the final runs come after them.
+[#643](https://github.com/Grodahn/flexpart-gpu/issues/643) (turbulence above the layer) changes the production result again, so the final runs come after it.
 
 ## Which route a case takes
 

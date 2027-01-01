@@ -7,6 +7,7 @@ The runs are synthetic, as in the tests of both ensembles. Their weather is not 
 import argparse
 import json
 from pathlib import Path
+import shutil
 import sys
 import unittest
 from unittest import mock
@@ -91,6 +92,10 @@ class OriginalEvidenceTest(PairTestCase):
         without, _ = self.start()
         with self.assertRaisesRegex(oracle_ensemble.EnsembleError, "has no input evidence"):
             self.original_request([without.parent.name])
+        copy = self.candidate.parent.with_name("copy")
+        shutil.copytree(self.candidate.parent, copy)
+        with self.assertRaisesRegex(oracle_ensemble.EnsembleError, "copy is a copy of the ensemble"):
+            self.original_request(["copy"])
         incomplete, _ = self.start(seed_001={"exit_code": 3})
         with self.assertRaisesRegex(oracle_ensemble.EnsembleError, "is no complete ensemble"):
             self.original_request([incomplete.parent.name])

@@ -91,6 +91,7 @@ def describe_candidates(project, case, names, count):
         index = json.loads((candidate_ensembles(project, case["case_id"]) / name / INDEX_NAME).read_bytes())
         request = index["request"]
         require(index["state"] == "COMPLETE" and request["case"] == case, f"{name} is no complete ensemble of this case")
+        require(index["ensemble_name"] == name, f"{name} is a copy of the ensemble {index['ensemble_name']}")
         require(request.get("evidence") is not None, f"{name} has no input evidence")
         require(len(request["evidence"]) == count, f"{name} has {len(request['evidence'])} members, the original {count}")
         found.append({"ensemble": name, "records": request["evidence"]})

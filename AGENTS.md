@@ -311,6 +311,24 @@ These skills govern execution workflow. The GPU contract, scientific requirement
 code-quality rules, and **Issue Definition & Task Slicing** below remain normative.
 Read the linked file directly if named skill invocation is unavailable.
 
+## Opportunistic CodeRabbit review
+
+After implementation and local validation, optionally run one `coderabbit review --agent --deep` for the current changes only if:
+
+- The CLI is installed and authenticated, and `coderabbit usage --agent` reports
+  `includedReviews.state == "available"` and `includedReviews.remaining > 0`.
+- No automatic or manually triggered CodeRabbit PR review is queued or running
+  for the corresponding PR. Check the GitHub CodeRabbit check and review status
+  where a PR exists; skip if an imminent PR review is known to be scheduled.
+- No completed CodeRabbit review already covers the current changes; reuse its
+  findings instead. A successful check alone is not proof of a completed review.
+
+If quota or applicable review status cannot be established, skip CodeRabbit.
+Never wait, retry rate-limited requests, use paid credits, or initiate automatic
+re-review loops. Verify findings independently; repair only within the authorized
+task scope. CodeRabbit never replaces mandatory reviews, tests, or scientific
+acceptance gates.
+
 ## Agent Execution Efficiency
 
 Minimize model/tool round trips and command output without weakening correctness or scientific verification.

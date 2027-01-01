@@ -40,6 +40,30 @@ kind always comes from the manifest. An identity is passed only as
 The runner accepts registered FLEXPART 11.2 successor cases with instrument version 1. The
 ETEX case has [its own runner](../scripts/etex/original_reference.py).
 
+## Members for scored pairs
+
+#52 accepts a scored pair only if the original had the [input evidence](input-field-evidence.md) of the candidate
+member among its inputs. For the revised PBL cases, run the candidate ensemble with evidence first, and name it:
+
+```bash
+# Ten candidate members and ten identities; repeat --candidate for each ensemble that is compared with this one
+python scripts/corpus/oracle_ensemble.py run --case PBL-STABLE-004-R2 --members prescribed --candidate NAME
+# The #53 manifest, the key selection and the #52 report of every pair, and the list for #58
+python scripts/corpus/paired_inputs.py --candidate CANDIDATE_INDEX --original INDEX --output FOLDER
+python scripts/evaluate/ensemble_statistics.py --candidate-index CANDIDATE_INDEX --oracle-index INDEX \
+  --input-equivalence FOLDER/bindings.json --output SUMMARY
+```
+
+- The member at a position gets the record of the candidate member at the same position. This pairs no random numbers.
+  FLEXPART does not read these files.
+- The index has [version 2](../schemas/oracle-ensemble-index-v2.schema.json). It names the candidate ensembles and the
+  hash of each record. Without `--candidate` the index stays version 1.
+- `--leading N` runs the first N identities only, for a candidate ensemble with as few members. #58 does not score it.
+- [`ensemble_evidence.py`](../scripts/corpus/ensemble_evidence.py) owns the names of these files in the manifests of both
+  programs. They do not count as shared inputs of the members.
+- `paired_inputs.py` copies the files that the original read from the repository or a cache into `FOLDER/consumed`. Run it in
+  the checkout that ran the original. The index and the documents need the candidate ensemble at its place.
+
 ## Artifacts
 
 All paths are below `$FLEXPART_DATA_ROOT/Target/corpus`.
@@ -49,7 +73,7 @@ All paths are below `$FLEXPART_DATA_ROOT/Target/corpus`.
 | `oracle-releases/11.2[-seedable]-ENVIRONMENT/run.*/` | One directory per member, written by the existing runner: consumed options, native output, #53 run manifest |
 | `oracle-ensembles/KIND/CASE/NAME/request.json` | The request, written before the first run |
 | `oracle-ensembles/KIND/CASE/NAME/logs/MEMBER.log` | Output of the runner |
-| `oracle-ensembles/KIND/CASE/NAME/ensemble-index.json` | [Index version 1](../schemas/oracle-ensemble-index-v1.schema.json) |
+| `oracle-ensembles/KIND/CASE/NAME/ensemble-index.json` | [Index version 1](../schemas/oracle-ensemble-index-v1.schema.json), or 2 [with input evidence](#members-for-scored-pairs) |
 | `oracle-ensembles/KIND/CASE/NAME/characterization.json` | Result of `characterize` |
 
 `KIND` is `pristine-oracle` or `seedable-validation-oracle`, so the two never share a
@@ -88,8 +112,8 @@ Each member has `member_id`, `requested_identity`, `repetition`, `execution_id`,
   Group by `requested_identity`. Repetitions of one identity are the same realization
   and do not increase the sample size. Independence of different identities is not shown here.
 - **#59:** an incomplete ensemble is not a result. The [verdict engine](scientific-verdicts.md) applies registered rules.
-- **#60:** run or load the original ensemble here. Candidate runs and pairing belong to that
-  issue. Candidate and original seeds are separate number spaces.
+- **#60:** run or load the original ensemble here. `paired_inputs.py` writes the documents of the pairs; the
+  choice of the runs belongs to that issue. Candidate and original seeds are separate number spaces.
 
 ## Evidence
 

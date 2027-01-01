@@ -118,3 +118,4 @@ No real candidate/original pair is `ELIGIBLE` today:
   grid.
 - Candidates have particle metrics and originals have grid metrics, so no scalar is in both.
 - `declared` original ensembles repeat one identity. A sample needs `--members prescribed`.
+- An original ensemble with `--leading` members is `NOT_THE_DECLARED_ENSEMBLE`, as a leading subset of the candidate is.

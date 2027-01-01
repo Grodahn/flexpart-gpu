@@ -21,6 +21,8 @@ This is about inputs only. It says nothing about transport parity.
   differ from those of the original by [registered rounding](#surface-values-and-wind-of-the-candidate-151) too.
   Each of these rules counts only if the record names it, and a named rule is always verified by its hash.
   The initial turbulent velocities alone may be [equal in distribution](#initial-turbulent-velocities-744) instead.
+- The evidence of the original always comes from the pristine program. The scored original is that program or its
+  [seed instrument](#a-scored-original-with-a-seed-151).
 - Without a record the report has the same bytes as before #673.
 - Covered: forward synthetic cases with uniform wind and turbulence. Convection, deposition, decay and real
   weather have no evidence contract yet, so their fields stay open.
@@ -40,6 +42,21 @@ original [writes it](research/pbl-input-equivalence-151.md#further-sample-height
 [candidate does](research/candidate-export-520.md) for one realization on the canonical route. The checker binds such a file and evaluates its values, but it cannot see whether the program measured
 them correctly. That proof belongs to the package that adds the export. The export comes from an earlier run of
 the same executable, because the scored run has it as an input.
+
+## A scored original with a seed (#151)
+
+Ten realizations of the original need the seed instrument, which is another executable than the one that gave the
+evidence. [`seeded_original.py`](../scripts/corpus/seeded_original.py) relates the two by a
+[registered rule](../fixtures/corpus/seeded-original-151-v1/registration.json):
+
+- The two programs, the contract, the patch and the environment are those of the #360 admission.
+- The case, its Fortran input, its options and its weather are those of the [#848 qualification](research/pbl-r2-oracle-seed-admission-848.md).
+  There the instrument without a seed and the pristine program gave the same bytes in both concentration files and the same
+  particle values at the start of the run.
+- The scored run names the hashes of all three documents, one of the qualified identities and the initial state of that identity.
+
+Everything is compared for equality, and any other value or a missing entry is an `integrity_error`. The rule
+makes no field equivalent. A scored pristine run is judged as before.
 
 ## Density pair in the vertical check (#760)
 

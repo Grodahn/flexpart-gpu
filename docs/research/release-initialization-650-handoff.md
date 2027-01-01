@@ -51,7 +51,7 @@ shaders, which fits into #643.
 
 | Check | Command or retained artifact | Progress |
 | --- | --- | --- |
-| Frozen phase-1 registration and negative controls | `python scripts/turbulence/test_release_ensemble.py` | Eight offline tests passed |
+| Frozen phase-1 registration and negative controls | `python scripts/turbulence/test_release_ensemble.py` | Nine offline tests passed, one of them checks the stored device results |
 | Evaluator: addresses, metadata, retained columns | `python scripts/turbulence/test_release_device_650.py` (numpy) | Seven offline tests passed |
 | Numbers that the transport consumes | `cargo test --lib release_turbulence`, stage and driver test | 256 IDs in reversed slots and 304 lanes of a driver run over two weather brackets. A wrong key, a wrong counter and a transport that reads the release block are refused |
 | Analyses, time weights, key and block of the release in the driver | The same driver test | 48 releases at three times. Each of these changes makes the test fail: exchanged analyses, exchanged time weights, Philox process of the release positions, transport counter that does not advance |
@@ -60,9 +60,9 @@ shaders, which fits into #643.
 | Device wait of the forward time loops (#459) | `cargo test --test device_wait_timeout -- --ignored --nocapture --test-threads=1` | Passed on the MX150: step and end of the forward loop and the decay end after 59 s. The backward case is refused before its submission |
 | Arithmetic, range, release-pair transport, lane and partition identity | `cargo test --lib release_turbulence -- --nocapture --test-threads=1` | MX150 and Lavapipe: 48 within-PBL original rows, nine #635 releases, 32 above-PBL refusals, negative controls, logical slot/partition control, 48 production releases and 256 continued displacements |
 | Registered distribution and #739 atoms | Capture and evaluator below | See results below |
-| Production driver regression | `cargo test --lib gpu::meteorology::advection_production_tests -- --nocapture --test-threads=1` | MX150 normal mode: 141 passed after moving independent transport controls to explicit test-only prescribed starts. The focused release checks and #308 verified injection pass in all three modes. |
+| Production driver regression | `cargo test --lib gpu::meteorology::advection_production_tests -- --nocapture --test-threads=1` | MX150 normal mode at `e27d742e`: 144 passed. Independent transport controls use explicit test-only prescribed starts. The 11 focused release checks and the 12 tests of `forward_timeloop` with the #308 verified injection pass in all three modes. |
 | Independent software WGSL | Repeat focused qualification on Lavapipe Vulkan | Passed on llvmpipe, Mesa 25.0.7-2+deb13u1 |
-| Deterministic base regression | Compare four existing frozen M2 Stage B workloads and dispatch traces against the exact base | All four Stage B workloads and the #273 dispatch comparison passed on MX150. |
+| Deterministic base regression | Compare four existing frozen M2 Stage B workloads and dispatch traces against the exact base | All four Stage B workloads at `9e2df633` and the #273 dispatch comparison at `e27d742e` passed on MX150. Since `9e2df633` only refusals, error texts, one condition for turbulent releases and tests changed. |
 | Production resource accounting | `cargo test --test cohort_plan_gpu test_cohort_plan_covers_device_memory_of_a_run_with_turbulence -- --nocapture` | MX150: passed for 20,000 and 43,680 particles |
 | Native weather smoke | `standard-run simulate`, #625 workload with fixed 10 m AGL release | MX150: complete, 10,000 particles over 6 h. [Evidence](../../fixtures/turbulence/release-ensemble-650-v1/device-results/native-smoke.json) |
 | Host verification | `cargo fmt --all -- --check`, `cargo clippy --locked --offline --lib`, navigation and CI coverage audits, #744 offline replay | Passed. Clippy emitted repository warnings. |

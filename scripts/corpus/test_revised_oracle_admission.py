@@ -151,9 +151,9 @@ class RevisedAdmissionTest(unittest.TestCase):
 
     def test_pbl_r2_canonical_indexes_require_all_unique_members(self):
         indexes = json.loads(self.admission.with_name("ensembles.json").read_bytes())["cases"]
-        schema = self.root / oracle_ensemble.SCHEMA_PATH
+        schema = self.root / "schemas/oracle-ensemble-index-v1.schema.json"
         schema.parent.mkdir()
-        shutil.copyfile(ROOT / oracle_ensemble.SCHEMA_PATH, schema)
+        shutil.copyfile(ROOT / "schemas/oracle-ensemble-index-v1.schema.json", schema)
         for case in CASES:
             index = indexes[case]["index"]
             oracle_ensemble.check_index(self.root, index)

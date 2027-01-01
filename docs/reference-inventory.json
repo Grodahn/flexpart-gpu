@@ -1566,6 +1566,17 @@
    "comparison": "Equal to CORPUS-ORIGINAL-RESOLVED-151 except the added samples (scripts/corpus/original_resolved_heights.py check). Original side only; #52 verdict INPUT_EQUIVALENCE_NOT_DEMONSTRATED."
   },
   {
+   "id": "CORPUS-R2-VERTICAL-SAMPLING-151",
+   "title": "Additional original vertical samples and replay of the retained R2 candidate evidence",
+   "kind": "paired_candidate_evidence",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "fixtures/corpus/original-resolved-151-v3/"
+   ],
+   "sha256": "bf0d56d8ff5fa94a88fd3d6468d88bb803184e4f96b18d78c0cfa8ac5e702ec9",
+   "comparison": "Original FLEXPART observations and offline replay of seed index 0 on both retained adapters (scripts/corpus/r2_vertical_sampling.py). The original samples are complete for these exports. The stable vertical check still lacks candidate samples, and no case is INPUT_EQUIVALENT."
+  },
+  {
    "id": "CORPUS-REGIONAL-WEATHER-520",
    "title": "Regional native weather of the revised PBL cases with the values of the original's synthetic files",
    "kind": "input_definition",

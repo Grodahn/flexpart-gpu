@@ -796,14 +796,15 @@
   },
   {
    "id": "PHYS-TURBULENCE-TIMESTEP-630-ORIGINAL-R2",
-   "title": "Registration and input binding for the original R2 timetable ensemble (#630)",
+   "title": "Registration and input binding for the original R2 timestep ensemble (#630)",
    "kind": "input_definition",
    "basis": "FLEXPART 11.2",
    "paths": [
     "docs/research/turbulence-timestep-630-original-r2-registration.md",
-    "docs/research/turbulence-timestep-630-original-r2-inputs.json"
+    "docs/research/turbulence-timestep-630-original-r2-inputs.json",
+    "docs/research/turbulence-timestep-630-original-r2-preflight.json"
    ],
-   "sha256": "8e0ab3439e9a9f3b6ac98d584648e9b7166deab4a87b464997684685c9a36120",
+   "sha256": "76b076b39c4cea5d57d85a0c07d990b3e9c6ea20f1967cc175fd1748460b6c71",
    "comparison": "Registered R2 cases, native Fortran input and weather hashes, and admission prerequisites for the original-only execution."
   },
   {

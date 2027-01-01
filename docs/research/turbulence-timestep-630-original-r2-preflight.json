@@ -1,0 +1,58 @@
+{
+  "schema": "flexpart-gpu.original-r2-630-admission-preflight.v1",
+  "registration_commit": "06a2a626bd79cb3a93576486054aa1952b5bb795",
+  "base_revision": "5833305b797fe90555d723f7503b0c332cec29af",
+  "state": "ADMISSION_REJECTED",
+  "requested_realizations": 30,
+  "launched_realizations": 0,
+  "cases": [
+    {
+      "case": "PBL-STABLE-004-R2",
+      "argv": [
+        "scripts/corpus/oracle_ensemble.py",
+        "run",
+        "--case",
+        "PBL-STABLE-004-R2",
+        "--members",
+        "prescribed"
+      ],
+      "exit_code": 1,
+      "stderr": "ORACLE_ENSEMBLE_REJECTED: PBL-STABLE-004-R2: no unique registered successor",
+      "stderr_sha256": "81fdba4d706241e41f0775e67f6223503ea148fc7b0f239a8fb4d90f36e71fe7",
+      "stderr_path": "Target/issue-630-original-r2/admission-5833305b/PBL-STABLE-004-R2.stderr",
+      "seedable_case_gate": "seedable 11.2 instrument case is not qualified"
+    },
+    {
+      "case": "PBL-NEUTRAL-005-R2",
+      "argv": [
+        "scripts/corpus/oracle_ensemble.py",
+        "run",
+        "--case",
+        "PBL-NEUTRAL-005-R2",
+        "--members",
+        "prescribed"
+      ],
+      "exit_code": 1,
+      "stderr": "ORACLE_ENSEMBLE_REJECTED: PBL-NEUTRAL-005-R2: no unique registered successor",
+      "stderr_sha256": "3ac5ed1180b0ef166f1b9a5d1b3bf3da98115be03afaaa141f8118b0a24e5fe0",
+      "stderr_path": "Target/issue-630-original-r2/admission-5833305b/PBL-NEUTRAL-005-R2.stderr",
+      "seedable_case_gate": "seedable 11.2 instrument case is not qualified"
+    },
+    {
+      "case": "PBL-UNSTABLE-006-R2",
+      "argv": [
+        "scripts/corpus/oracle_ensemble.py",
+        "run",
+        "--case",
+        "PBL-UNSTABLE-006-R2",
+        "--members",
+        "prescribed"
+      ],
+      "exit_code": 1,
+      "stderr": "ORACLE_ENSEMBLE_REJECTED: PBL-UNSTABLE-006-R2: no unique registered successor",
+      "stderr_sha256": "e5cf78af2505e3b5b4399d894ad3b3592d6ef11e47e43b9038b6e2aff9a144af",
+      "stderr_path": "Target/issue-630-original-r2/admission-5833305b/PBL-UNSTABLE-006-R2.stderr",
+      "seedable_case_gate": "seedable 11.2 instrument case is not qualified"
+    }
+  ]
+}

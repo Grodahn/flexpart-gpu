@@ -5,9 +5,13 @@ candidate realization that a case manifest declares and writes one index of the 
 which candidates ran, with which Philox identity, build and adapter. It holds no statistic, no
 tolerance and no verdict on independence or parity.
 
+The revised PBL cases run on the canonical production step, with one more part in the request: route, build and input
+evidence. [canonical-corpus-route.md](canonical-corpus-route.md) owns it. Everything else on this page holds for them too.
+
 ## Commands
 
-The checkout must be clean and at the revision to run. No weather data are needed.
+The checkout must be clean and at the revision to run. Weather data are in the repository. The revised PBL cases need
+[ecCodes](windows-eccodes.md) for the build.
 
 ```bash
 # Every realization of the case manifest, on a physical GPU
@@ -37,7 +41,7 @@ Each member is one `corpus-run --seed-index I` process. The option selects a dec
 realization and refuses an index outside the declared count. All members run one private copy of
 the executable that `run` built from the clean checkout.
 
-Supported are the registered FLEXPART 11.2 cases (`*-FP112`) that `corpus-run` executes, without
+Supported are the revised PBL cases and the registered FLEXPART 11.2 cases (`*-FP112`) that `corpus-run` executes, without
 ETEX. For candidate runs, `corpus-run` accepts a stochastic successor only if its physics and
 Philox declaration equal those of its predecessor. The pairing with an original is not
 decided here ([open findings](open-findings.json), #60). REPEAT-009 is bound to a retired
@@ -59,7 +63,9 @@ All paths are below `target/corpus/candidate-ensembles/CASE/NAME`, or below
 | `logs/MEMBER.log` | Output of the process |
 | `members/MEMBER/CASE/seed_XXX.json` | Raw output |
 | `members/MEMBER/run_manifest.json` | #53 run manifest |
-| `ensemble-index.json` | [Index version 1](../schemas/candidate-ensemble-index-v1.schema.json) |
+| `members/MEMBER/CASE/run.json` | Receipt of the canonical route, revised PBL cases only |
+| `evidence/MEMBER/` | Input evidence, if `--evidence` names it |
+| `ensemble-index.json` | [Index version 1](../schemas/candidate-ensemble-index-v1.schema.json), or [version 2](../schemas/candidate-ensemble-index-v2.schema.json) for the revised PBL cases |
 | `characterization.json`, `repetition-of.NAME.json` | Results of `characterize` and `compare` |
 
 An ensemble directory is always new; an existing `--name` is refused.
@@ -72,7 +78,7 @@ exact repetition has the same one.
 ## Complete or incomplete
 
 An index is `COMPLETE` only if every requested member completed and all members agree in build,
-adapter, adapter policy, consumed inputs, execution path and particle addressing. No execution
+adapter, adapter policy, consumed inputs, route, execution path and particle addressing. No execution
 and no directory may occur twice. A failed member is neither repeated nor replaced, and a member
 fails if the checkout or the executable changed during the run.
 
@@ -94,10 +100,11 @@ The index names the execution path that the runner reports.
 | --- | --- | --- |
 | `legacy-diagnostic-timestep` | `run_legacy_diagnostic_timestep` of the forward driver on WGSL: advection, PBL, Hanna/Langevin turbulence and, where the case asks for it, dry and wet deposition, with synthetic wind that is constant in time | `DIAGNOSTIC_NOT_PRODUCTION_FULL_PHYSICS` |
 | `isolated-advection-kernel` | The advection kernel alone (ADV-ANA-001) | `ISOLATED_KERNEL_NOT_PRODUCTION_FULL_PHYSICS` |
+| `canonical-forward-timestep` | The production step `run_timestep` with native weather, revised PBL cases only | `CANONICAL_PRODUCTION_ROUTE_INPUTS_NOT_JUDGED` |
 
-Neither is the canonical production step `run_timestep`. #520 has to move `corpus-run` to it,
-and #113 to #115 own the PBL, deposition and decay parts that this step does not have yet. Until
-then, no result of an ensemble is a result of the production full physics.
+The first two are not the production step. A revised PBL case is refused on them, and another case on the third one, until
+it has registered weather (#682). #113 to #115 own deposition and decay, which the production step does not have yet. The
+last word names the route only: it says nothing about equal inputs or agreement with the original.
 
 `evidence` separates `SOFTWARE_WGSL_NOT_HARDWARE_EVIDENCE` from `HARDWARE_WGSL`.
 
@@ -123,10 +130,8 @@ member has `member_id`, `seed_index`, `philox_key`, `philox_counter`, `execution
 - **#60:** load the original ensemble with `corpus.oracle_ensemble` and this one here. The
   pairing, the #52 input verdict and the paired #53 manifest belong to that issue. The run
   manifest already names the #52 candidate inputs by repository path.
-- **#520:** let the migrated runner report a new `execution_path` and add its reviewed
-  qualification to `EXECUTION_PATHS` and to the index schema. An unknown path fails, so a
-  migrated runner cannot inherit the old label. Request, members and layout do not depend on
-  the path. Run new ensembles then; old ones keep their label.
+- **Another case on the canonical route:** add its weather to the [registration](../fixtures/corpus/canonical-route-520-v1/registration.json).
+  Older ensembles of that case keep their label and are then refused, because their request has no route.
 
 ## Evidence
 
@@ -150,6 +155,7 @@ With `FLEXPART_DATA_ROOT`, the indexes are below its `Target/corpus` instead.
 
 - The stochastic cases declare ten realizations. More need a new version of the #51 contract.
 - The runs show repeatability on one adapter only. Equal output on two adapters is not claimed.
-- Members run one after another. One ensemble needs one process per member.
+- Members run one after another. One ensemble needs one process per member, and a process of the canonical route reads the
+  weather again. `corpus-run --seeds N` reads it once, but writes no attributable ensemble.
 - The execution identity holds the executable hash, so another toolchain gives other identities.
 - After a change of the case manifest or a consumed input, an older index is no longer accepted.

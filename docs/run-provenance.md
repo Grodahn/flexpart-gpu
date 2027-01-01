@@ -40,6 +40,9 @@ candidates, `requested_identity` + repetition for seedable oracle
   candidate/oracle executable hashes, oracle revision/kind/profile/strategy,
   runtime/adapter identity and the normalized input/output artifact maps.
 
+A candidate execution of a revised PBL case also holds `candidate_route`: execution path, registration, dataset, build and integration
+([canonical-corpus-route.md](canonical-corpus-route.md#what-a-run-names)). It enters the identity only where it is present, so all earlier identities stay.
+
 `run_id = sha256(canonical_json(sorted(execution_ids)))`.
 
 Timestamps, pids, absolute working directories and other incidental

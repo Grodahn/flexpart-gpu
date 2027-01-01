@@ -26,6 +26,7 @@ One realization runs three times with one executable on one adapter:
 cargo build --release --locked --features eccodes --bin corpus-run
 python scripts/corpus/trajectory_heights.py run --program target/release/corpus-run --output RUNS --case PBL-STABLE-004-R2 --seed-index 0
 python scripts/corpus/trajectory_heights.py check RUNS --output report.json
+python scripts/corpus/trajectory_heights.py record RUNS     # the same check, then RUNS/<case>.record.json for a scored run
 ```
 
 If the original lacks a sample, `check` refuses and names the height. One run of the original (18 short executions, about 3 minutes) serves any number of requests:
@@ -54,6 +55,7 @@ The heights reach the program in a file, [`height-request-v1`](../../schemas/hei
 
 - It counts only for a run with the same case version, dataset, seed index, registration, revision, executable and adapter with driver.
 - Every added height has to be one that the request declares as required and that the registration lacks. No required height may stay without a sample.
+- At most 256 heights can be added. Each one costs a lane on the device and a readback in each step, and two programs with 38 stored heights require at most 155.
 - The registered heights are sampled in every case. The receipt names the hash of the request and the added heights in `observation.height_request`, apart
   from `registration_sha256`. `candidate_export.py` refuses such a folder if nobody gives it the request. So an added height never passes as a registered one.
 - The program does not derive the heights. The check forms the request again from the discovery run and compares every entry.
@@ -122,7 +124,7 @@ One release executable of revision `af168b7b` (`22016a9a...`) on a GeForce MX150
 ## Limits
 
 - The samples cover the required heights of **one** realization on **one** adapter. The two adapters have different highest particles, in the last digit only, and need
-  different samples. An ensemble needs the procedure for each realization that is to be judged, or a registered decision which ones are.
+  different samples. An ensemble needs the procedure [for each realization](../canonical-corpus-route.md#each-realization-needs-its-own-evidence).
 - The highest particle of the candidate is that at the start of a step and at the end of the run, as the registration of #520 says. Positions inside a step, such as the second
   stage of the transport, are not read back. The export of the original contains its local steps. #630 has to look at this again.
 - Between the required heights nothing is measured. The midpoints test that both samplers are linear there.
@@ -131,7 +133,7 @@ One release executable of revision `af168b7b` (`22016a9a...`) on a GeForce MX150
   That values come from the device is shown by [the tests of the observer](candidate-export-520.md#why-these-are-device-values), not here.
 - Above the mixing height of the original, particles are moved without the density pair that the observer samples. The gate asks for it there all the same. The report and a new
   registration name such heights. A rule for them belongs to #643 and #151.
-- The program compares only seven of its source files with the checkout (#520). Here the equal hash of the executable covers all three runs, but not the way from the revision to the executable.
+- The program of these runs compared only seven of its source files with the checkout. [Later ones](../canonical-corpus-route.md#build) compare all of them.
 
 ## Removal
 

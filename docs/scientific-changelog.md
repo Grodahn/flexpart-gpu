@@ -3,6 +3,18 @@
 Track physics-affecting changes to flexpart-gpu. Every PR that modifies
 shaders, physics kernels, or advection logic must add an entry here.
 
+## The revised PBL cases run on the production step (#520)
+
+**Impact**: `corpus-run`, `run-corpus.sh` and `candidate_ensemble.py` for `PBL-STABLE-004-R2`, `PBL-NEUTRAL-005-R2` and `PBL-UNSTABLE-006-R2`. Their
+results change, because the diagnostic timestep with one synthetic column is no longer used. No kernel and no other case changes.
+**Files**: `src/bin/corpus-run.rs`, `src/bin/corpus-run/`, `scripts/run-corpus.sh`, `scripts/corpus/{canonical_route,candidate_ensemble,field_evidence}.py`
+
+The cases take the canonical step with regional native weather, as one realization already could. A build without ecCodes refuses them. The old route has
+to be named, and every comparison with the original refuses its output. A scored run is bound to its [input evidence](canonical-corpus-route.md) by route, build, case, dataset,
+realization, adapter, integration and result.
+
+**Validation**: controls of each binding, and a qualification of the tools on two adapters. No case is `INPUT_EQUIVALENT`, no ensemble is scored, and there is no parity claim.
+
 ## The mean wind may carry a particle out of the boundary layer (#642)
 
 **Impact**: every run with turbulence in which a particle is above the mixing height, forward and backward. A particle that stays in the layer

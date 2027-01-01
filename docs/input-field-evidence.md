@@ -229,24 +229,28 @@ For a bound report, the selection of the [#53 binding](run-provenance.md#52-inpu
 `field_evidence` with the path of the record. The record and its artifacts are then required inputs of both
 executions, and the evidence must name the executables, revision and adapter of the scored pair.
 
+A record for a scored run also names the artifact `candidate_receipt`, the receipt of the run that exported the inputs. The gate compares
+[each of its entries](canonical-corpus-route.md#what-is-bound) with the scored run and checks the documents of all steps. A bound record with a
+candidate document and without a receipt gives `integrity_error`. Without a binding the receipt is optional, so the stored records keep their result.
+
 ## State of the PBL cases
 
 [Records](../fixtures/corpus/field-evidence-673-v1/) exist for `PBL-STABLE-004-R2`, `PBL-NEUTRAL-005-R2` and
 `PBL-UNSTABLE-006-R2`. They use the #151 observation and the archived manifests of its original runs. The verdict stays
 `INPUT_EQUIVALENCE_NOT_DEMONSTRATED`.
 
-The table is about a scored run. The records name no document of the candidate, because no scored run of the canonical route exists. The
+The table is about a scored run. The records name no document of the candidate. Since #520 a scored run can use the canonical route with
+[its own evidence](canonical-corpus-route.md#ensemble-with-evidence), but the final runs wait for #650 and #643. The
 [export of #520](research/candidate-export-520.md#result) gives such documents for one realization of each case. With them, `meteorology.candidate_transformation` and `domain_grid`
 are equivalent in all three cases and `vertical_coordinate` in two. In the stable case the export has no sample at the height of its own highest particle.
 
 | Field | State | Missing | Owner |
 | --- | --- | --- | --- |
 | `meteorology.oracle_transformation` | demonstrated | - | - |
-| `meteorology.candidate_transformation` | open | Scored run on the canonical route. Its [export](research/candidate-export-520.md) exists | #520 |
+| `meteorology.candidate_transformation` | open | Final runs on the canonical route. Its [export](research/candidate-export-520.md) exists | #151 |
 | | | The [rules for rounding](#surface-values-and-wind-of-the-candidate-151) of u\*, 1/L, w\*, mixing height and wind exist. The export passes them | #520, #151 |
-| | | Density pair: the default route of the runner uses a constant quotient of zero, the canonical one the pair | #520 |
-| `domain_grid` | open | Scored run on the canonical route | #520 |
-| `vertical_coordinate` | open | Scored run on the canonical route | #520 |
+| `domain_grid` | open | Final runs on the canonical route | #151 |
+| `vertical_coordinate` | open | Final runs on the canonical route | #151 |
 | | | The [rule for the density pair](#density-pair-in-the-vertical-check-760) exists. The canonical route [stores the same heights](research/regional-weather-520.md#comparison) as the original, and the export passes the rule where the original has samples | #520 |
 | | | Samples of both programs at the higher one of the two highest particles, and midway between it and the next lower knot (stored height, release height or ground). [A procedure](research/trajectory-heights-151.md) obtains them. It is qualified as a tool; the final runs wait for #650 and #643 | #151 |
 | `representation_differences` | open | The limitations that the cases name | #667, #625, #520, #650 |

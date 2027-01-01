@@ -1,0 +1,20 @@
+{
+  "schema": "flexpart-gpu.release-initialization-device-registration.v1",
+  "issue": 650,
+  "base_revision": "775ea6c90ee51cb05bae5b4852ebb7287263b8ff",
+  "scientific_registration": "fixtures/turbulence/release-ensemble-650-v1/registration.json",
+  "normal_registration": "fixtures/turbulence/normal-limit-739-v1/registration.json",
+  "run_key": [3737180555, 305419896],
+  "base_counter": [0, 0, 0, 0],
+  "vertical_substeps": 4,
+  "adapters": ["NVIDIA GeForce MX150 Vulkan", "Lavapipe software Vulkan"],
+  "distribution": {
+    "capture": "One full release capture per adapter, at step zero, in the 15 registered cells, with 65536 consecutive logical IDs per cell. Observe initialized state before transport and capture the actual raw initialization normals and the first transport normals for the same IDs. The observation path must reuse the production initialization, without supplying prescribed noise.",
+    "decision": "Apply the unmodified 285 registered tests, scaled range and eight negative controls. Check finite exact raw support and signed atoms pooled over the 15 cells, six exact two-sided binomial tests per adapter at 0.001/12. Preserve failed readings and evaluate no alternative key.",
+    "provenance": "Retain source revision, shader and executable digests, adapter/backend/driver, release and profile inputs, key, counter, raw capture hashes and every metric and bound."
+  },
+  "arithmetic": "Use the registered P rows and common release states. Compare prescribed w and sign exactly and horizontal scaling at 1e-4 relative. Refuse above-PBL rows. Exercise all registered incorrect profile rules plus interchanged components and incorrect vertical scaling.",
+  "lifecycle": "On each adapter run the production driver with initial and staggered releases, unequal weather brackets, continued state, non-axis-aligned wind, unavailable and invalid profiles, and a release above the PBL. Compare the first displacement with the initialized pair after existing frame conversion. Compare equal per-ID bits under reorder and three partitions. Inject a wrong initialization of a continued lane and require the preservation check to fail.",
+  "deterministic": "Compare the four admitted frozen M2 Stage B workloads, and a driver dispatch trace, with the exact base on the same adapter. Require equal particles, release positions, addresses, ledger, dispatches and memory plan.",
+  "input_equivalence": "Only case-bound #744 records with actual production release data and all required provenance can be offered for #151. Regenerate trajectory-dependent evidence from the changed runs."
+}

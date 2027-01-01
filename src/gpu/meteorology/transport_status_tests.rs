@@ -375,8 +375,12 @@ fn test_backward_driver_refuses_a_retry_after_a_failed_step() {
     ];
     for fault in faults {
         let mut driver =
-            pollster::block_on(BackwardTimeLoopDriver::new(config.clone(), grid.clone(), 3))
-                .expect("required backward WGSL adapter");
+            pollster::block_on(BackwardTimeLoopDriver::new_with_prescribed_test_receptors(
+                config.clone(),
+                grid.clone(),
+                3,
+            ))
+            .expect("required backward WGSL adapter");
         driver.test_set_active_prefix(CAPACITY);
         let mut slot = CanonicalMeteorologySlot::default();
         let source = bracket_with_density(

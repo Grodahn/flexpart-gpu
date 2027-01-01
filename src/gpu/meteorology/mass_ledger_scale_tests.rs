@@ -280,7 +280,8 @@ fn with_releases_in<R>(
         capacity,
         mode,
     ))
-    .expect("required production WGSL adapter");
+    .expect("required production WGSL adapter")
+    .test_with_prescribed_release();
     let mut slot = CanonicalMeteorologySlot::default();
     let prepared = driver
         .prepare_canonical_meteorology(

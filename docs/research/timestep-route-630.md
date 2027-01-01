@@ -75,7 +75,8 @@ number.
 1. **Input equivalence ([#151](https://github.com/Grodahn/flexpart-gpu/issues/151)).** The three PBL cases still give
    `INPUT_EQUIVALENCE_NOT_DEMONSTRATED`. The registration stops formal scoring for this.
 2. **Start state of the corpus releases.** #635 covers nine declared profiles and heights, not these releases.
-   Production starts with zero turbulent velocity ([#650](https://github.com/Grodahn/flexpart-gpu/issues/650)).
+   The forward production release within the boundary layer has the start velocity of 11.2 since
+   [#650](release-initialization-650-handoff.md).
 3. **Boundaries.** The margin for the fraction above the boundary layer needs
    [#62](https://github.com/Grodahn/flexpart-gpu/issues/62). The convective closure stays with
    [#63](https://github.com/Grodahn/flexpart-gpu/issues/63).

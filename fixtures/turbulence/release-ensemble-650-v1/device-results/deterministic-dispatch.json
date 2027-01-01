@@ -1,0 +1,18 @@
+{
+  "base_revision": "775ea6c90ee51cb05bae5b4852ebb7287263b8ff",
+  "candidate_revision": "9e2df633f20549c7c3ccdf9ba9522e296755ae39",
+  "inputs_sha256": "c5779c6b38d37415921f8b50d182d27d22cd47531d483741fc6560f4c8ae99ab",
+  "base_evidence_sha256": "e4909f7611eac7ef8da35055af730196c5c0986c34e051e8f3f86fe32e145133",
+  "candidate_evidence_sha256": "0912b907a58aff0746539bb64c2565688c947163a039b8c144412d6335b09381",
+  "trace": [
+    "release",
+    "resident-petterssen",
+    "ledger-audit"
+  ],
+  "variants": [
+    "first",
+    "repeat",
+    "predicted-w-fatal"
+  ],
+  "status": "passed"
+}

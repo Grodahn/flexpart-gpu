@@ -826,10 +826,28 @@
    "paths": [
     "scripts/turbulence/release_ensemble_oracle.f90",
     "scripts/turbulence/release_ensemble_oracle.sh",
-    "fixtures/turbulence/release-ensemble-650-v1/"
+    "fixtures/turbulence/release-ensemble-650-v1/calibration.json",
+    "fixtures/turbulence/release-ensemble-650-v1/input.txt",
+    "fixtures/turbulence/release-ensemble-650-v1/oracle.json",
+    "fixtures/turbulence/release-ensemble-650-v1/output.txt",
+    "fixtures/turbulence/release-ensemble-650-v1/registration.json",
+    "fixtures/turbulence/release-ensemble-650-v1/report.json"
    ],
    "sha256": "23aeef28835f6e1c098c12860ce9e614d6c92ddf2265dab6f76ce12e893f369d",
    "comparison": "Exact raw bytes for regeneration. Metrics and candidate rules in registration.json. No device result."
+  },
+  {
+   "id": "PHYS-RELEASE-DEVICE-650",
+   "title": "Registered device release distribution, production smoke and exact-base deterministic control (#650)",
+   "kind": "paired_candidate_evidence",
+   "basis": "FLEXPART 11.2 release registration and exact base 775ea6c9 for deterministic transport",
+   "paths": [
+    "fixtures/turbulence/release-ensemble-650-v1/device-registration.json",
+    "fixtures/turbulence/release-ensemble-650-v1/device-registration-addendum-1.json",
+    "fixtures/turbulence/release-ensemble-650-v1/device-results/"
+   ],
+   "sha256": "81dd4719fd34b2b1037a1d63041b095a3305228e56d3afe02f6bc9c897e6ea5c",
+   "comparison": "The original #650 and #739 rules, executed on MX150 and Lavapipe. No end-to-end dispersion comparison."
   },
   {
    "id": "PHYS-TIMESTEP-ROUTE-630",
@@ -1078,6 +1096,17 @@
    ],
    "sha256": "7e8021d8eea882375132938076660f02575269b37e3cd700241abf76e249b563",
    "comparison": "Input declaration of a composition check, executed on the MX150 (docs/standard-runs.md); no FLEXPART comparison."
+  },
+  {
+   "id": "STANDARD-STAGE-B-650",
+   "title": "Workload of the native stage B run with turbulence and a release within the boundary layer (#650)",
+   "kind": "input_definition",
+   "basis": "project",
+   "paths": [
+    "fixtures/scale/standard-stage-b-650-v1/"
+   ],
+   "sha256": "f139274f1eb486bb6e8bec7d6f44701d5d7b196a1badb15f5ac243fab3235cf5",
+   "comparison": "The workload of #625 with all releases at 10 m above ground, executed on the MX150 (docs/research/release-initialization-650-handoff.md); no FLEXPART comparison."
   },
   {
    "id": "EUROPE-CAMPAIGN-613",

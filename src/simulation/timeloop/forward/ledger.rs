@@ -31,6 +31,9 @@ const REDUCTION_FAN_IN: u32 = 256;
 const OBSERVED_QUANTITIES: usize = 3;
 /// Words of one partial result on the device: the fault and all digits.
 const PARTIAL_SUM_WORDS: u64 = 1 + (OBSERVED_QUANTITIES * MAX_SPECIES * MASS_DIGITS) as u64;
+/// Code and lane of a step that the run status refused, as in `forward_mass_ledger.wgsl`.
+const TRANSPORT_FAILED: u32 = 1;
+const NO_LANE: u32 = u32::MAX;
 /// Invocations per audit workgroup.
 const AUDIT_WORKGROUP: u32 = 64;
 
@@ -679,7 +682,7 @@ impl ForwardTimeLoopDriver {
         let step = self
             .latest_submitted_ledger_step
             .ok_or(TimeLoopError::MassLedgerUnavailable)?;
-        let inventory = self.mass_ledger.download(&self.gpu_context, step).await?;
+        let inventory = self.download_inventory(step).await?;
         Ok((0..self.ledger_species_count())
             .map(|slot| {
                 let mut accounted = inventory.last.airborne[slot].0.map(u64::from);
@@ -701,7 +704,7 @@ impl ForwardTimeLoopDriver {
         let step = self
             .latest_submitted_ledger_step
             .ok_or(TimeLoopError::MassLedgerUnavailable)?;
-        let inventory = self.mass_ledger.download(&self.gpu_context, step).await?;
+        let inventory = self.download_inventory(step).await?;
         let time_seconds = u64::from(step) * self.config.timestep_seconds.unsigned_abs();
         Ok(inventory.observations(
             time_seconds,
@@ -721,7 +724,7 @@ impl ForwardTimeLoopDriver {
         let step = self
             .latest_submitted_ledger_step
             .ok_or(TimeLoopError::MassLedgerUnavailable)?;
-        let device = self.mass_ledger.download(&self.gpu_context, step).await?;
+        let device = self.download_inventory(step).await?;
         Ok(BoundaryInventory(device))
     }
 
@@ -735,7 +738,7 @@ impl ForwardTimeLoopDriver {
         let step = self
             .latest_submitted_ledger_step
             .ok_or(TimeLoopError::MassLedgerUnavailable)?;
-        let inventory = self.mass_ledger.download(&self.gpu_context, step).await?;
+        let inventory = self.download_inventory(step).await?;
         let species: Vec<_> = (0..self.ledger_species_count())
             .map(|slot| MassInventory {
                 injected_kg: inventory.injected[slot].kilograms(),
@@ -789,9 +792,35 @@ impl ForwardTimeLoopDriver {
         if let Some(step) = self.latest_submitted_ledger_step {
             self.mass_ledger
                 .require_success(&self.gpu_context, step)
-                .await?;
+                .await
+                .map_err(|error| self.name_refused_release(error))?;
         }
         self.require_valid_run()
+    }
+
+    /// Read the inventory of one boundary with the verdict of the device about all steps up to it.
+    async fn download_inventory(&self, step: u32) -> Result<DeviceInventory, TimeLoopError> {
+        self.mass_ledger
+            .download(&self.gpu_context, step)
+            .await
+            .map_err(|error| self.name_refused_release(error))
+    }
+
+    /// Say that the refused step initialized a turbulent release (#650).
+    ///
+    /// The run status has one word for every refusal without a lane, so the device does not say
+    /// which stage raised it.
+    fn name_refused_release(&self, error: TimeLoopError) -> TimeLoopError {
+        match error {
+            TimeLoopError::MassLedgerRejected {
+                code: TRANSPORT_FAILED,
+                step,
+                lane: NO_LANE,
+            } if self.turbulent_release_steps.binary_search(&step).is_ok() => {
+                TimeLoopError::TurbulentReleaseStepRejected { step }
+            }
+            other => other,
+        }
     }
 }
 

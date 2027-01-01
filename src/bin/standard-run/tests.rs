@@ -138,6 +138,8 @@ fn workload(dataset: &Path) -> Value {
     simulation["particles"] = json!(PARTICLES);
     simulation["release"]["lon_deg"] = json!([-6.0, 6.0]);
     simulation["release"]["lat_deg"] = json!([45.0, 51.0]);
+    // The test uses relabelled analyses, so the registered 500 m ceiling is not within their PBL.
+    simulation["release"]["z_m_agl"] = json!([10.0, 10.0]);
     workload
 }
 

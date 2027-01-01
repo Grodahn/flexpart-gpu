@@ -72,8 +72,10 @@ fn driver(backward: bool) -> Driver {
             ..BackwardTimeLoopConfig::default()
         };
         return Driver::Backward(
-            pollster::block_on(BackwardTimeLoopDriver::new(config, GRID, 1))
-                .expect("required backward WGSL adapter"),
+            pollster::block_on(BackwardTimeLoopDriver::new_with_prescribed_test_receptors(
+                config, GRID, 1,
+            ))
+            .expect("required backward WGSL adapter"),
         );
     }
     let config = ForwardTimeLoopConfig {

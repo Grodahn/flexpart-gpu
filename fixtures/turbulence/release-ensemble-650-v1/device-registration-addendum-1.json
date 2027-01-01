@@ -1,0 +1,67 @@
+{
+  "schema": "flexpart-gpu.release-initialization-device-registration-addendum.v1",
+  "issue": 650,
+  "amends": {
+    "file": "fixtures/turbulence/release-ensemble-650-v1/device-registration.json",
+    "sha256": "1f88e84c3fa1723ba8c74bd8a66ffae49c491544bac2e87f58db8e95afe6ae00",
+    "statement": "That file, registration.json and the stored results stay unchanged. This addendum only says from where the first-transport numbers are read and how their address is checked."
+  },
+  "reason": "The first captures calculated the first-transport numbers in a second Philox block of the release shader. The transport kernel did not run, so a transport with another key, counter or block would have passed. The evaluator also copied key and counter from the registration.",
+  "known_before": "The release numbers and the numbers at the transport addresses of the same key are known from the retained raw files. The capture is therefore no new random sample and no statistical retry. It can only show whether the transport consumes these numbers.",
+  "observed": {
+    "release": "Columns 0 to 5 as before: turbulent state and numbers of the production release shader.",
+    "transport": "Columns 6 to 8: eta_uv.x, eta_uv.y and eta_w01.x of the fused production kernel, which encode_langevin_fused_gpu dispatches on the particle buffer that the release stage has initialized. The kernel writes them into vel_u, vel_v and vel_w, which it does not use. No other line changes.",
+    "same_state": "In each cell the observed kernel and the unchanged kernel leave equal bits in turb_u, turb_v, turb_w, cbt and pos_z.",
+    "step": {
+      "index": 0,
+      "dt_seconds": 60.0,
+      "rho_grad_over_rho": 0.0,
+      "vertical_substeps": 4,
+      "lanes": "u*, w*, 1/L and mixing height of the cell in every lane"
+    }
+  },
+  "unchanged": {
+    "run_key": [
+      3737180555,
+      305419896
+    ],
+    "base_counter": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "logical_ids": "0 to 983039, 65536 for each of the 15 cells",
+    "statistics": "285 tests at 0.001/285, scaled range, raw support, six endpoint tests at 0.001/12"
+  },
+  "address_check": {
+    "metadata": "The capture reports key, base counter, substeps, population and ID range from the values that it gave to each dispatch. The evaluator compares them with this registration. A missing or different field ends the evaluation.",
+    "recomputation": "The evaluator calculates the numbers of every logical ID with its own binary64 Philox: release at 2 * 2^64 + id, transport at 2 * id, both relative to the base counter. Every row must agree within the bound in all three components.",
+    "bound": 1e-05,
+    "bound_basis": "Identification of an address, no accuracy claim. The retained raw files differ from the recomputation by at most 2.2e-6. Three independent normal numbers agree within 1e-5 by chance with a probability below 1e-15 for each row."
+  },
+  "release_columns": {
+    "rule": "The bytes of columns 0 to 5 equal those of the retained raw file of the same adapter.",
+    "retained_raw_sha256": {
+      "mx150": "7cca82c232265504dccbf3423df5e17bdab5a2f2d00a2c42f518398627d09dbb",
+      "lavapipe": "9a3e589daa8903961ac0ad2eb7906a763084586e2c4b4f861501b0cadf0266af"
+    }
+  },
+  "controls": {
+    "device": [
+      "wrong key",
+      "base counter + 1",
+      "transport that reads the release block"
+    ],
+    "evaluator": [
+      "wrong key",
+      "base counter + 1",
+      "transport numbers of the release block",
+      "swapped column groups",
+      "missing metadata field"
+    ],
+    "expectation": "Each control is refused. In the recomputation of the real capture no row agrees at a wrong address."
+  },
+  "decision": "One capture for each adapter of device-registration.json. A failure is kept and reported. No other key, counter, sample size or bound is tried.",
+  "scope": "Isolated production release stage and isolated production transport kernel with prescribed lanes. The separate driver test covers the addresses of a complete run. No statement about concentrations."
+}

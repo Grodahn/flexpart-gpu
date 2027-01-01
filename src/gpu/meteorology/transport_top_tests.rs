@@ -240,7 +240,7 @@ fn test_transport_top_pinned_production_driver_matrix() {
             .expect("required forward adapter")
         });
         let mut backward = (direction == -1).then(|| {
-            pollster::block_on(BackwardTimeLoopDriver::new(
+            pollster::block_on(BackwardTimeLoopDriver::new_with_prescribed_test_receptors(
                 BackwardTimeLoopConfig {
                     transport_settling: Some(gas_settling(if flagged { 1 } else { 2 })),
                     start_timestamp: start,
@@ -588,44 +588,45 @@ fn mixed_lifecycle(
             .as_array()
             .unwrap();
         let top = oracle["science"]["target_top_m_agl"].as_f64().unwrap();
-        let mut driver = pollster::block_on(BackwardTimeLoopDriver::new(
-            BackwardTimeLoopConfig {
-                transport_settling: Some(gas_settling(1)),
-                start_timestamp: timestamp(0),
-                end_timestamp: timestamp(-1200),
-                timestep_seconds: 600,
-                velocity_to_grid_scale: crate::physics::VelocityToGridScale {
-                    x_grid_per_meter: 1.0 / 111_200.0,
-                    y_grid_per_meter: 1.0 / 111_200.0,
-                    z_grid_per_meter: 1.0,
-                    ..crate::physics::VelocityToGridScale::IDENTITY
+        let mut driver =
+            pollster::block_on(BackwardTimeLoopDriver::new_with_prescribed_test_receptors(
+                BackwardTimeLoopConfig {
+                    transport_settling: Some(gas_settling(1)),
+                    start_timestamp: timestamp(0),
+                    end_timestamp: timestamp(-1200),
+                    timestep_seconds: 600,
+                    velocity_to_grid_scale: crate::physics::VelocityToGridScale {
+                        x_grid_per_meter: 1.0 / 111_200.0,
+                        y_grid_per_meter: 1.0 / 111_200.0,
+                        z_grid_per_meter: 1.0,
+                        ..crate::physics::VelocityToGridScale::IDENTITY
+                    },
+                    receptors: (0..130)
+                        .map(|i| BackwardReceptorConfig {
+                            species_masses_kg: None,
+                            name: format!("lane-{i}"),
+                            lon: 0.25,
+                            lat: 0.0,
+                            z_m: top + [-1000.0, -1.0, 0.0, 1.0][i % 4],
+                            particle_count: 1,
+                            mass_kg: 1.0,
+                        })
+                        .collect(),
+                    source_regions: vec![crate::simulation::BackwardSourceRegionConfig {
+                        name: "all".into(),
+                        lon_min: 0.0,
+                        lon_max: 2.0,
+                        lat_min: 0.0,
+                        lat_max: 2.0,
+                        z_min_m: 0.0,
+                        z_max_m: 20000.0,
+                    }],
+                    ..Default::default()
                 },
-                receptors: (0..130)
-                    .map(|i| BackwardReceptorConfig {
-                        species_masses_kg: None,
-                        name: format!("lane-{i}"),
-                        lon: 0.25,
-                        lat: 0.0,
-                        z_m: top + [-1000.0, -1.0, 0.0, 1.0][i % 4],
-                        particle_count: 1,
-                        mass_kg: 1.0,
-                    })
-                    .collect(),
-                source_regions: vec![crate::simulation::BackwardSourceRegionConfig {
-                    name: "all".into(),
-                    lon_min: 0.0,
-                    lon_max: 2.0,
-                    lat_min: 0.0,
-                    lat_max: 2.0,
-                    z_min_m: 0.0,
-                    z_max_m: 20000.0,
-                }],
-                ..Default::default()
-            },
-            grid.clone(),
-            133,
-        ))
-        .unwrap();
+                grid.clone(),
+                133,
+            ))
+            .unwrap();
         driver.test_prepare_mixed_lanes();
         let initial = pollster::block_on(driver.test_raw_particles());
         let snapshots = sources(0, -1);

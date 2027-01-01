@@ -2,7 +2,8 @@
 
 Phase 1 of [#650](https://github.com/Grodahn/flexpart-gpu/issues/650): what FLEXPART 11.2 does to the turbulent velocity of a
 released particle, and how a later candidate will be judged. There is no candidate here, no device result and no parity
-verdict. The production release still starts with zero turbulent velocity.
+verdict. When this report was written, the production release started with zero turbulent velocity. The implementation and its
+evidence are in the [handoff](release-initialization-650-handoff.md).
 
 - **Reference.** FLEXPART 11.2, commit `d511c8cf8877a7fd1e57c48308706d0930687a62`, environment `resolute-eccodes-2.34.1`,
   `eta=no`, CTL >= 0.1, CBLFLAG 0, unmodified routines.

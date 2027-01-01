@@ -1,0 +1,215 @@
+{
+  "base_revision": "775ea6c90ee51cb05bae5b4852ebb7287263b8ff",
+  "candidate_revision": "9e2df633f20549c7c3ccdf9ba9522e296755ae39",
+  "candidate_build_note": "Built before the report commit from identical production sources; later code in the commit is test-only.",
+  "cases": {
+    "point": {
+      "workload_sha256": "87cc4b4395ce0e458e2536091453f34993231667a2b9c06733a2dec86ca5ede6",
+      "adapter": {
+        "adapter_class": "hardware_gpu",
+        "backend": "vulkan",
+        "device_id": 7312,
+        "device_type": "discrete_gpu",
+        "driver": "NVIDIA",
+        "driver_info": "582.42",
+        "name": "NVIDIA GeForce MX150",
+        "software_fallback_requested": false,
+        "vendor_id": 4318
+      },
+      "dataset": {
+        "dataset_sha256": "6a4cdf9747a76dfbc00333ccd53c26a6c2b1300ca25a4878f5dcdafa2c81a2f1",
+        "id": "m1-scale-b"
+      },
+      "base_receipt_sha256": "34a7efb48c33a4770058630923af2c01a66b3fffc7c30060291f2733b671d5d9",
+      "candidate_receipt_sha256": "b54b0c9833c38d7019b51646cd1d5060b567c9171f488f82b93ca04ab7108c84",
+      "base_executable_sha256": "24d175ac2a5e34d74410f97bf55271f11999a617fb9d26c2388d83aaf0972c38",
+      "candidate_executable_sha256": "24e51c87fa1eaf6fd7b6c5c95c9d97cc53b4e0d6160c6917306fce05b34a300b",
+      "particles_sha256": "77cd286b7340eecc028b37c88218163d719d0862654597a575d4b65e473335fb",
+      "ledger_sha256": "448febf35759fc4cd65dba556aa311838aa5e9165512b657eca3f8bc0be2f277",
+      "base_device_allocator_peak": {
+        "allocated_bytes": 275488720,
+        "reserved_bytes": 503316480,
+        "samples": 8
+      },
+      "candidate_device_allocator_peak": {
+        "allocated_bytes": 275488720,
+        "reserved_bytes": 503316480,
+        "samples": 8
+      },
+      "same": {
+        "adapter": true,
+        "cohort_execution": true,
+        "dataset": true,
+        "device_limits": true,
+        "final_particles": true,
+        "host_weather_plan": true,
+        "ledger": true,
+        "particle_steps": true,
+        "plan": true,
+        "population": true,
+        "transport_order": true,
+        "workload": true,
+        "planned_memory": true,
+        "allocator": true,
+        "particles.bin": true,
+        "ledger.json": true
+      }
+    },
+    "spread": {
+      "workload_sha256": "2ae743bfc6a4bc8e9505d5564244b2049a0ebfe924f818e87ff08be9585a3b4a",
+      "adapter": {
+        "adapter_class": "hardware_gpu",
+        "backend": "vulkan",
+        "device_id": 7312,
+        "device_type": "discrete_gpu",
+        "driver": "NVIDIA",
+        "driver_info": "582.42",
+        "name": "NVIDIA GeForce MX150",
+        "software_fallback_requested": false,
+        "vendor_id": 4318
+      },
+      "dataset": {
+        "dataset_sha256": "6a4cdf9747a76dfbc00333ccd53c26a6c2b1300ca25a4878f5dcdafa2c81a2f1",
+        "id": "m1-scale-b"
+      },
+      "base_receipt_sha256": "60364095db762e137a2e3368f52b1c5dbbe82d3429f0aa5328a114c1f6b29652",
+      "candidate_receipt_sha256": "d90b83b5015cfe18a9139b854231d45bd4e4b37a9625c964e9fc4a43ab4cd381",
+      "base_executable_sha256": "24d175ac2a5e34d74410f97bf55271f11999a617fb9d26c2388d83aaf0972c38",
+      "candidate_executable_sha256": "24e51c87fa1eaf6fd7b6c5c95c9d97cc53b4e0d6160c6917306fce05b34a300b",
+      "particles_sha256": "d29ff2eac946c15b8f95125a40749049faa21b61ae06384b6a546774132292c3",
+      "ledger_sha256": "8a01c69f13ca2c109743ac11204debec7d52cb120e69fed5a981107716dba299",
+      "base_device_allocator_peak": {
+        "allocated_bytes": 279529280,
+        "reserved_bytes": 503316480,
+        "samples": 8
+      },
+      "candidate_device_allocator_peak": {
+        "allocated_bytes": 279529280,
+        "reserved_bytes": 503316480,
+        "samples": 8
+      },
+      "same": {
+        "adapter": true,
+        "cohort_execution": true,
+        "dataset": true,
+        "device_limits": true,
+        "final_particles": true,
+        "host_weather_plan": true,
+        "ledger": true,
+        "particle_steps": true,
+        "plan": true,
+        "population": true,
+        "transport_order": true,
+        "workload": true,
+        "planned_memory": true,
+        "allocator": true,
+        "particles.bin": true,
+        "ledger.json": true
+      }
+    },
+    "spread-batches": {
+      "workload_sha256": "0450da8869270dc5154f7680948cf8b7da1329860778c0776b87208bb1b1d6b5",
+      "adapter": {
+        "adapter_class": "hardware_gpu",
+        "backend": "vulkan",
+        "device_id": 7312,
+        "device_type": "discrete_gpu",
+        "driver": "NVIDIA",
+        "driver_info": "582.42",
+        "name": "NVIDIA GeForce MX150",
+        "software_fallback_requested": false,
+        "vendor_id": 4318
+      },
+      "dataset": {
+        "dataset_sha256": "6a4cdf9747a76dfbc00333ccd53c26a6c2b1300ca25a4878f5dcdafa2c81a2f1",
+        "id": "m1-scale-b"
+      },
+      "base_receipt_sha256": "ac82ed0271734033548631936a071c79e81f5bc446673659ed727528379cd2a2",
+      "candidate_receipt_sha256": "06745da7d182ce073372cfa810da22cf0022f01412dd585a51cd28c44a5dda13",
+      "base_executable_sha256": "24d175ac2a5e34d74410f97bf55271f11999a617fb9d26c2388d83aaf0972c38",
+      "candidate_executable_sha256": "24e51c87fa1eaf6fd7b6c5c95c9d97cc53b4e0d6160c6917306fce05b34a300b",
+      "particles_sha256": "d29ff2eac946c15b8f95125a40749049faa21b61ae06384b6a546774132292c3",
+      "ledger_sha256": "8a01c69f13ca2c109743ac11204debec7d52cb120e69fed5a981107716dba299",
+      "base_device_allocator_peak": {
+        "allocated_bytes": 137211040,
+        "reserved_bytes": 503316480,
+        "samples": 24
+      },
+      "candidate_device_allocator_peak": {
+        "allocated_bytes": 137211040,
+        "reserved_bytes": 503316480,
+        "samples": 24
+      },
+      "same": {
+        "adapter": true,
+        "cohort_execution": true,
+        "dataset": true,
+        "device_limits": true,
+        "final_particles": true,
+        "host_weather_plan": true,
+        "ledger": true,
+        "particle_steps": true,
+        "plan": true,
+        "population": true,
+        "transport_order": true,
+        "workload": true,
+        "planned_memory": true,
+        "allocator": true,
+        "particles.bin": true,
+        "ledger.json": true
+      }
+    },
+    "spread-device-budget": {
+      "workload_sha256": "5a6aeca371aad1e09cd2c3edcfaaf7351031443435204c54a97d26f948b5e381",
+      "adapter": {
+        "adapter_class": "hardware_gpu",
+        "backend": "vulkan",
+        "device_id": 7312,
+        "device_type": "discrete_gpu",
+        "driver": "NVIDIA",
+        "driver_info": "582.42",
+        "name": "NVIDIA GeForce MX150",
+        "software_fallback_requested": false,
+        "vendor_id": 4318
+      },
+      "dataset": {
+        "dataset_sha256": "6a4cdf9747a76dfbc00333ccd53c26a6c2b1300ca25a4878f5dcdafa2c81a2f1",
+        "id": "m1-scale-b"
+      },
+      "base_receipt_sha256": "c8fbf08ecf918901a8995a3ff1a411159611e15544bde56bd8176c9e515b88dc",
+      "candidate_receipt_sha256": "6441279c2e030ccba4bb9ae9dc32cc6d4f0acb0b8df36699a6fa98211cb74c81",
+      "base_executable_sha256": "24d175ac2a5e34d74410f97bf55271f11999a617fb9d26c2388d83aaf0972c38",
+      "candidate_executable_sha256": "24e51c87fa1eaf6fd7b6c5c95c9d97cc53b4e0d6160c6917306fce05b34a300b",
+      "particles_sha256": "d29ff2eac946c15b8f95125a40749049faa21b61ae06384b6a546774132292c3",
+      "ledger_sha256": "8a01c69f13ca2c109743ac11204debec7d52cb120e69fed5a981107716dba299",
+      "base_device_allocator_peak": {
+        "allocated_bytes": 275488720,
+        "reserved_bytes": 503316480,
+        "samples": 8
+      },
+      "candidate_device_allocator_peak": {
+        "allocated_bytes": 275488720,
+        "reserved_bytes": 503316480,
+        "samples": 8
+      },
+      "same": {
+        "adapter": true,
+        "cohort_execution": true,
+        "dataset": true,
+        "device_limits": true,
+        "final_particles": true,
+        "host_weather_plan": true,
+        "ledger": true,
+        "particle_steps": true,
+        "plan": true,
+        "population": true,
+        "transport_order": true,
+        "workload": true,
+        "planned_memory": true,
+        "allocator": true,
+        "particles.bin": true,
+        "ledger.json": true
+      }
+    }
+  }
+}

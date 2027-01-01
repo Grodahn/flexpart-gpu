@@ -4,6 +4,7 @@ use super::forcing::PreparedForcing;
 use super::meteorology::{admit_native_turbulence, PreparedMeteorology};
 use super::operators::SubmittedStep;
 use super::ForwardTimeLoopDriver;
+use crate::gpu::meteorology::{MeteorologyCompositionError, MeteorologyTimeSelection};
 use crate::release::ReleaseStepReport;
 use crate::simulation::timeloop::config::ForwardTimeLoopMode;
 use crate::simulation::timeloop::error::TimeLoopError;
@@ -290,6 +291,36 @@ impl ForwardTimeLoopDriver {
         let release = batch
             .as_ref()
             .map_or(&[][..], |(_, batch)| batch.as_slice());
+        // timemanager_mod.f90:353 places a release at the last boundary, and 418 leaves the loop before
+        // init_particle (477). So these particles stay without a turbulent start state. Nothing
+        // transports them: the run has no further step, and no run starts from the particles of another.
+        let initialize_release = !deterministic && !terminal && !release.is_empty();
+        #[cfg(test)]
+        let initialize_release = initialize_release && !self.test_prescribed_release;
+        if initialize_release {
+            let surface = canonical.and_then(|met| met.pbl_surface()).ok_or(
+                MeteorologyCompositionError::Missing(
+                    "canonical analysis PBL grids for Gaussian turbulent release (#650)",
+                ),
+            )?;
+            let Some(MeteorologyTimeSelection::Instantaneous(release_time)) =
+                times.map(|times| times.current)
+            else {
+                return Err(MeteorologyCompositionError::Missing(
+                    "start time of the step for Gaussian turbulent release (#650)",
+                )
+                .into());
+            };
+            self.release_producer.prepare_turbulence(
+                &self.gpu_context,
+                surface,
+                release_time,
+                &self.particle_buffers,
+                self.next_production_slot..self.next_production_slot + release.len(),
+                self.config.philox_key,
+                self.config.initial_philox_counter,
+            )?;
+        }
         let release_report = if legacy_diagnostic {
             let report = self
                 .release_manager
@@ -377,13 +408,7 @@ impl ForwardTimeLoopDriver {
 
         // ── Phase 3: Encode + submit (non-blocking) ───────────────────
 
-        let SubmittedStep {
-            submission,
-            next_philox_counter,
-            gpu_encode_dur,
-            advection,
-            release_payload,
-        } = self.submit_operators(
+        let submitted = self.submit_operators(
             &prepared_met,
             canonical,
             times,
@@ -391,7 +416,15 @@ impl ForwardTimeLoopDriver {
             forcing,
             profiling,
             release,
-        )?;
+        );
+        self.release_producer.clear_turbulence_inputs();
+        let SubmittedStep {
+            submission,
+            next_philox_counter,
+            gpu_encode_dur,
+            advection,
+            release_payload,
+        } = submitted?;
 
         #[cfg(test)]
         {
@@ -403,6 +436,9 @@ impl ForwardTimeLoopDriver {
         drop(advection);
         if !legacy_diagnostic {
             self.latest_submitted_ledger_step = Some(step_number);
+            if initialize_release {
+                self.turbulent_release_steps.push(step_number);
+            }
             self.latest_release = Some((release.len(), release_payload));
             self.next_production_slot += release.len();
             if let Some((schedule, _)) = batch {

@@ -204,16 +204,15 @@ def evaluate(raw, retained, capture_log, executable, revision, adapter):
                       if "RELEASE-650 CAPTURE " in line]
     require(len(metadata_lines) == 1, "missing or repeated device capture metadata")
     metadata = json.loads(metadata_lines[0])
-    identity = metadata["adapter"]
+    identity = field(metadata, "adapter")
     check_metadata(metadata, device, addendum, cell_count * cell_size)
     require(identity["backend"].lower() == "vulkan", "the registration requires Vulkan")
     if adapter == "mx150":
         require("MX150" in identity["name"] and identity["adapter_class"] == "hardware_gpu",
-                         "capture is not from MX150 hardware")
+                "capture is not from MX150 hardware")
     else:
-        require("llvmpipe" in identity["name"].lower()
-                         and identity["adapter_class"] == "software_wgsl",
-                         "capture is not from Lavapipe software Vulkan")
+        require("llvmpipe" in identity["name"].lower() and identity["adapter_class"] == "software_wgsl",
+                "capture is not from Lavapipe software Vulkan")
     addresses = check_addresses(records.reshape(-1, COLUMNS), device, addendum["address_check"]["bound"])
     release_columns = check_release_columns(raw, retained, addendum["release_columns"]["retained_raw_sha256"][adapter])
     cells = []

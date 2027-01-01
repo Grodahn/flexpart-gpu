@@ -1242,11 +1242,18 @@ fn test_standard_native_release_turbulence_refuses_above_pbl_before_output() {
             "{text}"
         );
     };
-    // Without a readback the device refuses the step after the host has reported it.
-    match pollster::block_on(driver.run_timestep(owners.as_ref(), &forcing)) {
-        Ok(queued) => assert_eq!(queued.released_count, 16),
-        Err(error) => assert_named(error),
-    }
+    // Without a readback the device refuses the step after the host has reported it. With
+    // compaction the step itself returns the error, and no release boundary is left to read.
+    let is_queued = match pollster::block_on(driver.run_timestep(owners.as_ref(), &forcing)) {
+        Ok(queued) => {
+            assert_eq!(queued.released_count, 16);
+            true
+        }
+        Err(error) => {
+            assert_named(error);
+            false
+        }
+    };
     let after = pollster::block_on(driver.test_raw_particles());
     let mut residents = 0;
     for old in before.iter().filter(|particle| particle.is_active()) {
@@ -1264,6 +1271,9 @@ fn test_standard_native_release_turbulence_refuses_above_pbl_before_output() {
         residents += 1;
     }
     assert_eq!(residents, 16);
-    assert_named(pollster::block_on(driver.download_last_release()).unwrap_err());
+    let no_release = pollster::block_on(driver.download_last_release()).unwrap_err();
+    if is_queued {
+        assert_named(no_release);
+    }
     assert_named(pollster::block_on(driver.finalize()).unwrap_err());
 }

@@ -57,6 +57,14 @@ device probe of the step-zero transport normal address. It uses synthetic regist
 profiles and is distinct from the canonical driver lifecycle test. It cannot itself
 populate a #744 record for an R2 case.
 
+The prescribed-profile test records a GPU-contract comparison of 144 velocity
+values against the pinned P rows. The [MX150](../../fixtures/turbulence/release-ensemble-650-v1/device-results/prescribed-mx150.json)
+and [Lavapipe](../../fixtures/turbulence/release-ensemble-650-v1/device-results/prescribed-lavapipe.json)
+records bind the execution adapters, shader, inputs and oracle. Set
+`FLEXPART_GPU_CANDIDATE_REVISION` to the test checkout revision and run
+`cargo test --lib test_release_turbulence_prescribed_profile_matches_original -- --nocapture`
+to emit the record.
+
 ### Registered one-key results
 
 Both captures on source `8942e1f2a00222e5b60cec17c13f06a5affcc2db` used all 983,040 logical IDs.

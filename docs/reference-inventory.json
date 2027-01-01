@@ -845,7 +845,7 @@
     "fixtures/turbulence/release-ensemble-650-v1/device-registration.json",
     "fixtures/turbulence/release-ensemble-650-v1/device-results/"
    ],
-   "sha256": "14ccce07ef404bf9796b2ce4ce70522b948ab96bcd120e88208d61995017ff1a",
+   "sha256": "c8b9ee8adeaeaed1e4f051ff14a1ad9bc5566a07360481073644f69009244dea",
    "comparison": "The original #650 and #739 rules, executed on MX150 and Lavapipe. No end-to-end dispersion comparison."
   },
   {

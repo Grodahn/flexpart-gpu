@@ -640,7 +640,8 @@ impl BackwardTimeLoopDriver {
         let refuse_release = !legacy_diagnostic;
         #[cfg(test)]
         let refuse_release = refuse_release && !self.test_prescribed_receptors;
-        if refuse_release && self.release_manager.has_due_release(&timestamp)? {
+        // Every receptor is an instantaneous release at the run's first boundary.
+        if refuse_release && self.step_index == 0 {
             return Err(
                 crate::gpu::meteorology::MeteorologyCompositionError::Unsupported(
                     "Gaussian turbulent release initialization for backward receptors (#650, #113)",

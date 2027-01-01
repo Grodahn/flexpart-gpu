@@ -63,6 +63,11 @@ def release_height(case_id):
     return original.inputs.case_document(case_id)["release"]["geometry"]["z_m"]
 
 
+def above_layer(original_document, heights):
+    """Those of ``heights`` at which the original moves a particle without reading the density pair (``adv_above_pbl``)."""
+    return [height for height in heights if height > original_document["surface"]["mixing_height_m"]["max"][0]]
+
+
 def samples(document):
     return gate.Evidence.samples(document)
 
@@ -137,18 +142,20 @@ def original_registration(requests):
         # The selector took the higher particle of both programs, so it is the last required height.
         tops = sorted({request["required_heights_m"][-1] for request in used if request["case_id"] == case_id})
         tops = entry["highest_particles_m"] + [top for top in tops if top not in entry["highest_particles_m"]]
-        stored = load(folder / f"{case_id}.json")["model_heights_m"]
-        required, added = further.derive(original.inputs.case_document(case_id), stored, tops)
+        document = load(folder / f"{case_id}.json")
+        required, added = further.derive(original.inputs.case_document(case_id), document["model_heights_m"], tops)
         for request in used:
             need(request["case_id"] != case_id or set(request["required_heights_m"]) <= set(required),
                  f"{case_id}: the heights of the original do not give the required ones")
         cases[case_id] = {name: entry[name] for name in ("archive", "run_manifest_sha256", "case_sha256", "particles")} | {
             "highest_particles_m": tops, "required_heights_m": required, "added_heights_m": added,
-            "added_since_baseline_m": sorted(set(added) - set(entry["added_heights_m"]))}
+            "added_since_baseline_m": sorted(set(added) - set(entry["added_heights_m"])),
+            "above_original_mixing_height_m": above_layer(document, added)}
     files = load(REGISTRATION)["baseline"]["original"]["files_sha256"]
     extends = before["extends"] | {(folder / name).relative_to(ROOT).as_posix(): digest for name, digest in files.items()}
     return {"schema": before["schema"], "issue": 151, "status": "Derived from height requests before the run of the original.",
-            "statement": "The heights that the requests need and the baseline lacks. Method, criteria and limits are those of the baseline.",
+            "statement": "The heights that the requests need and the baseline lacks. Method, criteria and limits are those of the baseline. "
+                         "Above its mixing height the original moves a particle with interpol_wind and does not read this density pair.",
             "procedure_registration_sha256": gate.text_sha256(REGISTRATION), "reference": before["reference"], "extends": extends,
             "cases": cases,
             "requests": [{name: request[name] for name in ("case_id", "seed_index", "execution", "discovery")} for request in used]}
@@ -226,7 +233,7 @@ def judge(runs, case_id, folder, identity):
             "height_request_sha256": gate.text_sha256(path),
             "original": identity | {"document_sha256": gate.text_sha256(folder / f"{case_id}.json")},
             "highest_particle_m": {"original": source["particles"]["height_m"][1], "candidate": documents[0]["particles"]["height_m"][1],
-                                   "compared": top},
+                                   "compared": top, "is_above_original_mixing_height": bool(above_layer(source, [top]))},
             "required_heights": len(required), "additional_heights_m": request["additional_heights_m"],
             "original_heights_beyond_baseline_m": missing_originals(request),
             "gate": {kind: report["fields"] for kind, report in reports.items()},
@@ -266,7 +273,7 @@ def run(program, cases, seed_index, output):
         path = output.resolve() / "requests" / f"{case_id}.json"
         write(path, gate.validate(request, REQUEST_SCHEMA, "height request"))
         print(f"{case_id}: {len(request['required_heights_m'])} required heights, added for the candidate: "
-              f"{request['additional_heights_m']}, missing in the original: {missing_originals(request)}")
+              f"{request['additional_heights_m']}, missing in the original: {missing_originals(request)}", flush=True)
         start("observation", "--observe-resolved-inputs", "--height-request", str(path))
 
 

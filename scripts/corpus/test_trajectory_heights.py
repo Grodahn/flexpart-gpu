@@ -286,12 +286,19 @@ class OriginalTest(Folder):
         self.assertEqual(entry["highest_particles_m"][-2:], [UNCOVERED, 481.0])
         self.assertEqual(entry["added_since_baseline_m"], [472.3954772949219, 472.8954772949219, UNCOVERED, 481.0])
         self.assertEqual([request["discovery"]["highest_particle_m"] for request in registration["requests"]], [UNCOVERED, 481.0])
+        self.assertEqual(entry["above_original_mixing_height_m"], [])
         self.assertEqual(registration["cases"][NEUTRAL]["added_heights_m"], before["cases"][NEUTRAL]["added_heights_m"])
         self.assertLessEqual(before["extends"].items(), registration["extends"].items())
         # The tool that runs the original derives the same lists.
         case, stored = further.original.inputs.case_document(STABLE), originals(STABLE)["model_heights_m"]
         heights = further.registered_heights(registration, case, stored, entry["highest_particles_m"][0])
         self.assertLessEqual({UNCOVERED, 481.0} | samples_of(STABLE), set(heights))
+
+    def test_heights_above_the_layer_are_named(self):
+        """The mixing height of the stable case is 484.12 m. Above it neither program reads the density pair for a particle."""
+        entry = procedure.original_registration(self.requests(500.0))["cases"][STABLE]
+        self.assertEqual(entry["above_original_mixing_height_m"], [500.0])
+        self.assertEqual(entry["added_since_baseline_m"], [482.39547729492188, 500.0])
 
     def test_an_acquired_original_needs_its_raw_run_and_has_to_extend_the_baseline(self):
         with self.assertRaisesRegex(export.ExportError, "needs its raw run"):

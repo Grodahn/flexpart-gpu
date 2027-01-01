@@ -391,28 +391,53 @@ fn test_receipt_names_route_build_and_integration() {
         .contains(&json!("eccodes")));
 }
 
+/// Sources in the newest report of the compiler for `krate`, whose outputs end with `output`.
+fn compiled_sources(krate: &str, output: &str) -> Vec<String> {
+    let folder = Path::new(env!("CARGO_BIN_EXE_corpus-run")).with_file_name("deps");
+    let reports = std::fs::read_dir(folder)
+        .expect("reports")
+        .filter_map(|entry| {
+            let path = entry.expect("entry").path();
+            let name = path.file_name()?.to_str()?;
+            if !name.starts_with(&format!("{krate}-")) || path.extension()? != "d" {
+                return None;
+            }
+            let text = std::fs::read_to_string(&path).ok()?;
+            // The same crate as a test program or only checked is another build.
+            let rule = text
+                .lines()
+                .find(|line| {
+                    line.split_once(": ")
+                        .is_some_and(|(made, _)| made.ends_with(output))
+                })?
+                .to_string();
+            Some((path.metadata().ok()?.modified().ok()?, rule))
+        });
+    let (_, rule) = reports.max_by_key(|(time, _)| *time).expect("a report");
+    let (_, files) = rule.split_once(": ").expect("one rule");
+    let files = files.replace("\\ ", "\0");
+    files
+        .split_whitespace()
+        .map(|file| file.replace('\0', " "))
+        .collect()
+}
+
 /// Every file of the repository that the compiler read for this program is part of its identity.
 #[test]
 fn test_build_identity_covers_what_the_compiler_read() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"))
         .canonicalize()
         .expect("root");
-    let report = Path::new(env!("CARGO_BIN_EXE_corpus-run")).with_extension("d");
-    let report = std::fs::read_to_string(report).expect("dependency report");
-    let (_, files) = report.split_once(": ").expect("one rule");
-    let files = files.trim().replace("\\ ", "\0");
+    let program = compiled_sources("corpus_run", std::env::consts::EXE_SUFFIX);
+    assert!(program.len() >= 6, "{program:?}");
+    let library = compiled_sources("flexpart_gpu", ".rlib");
     let mut covered = 0;
-    for file in files.split_whitespace() {
-        let path = Path::new(&file.replace('\0', " "))
-            .canonicalize()
-            .expect("file");
+    for file in program.iter().chain(&library) {
+        let path = root.join(file).canonicalize().expect("file");
         let Ok(name) = path.strip_prefix(&root) else {
             continue;
         };
         let name = name.to_str().expect("UTF-8").replace('\\', "/");
-        if path.is_dir() || name.starts_with("target/") {
-            continue;
-        }
         let is_program =
             name.starts_with("src/bin/corpus-run") || name == "fixtures/corpus/corpus.json";
         assert!(

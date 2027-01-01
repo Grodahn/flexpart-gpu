@@ -793,8 +793,27 @@ fn run_forward(weather: &Weather, surfaces: &[SurfaceFields; 2]) -> States {
 }
 
 fn backward_driver() -> BackwardTimeLoopDriver {
+    pollster::block_on(BackwardTimeLoopDriver::new_with_prescribed_test_receptors(
+        backward_config(),
+        grid(),
+        PARTICLES,
+    ))
+    .expect("required backward WGSL adapter")
+}
+
+/// The same run with the production start, which the driver refuses (#650, #113).
+fn backward_driver_with_production_start() -> BackwardTimeLoopDriver {
+    pollster::block_on(BackwardTimeLoopDriver::new(
+        backward_config(),
+        grid(),
+        PARTICLES,
+    ))
+    .expect("required backward WGSL adapter")
+}
+
+fn backward_config() -> BackwardTimeLoopConfig {
     let start = SPAN_SECONDS;
-    let config = BackwardTimeLoopConfig {
+    BackwardTimeLoopConfig {
         transport_settling: Some(gas_settling(1)),
         start_timestamp: timestamp(start),
         end_timestamp: timestamp(start - STEPS as i64 * TIMESTEP_SECONDS),
@@ -810,13 +829,7 @@ fn backward_driver() -> BackwardTimeLoopDriver {
             mass_kg: 1.0,
         }],
         ..Default::default()
-    };
-    pollster::block_on(BackwardTimeLoopDriver::new_with_prescribed_test_receptors(
-        config,
-        grid(),
-        PARTICLES,
-    ))
-    .expect("required backward WGSL adapter")
+    }
 }
 
 fn run_backward(weather: &Weather, surfaces: &[SurfaceFields; 2]) -> States {

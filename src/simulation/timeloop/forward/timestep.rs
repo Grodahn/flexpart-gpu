@@ -291,7 +291,10 @@ impl ForwardTimeLoopDriver {
         let release = batch
             .as_ref()
             .map_or(&[][..], |(_, batch)| batch.as_slice());
-        let initialize_release = !deterministic && !release.is_empty();
+        // timemanager_mod.f90:353 places a release at the last boundary, and 418 leaves the loop before
+        // init_particle (477). So these particles stay without a turbulent start state. Nothing
+        // transports them: the run has no further step, and no run starts from the particles of another.
+        let initialize_release = !deterministic && !terminal && !release.is_empty();
         #[cfg(test)]
         let initialize_release = initialize_release && !self.test_prescribed_release;
         if initialize_release {
@@ -300,12 +303,11 @@ impl ForwardTimeLoopDriver {
                     "canonical analysis PBL grids for Gaussian turbulent release (#650)",
                 ),
             )?;
-            // The original exits at the terminal ledger boundary before calling init_particle.
             let Some(MeteorologyTimeSelection::Instantaneous(release_time)) =
                 times.map(|times| times.current)
             else {
-                return Err(MeteorologyCompositionError::Unsupported(
-                    "Gaussian turbulent release requires a transport interval (#650)",
+                return Err(MeteorologyCompositionError::Missing(
+                    "start time of the step for Gaussian turbulent release (#650)",
                 )
                 .into());
             };
@@ -434,6 +436,9 @@ impl ForwardTimeLoopDriver {
         drop(advection);
         if !legacy_diagnostic {
             self.latest_submitted_ledger_step = Some(step_number);
+            if initialize_release {
+                self.turbulent_release_steps.push(step_number);
+            }
             self.latest_release = Some((release.len(), release_payload));
             self.next_production_slot += release.len();
             if let Some((schedule, _)) = batch {

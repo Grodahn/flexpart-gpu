@@ -72,6 +72,9 @@ pub struct ForwardTimeLoopDriver {
     mode: ForwardTimeLoopMode,
     #[cfg(test)]
     test_prescribed_release: bool,
+    /// Submitted steps that initialized a turbulent release, in ascending order. Only for the text
+    /// of a refusal (#650).
+    turbulent_release_steps: Vec<u32>,
     #[cfg(test)]
     last_operator_trace: std::cell::RefCell<Vec<&'static str>>,
     current_time_seconds: i64,
@@ -717,6 +720,7 @@ impl ForwardTimeLoopDriver {
             config,
             #[cfg(test)]
             test_prescribed_release: false,
+            turbulent_release_steps: Vec::new(),
             mode,
             #[cfg(test)]
             last_operator_trace: Default::default(),
@@ -986,7 +990,8 @@ impl ForwardTimeLoopDriver {
     /// Read back the most recently accepted release batch before transport or deposition.
     /// This explicitly requested validation transfer observes the particles that the device
     /// sampled for the release and then put into the population. For a Gaussian release,
-    /// this includes the initialized state before transport. Call after a successful step.
+    /// this includes the initialized state before transport. A release at the end of the run has no
+    /// turbulent start state, as in the original. Call after a successful step.
     ///
     /// # Errors
     /// Rejects missing canonical admission, an uncommitted step, a failed device ledger

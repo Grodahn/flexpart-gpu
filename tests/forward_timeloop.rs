@@ -890,10 +890,9 @@ fn test_forward_timeloop_verified_release_injection_production() {
         .iter()
         .flat_map(|r| &r.lanes)
         .all(|lane| lane.relative_residual <= 1e-6));
-    // The last release still belongs to +4 s. Give that release an outgoing transport interval.
     let config = ForwardTimeLoopConfig {
         start_timestamp: "20240101000000".into(),
-        end_timestamp: "20240101000006".into(),
+        end_timestamp: "20240101000004".into(),
         timestep_seconds: 2,
         transport_settling: Some(TransportSettlingConfig {
             species: species.clone(),
@@ -999,7 +998,7 @@ fn test_forward_timeloop_verified_release_injection_production() {
         }
         s
     };
-    let snapshots = [snapshot(start), snapshot(start + 6)];
+    let snapshots = [snapshot(start), snapshot(start + 4)];
     let native = NativeVerticalMotion {
         kind: NativeVerticalMotionKind::PressureVelocityOmega,
         unit: NativeVerticalMotionUnit::PascalPerSecond,
@@ -1110,10 +1109,10 @@ fn test_forward_timeloop_verified_release_injection_production() {
             surface_t0: &surface,
             surface_t1: &surface,
             time_t0_seconds: start,
-            time_t1_seconds: start + 6,
+            time_t1_seconds: start + 4,
         };
         let mut observed = Vec::new();
-        for tick in [start, start + 2, start + 4, start + 6] {
+        for tick in [start, start + 2, start + 4] {
             let report = pollster::block_on(driver.run_timestep(&met, &forcing)).unwrap();
             let batch = pollster::block_on(driver.download_last_release()).unwrap();
             assert_eq!(report.released_count, batch.len());

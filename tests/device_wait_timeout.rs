@@ -5,6 +5,10 @@
 //! limit is reached without any host load. The cases run at the same time, because
 //! they only wait. The time loops run on the production path.
 //!
+//! The backward time loop has no wait to test at present: it refuses its turbulent start before any
+//! submission (#650). Its case checks this refusal, so it fails when #113 admits the start. Then the
+//! wait check of #459 has to come back.
+//!
 //! Ignored by default, because it takes about 60 s:
 //! `cargo test --test device_wait_timeout -- --ignored --nocapture --test-threads=1`
 #![cfg(any(windows, target_os = "linux"))]
@@ -22,9 +26,14 @@ use std::time::{Duration, Instant};
 
 use flexpart_gpu::config::SpeciesConfig;
 use flexpart_gpu::coords::GridDomain;
+use flexpart_gpu::gpu::meteorology::pbl_surface::preparation::{
+    PblSurfacePreparer, PblSurfaceSource,
+};
+use flexpart_gpu::gpu::meteorology::MeteorologyCompositionError;
 use flexpart_gpu::gpu::shared_height::{
     SharedHeightInitialization, SharedHeightPreparer, SharedHeightSource,
 };
+use flexpart_gpu::gpu::shared_height_density::SharedHeightDensitySource;
 use flexpart_gpu::gpu::shared_height_w::{SharedHeightWPreparer, SharedHeightWSource};
 use flexpart_gpu::gpu::{
     dispatch_decay_gpu_with_kernel, DecayDispatchKernel, DecayStepParams, GpuBufferError,
@@ -51,7 +60,14 @@ use serde_json::json;
 
 const CHILD_ENV: &str = "FLEXPART_TEST_STALLED_QUEUE_CASE";
 const PASSED_MARKER: &str = "stalled-queue-result: timed-out";
-const CASES: [&str; 4] = ["forward-step", "forward-finalize", "backward-step", "decay"];
+/// Result of the backward case, which does not reach a device wait.
+const REFUSED_MARKER: &str = "stalled-queue-result: refused before the submission";
+const CASES: [&str; 4] = [
+    "forward-step",
+    "forward-finalize",
+    "backward-refusal",
+    "decay",
+];
 /// One wait limit plus setup. A step that goes on after a timeout can block for good.
 const CHILD_LIMIT: Duration = Duration::from_secs(150);
 /// A refused call must not wait again.
@@ -126,6 +142,10 @@ fn snapshot(seconds: i64) -> Snapshot {
         (FieldId::WindV, FieldId::Temperature, 0.125),
         (FieldId::WindU10m, FieldId::Temperature2m, 0.5),
         (FieldId::WindV10m, FieldId::Temperature2m, 0.125),
+        (FieldId::SurfaceStressEastward, FieldId::Temperature2m, 0.2),
+        (FieldId::SurfaceStressNorthward, FieldId::Temperature2m, 0.1),
+        (FieldId::SensibleHeatFlux, FieldId::Temperature2m, 32.0),
+        (FieldId::SurfaceSolarRadiation, FieldId::Temperature2m, 80.0),
     ] {
         let mut field = snapshot
             .fields
@@ -197,10 +217,26 @@ fn bracket<'a>(
                 .expect("prepared W"),
         )
     });
+    let pbl_preparer = PblSurfacePreparer::new(ctx);
+    let pbl = [0, 1].map(|i| {
+        let columns =
+            SharedHeightDensitySource::upload(ctx, snapshots[i], views[i], Arc::clone(&uv[i]))
+                .expect("column source");
+        let source = PblSurfaceSource::upload(ctx, snapshots[i], &columns).expect("PBL source");
+        Arc::new(
+            pbl_preparer
+                .prepare(ctx, source, &mut encoder)
+                .expect("prepared PBL grids"),
+        )
+    });
     ctx.queue.submit(Some(encoder.finish()));
     let density = bracket_density::prepared_density(ctx, snapshots, views, &uv);
+    for analysis in &pbl {
+        pollster::block_on(analysis.release_native_uploads(ctx)).expect("derived PBL grids");
+    }
     CanonicalMeteorologyBracket::from_shared_height_vector(snapshots, views, uv, w)
         .and_then(|bracket| bracket.with_air_density(density))
+        .and_then(|bracket| bracket.with_pbl_surface(pbl))
         .expect("canonical bracket")
 }
 
@@ -323,7 +359,7 @@ fn run_time_loop_case(case: &str) {
     let forcing = ForwardStepForcing::default();
     let mut slot = CanonicalMeteorologySlot::default();
 
-    if case == "backward-step" {
+    if case == "backward-refusal" {
         let mut driver = backward_driver();
         let resources = Arc::clone(
             driver
@@ -333,10 +369,18 @@ fn run_time_loop_case(case: &str) {
         );
         met.canonical = Some(&resources);
         stall(driver.meteorology_context());
-        // The error must come from the device wait, not from the later readback.
-        assert_wait_timed_out(pollster::block_on(driver.run_timestep(&met, &forcing)));
-        assert_refused(|| pollster::block_on(driver.run_timestep(&met, &forcing)));
-        std::process::exit(finish());
+        let result = pollster::block_on(driver.run_timestep(&met, &forcing));
+        assert!(
+            matches!(
+                result,
+                Err(TimeLoopError::CanonicalMeteorology(
+                    MeteorologyCompositionError::Unsupported(reason)
+                )) if reason.contains("backward receptors")
+            ),
+            "the backward start is admitted, so restore its wait check (#459)"
+        );
+        println!("{REFUSED_MARKER}");
+        std::process::exit(0);
     }
 
     let mut driver = forward_driver();
@@ -445,7 +489,11 @@ fn test_stalled_queue_wait_without_readback_returns_timeout_error() {
             output.status,
             String::from_utf8_lossy(&output.stderr)
         );
-        if !output.status.success() || !stdout.contains(PASSED_MARKER) {
+        let marker = match case {
+            "backward-refusal" => REFUSED_MARKER,
+            _ => PASSED_MARKER,
+        };
+        if !output.status.success() || !stdout.contains(marker) {
             failed.push(case);
         }
     }

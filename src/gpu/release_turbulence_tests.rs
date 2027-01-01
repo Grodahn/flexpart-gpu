@@ -1,10 +1,15 @@
 //! Device controls reusing the phase-1 FLEXPART 11.2 records.
 
 use super::*;
-use crate::gpu::{download_buffer_typed, evidence::GpuAdapterEvidence, PblBuffers};
+use crate::gpu::turbulence_inputs::{PrescribedPblSamples, TEST_LANE_RULE};
+use crate::gpu::{
+    download_buffer_typed, encode_langevin_fused_gpu, evidence::GpuAdapterEvidence,
+    LangevinFusedDispatchKernel, PblBuffers,
+};
 use crate::particle_identity::{LogicalParticleId, LogicalParticlePopulation};
 use crate::particles::{Particle, ParticleInit};
 use crate::pbl::PblState;
+use crate::physics::{sample_langevin_noise, LangevinStep, PhiloxRng};
 use bytemuck::Zeroable;
 use wgpu::util::DeviceExt;
 
@@ -60,6 +65,43 @@ fn particle(id: u64, x: f32, y: f32, z: f32, epoch: i32) -> Particle {
     )
 }
 
+/// Rule of the fused transport kernel that also stores its first numbers in the `vel` fields, which it
+/// does not use. So a test reads the numbers that the transport consumes. Only for the fused kernel.
+pub(crate) const OBSERVE_TRANSPORT_NUMBERS: (&str, &str) = (
+    "particles[particle_id].cbt = particle.cbt;",
+    "particles[particle_id].cbt = particle.cbt;
+    particles[particle_id].vel_u = eta_uv.x;
+    particles[particle_id].vel_v = eta_uv.y;
+    particles[particle_id].vel_w = eta_w01.x;",
+);
+/// Identification of an address, no accuracy claim (`device-registration-addendum-1.json`).
+pub(crate) const NUMBER_BOUND: f32 = 1e-5;
+
+/// The three numbers of the Philox block at `counter`, calculated on the host.
+pub(crate) fn host_numbers(counter: PhiloxCounter, key: PhiloxKey) -> [f32; 3] {
+    let noise = sample_langevin_noise(&mut PhiloxRng::new(key, counter));
+    [noise.eta_u, noise.eta_v, noise.eta_w]
+}
+
+pub(crate) fn same_numbers(observed: [f32; 3], expected: [f32; 3]) -> bool {
+    observed
+        .into_iter()
+        .zip(expected)
+        .all(|(a, b)| (a - b).abs() <= NUMBER_BOUND)
+}
+
+/// Digest that does not depend on the line ends of the checkout.
+fn text_sha256(text: &str) -> String {
+    crate::content_digest::sha256_hex(text.replace("\r\n", "\n").as_bytes())
+}
+
+/// A release batch on the device after the release stage.
+struct Released {
+    particles: ParticleBuffers,
+    payload: Vec<Particle>,
+    status: Vec<u32>,
+}
+
 fn dispatch(
     context: &GpuContext,
     kernel: &QueryPass,
@@ -68,6 +110,19 @@ fn dispatch(
     releases: &[Particle],
     words: [u32; 20],
 ) -> (Vec<Particle>, Vec<Particle>, Vec<u32>) {
+    let released = release(context, kernel, grids, resident, releases, words);
+    let particles = pollster::block_on(released.particles.download_particles(context)).unwrap();
+    (particles, released.payload, released.status)
+}
+
+fn release(
+    context: &GpuContext,
+    kernel: &QueryPass,
+    grids: &[PblBuffers; 2],
+    resident: &[Particle],
+    releases: &[Particle],
+    words: [u32; 20],
+) -> Released {
     let population = LogicalParticlePopulation::new(u64::from(words[3])).unwrap();
     let particles = ParticleBuffers::from_logical_particles(context, resident, population).unwrap();
     let payload = context
@@ -97,9 +152,8 @@ fn dispatch(
     );
     let submitted = context.submit(encoder.finish()).unwrap();
     super::super::buffers::wait_for_submission(context, submitted).unwrap();
-    pollster::block_on(async {
+    let (payload, status) = pollster::block_on(async {
         (
-            particles.download_particles(context).await.unwrap(),
             download_buffer_typed(context, &payload, releases.len(), "initialized release")
                 .await
                 .unwrap(),
@@ -112,7 +166,74 @@ fn dispatch(
             .await
             .unwrap(),
         )
+    });
+    Released {
+        particles,
+        payload,
+        status,
+    }
+}
+
+/// Address and step of one transport dispatch. The dispatch and the capture metadata use this value.
+#[derive(Clone, Copy)]
+struct Transport {
+    key: PhiloxKey,
+    base: PhiloxCounter,
+    step: LangevinStep,
+}
+
+/// One dispatch of the fused production kernel on the particles that the release stage has left.
+fn transport(
+    context: &GpuContext,
+    kernel: &LangevinFusedDispatchKernel,
+    particles: &ParticleBuffers,
+    lane: [f32; 4],
+    Transport { key, base, step }: Transport,
+) -> Vec<Particle> {
+    let lanes = PrescribedPblSamples::new(context, &vec![lane; particles.capacity()]);
+    let mut encoder = context.device.create_command_encoder(&Default::default());
+    encode_langevin_fused_gpu(
+        context,
+        particles,
+        &lanes.inputs(),
+        step,
+        key,
+        base,
+        kernel,
+        &mut encoder,
+    )
+    .unwrap();
+    let submitted = context.submit(encoder.finish()).unwrap();
+    super::super::buffers::wait_for_submission(context, submitted).unwrap();
+    pollster::block_on(particles.download_particles(context)).unwrap()
+}
+
+/// The production kernel, and the same one with the observation.
+fn transport_kernels(context: &GpuContext) -> [LangevinFusedDispatchKernel; 2] {
+    [None, Some(OBSERVE_TRANSPORT_NUMBERS)].map(|rule| {
+        TEST_LANE_RULE.set(rule);
+        let kernel = LangevinFusedDispatchKernel::new(context);
+        TEST_LANE_RULE.set(None);
+        kernel
     })
+}
+
+/// Both analyses with the same values \[u\*, w\*, 1/L, h\] in every node.
+fn uniform_grids(context: &GpuContext, [ust, wst, oli, h]: [f32; 4]) -> [PblBuffers; 2] {
+    let mut state = PblState::new(2, 2);
+    state.ustar.fill(ust);
+    state.wstar.fill(wst);
+    state.oli.fill(oli);
+    state.hmix.fill(h);
+    std::array::from_fn(|_| PblBuffers::from_state(context, &state).unwrap())
+}
+
+fn assert_same_transport(observed: &[Particle], plain: &[Particle]) {
+    assert_eq!(observed.len(), plain.len());
+    for (a, b) in observed.iter().zip(plain) {
+        assert_eq!(velocity(a), velocity(b));
+        assert_eq!(a.pos_z.to_bits(), b.pos_z.to_bits());
+    }
 }
 
 fn params(capacity: u32, slot: u32, count: u32, population: u32, epoch: u32) -> [u32; 20] {
@@ -298,7 +419,7 @@ fn report_prescribed_comparison(
         candidate: GpuCandidateEvidence {
             implementation_id: "turbulent-release-with-prescribed-normals".into(),
             revision,
-            shader_sha256: sha256_hex(shader.as_bytes()),
+            shader_sha256: text_sha256(shader),
             input_sha256: sha256_hex(&serde_json::to_vec(&inputs).unwrap()),
         },
         execution: GpuExecutionEvidence {
@@ -404,7 +525,157 @@ fn test_release_turbulence_slot_and_partition_keep_logical_state() {
     }
 }
 
+/// The transport that follows a release consumes the block of its own step for each logical ID.
+#[test]
+fn test_release_turbulence_transport_consumes_its_own_block() {
+    const N: u32 = 256;
+    const SUBSTEPS: u32 = 4;
+    let context = pollster::block_on(GpuContext::new()).expect("required WGSL adapter");
+    let [plain, observing] = transport_kernels(&context);
+    let stage = ReleaseTurbulence::new(&context).unwrap();
+    let lane = [0.4, 0.0, 0.01, 300.0];
+    let grids = uniform_grids(&context, lane);
+    // Reversed slots, so an address that follows the slot would be visible.
+    let batch: Vec<_> = (0..N)
+        .rev()
+        .map(|id| particle(u64::from(id), 0.25, 0.5, 60.0, 0))
+        .collect();
+    let words = params(N, 0, N, N, 0);
+    let run = |kernel: &LangevinFusedDispatchKernel, key, base, n_substeps| {
+        let released = release(&context, &stage.pipeline, &grids, &batch, &batch, words);
+        assert!(released.status.iter().all(|word| *word == 0));
+        let step = LangevinStep {
+            dt_seconds: 60.0,
+            rho_grad_over_rho: 0.0,
+            n_substeps,
+        };
+        let particles = transport(
+            &context,
+            kernel,
+            &released.particles,
+            lane,
+            Transport { key, base, step },
+        );
+        (released.payload, particles)
+    };
+    let population = LogicalParticlePopulation::new(u64::from(N)).unwrap();
+    let layout = |process| LogicalPhiloxLayout::new(population, process).unwrap();
+    let first_block = |particle: &Particle, process| {
+        let id = particle.logical_identity().unwrap();
+        host_numbers(layout(process).counter([0; 4], 0, id, 0).unwrap(), KEY)
+    };
+    let agreeing = |particles: &[Particle], vertical_substeps| {
+        let process = ParticlePhiloxProcess::Turbulence { vertical_substeps };
+        let agrees =
+            |p: &&Particle| same_numbers([p.vel_u, p.vel_v, p.vel_w], first_block(p, process));
+        particles.iter().filter(agrees).count()
+    };
+
+    let (released, seen) = run(&observing, KEY, [0; 4], SUBSTEPS);
+    assert_same_transport(&seen, &run(&plain, KEY, [0; 4], SUBSTEPS).1);
+    assert_eq!(agreeing(&seen, SUBSTEPS), N as usize);
+    for particle in &released {
+        let number = first_block(particle, ParticlePhiloxProcess::ReleaseTurbulence)[2];
+        assert!((particle.turb_w - number).abs() <= NUMBER_BOUND);
+    }
+
+    // Wrong transports that the numbers must show.
+    let wrong_key = run(&observing, [KEY[1], KEY[0]], [0; 4], SUBSTEPS).1;
+    assert_eq!(agreeing(&wrong_key, SUBSTEPS), 0, "wrong key");
+    let wrong_counter = run(&observing, KEY, [1, 0, 0, 0], SUBSTEPS).1;
+    assert_eq!(agreeing(&wrong_counter, SUBSTEPS), 0, "wrong counter");
+    // One block per particle, so the release base gives the block of the release.
+    let release_base = layout(ParticlePhiloxProcess::ReleaseTurbulence).step_counter([0; 4], 0);
+    let reused = run(&observing, KEY, release_base, 1).1;
+    assert_eq!(agreeing(&reused, 1), 0, "release block");
+    for (transported, released) in reused.iter().zip(&released) {
+        assert_eq!(transported.logical_identity(), released.logical_identity());
+        assert_eq!(
+            transported.vel_w.to_bits(),
+            released.turb_w.to_bits(),
+            "the control does not reuse the release block"
+        );
+    }
+}
+
+/// Every invalid input of the registered rejection rule ends the run and changes no particle.
+#[test]
+fn test_release_turbulence_refuses_invalid_profiles_and_particles() {
+    let context = pollster::block_on(GpuContext::new()).expect("required WGSL adapter");
+    let stage = ReleaseTurbulence::new(&context).unwrap();
+    let valid = [0.4, 0.5, 0.01, 300.0];
+    let good = particle(0, 0.25, 0.5, 60.0, 0);
+    let refuses = |grids: &[PblBuffers; 2], resident: Particle, member: Particle, words| {
+        let (after, payload, status) = dispatch(
+            &context,
+            &stage.pipeline,
+            grids,
+            &[resident],
+            &[member],
+            words,
+        );
+        let refused = status[6 * 2] != 0;
+        if refused {
+            assert_eq!(bytemuck::bytes_of(&after[0]), bytemuck::bytes_of(&resident));
+            assert_eq!(bytemuck::bytes_of(&payload[0]), bytemuck::bytes_of(&member));
+        }
+        refused
+    };
+    let words = params(1, 0, 1, 1, 0);
+    let grids = uniform_grids(&context, valid);
+    assert!(!refuses(&grids, good, good, words), "valid release");
+
+    for analysis in 0..2 {
+        for (quantity, value) in [
+            (0, f32::NAN),
+            (0, 0.0),
+            (1, f32::INFINITY),
+            (1, -1.0),
+            (2, f32::NAN),
+            (3, 0.0),
+            (3, f32::NAN),
+        ] {
+            // One wrong corner is enough, also in the analysis with a time weight of zero.
+            let grids: [PblBuffers; 2] = std::array::from_fn(|current| {
+                let mut state = PblState::new(2, 2);
+                let fields = [
+                    &mut state.ustar,
+                    &mut state.wstar,
+                    &mut state.oli,
+                    &mut state.hmix,
+                ];
+                for (index, field) in fields.into_iter().enumerate() {
+                    field.fill(valid[index]);
+                    if [current, index] == [analysis, quantity] {
+                        field[[1, 1]] = value;
+                    }
+                }
+                PblBuffers::from_state(&context, &state).unwrap()
+            });
+            assert!(
+                refuses(&grids, good, good, words),
+                "analysis {analysis}, quantity {quantity}: {value}"
+            );
+        }
+    }
+
+    let below = particle(0, 0.25, 0.5, -1.0, 0);
+    let nowhere = particle(0, 0.25, 0.5, f32::NAN, 0);
+    let other = particle(1, 0.25, 0.5, 60.0, 0);
+    for (name, resident, member, words) in [
+        ("other release time", good, good, params(1, 0, 1, 1, 7)),
+        ("other identity", good, other, params(1, 0, 1, 2, 0)),
+        ("below the ground", below, below, words),
+        ("height not finite", nowhere, nowhere, words),
+    ] {
+        assert!(refuses(&grids, resident, member, words), "{name}");
+    }
+}
+
 /// One retained capture per adapter, with the original 15 cells and logical address range.
+///
+/// The numbers of the first transport come from the fused production kernel, as
+/// `device-registration-addendum-1.json` registers.
 fn capture_registered_ensemble(context: &GpuContext, path: &std::path::Path) {
     use std::io::{BufWriter, Write};
 
@@ -418,18 +689,12 @@ fn capture_registered_ensemble(context: &GpuContext, path: &std::path::Path) {
     let mut output = BufWriter::new(file);
     let capture = SHADER.replace(
         "payload[member] = particle;",
-        "let initial = normal;
-         let first = philox4x32_10(counter_add(vec4<u32>(0u), 2u * (particle.logical_id - 1u)), release.key);
-         let first_uv = limited_normals(u32_to_uniform01(first.x), u32_to_uniform01(first.y));
-         let first_w = limited_normals(u32_to_uniform01(first.z), u32_to_uniform01(first.w)).x;
-         particle.vel_u = initial.x;
-         particle.vel_v = initial.y;
-         particle.vel_w = initial.z;
-         particle.mass[0] = first_uv.x;
-         particle.mass[1] = first_uv.y;
-         particle.mass[2] = first_w;
+        "particle.vel_u = normal.x;
+         particle.vel_v = normal.y;
+         particle.vel_w = normal.z;
          payload[member] = particle;",
     );
+    assert_ne!(capture, SHADER);
     let pipeline = QueryPass::new(
         context,
         "registered release capture",
@@ -438,51 +703,95 @@ fn capture_registered_ensemble(context: &GpuContext, path: &std::path::Path) {
             false, true, true, true, true, true, true, true, true, false, false, true,
         ],
     );
+    let [plain, observing] = transport_kernels(context);
+    let population = LogicalParticlePopulation::new(u64::from(CELLS * PER_CELL)).unwrap();
+    let step = LangevinStep {
+        dt_seconds: 60.0,
+        rho_grad_over_rho: 0.0,
+        n_substeps: 4,
+    };
+    let layout = LogicalPhiloxLayout::new(
+        population,
+        ParticlePhiloxProcess::Turbulence {
+            vertical_substeps: step.n_substeps,
+        },
+    )
+    .unwrap();
+    let words = params(PER_CELL, 0, PER_CELL, population.count(), 0);
+    let first_transport = Transport {
+        key: KEY,
+        base: layout.step_counter([0; 4], 0),
+        step,
+    };
     let inputs: Vec<_> = ORIGINAL_INPUT
         .lines()
         .skip(2)
         .take(CELLS as usize)
         .collect();
     assert_eq!(inputs.len(), CELLS as usize);
+    let mut next_id = 0;
     for (cell, input) in (0..CELLS).zip(inputs) {
         let values: Vec<_> = input.split_whitespace().map(float).collect();
         let [ust, wst, ol, height, z] = <[f32; 5]>::try_from(values).unwrap();
-        let mut state = PblState::new(2, 2);
-        state.ustar.fill(ust);
-        state.wstar.fill(wst);
-        state.oli.fill(1.0 / ol);
-        state.hmix.fill(height);
-        let grids = std::array::from_fn(|_| PblBuffers::from_state(context, &state).unwrap());
+        let lane = [ust, wst, 1.0 / ol, height];
+        let grids = uniform_grids(context, lane);
         let batch: Vec<_> = (0..PER_CELL)
             .map(|member| particle(u64::from(cell * PER_CELL + member), 0.25, 0.5, z, 0))
             .collect();
-        let words = params(PER_CELL, 0, PER_CELL, CELLS * PER_CELL, 0);
-        let (_, payload, status) = dispatch(context, &pipeline, &grids, &batch, &batch, words);
-        assert!(status.iter().all(|word| *word == 0), "refused cell {cell}");
-        for record in payload {
+        let [(payload, transported), (_, reference)] = [&observing, &plain].map(|kernel| {
+            let released = release(context, &pipeline, &grids, &batch, &batch, words);
+            let accepted = released.status.iter().all(|word| *word == 0);
+            assert!(accepted, "refused cell {cell}");
+            let after = transport(context, kernel, &released.particles, lane, first_transport);
+            (released.payload, after)
+        });
+        assert_same_transport(&transported, &reference);
+        for (record, after) in payload.iter().zip(&transported) {
             assert_eq!(record.cbt, 1);
-            let floats = [
+            for particle in [record, after] {
+                assert_eq!(particle.logical_identity().unwrap().index(), next_id);
+            }
+            next_id += 1;
+            for value in [
                 record.turb_u,
                 record.turb_v,
                 record.turb_w,
                 record.vel_u,
                 record.vel_v,
                 record.vel_w,
-                record.mass[0],
-                record.mass[1],
-                record.mass[2],
-            ];
-            for value in floats {
+                after.vel_u,
+                after.vel_v,
+                after.vel_w,
+            ] {
                 output.write_all(&value.to_le_bytes()).unwrap();
             }
         }
         output.flush().unwrap();
     }
+    // Key and counters are the values of the dispatches above, not those of the registration.
     let metadata = serde_json::json!({
         "adapter": GpuAdapterEvidence::from_context(context),
-        "production_shader_sha256": crate::content_digest::sha256_hex(SHADER.as_bytes()),
-        "capture_shader_sha256": crate::content_digest::sha256_hex(capture.as_bytes()),
-        "particles": CELLS * PER_CELL,
+        "particles": next_id,
+        "logical_ids": [0, next_id - 1],
+        "release": {
+            "production_shader_sha256": text_sha256(SHADER),
+            "capture_shader_sha256": text_sha256(&capture),
+            "key": words[16..18],
+            "process_base": words[12..16],
+            "population": words[3],
+        },
+        "transport": {
+            "route": "encode_langevin_fused_gpu",
+            "production_shader_sha256": text_sha256(crate::gpu::langevin_fused::SHADER_TEMPLATE),
+            "observation": OBSERVE_TRANSPORT_NUMBERS.1,
+            "state_equals_production_kernel": true,
+            "key": first_transport.key,
+            "base_counter": first_transport.base,
+            "population": population.count(),
+            "vertical_substeps": step.n_substeps,
+            "dt_seconds": step.dt_seconds,
+            "rho_grad_over_rho": step.rho_grad_over_rho,
+        },
     });
     println!("RELEASE-650 CAPTURE {metadata}");
 }

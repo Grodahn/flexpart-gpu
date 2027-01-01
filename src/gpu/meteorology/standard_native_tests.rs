@@ -894,15 +894,328 @@ fn test_standard_native_release_turbulence_precedes_first_displacement() {
     println!("RELEASE-650 production first displacement: {released} releases, {continued} continuations, {:?}", GpuAdapterEvidence::from_context(&ctx));
 }
 
+/// Releases of 16 particles each at these offsets from the start [s], 50 to 55 m above ground.
+fn staggered_releases(offsets: &[i64]) -> String {
+    let lines: Vec<_> = offsets
+        .iter()
+        .map(|&offset| release_line("r", [offset; 2], [50, 55]))
+        .collect();
+    lines.join("\n")
+}
+
+fn release_line(id: &str, [start, end]: [i64; 2], [bottom_m, top_m]: [i64; 2]) -> String {
+    format!(
+        "ID={id}{start},START={},END={},LON=6.8,LAT=50.25,Z1={bottom_m},Z2={top_m},\
+         VERTICAL_REF=agl,PARTICLES=16,MASS_SPECIES='16'",
+        timestamp(start),
+        timestamp(end)
+    )
+}
+
+/// What a step released, its slots at the start of the step, and the population after the step.
+struct DrivenStep {
+    index: i64,
+    slots: Vec<usize>,
+    payload: Vec<crate::particles::Particle>,
+    particles: Vec<crate::particles::Particle>,
+}
+
+/// The complete run on the weather stream, with the closing boundary.
+fn drive(
+    driver: &mut ForwardTimeLoopDriver,
+    ctx: &Arc<GpuContext>,
+    mut each: impl FnMut(&ForwardTimeLoopDriver, DrivenStep),
+) {
+    let stream = stream(ctx, snapshots()).with_pbl_surface().unwrap();
+    let mut stream = pollster::block_on(stream.with_air_density()).unwrap();
+    let forcing = ForwardStepForcing::default();
+    while let Some(bracket) = pollster::block_on(stream.next_bracket()).unwrap() {
+        let last = bracket.analyses()[1].epoch();
+        let mut slot = CanonicalMeteorologySlot::default();
+        let prepared = driver
+            .prepare_canonical_meteorology(bracket.canonical().unwrap(), &mut slot)
+            .unwrap();
+        let owners = Arc::clone(prepared.resources());
+        drop(prepared);
+        while driver.has_remaining_steps()
+            && (driver.current_time_seconds() < last || stream.require_complete().is_ok())
+        {
+            let index = (driver.current_time_seconds() - START_SECONDS) / STEP;
+            let report =
+                pollster::block_on(driver.run_timestep(owners.as_ref(), &forcing)).unwrap();
+            let step = DrivenStep {
+                index,
+                slots: report.released_slots,
+                payload: pollster::block_on(driver.download_last_release()).unwrap(),
+                particles: pollster::block_on(driver.test_raw_particles()),
+            };
+            each(driver, step);
+        }
+        if !driver.has_remaining_steps() {
+            let error = pollster::block_on(driver.run_timestep(owners.as_ref(), &forcing));
+            assert!(matches!(error, Err(TimeLoopError::SimulationComplete)));
+        }
+    }
+    pollster::block_on(driver.finalize()).unwrap();
+}
+
+/// The driver gives the release stage the analyses, time weights, key and block of the release, and the
+/// transport of each step consumes the block of that step.
+///
+/// The host calculates both from the address contract and from the boundary-layer values that the
+/// transport samples at the same place and time. The transport numbers are visible in the fused kernel
+/// only, so a run with separated kernels checks the release alone.
 #[test]
-fn test_standard_native_release_turbulence_refuses_above_pbl_before_output() {
+fn test_standard_native_release_turbulence_uses_its_analyses_and_addresses() {
+    use crate::gpu::release_turbulence::tests::{
+        host_numbers, same_numbers, NUMBER_BOUND, OBSERVE_TRANSPORT_NUMBERS,
+    };
+    use crate::gpu::turbulence_inputs::TEST_LANE_RULE;
+    use crate::physics::hanna::{compute_hanna_params, HannaInputs};
+    use crate::physics::{LogicalPhiloxLayout, ParticlePhiloxProcess};
+    /// Share of a standard deviation, the registered profile rule of #500.
+    const PROFILE_BOUND: f32 = 1e-4;
+
     let ctx = device();
-    let input = "ID=above,START=20240101000000,END=20240101000000,LON=6.8,LAT=50.25,\
-                 Z1=50000,Z2=50000,VERTICAL_REF=agl,PARTICLES=1,MASS_SPECIES='1'";
+    let config = ForwardTimeLoopConfig::default();
+    let (key, base) = (config.philox_key, config.initial_philox_counter);
+    let population =
+        crate::particle_identity::LogicalParticlePopulation::new(PARTICLES as u64).unwrap();
+    let layout = |process| LogicalPhiloxLayout::new(population, process).unwrap();
+    let release = layout(ParticlePhiloxProcess::ReleaseTurbulence);
+    let transport = layout(ParticlePhiloxProcess::Turbulence {
+        vertical_substeps: config.langevin_vertical_substeps,
+    });
+    let numbers = |layout: LogicalPhiloxLayout, step: i64, p: &crate::particles::Particle| {
+        let id = p.logical_identity().unwrap();
+        let step = u32::try_from(step).unwrap();
+        host_numbers(layout.counter(base, step, id, 0).unwrap(), key)
+    };
+    let run = |is_observed: bool| {
+        TEST_LANE_RULE.set(is_observed.then_some(OBSERVE_TRANSPORT_NUMBERS));
+        let mut driver = driver_with_release(
+            &ctx,
+            ForwardTimeLoopMode::Standard,
+            &staggered_releases(&[0, STEP, SPAN_SECONDS]),
+            no_horizontal_motion(),
+        );
+        TEST_LANE_RULE.set(None);
+        let (mut states, mut released, mut transported) = (Vec::new(), 0, 0);
+        let mut has_fused_kernel = true;
+        drive(&mut driver, &ctx, |driver, step| {
+            states.extend(step.particles.iter().map(|p| {
+                let floats = [p.pos_x, p.pos_y, p.pos_z, p.turb_u, p.turb_v, p.turb_w];
+                (floats.map(f32::to_bits), p.cbt, p.logical_identity())
+            }));
+            if step.index == TRANSPORT_STEPS {
+                return;
+            }
+            has_fused_kernel &= driver
+                .test_operator_trace()
+                .contains(&"fused-hanna-langevin");
+            let lanes: Vec<[f32; 4]> = pollster::block_on(crate::gpu::download_buffer_typed(
+                driver.meteorology_context(),
+                driver.test_turbulence_sampling().unwrap().test_pbl_values(),
+                PARTICLES,
+                "boundary-layer values at the start of the step",
+            ))
+            .unwrap();
+            for (particle, slot) in step.payload.iter().zip(&step.slots) {
+                let [ust, wst, oli, h] = lanes[*slot];
+                let hanna = compute_hanna_params(HannaInputs {
+                    ust,
+                    wst,
+                    ol: 1.0 / oli,
+                    h: h.abs(),
+                    z: particle.pos_z,
+                });
+                let [u, v, w] = numbers(release, 0, particle);
+                for (value, expected, sigma) in [
+                    (particle.turb_u, u * hanna.sigu, hanna.sigu),
+                    (particle.turb_v, v * hanna.sigv, hanna.sigv),
+                ] {
+                    assert!(
+                        (value - expected).abs() <= PROFILE_BOUND * sigma,
+                        "step {}, slot {slot}: {value} m/s instead of {expected} m/s",
+                        step.index
+                    );
+                }
+                assert!((particle.turb_w - w).abs() <= NUMBER_BOUND);
+                assert_eq!(particle.cbt, 1);
+                released += 1;
+            }
+            if !is_observed {
+                return;
+            }
+            for particle in step.particles.iter().filter(|p| p.is_active()) {
+                let seen = [particle.vel_u, particle.vel_v, particle.vel_w];
+                assert!(
+                    same_numbers(seen, numbers(transport, step.index, particle)),
+                    "step {}: {seen:?}",
+                    step.index
+                );
+                for (name, wrong) in [
+                    ("next step", numbers(transport, step.index + 1, particle)),
+                    ("release", numbers(release, 0, particle)),
+                ] {
+                    assert!(!same_numbers(seen, wrong), "block of the {name}");
+                }
+                transported += 1;
+            }
+        });
+        assert_eq!(released, PARTICLES);
+        (states, transported, has_fused_kernel)
+    };
+    let (plain, _, has_fused_kernel) = run(false);
+    if has_fused_kernel {
+        let (observed, transported, _) = run(true);
+        assert!(plain == observed, "the observation changed the run");
+        // 16 particles in all steps, 16 without the first one, 16 in the second bracket.
+        assert_eq!(transported, 16 * (8 + 7 + 4));
+        println!("RELEASE-650 driver addresses: {transported} transport lanes");
+    } else {
+        println!("RELEASE-650 driver addresses: release only, the kernels are separated");
+    }
+}
+
+/// A release at the last boundary is placed and booked, and stays without a turbulent start state:
+/// the original leaves its loop before `init_particle` (`timemanager_mod.f90:353, 418, 477`).
+#[test]
+fn test_standard_native_release_turbulence_leaves_the_last_boundary_uninitialized() {
+    let ctx = device();
+    let end = TRANSPORT_STEPS * STEP;
     let mut driver = driver_with_release(
         &ctx,
         ForwardTimeLoopMode::Standard,
-        input,
+        &release_line("window", [0, end], [50, 55]),
+        no_horizontal_motion(),
+    );
+    let (mut released, mut at_the_end) = (0, 0);
+    drive(&mut driver, &ctx, |driver, step| {
+        released += step.payload.len();
+        for particle in &step.payload {
+            let velocity = [particle.turb_u, particle.turb_v, particle.turb_w];
+            assert_eq!(particle.cbt, 1);
+            if step.index == TRANSPORT_STEPS {
+                assert_eq!(velocity.map(f32::to_bits), [0; 3]);
+                // The criterion by which a continued original run would initialize it (477).
+                assert_eq!(i64::from(particle.time_mem), START_SECONDS + end);
+                let same = |p: &&crate::particles::Particle| {
+                    p.logical_identity() == particle.logical_identity()
+                };
+                let resident = step.particles.iter().find(same).unwrap();
+                assert!(resident.is_active());
+                assert_eq!(bytemuck::bytes_of(resident), bytemuck::bytes_of(particle));
+                at_the_end += 1;
+            } else {
+                assert!(velocity.iter().all(|value| *value != 0.0), "{velocity:?}");
+            }
+        }
+        if step.index == TRANSPORT_STEPS {
+            let closed = pollster::block_on(driver.test_ledger_closes_without_residual()).unwrap();
+            assert!(closed.into_iter().all(|species| species));
+        }
+    });
+    assert_eq!(released, 16, "every particle of the window");
+    assert!(at_the_end > 0, "no release at the last boundary");
+}
+
+/// Missing inputs of the release stage are an error before anything is released.
+#[test]
+fn test_standard_native_release_turbulence_refuses_missing_inputs() {
+    use MeteorologyCompositionError::{Missing, Unsupported};
+    let ctx = device();
+    let weather = Weather::new();
+    let forcing = ForwardStepForcing::default();
+    let (wind, surfaces) = (unused_wind(), [foreign_surface(), foreign_surface()]);
+
+    // Host fields give the transport its grids, but not the release.
+    let mut driver = self::driver(&ctx, ForwardTimeLoopMode::Standard);
+    let (uv, w) = winds(&ctx, &weather);
+    let density = weather.density(&ctx, &uv);
+    let bracket = weather
+        .plain_bracket(uv, w)
+        .with_air_density(density)
+        .unwrap();
+    let mut slot = CanonicalMeteorologySlot::default();
+    let prepared = driver
+        .prepare_canonical_meteorology(bracket, &mut slot)
+        .unwrap();
+    let owners = Arc::clone(prepared.resources());
+    drop(prepared);
+    let met = with_host_fields(&owners, &wind, &surfaces);
+    match pollster::block_on(driver.run_timestep(&met, &forcing)) {
+        Err(TimeLoopError::CanonicalMeteorology(Missing(name))) => {
+            assert!(name.contains("analysis PBL grids"), "{name}");
+        }
+        other => panic!("release without PBL grids: {other:?}"),
+    }
+    assert_untouched(&driver, "no analysis PBL grids");
+
+    // Particles without logical identities have no random address.
+    let driver = self::driver(&ctx, ForwardTimeLoopMode::Standard);
+    let mut slot = CanonicalMeteorologySlot::default();
+    let prepared = driver
+        .prepare_canonical_meteorology(weather.bracket(&ctx), &mut slot)
+        .unwrap();
+    let owners = Arc::clone(prepared.resources());
+    drop(prepared);
+    let time = owners
+        .bracket()
+        .resolve_step_times(START_SECONDS, STEP)
+        .unwrap();
+    let crate::gpu::meteorology::MeteorologyTimeSelection::Instantaneous(time) = time.current
+    else {
+        panic!("start of a step");
+    };
+    let store = crate::particles::ParticleStore::with_capacity(PARTICLES);
+    let anonymous = crate::gpu::ParticleBuffers::from_store(&ctx, &store);
+    let error = crate::gpu::release::ReleaseProducer::new(&ctx, [0; 4])
+        .prepare_turbulence(
+            &ctx,
+            owners.pbl_surface().unwrap(),
+            time,
+            &anonymous,
+            0..PARTICLES,
+            [1, 2],
+            [0; 4],
+        )
+        .unwrap_err();
+    assert!(matches!(error, Missing(name) if name.contains("logical particle IDs")));
+
+    // Backward receptors are releases too (#113).
+    let mut backward = backward_driver_with_production_start();
+    let mut slot = CanonicalMeteorologySlot::default();
+    let source = weather.bracket(backward.meteorology_context());
+    let prepared = backward
+        .prepare_canonical_meteorology(source, &mut slot)
+        .unwrap();
+    let owners = Arc::clone(prepared.resources());
+    drop(prepared);
+    let met = with_host_fields(&owners, &wind, &surfaces);
+    match pollster::block_on(backward.run_timestep(&met, &forcing)) {
+        Err(TimeLoopError::CanonicalMeteorology(Unsupported(name))) => {
+            assert!(name.contains("backward receptors"), "{name}");
+        }
+        other => panic!("backward release: {other:?}"),
+    }
+    let particles = pollster::block_on(backward.test_raw_particles());
+    assert!(particles.iter().all(|particle| !particle.is_active()));
+}
+
+/// A release above the mixing height ends the run, moves no resident particle, and the error names it.
+#[test]
+fn test_standard_native_release_turbulence_refuses_above_pbl_before_output() {
+    let ctx = device();
+    let input = [
+        release_line("inside", [0; 2], [50, 55]),
+        release_line("above", [STEP; 2], [50_000, 50_000]),
+    ]
+    .join("\n");
+    let mut driver = driver_with_release(
+        &ctx,
+        ForwardTimeLoopMode::Standard,
+        &input,
         no_horizontal_motion(),
     );
     let weather = Weather::new();
@@ -912,13 +1225,45 @@ fn test_standard_native_release_turbulence_refuses_above_pbl_before_output() {
         .unwrap();
     let owners = Arc::clone(prepared.resources());
     drop(prepared);
-    match pollster::block_on(driver.run_timestep(owners.as_ref(), &ForwardStepForcing::default())) {
-        Ok(queued) => assert_eq!(queued.released_count, 1),
-        Err(TimeLoopError::MassLedgerRejected {
-            code: 1, step: 0, ..
-        }) => {}
-        Err(other) => panic!("expected device refusal of the release, got {other:?}"),
+    let forcing = ForwardStepForcing::default();
+    pollster::block_on(driver.run_timestep(owners.as_ref(), &forcing)).unwrap();
+    let before = pollster::block_on(driver.test_raw_particles());
+    let assert_named = |error: TimeLoopError| {
+        assert!(
+            matches!(
+                error,
+                TimeLoopError::TurbulentReleaseStepRejected { step: 1 }
+            ),
+            "{error:?}"
+        );
+        let text = error.to_string();
+        assert!(
+            text.contains("above the mixing height") && text.contains("#643"),
+            "{text}"
+        );
+    };
+    // Without a readback the device refuses the step after the host has reported it.
+    match pollster::block_on(driver.run_timestep(owners.as_ref(), &forcing)) {
+        Ok(queued) => assert_eq!(queued.released_count, 16),
+        Err(error) => assert_named(error),
     }
-    pollster::block_on(driver.download_last_release()).expect_err("release above mixing height");
-    pollster::block_on(driver.finalize()).expect_err("no result from a refused release step");
+    let after = pollster::block_on(driver.test_raw_particles());
+    let mut residents = 0;
+    for old in before.iter().filter(|particle| particle.is_active()) {
+        let new = after
+            .iter()
+            .find(|particle| particle.logical_identity() == old.logical_identity())
+            .unwrap();
+        let state = |p: &crate::particles::Particle| {
+            (
+                [p.pos_x, p.pos_y, p.pos_z, p.turb_w, p.mass[0]].map(f32::to_bits),
+                [p.cell_x, p.cell_y],
+            )
+        };
+        assert_eq!(state(old), state(new));
+        residents += 1;
+    }
+    assert_eq!(residents, 16);
+    assert_named(pollster::block_on(driver.download_last_release()).unwrap_err());
+    assert_named(pollster::block_on(driver.finalize()).unwrap_err());
 }

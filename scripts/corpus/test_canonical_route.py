@@ -40,6 +40,27 @@ class RegistrationTest(unittest.TestCase):
                 route.require_route(STABLE, paths)
 
 
+class SameRunTest(unittest.TestCase):
+    def test_every_entry_is_compared_and_none_may_be_missing(self):
+        execution = {"revision": "abc", "executable_sha256": "e", "runtime_adapter": "card"}
+        run = {"case_id": STABLE, "seed_index": 3, "execution": execution, "files": {"seed_003.json": "f"},
+               **{name: f"this {name}" for name in route.ROUTE_FIELDS}}
+        scored = {"case_id": STABLE, "realization": {"seed_index": 3}, "candidate_revision": "abc", "candidate_executable_sha256": "e",
+                  "runtime_adapter": "card", "outputs_sha256": {f"{STABLE}/seed_003.json": "f"}}
+        route.require_same_run(run, scored | {"candidate_route": route.route_record(run)})
+        # The case too: #52 refuses a record of another case before it reads evidence, so only this test reaches the entry.
+        entries = {"case": "case_id", "realization": "realization", "revision": "candidate_revision",
+                   "executable": "candidate_executable_sha256", "adapter": "runtime_adapter", "result": "outputs_sha256"}
+        other = {"realization": {"seed_index": 4}, "outputs_sha256": {f"{STABLE}/seed_003.json": "0"}}
+        for name, key in entries.items():
+            for value, reason in ((other.get(key, "other"), f"belongs to another {name}"), (None, f"names no {name}")):
+                with self.subTest(name=name, value=value), self.assertRaisesRegex(route.RouteError, reason):
+                    route.require_same_run(run, scored | {"candidate_route": route.route_record(run), key: value})
+        for name in route.ROUTE_FIELDS:
+            with self.subTest(name=name), self.assertRaisesRegex(route.RouteError, f"belongs to another {name.replace('_', ' ')}"):
+                route.require_same_run(run, scored | {"candidate_route": route.route_record(run) | {name: "other"}})
+
+
 class ComparisonTest(unittest.TestCase):
     def compare(self, execution_path):
         """Run the comparison of one seed with an original up to the reading of its summary."""

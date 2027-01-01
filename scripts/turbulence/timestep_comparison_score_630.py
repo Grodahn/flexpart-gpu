@@ -351,7 +351,8 @@ def snapshot_scalars(snapshot, tops, probabilities, mixing):
     if mixing:
         above = math.fsum(mass for height, mass, blh in zip(heights, masses, snapshot["mixing_heights_m"])
                           if height > blh)
-        scalars[ABOVE] = above / total
+        # The same summation as above, so that "all particles" is exactly 1.
+        scalars[ABOVE] = above / math.fsum(masses)
     require(all(math.isfinite(value) for value in scalars.values()), "nonfinite derived metric")
     return scalars
 
@@ -520,6 +521,8 @@ def analytical_work(path, arms, times, digests):
 
 def work_totals(intervals, arm, times, count):
     require(isinstance(intervals, list) and len(intervals) == len(times), "incomplete work intervals")
+    # A local step of a fixed arm lasts min(local step, remaining time). The original takes whole seconds.
+    most_steps = math.ceil(300 / (arm["local_step_s"] or 1))
     steps = substeps = 0
     padding = dict.fromkeys(WIDTHS, 0)
     for interval, time in zip(intervals, times, strict=True):
@@ -531,7 +534,7 @@ def work_totals(intervals, arm, times, count):
         for index, lane in enumerate(lanes):
             fields(lane, "elapsed_s local_steps substeps")
             local = lane["local_steps"]
-            require(integer(lane["elapsed_s"], 300) and type(local) is int and 0 <= local <= 300,
+            require(integer(lane["elapsed_s"], 300) and type(local) is int and 0 <= local <= most_steps,
                     "invalid lane chronology")
             require(integer(lane["substeps"], local * arm["substeps"]), "invalid lane substep count")
             steps += local

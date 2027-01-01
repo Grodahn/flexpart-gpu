@@ -100,7 +100,7 @@ pristine oracle seeds. Future admitted exporters must supply the registered
 - Above means strictly higher than the local mixing height. Use each
   seed's fraction of snapshot particle mass in that region. #55 names this
   output but its particle extractor has no BLH evaluator. This scorer uses
-  the admitted local BLH values and the #55 particle total. The margin is
+  the admitted local BLH values and the exactly rounded particle mass total. The margin is
   0.03 in fraction units.
 - **Fraction above the mixing height without spread.** Early in a run all
   particles of all seeds can stay below it. #58 then has no interval, and the

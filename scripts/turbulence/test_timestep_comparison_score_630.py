@@ -1,7 +1,10 @@
 """Synthetic controls for the offline #630 scorer."""
 
 import copy
+import functools
 import json
+import math
+import operator
 from pathlib import Path
 import tempfile
 import unittest
@@ -106,6 +109,29 @@ class StatisticalRules(unittest.TestCase):
         arm = lambda masses: {"x": {"members": [{"snapshots": [{"masses_kg": masses}]}]}}
         self.assertEqual(tool.pooled_particles(arm([.1, .1])), 20)
         self.assertIsNone(tool.pooled_particles(arm([.1, .2])))
+
+    def test_every_particle_above_is_exactly_one_from_snapshot_to_rule(self):
+        for count, mass in ((500, .002), (1000, .001)):
+            snapshot = {"heights_m": [300.] * count, "masses_kg": [mass] * count, "mixing_heights_m": [200.] * count}
+            # sum() rounds at every step before Python 3.12. Every version has to see that total here.
+            total = functools.reduce(operator.add, snapshot["masses_kg"])
+            self.assertNotEqual(total, math.fsum(snapshot["masses_kg"]))
+            with patch.object(tool.metrics, "center_of_mass_particles",
+                              return_value={"z_m": 300., "total_mass_kg": total}):
+                fraction = tool.snapshot_scalars(snapshot, [150, 500], [.5], True)[tool.ABOVE]
+            self.assertEqual(fraction, 1)
+            self.assertEqual(self.above([fraction] * 10, [fraction] * 10, 10 * count)["verdict"], "PASS")
+
+    def test_work_is_bounded_by_the_local_step_of_the_arm(self):
+        for step, most in ((300, 1), (60, 5), (10, 30), (0, 300)):
+            arm = {"local_step_s": step, "substeps": 4}
+            def total(local):
+                lanes = [{"elapsed_s": 300, "local_steps": local, "substeps": 4 * local}]
+                return tool.work_totals([{"time_s": 300, "lanes": lanes}], arm, [300], 1)
+            self.assertEqual(total(most)["local_steps_per_particle_hour"], most)
+            self.assertEqual(total(0)["substeps_per_particle_hour"], 0)
+            with self.assertRaises(tool.Refused):
+                total(most + 1)
 
     def test_actual_weighted_metrics_and_diagnostic_units(self):
         snapshot = {"heights_m": [0, 100, 300], "masses_kg": [0, 3, 1],

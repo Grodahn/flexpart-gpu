@@ -795,6 +795,17 @@
    "comparison": "Exact native concentration and repeated trace bytes, exact integer particle-time accounting, and input audit status. Original observations only."
   },
   {
+   "id": "PHYS-EXECUTION-GROUPING-825",
+   "title": "Offline execution grouping estimates from the archived #630 traces (#825 part A)",
+   "kind": "analytical",
+   "basis": "Analytical grouping of original FLEXPART 11.2 trace work",
+   "paths": [
+    "fixtures/turbulence/execution-grouping-825-v1/result.json"
+   ],
+   "sha256": "3c7f8953cf9ea5fdcf763cdbc34d2d535799877de16ce2d7c313446c590a1ade",
+   "comparison": "Reproduce the registered analytical result and match original trace hashes and baseline lane-work counts at widths 32 and 64."
+  },
+  {
    "id": "PHYS-TURBULENCE-BOUNDARY-062",
    "title": "Vertical boundary operations of the turbulence path: original routines and the advance chain, with device classification of five differences (#62)",
    "kind": "direct_routine_oracle",
@@ -1464,6 +1475,17 @@
    ],
    "sha256": "fa66385902e3c9e0bd2ecbaf18eb2b604d253e811ea96e1acd3037163eb19908",
    "comparison": "Historical original reference integrity and exact logical repeatability at the pinned revision in docs/corpus-pbl-retirement.md."
+  },
+  {
+   "id": "CORPUS-PBL-R2-SEED-848",
+   "title": "Seed-instrument qualification and canonical oracle ensembles for the PBL R2 cases (#848)",
+   "kind": "full_executable",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "fixtures/corpus/proofs/pbl-r2-seed-848-v1/"
+   ],
+   "sha256": "2363da1e573deaa925c8c454ea9570a7b56794cb585dbe78a6654d8d0c05e77a",
+   "comparison": "Exact case, fixture, native options and weather hashes; exact original default and repeat controls at the logical particle and native concentration levels; distinct prescribed identities."
   },
   {
    "id": "CORPUS-PBL-R2-151",

@@ -1,0 +1,48 @@
+{
+  "schema": "flexpart-gpu.revised-oracle-seed-admission.v1",
+  "qualification_sha256": "4265333df074ce3102e1ff5dddec35a3da94d74b9727fd086b3b7b89f8c739bd",
+  "cases": {
+    "PBL-STABLE-004-R2": {
+      "case_manifest_sha256": "f320acf9ff0e64e0256b3ff8275180fef4a0ee662b12eee46e687818194f993b",
+      "oracle_seed": {
+        "kind": "seedable-validation-oracle",
+        "strategy": {
+          "strategy": "flexpart-11.2-validation-seed-offset",
+          "version": 1,
+          "contract_path": "reference/oracle-stochastic-identity-11.2-v1.json"
+        },
+        "mode": "requested_identity",
+        "seed": 1,
+        "repetitions": 1
+      }
+    },
+    "PBL-NEUTRAL-005-R2": {
+      "case_manifest_sha256": "7a43a63ecdbbfa3825da8236d450836b73fb0fa7265ab6f500edd9fcf00f9cec",
+      "oracle_seed": {
+        "kind": "seedable-validation-oracle",
+        "strategy": {
+          "strategy": "flexpart-11.2-validation-seed-offset",
+          "version": 1,
+          "contract_path": "reference/oracle-stochastic-identity-11.2-v1.json"
+        },
+        "mode": "requested_identity",
+        "seed": 1,
+        "repetitions": 1
+      }
+    },
+    "PBL-UNSTABLE-006-R2": {
+      "case_manifest_sha256": "20200218cdfe2588d30192a96c7de1df3d200568e30bfd33cec0fa22551d4398",
+      "oracle_seed": {
+        "kind": "seedable-validation-oracle",
+        "strategy": {
+          "strategy": "flexpart-11.2-validation-seed-offset",
+          "version": 1,
+          "contract_path": "reference/oracle-stochastic-identity-11.2-v1.json"
+        },
+        "mode": "requested_identity",
+        "seed": 1,
+        "repetitions": 1
+      }
+    }
+  }
+}

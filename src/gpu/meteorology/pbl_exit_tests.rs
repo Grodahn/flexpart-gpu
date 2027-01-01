@@ -283,7 +283,8 @@ impl Driver {
             }],
             ..Default::default()
         };
-        let driver = BackwardTimeLoopDriver::new(config, grid.clone(), lanes);
+        let driver =
+            BackwardTimeLoopDriver::new_with_prescribed_test_receptors(config, grid.clone(), lanes);
         Self::Backward(Box::new(
             pollster::block_on(driver).expect("required backward WGSL adapter"),
         ))

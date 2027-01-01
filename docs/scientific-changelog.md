@@ -15,6 +15,35 @@ realization, adapter, integration and result.
 
 **Validation**: controls of each binding, and a qualification of the tools on two adapters. No case is `INPUT_EQUIVALENT`, no ensemble is scored, and there is no parity claim.
 
+## Gaussian turbulent velocities at release (#650)
+
+**Date**: 2027-01-01
+**Impact**: every canonical forward run with turbulence. Its particles start with turbulent velocities, so all later states have other bits. A
+release above the mixing height is now an error until #643, so the standard workload of #625 (10 to 500 m above ground) does not run any more.
+Backward runs with turbulence are refused (#113). Deterministic runs keep their bits.
+**Files**: `src/shaders/{turbulent_release,pbl_sample_profile,philox_core,pbl_particle_sample,philox_rng}.wgsl`, `src/gpu/{release_turbulence,release,pbl_sample,rng}.rs`,
+`src/physics/rng.rs`, `src/simulation/timeloop/{backward,forward,error}.rs`, `src/simulation/timeloop/forward/{timestep,ledger}.rs`
+**Validation**: prescribed 11.2 rows, the registered distribution and the addresses of the release and of the first transport on MX150 and Lavapipe, driver
+tests, deterministic comparison with the base. No comparison of concentrations.
+
+The canonical forward driver samples the two derived PBL analyses at the position and
+synchronization time of each newly placed particle. As in FLEXPART 11.2
+`initialise_mod.f90:705,734-781`, it takes the mixing-height maximum of eight values and
+evaluates Hanna at release height. The horizontal velocities are limited normal draws
+scaled by their respective standard deviations in the wind-aligned frame. The vertical
+draw is normalized by sigma_w and the initial reflection sign is +1.
+
+The device uses the run key and one Philox block at relative address
+`2 * 2^64 + logical_id`, at step zero. The first horizontal displacement consumes the
+initialized pair through the existing frame conversion. The release step leaves a
+pre-transport state in the existing release payload. It adds one dispatch and an
+80-byte uniform per canonical turbulent release batch.
+
+Scope and evidence are recorded in [the #650 implementation handoff](research/release-initialization-650-handoff.md).
+A release at the last boundary of a run is placed and booked, and has no turbulent start velocity: 11.2 leaves
+its time loop before `init_particle` (`timemanager_mod.f90:353,418,477`).
+The pending adaptive first-step proposal belongs to #630.
+
 ## The mean wind may carry a particle out of the boundary layer (#642)
 
 **Impact**: every run with turbulence in which a particle is above the mixing height, forward and backward. A particle that stays in the layer

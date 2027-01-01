@@ -191,8 +191,12 @@ fn test_production_deposition_consumes_coefficients_on_canonical_transaction() {
                     ..BackwardTimeLoopConfig::default()
                 };
                 let mut driver =
-                    pollster::block_on(BackwardTimeLoopDriver::new(config, grid.clone(), CAPACITY))
-                        .expect("required backward WGSL adapter");
+                    pollster::block_on(BackwardTimeLoopDriver::new_with_prescribed_test_receptors(
+                        config,
+                        grid.clone(),
+                        CAPACITY,
+                    ))
+                    .expect("required backward WGSL adapter");
                 driver.test_set_active_prefix(ACTIVE);
                 let prepared = driver
                     .prepare_canonical_meteorology(

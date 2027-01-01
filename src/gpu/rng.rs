@@ -14,7 +14,10 @@ use crate::physics::rng::{PhiloxCounter, PhiloxKey};
 use super::{download_buffer_typed, GpuBufferError, GpuContext, GpuError};
 
 const WORKGROUP_SIZE_X: u32 = 64;
-const SHADER_SOURCE: &str = include_str!("../shaders/philox_rng.wgsl");
+const SHADER_SOURCE: &str = concat!(
+    include_str!("../shaders/philox_core.wgsl"),
+    include_str!("../shaders/philox_rng.wgsl"),
+);
 
 #[repr(C)]
 #[derive(Debug, Clone, Copy, Pod, Zeroable)]

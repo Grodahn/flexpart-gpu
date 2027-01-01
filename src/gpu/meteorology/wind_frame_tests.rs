@@ -159,7 +159,11 @@ impl Driver {
             }],
             ..Default::default()
         };
-        let driver = BackwardTimeLoopDriver::new(config, domain(&grid), particles);
+        let driver = BackwardTimeLoopDriver::new_with_prescribed_test_receptors(
+            config,
+            domain(&grid),
+            particles,
+        );
         Self::Backward(Box::new(
             pollster::block_on(driver).expect("backward driver"),
         ))

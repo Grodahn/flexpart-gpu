@@ -96,6 +96,8 @@ const TURBULENCE_KEPT: &[Small] = &[(STORAGE_COPIED, &[8]), (READBACK, &[4])];
 /// height of the PBL grids at the step time, the three samplers, gate and fused kernel. The transport of
 /// the other driver scanned the bracket before, so the start wind adds no scan here.
 const TURBULENCE_UNIFORMS: &[u64] = &[16, 16, 16, 16, 32, 32, 48, 16, 64];
+/// Release-time analysis weights, placement range and Philox identity (#650).
+const TURBULENT_RELEASE_UNIFORM: &[u64] = &[80];
 /// Uniform of the PBL derivation of one analysis.
 const DERIVATION_UNIFORMS: &[u64] = &[16];
 /// Largest share of the estimate that the device may stay below it [percent].
@@ -852,9 +854,19 @@ fn test_cohort_plan_covers_device_memory_of_a_run_with_turbulence() {
             ForwardTimeLoopMode::Standard => TURBULENCE_UNIFORMS,
             ForwardTimeLoopMode::DeterministicAdvectionOnly => &[],
         };
+        let release_uniforms = if mode == ForwardTimeLoopMode::Standard {
+            TURBULENT_RELEASE_UNIFORM
+        } else {
+            &[]
+        };
         kept_control(mode) - allocated.sum(RESIDENT_CONTROL)
             + allocated.sum(RELEASE_CONTROL)
-            + allocated.sum(&[(UNIFORM, uniforms), (BufferUse::Upload, uniforms)])
+            + allocated.sum(&[
+                (UNIFORM, uniforms),
+                (BufferUse::Upload, uniforms),
+                (UNIFORM, release_uniforms),
+                (BufferUse::Upload, release_uniforms),
+            ])
     };
 
     for particles in [COHORT, 20_000] {

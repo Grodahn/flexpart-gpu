@@ -68,6 +68,8 @@ use std::collections::BTreeMap;
 /// every step for source attribution readback.
 pub struct BackwardTimeLoopDriver {
     config: BackwardTimeLoopConfig,
+    #[cfg(test)]
+    test_prescribed_receptors: bool,
     current_time_seconds: i64,
     end_time_seconds: i64,
     step_index: usize,
@@ -161,6 +163,18 @@ impl BackwardTimeLoopDriver {
             .download_particles(&self.gpu_context)
             .await
             .expect("test particle snapshot")
+    }
+
+    /// Admit prescribed receptor states only for existing independent transport controls.
+    #[cfg(test)]
+    pub(crate) async fn new_with_prescribed_test_receptors(
+        config: BackwardTimeLoopConfig,
+        grid: GridDomain,
+        capacity: usize,
+    ) -> Result<Self, TimeLoopError> {
+        let mut driver = Self::new(config, grid, capacity).await?;
+        driver.test_prescribed_receptors = true;
+        Ok(driver)
     }
 
     fn inject_logical_receptors(
@@ -432,6 +446,8 @@ impl BackwardTimeLoopDriver {
 
         Ok(Self {
             config,
+            #[cfg(test)]
+            test_prescribed_receptors: false,
             current_time_seconds: start_time_seconds,
             end_time_seconds,
             step_index: 0,
@@ -621,6 +637,18 @@ impl BackwardTimeLoopDriver {
             })
             .transpose()?;
         let timestamp = format_timestamp_seconds(self.current_time_seconds)?;
+        let refuse_release = !legacy_diagnostic;
+        #[cfg(test)]
+        let refuse_release = refuse_release && !self.test_prescribed_receptors;
+        // Every receptor is an instantaneous release at the run's first boundary.
+        if refuse_release && self.step_index == 0 {
+            return Err(
+                crate::gpu::meteorology::MeteorologyCompositionError::Unsupported(
+                    "Gaussian turbulent release initialization for backward receptors (#650, #113)",
+                )
+                .into(),
+            );
+        }
         let release_report = self.inject_logical_receptors(&timestamp)?;
 
         let interpolation_alpha = interpolation_alpha(

@@ -45,7 +45,8 @@ population advance is committed per step. Cohort scheduling belongs to #163.
 The supported step indices are 0 through 2^32 - 1. N * B is at most 2^32,
 so turbulence offsets occupy at most [0, 2^64). The initial release sampling
 process is separately reserved at offset 2^64 with one block per logical
-member, step zero. Distinct supported particle, step, block and process
+member, step zero. The turbulent start velocity of a release (#650) is the third
+process: offset 2 * 2^64, one block per logical member, step zero. Distinct supported particle, step, block and process
 coordinates therefore map injectively into the Philox counter for a fixed
 candidate identity, even when adding the base wraps modulo 2^128.
 

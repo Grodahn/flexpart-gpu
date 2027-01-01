@@ -1,0 +1,49 @@
+{
+  "schema": {
+    "id": "flexpart-gpu.gpu-execution-evidence",
+    "version": 1
+  },
+  "case_id": "RELEASE-650-P",
+  "candidate": {
+    "implementation_id": "turbulent-release-with-prescribed-normals",
+    "revision": "e27d742e397ef0311a95fbbe082ffff408a5a341",
+    "shader_sha256": "3e0e027c0e82d2b3026240115057597b8f518d9f4b0f4d706242ef964c94633e",
+    "input_sha256": "17e9d409f965555e624df0eb609dcb005688138cb807b3ea99e44ee994ffd0f4"
+  },
+  "execution": {
+    "status": "passed",
+    "calculation_path": "wgsl_device",
+    "adapter": {
+      "name": "NVIDIA GeForce MX150",
+      "backend": "vulkan",
+      "device_type": "discrete_gpu",
+      "vendor_id": 4318,
+      "device_id": 7312,
+      "driver": "NVIDIA",
+      "driver_info": "582.42",
+      "adapter_class": "hardware_gpu",
+      "software_fallback_requested": false
+    },
+    "failure": null,
+    "skip_reason": null
+  },
+  "oracle": {
+    "implementation_id": "FLEXPART-11.2 initialise_mod::init_particle, section P",
+    "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "executable_sha256": "db4ada6dde7212238e38fb76e298dc50e466cb01fdb11af6e4250a27547027e7",
+    "output_sha256": "2f0491b3cdc02744f12d8b4806a7f01c82ad1636b1a2e92d811feeb579ca3118"
+  },
+  "comparison": {
+    "verdict": "passed",
+    "policy": {
+      "absolute_tolerance": 0.0,
+      "relative_tolerance": 0.0001
+    },
+    "oracle_value_count": 144,
+    "candidate_value_count": 144,
+    "compared_value_count": 144,
+    "max_absolute_error": 1.1920928955078125e-07,
+    "max_relative_error": 4.270662184321993e-07,
+    "first_failure": null
+  }
+}

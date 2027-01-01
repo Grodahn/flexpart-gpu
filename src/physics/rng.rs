@@ -101,6 +101,8 @@ pub enum ParticlePhiloxProcess {
     Turbulence { vertical_substeps: u32 },
     /// Initial release position sampling, reserved separately from turbulence.
     ReleaseSampling,
+    /// Gaussian turbulent velocity at release, one block per logical ID at step zero.
+    ReleaseTurbulence,
 }
 
 /// Immutable per-process block layout for the full logical particle population.
@@ -143,7 +145,7 @@ impl LogicalPhiloxLayout {
                 }
                 langevin_blocks(vertical_substeps)
             }
-            ParticlePhiloxProcess::ReleaseSampling => 1,
+            ParticlePhiloxProcess::ReleaseSampling | ParticlePhiloxProcess::ReleaseTurbulence => 1,
         };
         Ok(Self {
             population,
@@ -162,11 +164,16 @@ impl LogicalPhiloxLayout {
     ///
     /// Turbulence preserves the historic contiguous sequence for a full population
     /// in logical order. Release sampling occupies the disjoint offset interval
-    /// starting at 2^64; initial sampling always uses step zero.
+    /// starting at 2^64; turbulent release starts at 2 * 2^64. Both use step zero.
     #[must_use]
     pub fn step_counter(self, mut base: PhiloxCounter, step: u32) -> PhiloxCounter {
-        if self.process == ParticlePhiloxProcess::ReleaseSampling {
-            let (next, carry) = base[2].overflowing_add(1);
+        let domain = match self.process {
+            ParticlePhiloxProcess::Turbulence { .. } => 0,
+            ParticlePhiloxProcess::ReleaseSampling => 1,
+            ParticlePhiloxProcess::ReleaseTurbulence => 2,
+        };
+        if domain != 0 {
+            let (next, carry) = base[2].overflowing_add(domain);
             base[2] = next;
             base[3] = base[3].wrapping_add(u32::from(carry));
         }
@@ -286,6 +293,48 @@ impl PhiloxRng {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn test_release_turbulence_domain_disjoint_at_maximum_population() {
+        use crate::particle_identity::MAX_LOGICAL_PARTICLE_POPULATION;
+
+        let population = LogicalParticlePopulation::new(MAX_LOGICAL_PARTICLE_POPULATION).unwrap();
+        let initial =
+            LogicalPhiloxLayout::new(population, ParticlePhiloxProcess::ReleaseTurbulence).unwrap();
+        let position =
+            LogicalPhiloxLayout::new(population, ParticlePhiloxProcess::ReleaseSampling).unwrap();
+        let base = [u32::MAX, u32::MAX, u32::MAX, u32::MAX];
+        let to_u128 = |counter: PhiloxCounter| {
+            counter
+                .into_iter()
+                .enumerate()
+                .fold(0_u128, |value, (word, limb)| {
+                    value | (u128::from(limb) << (32 * word))
+                })
+        };
+        let relative = |counter| to_u128(counter).wrapping_sub(to_u128(base));
+        let first = LogicalParticleId::new(0).unwrap();
+        let last = LogicalParticleId::new(MAX_LOGICAL_PARTICLE_POPULATION - 1).unwrap();
+        let initial_first = relative(initial.counter(base, 0, first, 0).unwrap());
+        assert_eq!(initial_first, 2_u128 << 64);
+        assert!(relative(position.counter(base, 0, last, 0).unwrap()) < initial_first);
+        assert_eq!(
+            relative(initial.counter(base, 0, last, 0).unwrap()),
+            initial_first + u128::from(last.index())
+        );
+        for vertical_substeps in 1..=4 {
+            let transport = LogicalPhiloxLayout::new(
+                population,
+                ParticlePhiloxProcess::Turbulence { vertical_substeps },
+            )
+            .unwrap();
+            let last_block = langevin_blocks(vertical_substeps) - 1;
+            assert!(
+                relative(transport.counter(base, u32::MAX, last, last_block).unwrap())
+                    < 1_u128 << 64
+            );
+        }
+    }
 
     #[test]
     fn logical_address_boundaries_and_domains_do_not_alias() {

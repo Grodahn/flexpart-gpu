@@ -32,6 +32,7 @@ pub mod preflight;
 #[path = "../../tests/support/prescribed_pbl.rs"]
 mod prescribed_pbl;
 pub(crate) mod release;
+pub(crate) mod release_turbulence;
 pub(crate) mod retirement_records;
 pub mod rng;
 pub mod settling;

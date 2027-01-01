@@ -254,4 +254,4 @@ are equivalent in all three cases and `vertical_coordinate` in two. In the stabl
 | | | The [rule for the density pair](#density-pair-in-the-vertical-check-760) exists. The canonical route [stores the same heights](research/regional-weather-520.md#comparison) as the original, and the export passes the rule where the original has samples | #520 |
 | | | Samples of both programs at the higher one of the two highest particles, and midway between it and the next lower knot (stored height, release height or ground). [A procedure](research/trajectory-heights-151.md) obtains them. It is qualified as a tool; the final runs wait for #650 and #643 | #151 |
 | `representation_differences` | open | The limitations that the cases name | #667, #625, #520, #650 |
-| | | Initial turbulent state. The rule exists (#744), the candidate has no production initialization and no ensemble | #650 |
+| | | Initial turbulent state. The rule exists (#744) and the forward candidate has the [production initialization](research/release-initialization-650-handoff.md). Its ensemble for the case is missing | #650 |

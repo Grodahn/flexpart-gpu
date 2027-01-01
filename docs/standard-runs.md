@@ -9,12 +9,13 @@ comparison with FLEXPART 11.2. These known parts of the turbulence are missing o
 | Missing part or difference | Owner |
 | --- | --- |
 | Turbulence above the boundary layer, mesoscale part | #643 |
-| **A particle above the mixing height has only its mean displacement**, also right after a release. 11.2 gives it turbulent velocities of its own there. A particle that the wind carries above the mixing height gets no turbulent update in that step | #643 |
+| **A particle above the mixing height has only its mean displacement**. 11.2 gives it turbulent velocities of its own there. A particle that the wind carries above the mixing height gets no turbulent update in that step | #643 |
 | Tropopause height as input of the transport | #651 |
-| Turbulent velocity at the release. It starts at zero | #650 |
 | Adaptive turbulence time step. The number of substeps is fixed | #630 |
 | Height of the first Hanna profile of a step. It is the height after the transport, not the start height | #630 |
 | Conditions of the Petterssen corrector. It runs in every step, and the displacement uses the turbulent velocity of the previous step | #630 |
+
+A release above the mixing height is no such difference: 11.2 has a rule for it, and here the run ends with an error until #643.
 
 ## Parts
 
@@ -40,19 +41,21 @@ $env:WGPU_BACKEND='vulkan'; 'PROFILE','PBL_CPU','VALIDATION','COMPACTION','SOFTW
 ```
 
 ```powershell
-target/release/standard-run.exe plan fixtures/scale/standard-stage-b-625-v1/workload.json $PREPARED/dataset.json out/plan
+target/release/standard-run.exe plan fixtures/scale/standard-stage-b-650-v1/workload.json $PREPARED/dataset.json out/plan
 ```
 
 ```powershell
-target/release/standard-run.exe simulate fixtures/scale/standard-stage-b-625-v1/workload.json $PREPARED/dataset.json out/run
+target/release/standard-run.exe simulate fixtures/scale/standard-stage-b-650-v1/workload.json $PREPARED/dataset.json out/run
 ```
 
 - Start it in the root of the checkout. The folder must not exist.
+- This workload releases all particles 10 m above ground. **The workload of #625 (10 to 500 m) ends at step 0 since #650**, because some
+  of its particles start above the mixing height. Its file stays unchanged, and #643 owns the missing rule. The error names the release.
 - `FLEXPART_GPU_SOFTWARE=0` requires hardware Vulkan, `1` requires a software adapter. Another adapter is an error.
 
 ## Workload
 
-Schema `flexpart-gpu.standard-workload.v1`, [example](../fixtures/scale/standard-stage-b-625-v1/workload.json).
+Schema `flexpart-gpu.standard-workload.v1`, [example](../fixtures/scale/standard-stage-b-650-v1/workload.json).
 An unknown key or value is an error.
 
 | Key in `simulation` | Meaning |
@@ -64,7 +67,7 @@ An unknown key or value is an error.
 | `physics.density_drift` | Only `sampled_at_particle`: [density pair](research/density-drift-625.md#implementation) at the start of each step (#625). `none` is refused |
 | `physics.vertical_substeps`, `physics.philox_key` | Substeps of one step, key of the random numbers |
 | `particles`, `mass_kg`, `species` | One species without settling, deposition and decay |
-| `release` | Uniform box at the start of the run |
+| `release` | Uniform box at the start of the run, not above the mixing height (#643) |
 
 `resources` has the four budgets of the [deterministic workloads](dataset-simulations.md#memory-policy).
 
@@ -113,6 +116,8 @@ The same revision passed on this adapter: 28 PBL and native-step tests, 12 deter
 5 program tests. A trial on WARP gave the same ledger and other particle bits, as expected between adapters.
 
 ## Run with the density drift
+
+**These runs are history.** Since #650 the program refuses their release heights. Use the named revisions to repeat them.
 
 The [workload of #625](../fixtures/scale/standard-stage-b-625-v1/workload.json) differs from the registered one only in `density_drift`. It was a
 composition check without a registration of its own. Two processes on 2026-12-30, NVIDIA GeForce MX150, Vulkan, driver 582.42, revision `2d507dd1`.

@@ -81,8 +81,16 @@ python scripts/corpus/trajectory_heights.py record EVIDENCE/seed_000
 python scripts/corpus/candidate_ensemble.py run --case CASE --adapter hardware --evidence EVIDENCE
 ```
 
+PROGRAM has to come from `cargo build --release --locked --features eccodes --bin corpus-run`, the command of the ensemble. `cargo test` links another `corpus-run` to the same
+path, because Cargo then adds the features of the test dependencies. Both have the same source digest but another hash, so evidence of one is refused for the other. Do not run `cargo test` between evidence and ensemble.
+
 `candidate_ensemble.py` refuses evidence of another build, route, case or realization before the first member, and a member with another result after it. It copies the evidence into the
 ensemble. Without `--evidence` the ensemble is complete too, but its index says `evidence: null`, and nothing can be scored with it. The index has [version 2](../schemas/candidate-ensemble-index-v2.schema.json) for these cases.
+
+## Limitations that the case files name
+
+The case files describe the diagnostic route: no density term, another convective velocity scale, a start at rest. They keep their bytes, because evidence and admission of the
+original are bound to their hashes. A record of the canonical route can [resolve these limitations](input-field-evidence.md#limitations-of-the-diagnostic-route-520) with evidence of its own run.
 
 ## Another integration
 
@@ -92,7 +100,7 @@ integration can never use the evidence of this one. [#630](https://github.com/Gr
 ## What stays open
 
 - A bound report needs a paired #53 manifest with a run of the original that had the same evidence as input. `oracle_ensemble.py` has no such entry yet ([#60](https://github.com/Grodahn/flexpart-gpu/issues/60)).
-- The case files still name limitations of the old route. One change for all of them follows with the release evidence (#744).
+- The #744 record of each case. Without it the limitation `INITIAL_TURBULENT_STATE` stays open.
 - `physics_profile_sha256` is version 1, which the cases name (#682).
 - Crates are identified by `Cargo.lock` only. Shared system libraries, such as ecCodes, are not identified at all. A wrongly decoded weather would change the exported inputs, which the gate compares with the original.
 - Whoever can write the files and all their hashes can forge them. See [the bound](research/trajectory-heights-151.md#a-forged-value).

@@ -521,6 +521,9 @@ class CanonicalEnsembleTest(EnsembleTestCase):
         _, members = ensemble.load_complete_ensemble(path, allow_leading_subset=True)
         execution = members[0]["receipt"]["executions"][0]
         self.assertEqual(execution["candidate_route"], request["route"])
+        other = request | {"route": request["route"] | {"execution_path": "legacy-diagnostic-timestep"}}
+        with self.assertRaisesRegex(ensemble.EnsembleError, "the run manifest names another route"):
+            ensemble.check_receipt(other, request["members"][0], members[0]["receipt"])
         inputs = execution["inputs_sha256"]
         for name in ("fixtures/corpus/canonical-route-520-v1/registration.json",
                      f"fixtures/corpus/regional-weather-520-v1/{CANONICAL}/dataset.json"):
@@ -577,6 +580,11 @@ class CanonicalEnsembleTest(EnsembleTestCase):
             needed = equivalence_input_paths(case, json.loads(case.read_bytes()), ROOT / f"fixtures/corpus/fortran/{CANONICAL}",
                                              field_evidence=record)["candidate"]
             self.assertLessEqual({provenance.digest(entry) for entry in needed.values()}, set(inputs.values()))
+        record = ensemble.record_path(path.parent / "evidence", request, request["members"][1])
+        before = record.read_bytes()
+        record.write_bytes(before + b" ")
+        self.assert_rejected(path, "the input evidence is another one than requested", allow_leading_subset=True)
+        record.write_bytes(before)
         step = path.parent / f"evidence/seed_001/observation/{CANONICAL}/resolved_inputs/step_005.json"
         step.write_bytes(step.read_bytes() + b" ")
         self.assert_rejected(path, "step_005.json is missing or has another hash", allow_leading_subset=True)

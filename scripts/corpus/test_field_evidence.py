@@ -624,13 +624,17 @@ class SurfaceWindRuleTest(NamedRuleTest):
         self.refused(checker.VERTICAL, "not_demonstrated", "the original samples another u_m_s")
 
 
-class BoundReportTest(FieldEvidenceTest):
-    """The #53 binding covers the record, its artifacts and the scored pair. The evidence is that of the scored run (#520)."""
+class ScoredRunTest(FieldEvidenceTest):
+    """A scored pair whose record holds the receipt and the documents of all steps (#520)."""
 
     STEPS = 12
 
+    def prepare_case(self):
+        """Another case than the constructed one, before anything is bound to it."""
+
     def setUp(self):
         super().setUp()
+        self.prepare_case()
         # The constructed case differs from the registered one in its words, so the registration names this one here.
         registered = canonical_route.registration()
         registered["cases"][CASE]["case_sha256"] = checker.text_sha256(self.world.case_path)
@@ -703,6 +707,10 @@ class BoundReportTest(FieldEvidenceTest):
         self.assertEqual(report["verdict"], gate.VERDICT_INTEGRITY_ERROR)
         self.assertEqual(statuses(report)[field], "integrity_error")
         self.assertIn(reason, self.details(report)[field])
+
+
+class BoundReportTest(ScoredRunTest):
+    """The #53 binding covers the record, its artifacts and the scored pair. The evidence is that of the scored run (#520)."""
 
     def test_bound_record_authorizes_and_is_checked_again(self):
         report = self.evaluate()
@@ -782,6 +790,7 @@ class BoundReportTest(FieldEvidenceTest):
                 (change("route_registration_sha256", "0"), "another registration of the route"),
                 (change("integration", {"timestep_s": 150, "steps": 24, "vertical_substeps": 4}), "another integration than the case"),
                 (lambda receipt: receipt["build"].update(profile="debug"), "needs a release build"),
+                (change("seed_index", None), "the receipt names no realization"),
                 (lambda receipt: receipt["files"].pop("resolved_inputs/step_011.json"), "one document for each step")):
             with self.subTest(reason=reason):
                 self.write_evidence()
@@ -808,6 +817,11 @@ class BoundReportTest(FieldEvidenceTest):
         store(self.world.record_path, record)
         self.prepare()
         self.refuse("no document of the run")
+
+    def test_document_of_another_execution_than_the_receipt_is_refused(self):
+        self.write_evidence(lambda receipt: receipt.update(execution=receipt["execution"] | {"revision": "def456"}))
+        self.prepare(revision="def456")
+        self.refuse("candidate_resolved belongs to another execution than its receipt")
 
     def test_every_step_has_to_be_equivalent(self):
         """One step with another sample is enough, also if the record names the document of another step."""

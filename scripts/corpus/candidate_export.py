@@ -191,7 +191,8 @@ def write_record(folder, target, original_folder=None):
     need(run["schema"] != FIRST_RECEIPT_SCHEMA, "a receipt of version 1 is no input evidence of a scored run")
     need(not target.exists(), f"{target} exists")
     case_id = run["case_id"]
-    record = gate.make_record(case_id, gate.FIELDS, rule_paths(case_id))
+    resolutions = {name: path.relative_to(ROOT).as_posix() for name, path in gate.limitation_resolutions.FIXED_PATHS.items()}
+    record = gate.make_record(case_id, gate.FIELDS, rule_paths(case_id) | resolutions)
     for name, path in (("candidate_resolved", folder / "resolved_inputs/step_000.json"), (gate.RECEIPT, folder / "run.json"),
                        ("original_resolved", original_document(case_id, original_folder))):
         base = target.parent if path.is_relative_to(target.parent) else ROOT

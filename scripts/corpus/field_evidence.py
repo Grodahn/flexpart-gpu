@@ -18,6 +18,8 @@ for each named field on the artifacts themselves. Requirements: docs/input-field
   ``equivalent`` only if the documents of all steps of that run give this.
 * Only the initial turbulent velocities may be equal in distribution instead, by the rule of #650
   (``release_distribution.py``, #744).
+* A limitation that the case names blocks a record, unless the record names the registration of #520 and holds the
+  evidence that it demands (``limitation_resolutions.py``).
 
 Covered: forward synthetic cases with uniform wind whose only weather-dependent operator is turbulence.
 """
@@ -33,6 +35,7 @@ sys.path[:0] = [str(ROOT / "scripts" / name) for name in ("corpus", "provenance"
 
 import canonical_route  # noqa: E402
 import density_pair  # noqa: E402
+import limitation_resolutions  # noqa: E402
 import oracle_reference  # noqa: E402
 import pbl_case_inputs as inputs  # noqa: E402
 import release_distribution as distribution  # noqa: E402
@@ -72,11 +75,11 @@ ARTIFACTS = {
 # too), and the artifacts for the initial velocities. A record that names one of the last needs all of them.
 ROUNDING_RULES = {**density_pair.FIXED_PATHS, **surface_wind_rule.FIXED_PATHS}
 OPTIONAL = {DOMAIN: (RECEIPT,), VERTICAL: (RECEIPT, density_pair.RULE, surface_wind_rule.WIND), CANDIDATE: (RECEIPT, *ROUNDING_RULES),
-            REPRESENTATION: (RECEIPT, *ROUNDING_RULES, *distribution.ARTIFACTS)}
+            REPRESENTATION: (RECEIPT, *ROUNDING_RULES, *distribution.ARTIFACTS, limitation_resolutions.RULE)}
 # The checks of #151 read their rules from these files, so a record cannot bring other ones.
 FIXED_PATHS = {"registration": inputs.FIXTURE / "registration.json",
                "comparison_rule": inputs.pbl.FIXTURE / "registration.json",
-               **ROUNDING_RULES, **distribution.FIXED_PATHS}
+               **ROUNDING_RULES, **distribution.FIXED_PATHS, **limitation_resolutions.FIXED_PATHS}
 
 # What advection and turbulence read. SURFACE maps the case name to the name in the #151 observation.
 SURFACE = {name: key for key, name in inputs.DERIVED.items()}
@@ -484,7 +487,11 @@ class Evidence:
         case = self.case
         differences = case["representation_differences"]
         limitations = [item["code"] for item in differences.get("known_input_equivalence_limitations") or []]
-        show(not limitations, f"the case names open limitations: {', '.join(limitations)}")
+        resolved = "no limitation is open"
+        if limitation_resolutions.RULE in self.record["artifacts"]:
+            resolved = limitation_resolutions.check(self, limitations, text_sha256, bind, show) if limitations else resolved
+        else:
+            show(not limitations, f"the case names open limitations: {', '.join(limitations)}")
         unknown = sorted(set(differences) - set(DECLARED_DIFFERENCES) - {"known_input_equivalence_limitations", "notes"})
         show(not unknown, f"no check covers the declared difference {', '.join(unknown)}")
         # No limitation in the text is no proof. Every other field has to follow from this record.
@@ -510,7 +517,7 @@ class Evidence:
         else:
             show(states[0] == states[1], "the particles start with other turbulent velocities")
             start = "all particles start in the same turbulent state"
-        return ("no limitation is open, the four other fields follow from this record, all fields are constant between analyses "
+        return (f"{resolved}, the four other fields follow from this record, all fields are constant between analyses "
                 f"that cover the run, and {start}")
 
     # ------------------------------------------------------------ helpers

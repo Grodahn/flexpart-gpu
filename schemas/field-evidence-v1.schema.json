@@ -61,7 +61,8 @@
         "release_rule": {"$ref": "#/$defs/artifact"},
         "original_release_receipt": {"$ref": "#/$defs/artifact"},
         "original_release_ensemble": {"$ref": "#/$defs/artifact"},
-        "candidate_release_ensemble": {"$ref": "#/$defs/artifact"}
+        "candidate_release_ensemble": {"$ref": "#/$defs/artifact"},
+        "limitation_resolutions": {"$ref": "#/$defs/artifact"}
       }
     }
   },

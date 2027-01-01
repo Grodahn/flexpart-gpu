@@ -255,6 +255,7 @@ Start at the [stable facade](../../src/meteorology/vertical.rs) and select its
 
 ## PBL-turbulence
 
+- Offline execution grouping (#825 part A): `python scripts/turbulence/test_execution_grouping_825.py` and `python scripts/turbulence/execution_grouping_825.py --check fixtures/turbulence/execution-grouping-825-v1/result.json`. These verify the [analytical report](../research/execution-grouping-825.md) against the original archived traces and require no device.
 - Shared options identity/default/profile contract: `cargo test --test pbl_options_contract`; [public-path regressions](../../tests/pbl_options_contract.rs) freeze all eight default bits, exercise CPU/driver consumers and require real WGSL results through all three aliases. Set `FLEXPART_GPU_SOFTWARE=1` for required software execution; absence is a failure.
 - CPU preparation remains separate: `cargo test --lib io::pbl_params::tests`. Candidate mapping: `cargo test --lib validation::candidate_physics::tests`. GPU diagnostics: `cargo test --lib gpu::pbl::tests -- --test-threads=1`; pair with the required-adapter options regression and [software workflow](../../.github/workflows/software-wgpu.yml). Forward/backward preservation uses the [simulation entry](#simulation).
 - Typed separated handoff/prefix: `cargo test --lib gpu::hanna::tests::test_hanna_langevin_capacity_output_serves_active_prefix -- --exact --nocapture --test-threads=1`; [stage tests](../../src/gpu/hanna.rs) compare typed/raw WGSL output at capacity=8, active=1/3/8, substeps=0/4 and retain inactive-tail sentinels/counters.

@@ -117,6 +117,8 @@ class OriginalEvidenceTest(PairTestCase):
         record = self.candidate.parent / f"evidence/seed_000/{CASE}.record.json"
         before = record.read_bytes()
         record.write_bytes(before + b" ")
+        with self.assertRaisesRegex(oracle_ensemble.EnsembleError, "another record than requested"):
+            ensemble_evidence.member_records(ROOT, index["request"], index["request"]["members"][0])
         with self.assertRaises(oracle_ensemble.EnsembleError):
             oracle_ensemble.load_complete_ensemble(path, allow_leading_subset=True)
         record.write_bytes(before)
@@ -207,7 +209,13 @@ class PairedInputsTest(PairTestCase):
         self.assertEqual(self.equivalence()["verdict"], "INTEGRITY_ERROR")
 
     def test_missing_or_changed_source_is_not_collected(self):
+        index, members = oracle_ensemble.load_complete_ensemble(self.original, allow_leading_subset=True)
+        receipt = members[0]["run"]["receipt"]
+        sources = paired_inputs.consumed_sources(ROOT, receipt, index["request"]["reference"])
+        self.assertEqual(sources[f"{CASE}/meteo/AVAILABLE"], self.store.weather / "AVAILABLE")
         (self.store.weather / "AVAILABLE").write_bytes(b"changed")
+        with self.assertRaisesRegex(oracle_ensemble.EnsembleError, "AVAILABLE is missing or changed since the run"):
+            paired_inputs.consumed_sources(ROOT, receipt, index["request"]["reference"])
         with self.assertRaises(oracle_ensemble.EnsembleError):
             self.write()
         self.assertFalse(self.folder.exists())

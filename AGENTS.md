@@ -344,8 +344,15 @@ explicit maintainer authorization.
 If quota, prior attempts, or applicable review status cannot be established,
 skip CodeRabbit. Never poll or wait for quota or review completion, retry
 rate-limited requests, use paid credits, or initiate review/fix loops.
-Verify findings independently; repair only within the authorized task scope.
-CodeRabbit never replaces mandatory reviews, tests, or scientific acceptance gates.
+A completed, substantive CodeRabbit review of the relevant change counts as the
+independent code review; do not commission another generic independent review
+solely because CodeRabbit performed it. Inspect the review coverage and findings,
+verify them against the code and issue contract, and repair only within the
+authorized scope. After routine fixes, use targeted verification rather than a
+new full review cycle. If CodeRabbit was skipped, failed, or lacks material
+coverage, perform the ordinary independent review or review the uncovered scope.
+CodeRabbit does not replace explicitly required specialist or human reviews,
+tests, pinned-oracle/device evidence, or scientific acceptance gates.
 
 ## Agent Execution Efficiency
 

@@ -90,8 +90,9 @@ const INITIALIZER_PLACEHOLDERS: Small = (STORAGE_READ, &[4, 4, 4]);
 /// Uniforms, each with its upload, of the initializer and of U/V and W for two analyses at once. A
 /// weather stream loads one at a time and needs less.
 const LOADING_UNIFORMS: &[u64] = &[16, 16, 48, 16, 48];
-/// What the turbulence keeps beside its lanes: permit and verdict (`turbulence_inputs.rs`).
-const TURBULENCE_KEPT: &[Small] = &[(STORAGE_COPIED, &[8]), (READBACK, &[4])];
+/// What the turbulence keeps beside its lanes: permit, verdict and the word that stands in for a missing
+/// tropopause (`turbulence_inputs.rs`).
+const TURBULENCE_KEPT: &[Small] = &[(STORAGE_COPIED, &[8]), (READBACK, &[4]), (STORAGE, &[4])];
 /// Uniforms of a turbulence step, each with its upload: reset and particle queries, weights and mixing
 /// height of the PBL grids at the step time, the three samplers, gate and fused kernel. The transport of
 /// the other driver scanned the bracket before, so the start wind adds no scan here.

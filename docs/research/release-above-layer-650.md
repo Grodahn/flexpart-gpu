@@ -2,7 +2,8 @@
 
 A particle that is released above the mixing height `h` now gets the start velocity of FLEXPART 11.2 for that place. Before, such a release ended
 the run. This is the last part of [#650](https://github.com/Grodahn/flexpart-gpu/issues/650) that #643 had to wait for: the
-[step above the layer](above-layer-transport-643.md) came first. The evidence is at the level of kernels and drivers. There is no ensemble and no parity claim.
+[step above the layer](above-layer-transport-643.md) came first. The evidence is at the level of kernels and drivers. There is no ensemble and no parity claim. **One
+registered comparison is not met:** [the horizontal displacement in the layer](#horizontal-displacement-in-the-layer-not-met).
 
 - **Reference.** FLEXPART 11.2, commit `d511c8cf8877a7fd1e57c48308706d0930687a62`, environment `resolute-eccodes-2.34.1`, `eta=no`, unmodified routines.
 - **Registration.** [`registration.json`](../../fixtures/turbulence/release-above-650-v1/registration.json), committed in `21f6f13e` before the first run of the
@@ -56,12 +57,49 @@ other velocity. There is no further pass, binding, buffer or uniform.
 
 ## Results
 
-@RESULTS@
+NVIDIA GeForce MX150 (Vulkan, driver 582.42) and WARP (DX12), the same counts on both.
+
+| Question | Result |
+| --- | --- |
+| Release kernel against the original | 72 of 72 rows, 216 of 216 components with equal bits. Section P: 32 of 32 rows above `h`, 96 of 96 components with equal bits; the 48 rows in the layer keep their result |
+| Steps above the layer after the release | 108 of 108, in the forward driver (fused kernels) and the backward driver (separated kernels), as whole cases and as single intervals |
+| First and second steps in the layer: height, u, v, w, sign | 144 of 144, in the same four ways |
+| The same steps: horizontal displacement | **0 of 144, not met** (#630) |
+| Draws | 65,536 particles have the first two numbers of their release block |
+| Distribution | 11 statistics, largest 2.83 standard errors, limit 5 |
+| Slot and partition | equal bits in another slot and as two cohorts |
+| Native driver with a declared tropopause | 48 releases from 10 to 200 m, `h` 137 to 183 m: 34 in the layer, 14 above it |
+
+Wrong rules that the tests reject: sigma of the layer above `h`, the third number as vertical velocity, exchanged numbers, `>=` instead of `>`, an interpolated mixing height, the
+pair in grid axes (115 steps, by u and v of the state), a released pair that moves the particle above the layer (20 of 24 steps; the other lanes have a first number of zero), and the random block of the first step
+for the release (185 standard errors).
+
+### Horizontal displacement in the layer: not met
+
+The registration asks for the horizontal displacement of the original in each step in the layer. The candidate has it in 0 of 144 steps. The original moves the particle
+with the pair that the step has just made. The candidate moves it with the pair from before the step. Example `rise-troposphere 1 3`, wind (4, -2) m/s: 5.3345 m/s to the east in the original,
+4.1954 m/s here. This is a [known difference](../standard-runs.md) of every step in the layer and not of the release, and #630 owns it. The registration should have excluded it and did not.
+
+The registration is unchanged. After this result the test got another check for these steps: the displacement must be that of the pair before the step. This
+describes the candidate. It is no agreement with 11.2. The test also expects 0 of 144 for the original comparison, so it fails as soon as #630 changes the order.
+
+### Runs on native weather
+
+The [workload of #625](../../fixtures/scale/standard-stage-b-625-v1/workload.json) (ERA5, 10,000 particles from 10 to 500 m above ground, 24 steps of 900 s) ended at step 0 since #650.
+It now completes. Two processes at `106caf1b` on the MX150 have equal bytes: [digests and figures](../standard-runs.md#release-above-the-mixing-height). The
+workload with a release at 10 m keeps the bytes that it had with #643. These runs show the composition and no agreement with 11.2.
+
+### Runs without turbulence
+
+The four workloads of Stage B without turbulence and the dispatch check of #273 against #643:
+particles and ledgers have equal bytes, and the dispatch reports differ only in the revision and in 36 identities that also differ between two runs of one process. MX150, normal, validation and
+compaction mode (the reports of the last two against `0dd6726b`).
 
 ## Limits and open work
 
 | Limit | Owner |
 | --- | --- |
+| The horizontal displacement in the layer uses the pair before the step | [#630](https://github.com/Grodahn/flexpart-gpu/issues/630) |
 | The proposal of the first step is not stored | [#630](https://github.com/Grodahn/flexpart-gpu/issues/630) |
 | Backward receptors with turbulence are refused in production. The backward rows use the driver with prescribed starts | [#113](https://github.com/Grodahn/flexpart-gpu/issues/113) |
 | A refused release and another refusal of the same step have one error. An own word in the run status does not exist | not planned |

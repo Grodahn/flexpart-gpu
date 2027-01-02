@@ -147,3 +147,10 @@ With the turbulence above the boundary layer (#643), two processes on 2027-01-01
 [workload of #650](../fixtures/scale/standard-stage-b-650-v1/workload.json) (release at 10 m): `particles.bin` `6848cba6a5f5e7febe17c4e9054f163fadd8efed758a6359dd352d9ef8822d94`,
 the same `ledger.json`, all 10,000 particles active and finite. Height 0.085 to 2875 m, median 521 m. `5833305b` gives `05166cd2f7b71e738635bd5ef2f04877718612c9c989c07c02e7db98f21e596f`
 for this workload, and 3204 particles differ. The plan has 274,428 bytes more, 178,953,876, for the tropopause of three analyses. This says nothing about agreement with 11.2.
+
+### Release above the mixing height
+
+The workload of #625 (release from 10 to 500 m) again, with [the start velocity above the mixing height](research/release-above-layer-650.md). Two processes on 2027-01-02 at
+`106caf1b` on the same adapter: `particles.bin` `18f4c8f5cb8b1cd6eda0b09915077509b1b2c539a9c685767a79ad99b6031501`, `ledger.json` `7a8eb6a0458960c7e68c0e154ea3de742b4065c7d6b7ae3b3d8df602f114c316`
+in both, all 10,000 particles active and finite. Height 0.017 to 3438 m, median 530 m. Plan 178,953,876 bytes, allocated 158,180,880. The workload of #650 keeps its bytes. This says
+nothing about agreement with 11.2.

@@ -514,7 +514,7 @@ fn test_release_turbulence_above_the_layer_matches_original() {
     let value = |word: &str| word.parse::<f32>().unwrap();
     let count = |word: &str| word.parse::<usize>().unwrap();
     let (cases, tape) = (count(next()), count(next()));
-    let (mut rows, mut equal) = (0, 0);
+    let (mut accepted, mut equal) = (0, 0);
     for _ in 0..cases {
         let case = next();
         let _direction_and_interval = [next(), next()];
@@ -541,30 +541,54 @@ fn test_release_turbulence_above_the_layer_matches_original() {
             );
             assert_eq!(status[6 * 2], 0, "{case} {lane}");
             let prefix = format!("I {case} {lane} 0 ");
-            let mut lines = ABOVE_OUTPUT
+            let mut originals = ABOVE_OUTPUT
                 .lines()
                 .filter(|line| line.starts_with(&prefix));
-            let row: Vec<_> = lines.next().unwrap().split_whitespace().collect();
+            let row: Vec<_> = originals.next().unwrap().split_whitespace().collect();
             let original = [7, 8, 9].map(|column| value(row[column]));
             assert!(
                 is_above_accepted(&particles[0], original, &mut equal),
                 "{case} {lane}: {:?}",
                 particles[0]
             );
-            rows += 1;
+            accepted += 1;
         }
     }
-    assert!(rows == 72 && words.next().is_none());
-    println!("RELEASE-ABOVE-650 releases: {rows} rows accepted, {equal} of 216 components with equal bits");
+    assert!(accepted == 72 && words.next().is_none());
+    println!("RELEASE-ABOVE-650 releases: {accepted} rows accepted, {equal} of 216 components with equal bits");
+}
+
+/// The registered statistics of the two numbers, also together with the three numbers of another block, in
+/// standard errors.
+fn release_statistics(numbers: &[[f32; 2]], others: &[[f32; 3]]) -> Vec<(String, f64)> {
+    use crate::gpu::turbulence_inputs::above_layer_gate_tests::{
+        limited_variance, standard_errors,
+    };
+    let column = |k: usize| numbers.iter().map(move |row| f64::from(row[k]));
+    let other = |k: usize| others.iter().map(move |row| f64::from(row[k]));
+    let product = |(a, b): (f64, f64)| a * b;
+    let mut found = vec![(
+        "product 0 1".to_owned(),
+        standard_errors(column(0).zip(column(1)).map(product), 0.0),
+    )];
+    for k in 0..2 {
+        found.push((format!("mean {k}"), standard_errors(column(k), 0.0)));
+        let squares = column(k).map(|value| value * value);
+        let distance = standard_errors(squares, limited_variance());
+        found.push((format!("second moment {k}"), distance));
+        for step in 0..3 {
+            let products = column(k).zip(other(step)).map(product);
+            let distance = standard_errors(products, 0.0);
+            found.push((format!("number {k} with first step {step}"), distance));
+        }
+    }
+    found
 }
 
 /// The production draw above the layer: the registered address, and the registered statistics, also
 /// together with the numbers of the first step above the layer.
 #[test]
 fn test_release_turbulence_above_the_layer_draws_the_registered_numbers() {
-    use crate::gpu::turbulence_inputs::above_layer_gate_tests::{
-        limited_variance, standard_errors,
-    };
     const PARTICLES: u32 = 65_536;
     const BOUND: f64 = 5.0;
     let context = pollster::block_on(GpuContext::new()).expect("required WGSL adapter");
@@ -615,27 +639,6 @@ fn test_release_turbulence_above_the_layer_draws_the_registered_numbers() {
         };
         numbers.iter().zip(expected).filter(agrees).count()
     };
-    let statistics = |numbers: &[[f32; 2]], others: &[[f32; 3]]| {
-        let column = |k: usize| numbers.iter().map(move |row| f64::from(row[k]));
-        let other = |k: usize| others.iter().map(move |row| f64::from(row[k]));
-        let product = |(a, b): (f64, f64)| a * b;
-        let mut found = vec![(
-            "product 0 1".to_owned(),
-            standard_errors(column(0).zip(column(1)).map(product), 0.0),
-        )];
-        for k in 0..2 {
-            found.push((format!("mean {k}"), standard_errors(column(k), 0.0)));
-            let squares = column(k).map(|value| value * value);
-            let distance = standard_errors(squares, limited_variance());
-            found.push((format!("second moment {k}"), distance));
-            for step in 0..3 {
-                let products = column(k).zip(other(step)).map(product);
-                let distance = standard_errors(products, 0.0);
-                found.push((format!("number {k} with first step {step}"), distance));
-            }
-        }
-        found
-    };
     let worst = |found: &[(String, f64)]| found.iter().map(|(_, d)| *d).fold(0.0, f64::max);
 
     let numbers = draw(SHADER, &batch);
@@ -652,7 +655,7 @@ fn test_release_turbulence_above_the_layer_draws_the_registered_numbers() {
         assert_eq!(whole.map(f32::to_bits), own.map(f32::to_bits));
     }
 
-    let found = statistics(&numbers, &first_step);
+    let found = release_statistics(&numbers, &first_step);
     for (name, distance) in &found {
         println!("RELEASE-ABOVE-650 statistics {name}: {distance:.2} standard errors");
     }
@@ -666,7 +669,7 @@ fn test_release_turbulence_above_the_layer_draws_the_registered_numbers() {
     let reused = draw(&SHADER.replace(own, step_block), &batch);
     assert_eq!(agreeing(&reused, &first_step), batch.len());
     assert!(agreeing(&reused, &expected) < 10);
-    let distance = worst(&statistics(&reused, &first_step));
+    let distance = worst(&release_statistics(&reused, &first_step));
     println!("RELEASE-ABOVE-650 block of the first step reused: {distance:.0} standard errors");
     assert!(distance > BOUND);
 }

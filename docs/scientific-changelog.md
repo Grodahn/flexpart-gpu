@@ -16,8 +16,9 @@ release block. The standard workload of #625 runs again.
 
 **Deviation**: the proposal of the first step is not stored (#630).
 
-**Validation**: [original rows of the release and of the first steps in both drivers, with the registered wrong rules](research/release-above-layer-650.md#results). No
-ensemble and no parity claim.
+**Validation**: [original rows of the release and of the first steps in both drivers, with the registered wrong rules](research/release-above-layer-650.md#results). One
+registered comparison is not met: the horizontal displacement of the steps in the layer (0 of 144), a known difference of each such step (#630). No ensemble and no
+parity claim.
 
 ## Turbulence above the boundary layer (#643)
 

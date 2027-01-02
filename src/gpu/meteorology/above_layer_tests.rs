@@ -590,6 +590,22 @@ fn write_rows(
     values: [Vec<f64>; 2],
     policy: [f64; 2],
 ) {
+    let evidence = rows_evidence(source, quantity, input, adapter, values, policy);
+    println!(
+        "ABOVE-LAYER-{source}-EVIDENCE: {}",
+        serde_json::to_string(&evidence).unwrap()
+    );
+    evidence.require_paired_pass().unwrap();
+}
+
+fn rows_evidence(
+    source: &str,
+    quantity: &str,
+    input: &str,
+    adapter: &GpuAdapterEvidence,
+    values: [Vec<f64>; 2],
+    policy: [f64; 2],
+) -> GpuCalculationEvidence {
     let findings = Findings {
         adapter: Some(adapter.clone()),
         ..Findings::default()
@@ -610,11 +626,7 @@ fn write_rows(
     let sha256 = |text: &str| sha256_hex(text.replace("\r\n", "\n").as_bytes());
     evidence.candidate.shader_sha256 = sha256(shaders);
     evidence.candidate.input_sha256 = sha256(input);
-    println!(
-        "ABOVE-LAYER-{source}-EVIDENCE: {}",
-        serde_json::to_string(&evidence).unwrap()
-    );
-    evidence.require_paired_pass().unwrap();
+    evidence
 }
 
 /// Rows of section S whose end differs from the original, by their number, and the displacements of

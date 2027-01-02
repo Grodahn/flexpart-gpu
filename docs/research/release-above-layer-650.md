@@ -40,8 +40,9 @@ The release above `h` reads neither u\*, w\*, L nor the tropopause.
 
 One audit failed after the first run. The driver had calculated the `sigw` of one row with the layer values of an earlier case. This is a value of
 the driver, not of the particle. [Addendum 1](../../fixtures/turbulence/release-above-650-v1/registration-addendum-1.json) corrected the driver before any candidate value.
-It expected one changed value. In fact 13 other `sigw` also changed, by at most 1.4e-7 relative, because the driver now takes u\*, w\* and L from the fields and not from
-their interpolation. No value of a particle changed.
+It expected one changed value. **This expectation is not met:** 14 values changed, all of them `sigw`. The 13 others changed by at most 1.4e-7 relative, because the driver now takes u\*, w\* and L from the fields and not from
+their interpolation. The [result](../../fixtures/turbulence/release-above-650-v1/addendum-1-result.json) lists
+every change. A check takes them back and gets the digest of the first output, so every value of a particle is equal.
 
 ## Implementation
 
@@ -62,26 +63,29 @@ NVIDIA GeForce MX150 (Vulkan, driver 582.42) and WARP (DX12), the same counts on
 | Question | Result |
 | --- | --- |
 | Release kernel against the original | 72 of 72 rows, 216 of 216 components with equal bits. Section P: 32 of 32 rows above `h`, 96 of 96 components with equal bits; the 48 rows in the layer keep their result |
-| Steps above the layer after the release | 108 of 108, in the forward driver (fused kernels) and the backward driver (separated kernels), as whole cases and as single intervals |
-| First and second steps in the layer: height, u, v, w, sign | 144 of 144, in the same four ways |
-| The same steps: horizontal displacement | **0 of 144, not met** (#630) |
+| Steps above the layer after the release, with the height at the end | 108 of 108, in the forward driver (fused kernels) and the backward driver (separated kernels), as whole cases and as single intervals |
+| First and second steps in the layer: displacement and end height, u, v, w, sign | 144 of 144, in the same four ways |
+| The same steps: horizontal displacement | **0 of 144, NOT MET** |
 | Draws | 65,536 particles have the first two numbers of their release block |
 | Distribution | 11 statistics, largest 2.83 standard errors, limit 5 |
 | Slot and partition | equal bits in another slot and as two cohorts |
 | Native driver with a declared tropopause | 48 releases from 10 to 200 m, `h` 137 to 183 m: 34 in the layer, 14 above it |
 
 Wrong rules that the tests reject: sigma of the layer above `h`, the third number as vertical velocity, exchanged numbers, `>=` instead of `>`, an interpolated mixing height, the
-pair in grid axes (115 steps, by u and v of the state), a released pair that moves the particle above the layer (20 of 24 steps; the other lanes have a first number of zero), and the random block of the first step
-for the release (185 standard errors).
+pair in grid axes (115 steps, by u and v of the state), a released pair that moves the particle above the layer (20 of 24 steps; the other lanes have a first number of zero), the random block of the first step
+for the release (185 standard errors), and a particle that is 1 m too high at the start and at the end of a step (252 of 252 steps, by the height at the end alone).
 
 ### Horizontal displacement in the layer: not met
 
 The registration asks for the horizontal displacement of the original in each step in the layer. The candidate has it in 0 of 144 steps. The original moves the particle
 with the pair that the step has just made. The candidate moves it with the pair from before the step. Example `rise-troposphere 1 3`, wind (4, -2) m/s: 5.3345 m/s to the east in the original,
-4.1954 m/s here. This is a [known difference](../standard-runs.md) of every step in the layer and not of the release, and #630 owns it. The registration should have excluded it and did not.
+4.1954 m/s here. This is a [known difference](../standard-runs.md) of every step in the layer and not of the release. The registration did not exclude it.
 
 The registration is unchanged. After this result the test got another check for these steps: the displacement must be that of the pair before the step. This
-describes the candidate. It is no agreement with 11.2. The test also expects 0 of 144 for the original comparison, so it fails as soon as #630 changes the order.
+describes the candidate. It is no agreement with 11.2. The test also expects 0 of 144 for the original comparison, so it fails as soon as the order changes.
+
+**The obligation is open.** The maintainer has not decided yet what happens to it. The [device records](../../fixtures/turbulence/release-above-650-v1/device.json) of both adapters have
+the two values of every step, and the [report](../../fixtures/turbulence/release-above-650-v1/report.json) gives the status `NOT_MET` with the registered tolerance and the owner `open`.
 
 ### Runs on native weather
 
@@ -99,7 +103,7 @@ compaction mode (the reports of the last two against `0dd6726b`).
 
 | Limit | Owner |
 | --- | --- |
-| The horizontal displacement in the layer uses the pair before the step | [#630](https://github.com/Grodahn/flexpart-gpu/issues/630) |
+| **The registered horizontal displacement in the layer is not met.** It uses the pair before the step | open |
 | The proposal of the first step is not stored | [#630](https://github.com/Grodahn/flexpart-gpu/issues/630) |
 | Backward receptors with turbulence are refused in production. The backward rows use the driver with prescribed starts | [#113](https://github.com/Grodahn/flexpart-gpu/issues/113) |
 | A refused release and another refusal of the same step have one error. An own word in the run status does not exist | not planned |

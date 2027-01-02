@@ -8,12 +8,13 @@
 //!
 //! **One registered comparison is not met:** the horizontal displacement of a step in the layer. The
 //! original moves the particle with the pair that the step has made, the candidate with the pair from
-//! before it. This is a known difference of every step in the layer, and #630 owns it. The test compares
-//! such a displacement with the pair before the step, and it keeps count of the original comparison. So it
-//! fails when #630 changes the order, and the registered rule must then take its place.
+//! before it, as in every step in the layer. The registered rule stays and its result is NOT MET. The
+//! device record and the report of the fixture say so, and nobody has accepted it or taken it over yet.
+//! The test also compares such a displacement with the pair before the step. That describes the candidate
+//! and is no agreement with the original. When the order changes, the test fails.
 //!
-//! The backward driver has no production
-//! release with turbulence (#113), so its rows show the transport of such a state only.
+//! The backward driver has no production release with turbulence (#113), so its rows show the transport
+//! of such a state only.
 
 use super::*;
 
@@ -145,8 +146,14 @@ fn turned(setting: &Setting, [along, across]: [f64; 2]) -> [f64; 2] {
 struct Steps {
     above: [usize; 2],
     in_layer: [usize; 2],
-    /// Steps in the layer whose horizontal displacement is that of the original (#630).
+    /// Steps in the layer whose horizontal displacement is that of the original.
     displaced_as_original: usize,
+    /// Horizontal displacement of the steps in the layer as a velocity.
+    displaced: [Vec<f64>; 2],
+    /// Steps that only the height at their end rejects.
+    only_end: usize,
+    /// Height at the end above the start of the original, so that the bound of the displacement applies.
+    end: [Vec<f64>; 2],
     /// Velocities along the ground, above the layer only.
     horizontal: [Vec<f64>; 2],
     vertical: [Vec<f64>; 2],
@@ -193,6 +200,10 @@ impl Steps {
                         && end.state.sign == to.place.state.sign
                         && (0..3).all(|k| is_equal(states[1][k], states[0][k], HORIZONTAL_RULE))
                 };
+                let rise = [to.place, end].map(|place| place.position[2] - from.place.position[2]);
+                let is_at_end = deviation(rise[1], rise[0]) <= 1.0;
+                self.only_end += usize::from(is_accepted && !is_at_end);
+                let is_accepted = is_accepted && is_at_end;
                 let counts = if is_above {
                     &mut self.above
                 } else {
@@ -200,9 +211,13 @@ impl Steps {
                 };
                 counts[usize::from(!is_accepted)] += 1;
                 for (index, movement) in [original, candidate].into_iter().enumerate() {
-                    if is_above {
-                        self.horizontal[index].extend(&movement[..2]);
-                    }
+                    let along_ground = if is_above {
+                        &mut self.horizontal
+                    } else {
+                        &mut self.displaced
+                    };
+                    along_ground[index].extend(&movement[..2]);
+                    self.end[index].push(rise[index]);
                     self.vertical[index].push(movement[2]);
                     self.state[index].extend(states[index]);
                 }
@@ -222,6 +237,36 @@ fn in_grid_axes(case: &Case) -> Vec<Place> {
     starts
 }
 
+/// The same steps with every particle 1 m higher at the start and at the end: the same displacements at a
+/// wrong height.
+fn shifted(steps: &[[Vec<Particle>; 2]]) -> Vec<[Vec<Particle>; 2]> {
+    let mut steps = steps.to_vec();
+    for particle in steps.iter_mut().flatten().flatten() {
+        particle.pos_z += 1.0;
+    }
+    steps
+}
+
+/// The registered comparison that the candidate does not meet, with both values of every step.
+fn write_not_met(name: &str, steps: &Steps, adapter: &GpuAdapterEvidence) {
+    let quantity = format!("{name}-horizontal-in-layer");
+    let values = steps.displaced.clone();
+    let evidence = rows_evidence("650", &quantity, INPUT, adapter, values, HORIZONTAL_RULE);
+    evidence.validate().unwrap();
+    assert!(evidence.require_paired_pass().is_err());
+    let record = serde_json::json!({
+        "status": "NOT_MET",
+        "owner": "open",
+        "rule": "registration.json, candidate_rules/first_steps: horizontal displacement in the layer as a velocity",
+        "steps": steps.displaced[0].len() / 2,
+        "accepted": steps.displaced_as_original,
+        "original_m_s": steps.displaced[0],
+        "candidate_m_s": steps.displaced[1],
+        "evidence": evidence,
+    });
+    println!("ABOVE-LAYER-650-NOT-MET: {record}");
+}
+
 /// Every case as a whole from the release of the original, and every interval of it from the state that
 /// the original had. The pair in grid axes runs along in each case, because a driver costs more than steps.
 #[test]
@@ -229,6 +274,7 @@ fn test_release_above_the_layer_first_steps_match_original() {
     let mut whole = Steps::default();
     let mut intervals = Steps::default();
     let mut wrong_frame = Steps::default();
+    let mut wrong_height = Steps::default();
     let mut adapter = None;
     for case in &read_cases() {
         let found = run_case(
@@ -236,6 +282,7 @@ fn test_release_above_the_layer_first_steps_match_original() {
             &[case.starts(0), in_grid_axes(case)],
             Wrong::default(),
         );
+        wrong_height.compare(case, &shifted(&found.steps[..case.weather.len()]));
         let mut blocks = found.steps.chunks(case.weather.len());
         for steps in [&mut whole, &mut wrong_frame, &mut intervals] {
             steps.compare(case, blocks.next().unwrap());
@@ -256,10 +303,16 @@ fn test_release_above_the_layer_first_steps_match_original() {
     assert_eq!([whole.accepted(), intervals.accepted()], [[108, 144]; 2]);
     let displaced = [whole.displaced_as_original, intervals.displaced_as_original];
     println!(
-        "RELEASE-ABOVE-650 not met (#630): {displaced:?} of 144 steps in the layer have the horizontal \
+        "RELEASE-ABOVE-650 NOT MET: {displaced:?} of 144 steps in the layer have the horizontal \
          displacement of the original"
     );
     assert_eq!(displaced, [0; 2]);
+    let (rejected, only_end) = (wrong_height.rejected(), wrong_height.only_end);
+    println!(
+        "RELEASE-ABOVE-650 wrong height with the same displacement: {rejected} steps rejected, \
+         {only_end} by the height at the end alone"
+    );
+    assert_eq!([rejected, only_end], [252; 2]);
     let [above, in_layer] = [wrong_frame.above[1], wrong_frame.in_layer[1]];
     println!(
         "RELEASE-ABOVE-650 wrong rule pair in grid axes: {above} and {in_layer} steps rejected"
@@ -273,8 +326,10 @@ fn test_release_above_the_layer_first_steps_match_original() {
             let quantity = format!("{name}-{quantity}");
             write_rows("650", &quantity, INPUT, &adapter, values, policy);
         };
+        write_not_met(name, &steps, &adapter);
         write("horizontal", steps.horizontal, HORIZONTAL_RULE);
         let policy = [DISPLACEMENT_M, DISPLACEMENT_RELATIVE];
+        write("end-height", steps.end, policy);
         write("displacement", steps.vertical, policy);
         write("state", steps.state, HORIZONTAL_RULE);
     }

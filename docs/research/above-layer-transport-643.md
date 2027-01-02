@@ -97,6 +97,15 @@ with the two words of the key exchanged, no step has the registered numbers.
 
 The excursions with a mean vertical wind through `h` are not compared in the layer: there the first step of the candidate differs (#630).
 
+**Correction of 2027-01-02.** The paired records of the device tests of #643 and #642 named a wrong program as the source of the original rows: `904211d6...`, the complete FLEXPART
+program of the same build. The rows come from drivers that link the original routines. For the rows of #643 this is `d30c2ad6...`, field `driver_executable_sha256` of the
+[receipt](../../fixtures/turbulence/above-pbl-643-v1/oracle.json). The digest of the rows themselves, the values and the results were right. The tests now read the digest of the driver and compare the rows
+with the receipt. Logs from before this date keep the wrong name.
+
+The [receipt of #62](../../fixtures/turbulence/vertical-boundaries-62-v1/oracle.json) has no digest of its driver, and that program is not retained. Two new links on 2027-01-02 of the same sources and objects with the same compiler
+give `0858bc0b...` and write the stored rows ([record](../../fixtures/turbulence/pbl-exit-642-v1/layer-driver-rebuild.json)). The same way gives the recorded digest for the driver of #643. So this is very probably the first driver of #62, but
+nobody recorded it then. The records of the #62 rows name this digest.
+
 **Native weather.** The [standard run on ERA5](../standard-runs.md#run-with-the-density-drift) with 10,000 particles passed twice with equal bytes. 3204 particles differ from the same
 run of `5833305b`, the ledger is equal. This proves the composition and no agreement with 11.2.
 

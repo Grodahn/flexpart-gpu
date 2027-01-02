@@ -47,6 +47,31 @@ class ReleaseAbove(unittest.TestCase):
         self.rejected(call, lambda row: row.update(w_over_sigw=row["w_over_sigw"] + 0.1),
                       "third number acts|vertical state depends")
 
+    def test_a_changed_device_record_fails(self):
+        records = release.load(release.FIXTURE / "device.json")
+        build = release.load(release.FIXTURE / "oracle.json")["view"]["build"]["oracle_executable_sha256"]
+
+        def rejected(change, reason):
+            changed = copy.deepcopy(records)
+            change(changed)
+            with self.assertRaisesRegex(ValueError, reason):
+                release.audit_device(self.registration, self.original, changed)
+
+        rejected(lambda all_: all_["accepted"][0]["oracle"].update(executable_sha256=build), "another program")
+        rejected(lambda all_: all_["not_met"][0]["evidence"]["oracle"].update(output_sha256="0" * 64), "another output")
+        rejected(lambda all_: all_["not_met"].pop(), "incomplete device records")
+        rejected(lambda all_: all_["not_met"][0].update(owner="#630"), "disposition")
+        rejected(lambda all_: all_["not_met"][0].update(accepted=1), "number of accepted steps")
+        rejected(lambda all_: all_["not_met"][0].update(candidate_m_s=all_["not_met"][0]["original_m_s"]), "accepted steps")
+
+    def test_a_changed_particle_value_is_found(self):
+        lines = (release.FIXTURE / "output.txt").read_text(encoding="utf-8").splitlines()
+        words = lines[1].split()
+        for column, name in enumerate(release.ROW, 4):
+            changed = [*words[:column], "7", *words[column + 1:]]
+            found = release.changed_values(lines, [lines[0], " ".join(changed), *lines[2:]])
+            self.assertEqual([row["value"] for row in found], [name])
+
 
 if __name__ == "__main__":
     unittest.main()

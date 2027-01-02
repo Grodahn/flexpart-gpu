@@ -252,6 +252,43 @@ class CoverageTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             coverage.check_library_log('test result: ok. 0 passed; 0 failed; 0 ignored')
 
+    def test_module_parts_must_cover_the_module(self):
+        text = self.workflows()[coverage.SOFTWARE_WGPU]
+        self.assertEqual(coverage.audit_module_parts(text), 1)
+        module = 'gpu::meteorology::advection_production_tests::'
+        for old, new in ((f' --skip {module}pbl_surface_tests::', ''),
+                         (f'{module}deterministic_forward_tests:: {module}pbl_surface_tests:: >',
+                          f'{module}deterministic_forward_tests:: >'),
+                         (f'--skip {module}pbl_surface_tests::', f'--skip {module}mass_ledger_scale_tests::')):
+            with self.subTest(old=old, new=new), self.assertRaisesRegex(ValueError, 'do not cover the module'):
+                self.assertIn(old, text)
+                coverage.audit_module_parts(text.replace(old, new))
+
+    def test_second_filter_before_the_separator_fails(self):
+        text = self.workflows()[coverage.SOFTWARE_WGPU]
+        module = 'gpu::meteorology::advection_production_tests::'
+        part = f'{module}transport_top_tests:: -- --nocapture'
+        self.assertIn(part, text)
+        changed = text.replace(part, f'{module}transport_top_tests:: {module}cohort_run_tests:: -- --nocapture')
+        with self.assertRaisesRegex(ValueError, 'Cargo takes one filter'):
+            coverage.audit_module_parts(changed)
+
+    def test_parts_must_run_every_test_once(self):
+        listing = 'm::a::x: test\nm::b::y: test\nm::b::z: test\n\n3 tests, 0 benchmarks\n'
+
+        def log(*names, state='ok'):
+            return ''.join(f'test {name} ... evidence\nok\n' for name in names) + (
+                f'\ntest result: {state}. {len(names)} passed; 0 failed; 0 ignored; 0 measured\n')
+
+        self.assertEqual(coverage.check_test_parts(listing, [log('m::a::x'), log('m::b::y', 'm::b::z')])['tests'], 3)
+        for logs in ([log('m::a::x'), log('m::b::y')],
+                     [log('m::a::x', 'm::b::y'), log('m::b::y', 'm::b::z')],
+                     [log('m::a::x'), log('m::b::y', 'm::b::z', state='FAILED')],
+                     [log('m::a::x'), log('m::b::y', 'm::b::z').split('\ntest result')[0]],
+                     [log('m::a::x', 'm::b::y', 'm::b::z')]):
+            with self.subTest(logs=logs), self.assertRaises(ValueError):
+                coverage.check_test_parts(listing, logs)
+
     def test_workflow_shell_preserves_exit_and_rejects_missing_evidence(self):
         # Exercise actual changed step bodies, with Cargo failures before any
         # compiler/device work. This is a shell fixture, not another test runner.

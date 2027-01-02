@@ -2,17 +2,21 @@
 """Original values of a release above the boundary layer and of the first steps after it (#650).
 
 ``inputs`` writes the driver input from the registration. ``record`` keeps two equal original runs.
-``report`` writes the results of the registered questions. ``check`` repeats all of it for the committed
-files, without Docker and without a GPU.
+``addendum`` compares the rows with those of the first run, before addendum 1. ``device`` keeps the records
+of the device tests. ``report`` writes the results of the registered questions and the registered comparison
+that the candidate does not meet. ``check`` repeats all of it for the committed files, without Docker and
+without a GPU.
 
 The rule below only audits the original rows and builds the wrong rules. The oracle is the stored output
-of the unmodified routines. There is no candidate and no parity verdict here.
+of the unmodified routines.
 """
 
 import argparse
+import hashlib
 import json
 import math
 from pathlib import Path
+import re
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -210,6 +214,114 @@ def audit_section_p(registration):
     return {"rows": count, "next_number_above_h": edge}
 
 
+def changed_values(before, after):
+    """Every value that differs between two outputs with the same rows: row, name, both words."""
+    require(len(before) == len(after), "another number of rows")
+    changes = []
+    for one, other in zip(before, after, strict=True):
+        one, other = one.split(), other.split()
+        require(one[:4] == other[:4] and len(one) == len(other) == 4 + len(ROW), f"other rows: {one[:4]}")
+        changes += [{"row": " ".join(one[:4]), "value": name, "before": a, "after": b}
+                    for name, a, b in zip(ROW, one[4:], other[4:], strict=True) if a != b]
+    return changes
+
+
+def addendum_result(before_text):
+    """The literal expectation of addendum 1 and what the rows show."""
+    addendum = load(FIXTURE / "registration-addendum-1.json")
+    digest = hashlib.sha256(before_text.encode()).hexdigest()
+    require(digest == addendum["first_run"]["output_sha256"], "other rows than those of the first run")
+    changes = changed_values(before_text.splitlines(), (FIXTURE / "output.txt").read_text(encoding="utf-8").splitlines())
+    named = [row for row in changes if row["row"] == "A sink 1 1" and row["value"] == "sigw"]
+    others = [row for row in changes if row not in named]
+    require(len(named) == 1, "the value that the addendum names did not change")
+    relative = [abs(float(row["after"]) / float(row["before"]) - 1) for row in others]
+    return {"schema": "flexpart-gpu.release-above-addendum-result.v1", "addendum": "registration-addendum-1.json",
+            "expectation": "The output differs from the first one in one value only.",
+            "status": "MET" if not others else "NOT_MET", "changed_values": len(changes),
+            "changed_names": sorted({row["value"] for row in changes}),
+            "largest_relative_change_of_the_others": max(relative, default=0.0),
+            "particle_state": "Every z, x, y, u, v, w_over_sigw, h, icbt and idt of all rows is equal. sigw is a value "
+                              "that the driver calculates for a next step, not a value of the particle.",
+            "first_output_sha256": digest, "changes": changes}
+
+
+def check_addendum_result():
+    """Take the changes back. The digest of the result proves that no other value changed."""
+    stored = load(FIXTURE / "addendum-1-result.json")
+    lines = (FIXTURE / "output.txt").read_text(encoding="utf-8").splitlines()
+    for change in stored["changes"]:
+        found = [index for index, line in enumerate(lines) if line.split()[:4] == change["row"].split()]
+        require(len(found) == 1, f"unknown row: {change['row']}")
+        line, column = lines[found[0]], 4 + ROW.index(change["value"])
+        require(line.split()[column] == change["after"], f"{change['row']}: another value")
+        start = [match.start() for match in re.finditer(r"\S+", line)][column]
+        require(len(change["before"]) == len(change["after"]), "another width")
+        lines[found[0]] = line[:start] + change["before"] + line[start + len(change["after"]):]
+    require(addendum_result("\n".join(lines) + "\n") == stored, "addendum-1-result.json is stale")
+    require(stored["changed_names"] == ["sigw"], "a value of a particle changed")
+
+
+def read_records(paths):
+    """The printed records of the device tests: accepted comparisons and the one that is not met."""
+    records = {"schema": "flexpart-gpu.release-above-device.v1", "accepted": [], "not_met": []}
+    for path in paths:
+        for line in Path(path).read_text(encoding="utf-8", errors="replace").splitlines():
+            for key, mark in (("accepted", "ABOVE-LAYER-650-EVIDENCE: "), ("not_met", "ABOVE-LAYER-650-NOT-MET: ")):
+                if mark in line:
+                    records[key].append(json.loads(line.split(mark, 1)[1]))
+    return records
+
+
+def in_layer_velocities(registration, original):
+    """Horizontal displacement of every original step in the layer, in the order of the device records."""
+    values = []
+    for index, case in enumerate(registration["cases"]):
+        for call, h in enumerate(case["h_m"], 1):
+            for lane in range(1, len(lanes(registration, index)) + 1):
+                before, after = original[case["id"], lane, call - 1], original[case["id"], lane, call]
+                if f32(before["z"]) <= h:
+                    values.append(velocity_along_ground(case, before, after))
+    return values
+
+
+def audit_device(registration, original, records):
+    """The identity of every record, and the verdict of the unmet comparison from its stored values."""
+    receipt, results = load(FIXTURE / "oracle.json"), []
+    output = receipt["sha256"][(FIXTURE / "output.txt").relative_to(ROOT).as_posix()]
+    evidence = records["accepted"] + [row["evidence"] for row in records["not_met"]]
+    for row in evidence:
+        oracle = row["oracle"]
+        require(oracle["executable_sha256"] in receipt["driver_executable_sha256"], f"{row['case_id']}: another program")
+        require(oracle["output_sha256"] == output, f"{row['case_id']}: another output")
+        require(oracle["revision"] == receipt["view"]["reference"]["pinned_commit"], f"{row['case_id']}: another commit")
+    cases = {}
+    for row in evidence:
+        cases.setdefault(row["execution"]["adapter"]["backend"], []).append((row["case_id"], row["comparison"]["verdict"]))
+    quantities = ("horizontal", "end-height", "displacement", "state", "horizontal-in-layer")
+    expected = sorted((f"ABOVE-LAYER-650-{name}-{quantity}", "failed" if quantity == quantities[-1] else "passed")
+                      for name in ("whole", "interval") for quantity in quantities)
+    require(sorted(cases) == ["dx12", "vulkan"] and all(sorted(found) == expected for found in cases.values()),
+            f"incomplete device records: {cases}")
+    steps = in_layer_velocities(registration, original)
+    for row in records["not_met"]:
+        name, adapter = row["evidence"]["case_id"], row["evidence"]["execution"]["adapter"]
+        stored, candidate = (list(zip(values[::2], values[1::2], strict=True)) for values in (row["original_m_s"], row["candidate_m_s"]))
+        require(len(stored) == len(candidate) == len(steps) == row["steps"] == 144, f"{name}: number of steps")
+        require(all(agrees(one, other, (1e-9, 0.0)) for one, other in zip(stored, steps, strict=True)), f"{name}: original values")
+        accepted = sum(agrees(one, other) for one, other in zip(candidate, steps, strict=True))
+        policy = row["evidence"]["comparison"]["policy"]
+        require((policy["absolute_tolerance"], policy["relative_tolerance"]) == VELOCITY, f"{name}: another tolerance")
+        require(row["accepted"] == accepted < len(steps), f"{name}: number of accepted steps")
+        require((row["status"], row["owner"]) == ("NOT_MET", "open"), f"{name}: disposition")
+        results.append({"case_id": name, "adapter": adapter["name"], "backend": adapter["backend"],
+                        "candidate_revision": row["evidence"]["candidate"]["revision"],
+                        "steps": len(steps), "accepted": accepted,
+                        "largest_difference_m_s": max(abs(a - b) for one, other in zip(candidate, steps, strict=True)
+                                                      for a, b in zip(one, other, strict=True))})
+    return results
+
+
 def report():
     registration, original = load(FIXTURE / "registration.json"), read_original(FIXTURE / "output.txt")
     seen = {"release": 0, "above": 0, "in_layer": 0, "first_in_layer": 0}
@@ -218,9 +330,14 @@ def report():
     largest = audit_steps(registration, original, seen, controls)
     require(seen["release"] + seen["above"] + seen["in_layer"] == len(original), "unexpected original rows")
     require(all(controls.values()), f"a wrong rule passed: {controls}")
-    return {"schema": SCHEMA, "claim": "Original values and the registered questions. No candidate and no parity verdict.",
+    unmet = {"rule": "candidate_rules/first_steps: in the layer, horizontal displacement as a velocity",
+             "tolerance": {"absolute_m_s": VELOCITY[0], "relative": VELOCITY[1]},
+             "status": "NOT_MET", "owner": "open",
+             "results": audit_device(registration, original, load(FIXTURE / "device.json"))}
+    return {"schema": SCHEMA, "claim": "Original values and the registered questions, and the registered candidate "
+                                       "comparison that is not met. No parity verdict.",
             "rows": seen, "largest_difference": largest, "rejections_of_wrong_rules": controls,
-            "section_p": audit_section_p(registration)}
+            "section_p": audit_section_p(registration), "candidate_comparison_not_met": unmet}
 
 
 def record(view_path, runs):
@@ -249,11 +366,14 @@ def check():
     reference = receipt["view"]["reference"]
     require(reference["pinned_commit"] == registration["reference"]["commit"], "original of another commit")
     probe.require_committed_build(receipt["view"], reference["environment"])
+    check_addendum_result()
     result = report()
     require(boundaries.matches(load(FIXTURE / "report.json"), json.loads(json.dumps(boundaries.rounded(result)))), "report.json is stale")
     rows = result["rows"]
     print(f"releases above the layer: {rows['release']} + {result['section_p']['rows']} originals, "
           f"{rows['above']} steps above and {rows['in_layer']} in the layer, {rows['first_in_layer']} of them the first")
+    for row in result["candidate_comparison_not_met"]["results"]:
+        print(f"NOT MET {row['case_id']} on {row['adapter']}: {row['accepted']} of {row['steps']} steps")
 
 
 def main():
@@ -263,6 +383,10 @@ def main():
     action = sub.add_parser("record")
     action.add_argument("--view", type=Path, required=True)
     action.add_argument("runs", type=Path, nargs="+")
+    action = sub.add_parser("addendum")
+    action.add_argument("first_output", type=Path)
+    action = sub.add_parser("device")
+    action.add_argument("logs", type=Path, nargs="+")
     sub.add_parser("report")
     sub.add_parser("check")
     args = parser.parse_args()
@@ -271,6 +395,10 @@ def main():
             (FIXTURE / "input.txt").write_bytes(input_text(load(FIXTURE / "registration.json")).encode())
         elif args.action == "record":
             record(args.view, args.runs)
+        elif args.action == "addendum":
+            probe.write_json(FIXTURE / "addendum-1-result.json", addendum_result(args.first_output.read_text(encoding="utf-8")))
+        elif args.action == "device":
+            probe.write_json(FIXTURE / "device.json", read_records(args.logs))
         elif args.action == "report":
             (FIXTURE / "report.json").write_bytes((json.dumps(boundaries.rounded(report()), indent=1) + "\n").encode())
         else:

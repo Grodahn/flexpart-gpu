@@ -162,6 +162,30 @@ def audit_library_split(rows):
         require(argv[2] != '--lib' or skipped <= complete, f'library tests run nowhere: {sorted(skipped - complete)}')
 
 
+def audit_module_parts(text):
+    """If a step runs a library module in parts, the last part must be exactly the rest of the others."""
+    count = 0
+    for job in split_jobs(text).values():
+        for title, block in step_blocks(job):
+            rows = [row['argv'] for row in step_invocations(block, {}) if row['argv'][2] == '--lib' and '--list' not in row['argv']]
+            rests = [argv for argv in rows if '--skip' in argv]
+            if not rests:
+                continue
+            named = []
+            for argv in (argv for argv in rows if argv not in rests):
+                require(argv.index('--') <= 4, f'{title}: Cargo takes one filter, the others stand behind --')
+                named += [value for value in argv[3:] if not value.startswith('--')]
+            skipped = [argv[index + 1] for argv in rests for index, value in enumerate(argv) if value == '--skip']
+            require(len(rests) == 1 and len(rests[0][3:rests[0].index('--')]) == 1, f'{title}: one rest of one module')
+            module = rests[0][3] + '::'
+            require(all(value.startswith(module) and value.endswith('::') for value in named),
+                    f'{title}: a part outside the module')
+            require(len(set(named)) == len(named) and sorted(named) == sorted(skipped),
+                    f'{title}: the parts do not cover the module: {sorted(set(named) ^ set(skipped))}')
+            count += 1
+    return count
+
+
 def audit(texts=None, contract=None):
     """Check the obligations of the contract, then the reviewed bytes of every workflow."""
     contract = contract or ci_contract.load()
@@ -193,6 +217,7 @@ def audit(texts=None, contract=None):
         require(any(line == requirement or line.startswith(requirement + ' ') for line in active_lines),
                 f'missing required check: {requirement}')
     audit_library_split(rows)
+    audit_module_parts(texts[SOFTWARE_WGPU])
     audit_uploads(texts, contract)
     ci_contract.check(texts, contract)
     return {'state': 'PASS', 'test_commands': sum(map(len, rows.values())),
@@ -263,16 +288,34 @@ def check_library_log(output):
             'canonical_tests': len(canonical)}
 
 
+def check_test_parts(listing, logs):
+    """Prove that the parts of a module ran every listed test exactly once."""
+    listed = re.findall(r'^(\S+): test\r?$', listing, re.M)
+    require(listed and len(logs) > 1, 'no listed tests or a single part')
+    executed = []
+    for log in logs:
+        names = re.findall(r'^test ([\w:]+) \.\.\. ', log, re.M)
+        # The last summary is that of the part itself. A test may start another test program.
+        summary = re.findall(r'^test result: (\w+)\. (\d+) passed; (\d+) failed; (\d+) ignored', log, re.M)
+        require(names and summary and summary[-1] == ('ok', str(len(names)), '0', '0'), 'a part failed or is incomplete')
+        executed += names
+    require(sorted(executed) == sorted(listed),
+            f'tests missing or repeated: {sorted(set(listed) ^ set(executed))[:3]}')
+    return {'state': 'PASS', 'tests': len(listed), 'parts': len(logs)}
+
+
 def main():
     """Emit one audit result; evidence failures always return nonzero."""
     parser = argparse.ArgumentParser(description=__doc__)
     group = parser.add_mutually_exclusive_group()
     group.add_argument('--log', type=Path)
     group.add_argument('--library-log', type=Path)
+    group.add_argument('--test-parts', type=Path, nargs='+', metavar='LOG', help='logs of the parts of a module')
     group.add_argument('--local-commands', action='store_true', help='print the tests that CI does not run')
     parser.add_argument('--compaction', choices=('0', '1'))
     parser.add_argument('--validation', choices=('0', '1'))
     parser.add_argument('--backward', action='store_true')
+    parser.add_argument('--listing', type=Path, help='output of the test program with --list, for --test-parts')
     args = parser.parse_args()
     try:
         if args.local_commands:
@@ -281,6 +324,10 @@ def main():
         if args.log:
             require(args.compaction is not None and args.validation is not None, 'driver configuration required')
             result = check_driver_log(args.log.read_text(encoding='utf-8'), args.compaction, args.validation, args.backward)
+        elif args.test_parts:
+            require(args.listing is not None, 'listing of the module required')
+            read = [path.read_text(encoding='utf-8', errors='replace') for path in (args.listing, *args.test_parts)]
+            result = check_test_parts(read[0], read[1:])
         elif args.library_log:
             result = check_library_log(args.library_log.read_text(encoding='utf-8'))
         else:

@@ -10,7 +10,8 @@
 use super::*;
 use crate::config::ReleaseConfig;
 use crate::gpu::turbulence_inputs::{
-    TurbulenceSampling, TEST_GATE_RULE, TEST_LANE_RULE, TEST_STEP_NUMBERS,
+    above_layer_gate_tests::rows_program_sha256, TurbulenceSampling, TEST_GATE_RULE,
+    TEST_LANE_RULE, TEST_STEP_NUMBERS,
 };
 use crate::simulation::{ForwardTimeLoopMode, ForwardXDisplacementScaling};
 
@@ -18,8 +19,10 @@ const LAYER_ROWS: &str =
     include_str!("../../../fixtures/turbulence/vertical-boundaries-62-v1/output.txt");
 const LAYER_INPUT: &str =
     include_str!("../../../fixtures/turbulence/vertical-boundaries-62-v1/chain-input.txt");
+/// The receipt of #62 has no digest of its driver. This is a later link of the same sources and objects,
+/// which wrote the same rows.
 const LAYER_RECEIPT: &str =
-    include_str!("../../../fixtures/turbulence/vertical-boundaries-62-v1/oracle.json");
+    include_str!("../../../fixtures/turbulence/pbl-exit-642-v1/layer-driver-rebuild.json");
 const ABOVE_ROWS: &str = include_str!("../../../fixtures/turbulence/above-pbl-643-v1/output.txt");
 const ABOVE_RECEIPT: &str =
     include_str!("../../../fixtures/turbulence/above-pbl-643-v1/oracle.json");
@@ -619,13 +622,17 @@ fn paired(
     [original, candidate]: [Vec<f64>; 2],
     [absolute, relative]: [f64; 2],
 ) -> GpuCalculationEvidence {
-    let (output, receipt) = match source {
-        "62" => (LAYER_ROWS, LAYER_RECEIPT),
-        "650" => (RELEASE_ABOVE_ROWS, RELEASE_ABOVE_RECEIPT),
-        _ => (ABOVE_ROWS, ABOVE_RECEIPT),
+    let (fixture, output, receipt) = match source {
+        "62" => ("vertical-boundaries-62-v1", LAYER_ROWS, LAYER_RECEIPT),
+        "643" => ("above-pbl-643-v1", ABOVE_ROWS, ABOVE_RECEIPT),
+        "650" => (
+            "release-above-650-v1",
+            RELEASE_ABOVE_ROWS,
+            RELEASE_ABOVE_RECEIPT,
+        ),
+        _ => panic!("no rows of {source}"),
     };
-    let receipt: serde_json::Value = serde_json::from_str(receipt).unwrap();
-    let executable = &receipt["view"]["build"]["oracle_executable_sha256"];
+    let name = format!("fixtures/turbulence/{fixture}/output.txt");
     let revision = std::process::Command::new("git")
         .args(["rev-parse", "HEAD"])
         .output()
@@ -658,7 +665,7 @@ fn paired(
         oracle: Some(PinnedOracleEvidence {
             implementation_id: "FLEXPART 11.2 advance".into(),
             revision: ModelTopRow::REVISION.into(),
-            executable_sha256: executable.as_str().expect("original build").into(),
+            executable_sha256: rows_program_sha256(receipt, &name, output),
             output_sha256: sha256(output),
         }),
         comparison: compare_finite_values(

@@ -1,0 +1,99 @@
+{
+  "addendum": "registration-addendum-1.json",
+  "changed_names": [
+    "sigw"
+  ],
+  "changed_values": 14,
+  "changes": [
+    {
+      "after": "1.020702839E+00",
+      "before": "1.020702958E+00",
+      "row": "A rise-transition 1 3",
+      "value": "sigw"
+    },
+    {
+      "after": "1.020702839E+00",
+      "before": "1.020702958E+00",
+      "row": "A rise-transition 2 3",
+      "value": "sigw"
+    },
+    {
+      "after": "1.020702839E+00",
+      "before": "1.020702958E+00",
+      "row": "A rise-transition 3 3",
+      "value": "sigw"
+    },
+    {
+      "after": "1.020702839E+00",
+      "before": "1.020702958E+00",
+      "row": "A rise-transition 4 3",
+      "value": "sigw"
+    },
+    {
+      "after": "1.020702839E+00",
+      "before": "1.020702958E+00",
+      "row": "A rise-transition 5 3",
+      "value": "sigw"
+    },
+    {
+      "after": "1.020702839E+00",
+      "before": "1.020702958E+00",
+      "row": "A rise-transition 6 3",
+      "value": "sigw"
+    },
+    {
+      "after": "1.021781564E+00",
+      "before": "1.021781683E+00",
+      "row": "A rise-transition 6 4",
+      "value": "sigw"
+    },
+    {
+      "after": "7.549639344E-01",
+      "before": "7.549639940E-01",
+      "row": "A rise-transition 10 4",
+      "value": "sigw"
+    },
+    {
+      "after": "1.672600657E-01",
+      "before": "1.672600806E-01",
+      "row": "A rise-stratosphere 1 3",
+      "value": "sigw"
+    },
+    {
+      "after": "1.672600657E-01",
+      "before": "1.672600806E-01",
+      "row": "A rise-stratosphere 2 3",
+      "value": "sigw"
+    },
+    {
+      "after": "1.075352877E-01",
+      "before": "1.075352728E-01",
+      "row": "A rise-stratosphere 7 3",
+      "value": "sigw"
+    },
+    {
+      "after": "1.075352877E-01",
+      "before": "1.075352728E-01",
+      "row": "A rise-stratosphere 8 3",
+      "value": "sigw"
+    },
+    {
+      "after": "1.075352877E-01",
+      "before": "1.075352728E-01",
+      "row": "A rise-stratosphere 9 3",
+      "value": "sigw"
+    },
+    {
+      "after": "5.864982605E-01",
+      "before": "2.537499964E-01",
+      "row": "A sink 1 1",
+      "value": "sigw"
+    }
+  ],
+  "expectation": "The output differs from the first one in one value only.",
+  "first_output_sha256": "e0fb0363c3d44a4943f2a7d456fc7c68d0183164e3e6432c4e6483b752a257cc",
+  "largest_relative_change_of_the_others": 1.3855918723493232e-07,
+  "particle_state": "Every z, x, y, u, v, w_over_sigw, h, icbt and idt of all rows is equal. sigw is a value that the driver calculates for a next step, not a value of the particle.",
+  "schema": "flexpart-gpu.release-above-addendum-result.v1",
+  "status": "NOT_MET"
+}

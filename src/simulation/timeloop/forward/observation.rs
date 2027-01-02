@@ -62,7 +62,8 @@ pub struct ForwardInputObservation {
     /// Valid lanes of the production PBL sampler, in slot order.
     pub lanes: Vec<ForwardLaneObservation>,
     /// Wind and density pair at the heights of the observer, above the first particle slot. They come from
-    /// a pass of the observer, which had the words of the step in every particle lane.
+    /// a pass of the observer, which had the density pair of the step in every particle lane and W of the
+    /// step in every lane that started it in the boundary layer.
     pub samples: Vec<ForwardFieldSample>,
 }
 

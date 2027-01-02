@@ -61,7 +61,7 @@ The Python tool refuses a folder that is not one complete run bound to the regis
 | Positions | The query lanes of every step, and the final particles |
 
 **Which wind sample.** Since #757 a step samples the wind three times: once for the frame of the turbulence and once for each stage of the
-transport. None of them can serve. They have only the heights of the particles, the gate of the turbulence replaces U and V of the first one, and the other two
+transport. None of them can serve. They have only the heights of the particles, the gate of the turbulence replaces U and V of the first one (since #643 also W of a particle above the mixing height), and the other two
 belong to a file that M1 binds. The fourth pass uses the owner, shader and inputs of the first one.
 
 **One path for all heights.** The release height is one lane of the same pass, as [the rule for the density pair](../input-field-evidence.md#density-pair-at-the-release-height-760) needs it.
@@ -75,7 +75,7 @@ The gate cannot tell a measured value from a copy of the original. The evidence 
 | Claim | Proof |
 | --- | --- |
 | No value comes from the case or from the original | The observer has two inputs: the resources of the step and heights. The program takes only the heights from the registration |
-| The pass reads what the step read | The pass also covers every particle lane, copied on the device. There the density pair must have the words that the turbulence bound, and W the words of the start wind. This is checked **in every step of every export**, and a difference ends the run |
+| The pass reads what the step read | The pass also covers every particle lane, copied on the device. There the density pair must have the words that the turbulence bound, and W the words of the start wind. This is checked **in every step of every export**, and a difference ends the run. [Since #643](#after-643) W is not compared for a particle that starts the step above the mixing height |
 | The same for U and V | The words of the first transport stage in every particle lane, with wind that changes in space, height and time. A library test, because the run has no access to them |
 | The ranges are those of the used fields | One changed cell far from all particles changes the range of its field and no other. The values that the turbulence bound lie inside the ranges |
 | A changed source changes the export | The complete second analysis, another time, exchanged U and V. The three datasets give three different exports |
@@ -145,6 +145,16 @@ and in the file hashes that contain them. They were not stored.
 
 This is expected: no particle was above the mixing height at the start of a step, and W is zero. The runs therefore say nothing about the rule of #642. The gate of #642 marks a
 particle above the layer with a negative mixing height. The observer removes this sign, which `test_input_observer_reports_the_mixing_height_above_the_layer` checks.
+
+## After #643
+
+Since [#643](above-layer-transport-643.md) the turbulence above the mixing height needs the wind lanes of the step. The gate then replaces W there too, so the step has no copy of it.
+**The vertical wind at a particle that starts a step above the mixing height is not compared with what the step used.** The density pair still is, in every lane, and it comes from
+another pass over the same time and lanes. If all particles of a step are above the mixing height, nothing in this step compares the wind pass.
+
+The exported record claims no comparison, and it does not say which lanes were compared: its schema has no field for it. A reader can only exclude the case. If the largest particle
+height of a run is not above the smallest mixing height, W was compared in every lane. The samples at the registered heights were never compared one by one.
+In the stored runs no particle was above the mixing height at the start of a step, so nothing changes for them.
 
 ## Removal
 

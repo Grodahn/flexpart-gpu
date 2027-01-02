@@ -76,14 +76,16 @@ base counter + `3 * 2^64 + s * N + logical index`, one block for each step and m
 ## Results
 
 NVIDIA GeForce MX150 (Vulkan, driver 582.42) and WARP (DX12, a software adapter), debug build, revision `24a4c794`. Fourteen tests passed on each, the four of #642 among them. All counts are equal on both
-unless a row names them. The bounds are registered.
+unless a row names them. The bounds are registered. After the review one driver serves all arms of a case, which halves the time of the driver tests. Cases, bounds and counts
+are the same, and the shaders did not change.
 
 | Comparison | Accepted | Wrong rules, each rejected |
 | --- | --- | --- |
 | R: velocities in the gate, 576 rows | all. `ux`, `vy` and `wp` have the bits of the original in 460, 462 and 504 rows, on WARP in all | eleven variants of the ten registered rules, 36 to 288 rows each |
 | S: tropopause in both drivers, 40 rows | all | nearest column 30 rows, the other analysis 40 rows |
-| E: one interval in both drivers, 589 intervals in 15 runs | all, 489 with the fused and 100 with the separated kernels | state overwritten 72 of 72; no ground rule 24 of 24, without `h` in it 12 of 24; noise turned 72 of 72; noise not mirrored backward 18 and 22 of 28; no vertical noise 20 of 28 |
+| E: one interval in both drivers, 589 intervals in 15 runs, since the review in 10 | all, 489 with the fused and 100 with the separated kernels | state overwritten 72 of 72; no ground rule 24 of 24, without `h` in it 12 of 24; noise turned 72 of 72; noise not mirrored backward 18 and 22 of 28; no vertical noise 20 of 28 |
 | Complete excursions, 10 cases with 8 lanes | 252 steps above, 24 exits, 80 returns. Compared with the original: 164 steps above and 88 in the layer, 56 of them after a return. Mass closed | |
+| Correction at the ground, in both drivers, 8 rows each, calculated by hand from `advance_mod.f90:447, 754-765` with a wind that changes in time. Added after the review | all | no mirror in the correction: 7 of 8, the eighth stays above the ground |
 | Numbers, 65,536 particles | all equal to an own host calculation of the registered address | number of the turbulence of the layer used again: 185 standard errors |
 | Their distribution, 15 statistics | 0.09 to 2.31 standard errors, bound 5 | |
 | Address in both drivers, 16 lanes, 3 steps | 48 of 48 steps in each direction | the block of the step before: 0 of 48 |
@@ -117,6 +119,7 @@ Six files of the M1 binding changed for the variants with turbulence. Their reas
 | In the layer a particle moves with the wind before its turbulence, so a complete excursion can differ from the original in an interval that starts in the layer with a vertical wind | #630 |
 | A release above `h` is refused. Its initial velocity has a rule of its own (`initialise_mod.f90:826-851`) | #643, next part |
 | No tropopause in a column where the original has an old or undefined value | [#737](https://github.com/Grodahn/flexpart-gpu/issues/737) |
+| A particle mirrored to `h` can stay above it if its displacement in one step is very large, because the rounding error of the correction grows with the wind. With 64 particles in a uniform wind none did up to 22 `h`. At 28 `h` (`h` 100 m, -3.1 m/s, 900 s) 3 did on the MX150 and 2 on WARP. They make one more step above the layer | #630, whose local steps make such displacements rare |
 | Runs with host winds have no tropopause. There the stored pair still acts above `h` | #117 |
 | Backward runs with turbulence are refused in production (#113). The backward rows use the driver with prescribed starts | #113 |
 | Mesoscale turbulence, off by default in 11.2 | #763 |

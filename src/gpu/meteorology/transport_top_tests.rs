@@ -87,29 +87,43 @@ fn controlled_shared_winds(
     retained
 }
 
+/// Assignment of prescribed words to prepared buffers, with one pipeline for all of them.
+struct ControlUpload(resident::QueryPass);
+
+impl ControlUpload {
+    fn new(ctx: &GpuContext) -> Self {
+        Self(resident::QueryPass::new(
+            ctx,
+            "test-only shared-wind assignment",
+            include_str!("../../shaders/transport_top_fixture_assign.wgsl"),
+            &[true, false],
+        ))
+    }
+
+    /// The shader copies words, so every bit of a value arrives.
+    fn assign<T: bytemuck::Pod>(&self, ctx: &GpuContext, output: &wgpu::Buffer, values: &[T]) {
+        assert_eq!(std::mem::size_of::<T>(), 4);
+        let input = ctx
+            .device
+            .create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                label: Some("explicit #180 shared-wind input"),
+                contents: bytemuck::cast_slice(values),
+                usage: wgpu::BufferUsages::STORAGE,
+            });
+        let params = resident::uniform(ctx, &[values.len() as u32, 0, 0, 0]);
+        let mut encoder = ctx.device.create_command_encoder(&Default::default());
+        self.0.encode(
+            ctx,
+            &[&input, output, &params],
+            values.len() as u32,
+            &mut encoder,
+        );
+        ctx.queue.submit(Some(encoder.finish()));
+    }
+}
+
 fn upload_control(ctx: &GpuContext, output: &wgpu::Buffer, values: &[f32]) {
-    let input = ctx
-        .device
-        .create_buffer_init(&wgpu::util::BufferInitDescriptor {
-            label: Some("explicit #180 shared-wind input"),
-            contents: bytemuck::cast_slice(values),
-            usage: wgpu::BufferUsages::STORAGE,
-        });
-    let pass = resident::QueryPass::new(
-        ctx,
-        "test-only shared-wind assignment",
-        include_str!("../../shaders/transport_top_fixture_assign.wgsl"),
-        &[true, false],
-    );
-    let params = resident::uniform(ctx, &[values.len() as u32, 0, 0, 0]);
-    let mut encoder = ctx.device.create_command_encoder(&Default::default());
-    pass.encode(
-        ctx,
-        &[&input, output, &params],
-        values.len() as u32,
-        &mut encoder,
-    );
-    ctx.queue.submit(Some(encoder.finish()));
+    ControlUpload::new(ctx).assign(ctx, output, values);
 }
 
 #[test]

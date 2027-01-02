@@ -172,6 +172,25 @@ fn bytes(particle: &Particle) -> &[u8] {
     bytemuck::bytes_of(particle)
 }
 
+#[test]
+fn test_turbulence_sampling_new_returns_gate_device_error() {
+    use crate::gpu::error_scopes::DeviceErrorScopes;
+
+    let ctx = context();
+    let grid = host_grid(&domain(10.0, SHAPE.0));
+    // The gate pipeline requests main. Rename it only in the shader passed by this test.
+    TEST_GATE_RULE.set(Some(("fn main(", "fn renamed_main(")));
+    let outer = DeviceErrorScopes::open(&ctx.device);
+    let result = TurbulenceSampling::new(&ctx, &grid, CAPACITY, [false; 2]);
+    let outer_errors = outer.close();
+
+    let Err(MeteorologyCompositionError::ResidentDevice(error)) = result else {
+        panic!("expected a scoped gate pipeline error");
+    };
+    assert!(error.contains("PBL sample gate"), "{error}");
+    assert!(outer_errors.is_empty(), "{outer_errors:?}");
+}
+
 /// Particles without a part in the step may hold anything and raise nothing.
 #[test]
 fn test_turbulence_gate_ignores_slots_that_take_no_part() {

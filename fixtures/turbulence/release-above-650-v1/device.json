@@ -4,7 +4,7 @@
       "candidate": {
         "implementation_id": "ForwardTimeLoopDriver and BackwardTimeLoopDriver",
         "input_sha256": "e66fa60cf041e35ddc25a638cf113d6b1f9504dfa2307abe23ebd190d9c0c0a6",
-        "revision": "9121747b496519c1c290f4d2c5da51d160d67278",
+        "revision": "ab655dfcb3bf0d14b64993b7dfc29cb62b1d6f2c",
         "shader_sha256": "036b24b0760057feeb63ad3cb02b909729e1d5ce5e508bcd2420adfcaddc6a95"
       },
       "case_id": "ABOVE-LAYER-650-whole-horizontal",
@@ -53,7 +53,7 @@
       "candidate": {
         "implementation_id": "ForwardTimeLoopDriver and BackwardTimeLoopDriver",
         "input_sha256": "e66fa60cf041e35ddc25a638cf113d6b1f9504dfa2307abe23ebd190d9c0c0a6",
-        "revision": "9121747b496519c1c290f4d2c5da51d160d67278",
+        "revision": "ab655dfcb3bf0d14b64993b7dfc29cb62b1d6f2c",
         "shader_sha256": "036b24b0760057feeb63ad3cb02b909729e1d5ce5e508bcd2420adfcaddc6a95"
       },
       "case_id": "ABOVE-LAYER-650-whole-end-height",
@@ -102,7 +102,7 @@
       "candidate": {
         "implementation_id": "ForwardTimeLoopDriver and BackwardTimeLoopDriver",
         "input_sha256": "e66fa60cf041e35ddc25a638cf113d6b1f9504dfa2307abe23ebd190d9c0c0a6",
-        "revision": "9121747b496519c1c290f4d2c5da51d160d67278",
+        "revision": "ab655dfcb3bf0d14b64993b7dfc29cb62b1d6f2c",
         "shader_sha256": "036b24b0760057feeb63ad3cb02b909729e1d5ce5e508bcd2420adfcaddc6a95"
       },
       "case_id": "ABOVE-LAYER-650-whole-displacement",
@@ -151,7 +151,7 @@
       "candidate": {
         "implementation_id": "ForwardTimeLoopDriver and BackwardTimeLoopDriver",
         "input_sha256": "e66fa60cf041e35ddc25a638cf113d6b1f9504dfa2307abe23ebd190d9c0c0a6",
-        "revision": "9121747b496519c1c290f4d2c5da51d160d67278",
+        "revision": "ab655dfcb3bf0d14b64993b7dfc29cb62b1d6f2c",
         "shader_sha256": "036b24b0760057feeb63ad3cb02b909729e1d5ce5e508bcd2420adfcaddc6a95"
       },
       "case_id": "ABOVE-LAYER-650-whole-state",
@@ -200,7 +200,7 @@
       "candidate": {
         "implementation_id": "ForwardTimeLoopDriver and BackwardTimeLoopDriver",
         "input_sha256": "e66fa60cf041e35ddc25a638cf113d6b1f9504dfa2307abe23ebd190d9c0c0a6",
-        "revision": "9121747b496519c1c290f4d2c5da51d160d67278",
+        "revision": "ab655dfcb3bf0d14b64993b7dfc29cb62b1d6f2c",
         "shader_sha256": "036b24b0760057feeb63ad3cb02b909729e1d5ce5e508bcd2420adfcaddc6a95"
       },
       "case_id": "ABOVE-LAYER-650-interval-horizontal",
@@ -249,7 +249,7 @@
       "candidate": {
         "implementation_id": "ForwardTimeLoopDriver and BackwardTimeLoopDriver",
         "input_sha256": "e66fa60cf041e35ddc25a638cf113d6b1f9504dfa2307abe23ebd190d9c0c0a6",
-        "revision": "9121747b496519c1c290f4d2c5da51d160d67278",
+        "revision": "ab655dfcb3bf0d14b64993b7dfc29cb62b1d6f2c",
         "shader_sha256": "036b24b0760057feeb63ad3cb02b909729e1d5ce5e508bcd2420adfcaddc6a95"
       },
       "case_id": "ABOVE-LAYER-650-interval-end-height",
@@ -298,7 +298,7 @@
       "candidate": {
         "implementation_id": "ForwardTimeLoopDriver and BackwardTimeLoopDriver",
         "input_sha256": "e66fa60cf041e35ddc25a638cf113d6b1f9504dfa2307abe23ebd190d9c0c0a6",
-        "revision": "9121747b496519c1c290f4d2c5da51d160d67278",
+        "revision": "ab655dfcb3bf0d14b64993b7dfc29cb62b1d6f2c",
         "shader_sha256": "036b24b0760057feeb63ad3cb02b909729e1d5ce5e508bcd2420adfcaddc6a95"
       },
       "case_id": "ABOVE-LAYER-650-interval-displacement",
@@ -347,7 +347,7 @@
       "candidate": {
         "implementation_id": "ForwardTimeLoopDriver and BackwardTimeLoopDriver",
         "input_sha256": "e66fa60cf041e35ddc25a638cf113d6b1f9504dfa2307abe23ebd190d9c0c0a6",
-        "revision": "9121747b496519c1c290f4d2c5da51d160d67278",
+        "revision": "ab655dfcb3bf0d14b64993b7dfc29cb62b1d6f2c",
         "shader_sha256": "036b24b0760057feeb63ad3cb02b909729e1d5ce5e508bcd2420adfcaddc6a95"
       },
       "case_id": "ABOVE-LAYER-650-interval-state",
@@ -396,7 +396,7 @@
       "candidate": {
         "implementation_id": "ForwardTimeLoopDriver and BackwardTimeLoopDriver",
         "input_sha256": "e66fa60cf041e35ddc25a638cf113d6b1f9504dfa2307abe23ebd190d9c0c0a6",
-        "revision": "9121747b496519c1c290f4d2c5da51d160d67278",
+        "revision": "ab655dfcb3bf0d14b64993b7dfc29cb62b1d6f2c",
         "shader_sha256": "036b24b0760057feeb63ad3cb02b909729e1d5ce5e508bcd2420adfcaddc6a95"
       },
       "case_id": "ABOVE-LAYER-650-whole-horizontal",
@@ -445,7 +445,7 @@
       "candidate": {
         "implementation_id": "ForwardTimeLoopDriver and BackwardTimeLoopDriver",
         "input_sha256": "e66fa60cf041e35ddc25a638cf113d6b1f9504dfa2307abe23ebd190d9c0c0a6",
-        "revision": "9121747b496519c1c290f4d2c5da51d160d67278",
+        "revision": "ab655dfcb3bf0d14b64993b7dfc29cb62b1d6f2c",
         "shader_sha256": "036b24b0760057feeb63ad3cb02b909729e1d5ce5e508bcd2420adfcaddc6a95"
       },
       "case_id": "ABOVE-LAYER-650-whole-end-height",
@@ -494,7 +494,7 @@
       "candidate": {
         "implementation_id": "ForwardTimeLoopDriver and BackwardTimeLoopDriver",
         "input_sha256": "e66fa60cf041e35ddc25a638cf113d6b1f9504dfa2307abe23ebd190d9c0c0a6",
-        "revision": "9121747b496519c1c290f4d2c5da51d160d67278",
+        "revision": "ab655dfcb3bf0d14b64993b7dfc29cb62b1d6f2c",
         "shader_sha256": "036b24b0760057feeb63ad3cb02b909729e1d5ce5e508bcd2420adfcaddc6a95"
       },
       "case_id": "ABOVE-LAYER-650-whole-displacement",
@@ -543,7 +543,7 @@
       "candidate": {
         "implementation_id": "ForwardTimeLoopDriver and BackwardTimeLoopDriver",
         "input_sha256": "e66fa60cf041e35ddc25a638cf113d6b1f9504dfa2307abe23ebd190d9c0c0a6",
-        "revision": "9121747b496519c1c290f4d2c5da51d160d67278",
+        "revision": "ab655dfcb3bf0d14b64993b7dfc29cb62b1d6f2c",
         "shader_sha256": "036b24b0760057feeb63ad3cb02b909729e1d5ce5e508bcd2420adfcaddc6a95"
       },
       "case_id": "ABOVE-LAYER-650-whole-state",
@@ -592,7 +592,7 @@
       "candidate": {
         "implementation_id": "ForwardTimeLoopDriver and BackwardTimeLoopDriver",
         "input_sha256": "e66fa60cf041e35ddc25a638cf113d6b1f9504dfa2307abe23ebd190d9c0c0a6",
-        "revision": "9121747b496519c1c290f4d2c5da51d160d67278",
+        "revision": "ab655dfcb3bf0d14b64993b7dfc29cb62b1d6f2c",
         "shader_sha256": "036b24b0760057feeb63ad3cb02b909729e1d5ce5e508bcd2420adfcaddc6a95"
       },
       "case_id": "ABOVE-LAYER-650-interval-horizontal",
@@ -641,7 +641,7 @@
       "candidate": {
         "implementation_id": "ForwardTimeLoopDriver and BackwardTimeLoopDriver",
         "input_sha256": "e66fa60cf041e35ddc25a638cf113d6b1f9504dfa2307abe23ebd190d9c0c0a6",
-        "revision": "9121747b496519c1c290f4d2c5da51d160d67278",
+        "revision": "ab655dfcb3bf0d14b64993b7dfc29cb62b1d6f2c",
         "shader_sha256": "036b24b0760057feeb63ad3cb02b909729e1d5ce5e508bcd2420adfcaddc6a95"
       },
       "case_id": "ABOVE-LAYER-650-interval-end-height",
@@ -690,7 +690,7 @@
       "candidate": {
         "implementation_id": "ForwardTimeLoopDriver and BackwardTimeLoopDriver",
         "input_sha256": "e66fa60cf041e35ddc25a638cf113d6b1f9504dfa2307abe23ebd190d9c0c0a6",
-        "revision": "9121747b496519c1c290f4d2c5da51d160d67278",
+        "revision": "ab655dfcb3bf0d14b64993b7dfc29cb62b1d6f2c",
         "shader_sha256": "036b24b0760057feeb63ad3cb02b909729e1d5ce5e508bcd2420adfcaddc6a95"
       },
       "case_id": "ABOVE-LAYER-650-interval-displacement",
@@ -739,7 +739,7 @@
       "candidate": {
         "implementation_id": "ForwardTimeLoopDriver and BackwardTimeLoopDriver",
         "input_sha256": "e66fa60cf041e35ddc25a638cf113d6b1f9504dfa2307abe23ebd190d9c0c0a6",
-        "revision": "9121747b496519c1c290f4d2c5da51d160d67278",
+        "revision": "ab655dfcb3bf0d14b64993b7dfc29cb62b1d6f2c",
         "shader_sha256": "036b24b0760057feeb63ad3cb02b909729e1d5ce5e508bcd2420adfcaddc6a95"
       },
       "case_id": "ABOVE-LAYER-650-interval-state",
@@ -1082,7 +1082,7 @@
         "candidate": {
           "implementation_id": "ForwardTimeLoopDriver and BackwardTimeLoopDriver",
           "input_sha256": "e66fa60cf041e35ddc25a638cf113d6b1f9504dfa2307abe23ebd190d9c0c0a6",
-          "revision": "9121747b496519c1c290f4d2c5da51d160d67278",
+          "revision": "ab655dfcb3bf0d14b64993b7dfc29cb62b1d6f2c",
           "shader_sha256": "036b24b0760057feeb63ad3cb02b909729e1d5ce5e508bcd2420adfcaddc6a95"
         },
         "case_id": "ABOVE-LAYER-650-whole-horizontal-in-layer",
@@ -1422,7 +1422,7 @@
         3.62862941020211,
         -1.7727505258387923
       ],
-      "owner": "open",
+      "owner": "#630",
       "rule": "registration.json, candidate_rules/first_steps: horizontal displacement in the layer as a velocity",
       "status": "NOT_MET",
       "steps": 144
@@ -1723,7 +1723,7 @@
         "candidate": {
           "implementation_id": "ForwardTimeLoopDriver and BackwardTimeLoopDriver",
           "input_sha256": "e66fa60cf041e35ddc25a638cf113d6b1f9504dfa2307abe23ebd190d9c0c0a6",
-          "revision": "9121747b496519c1c290f4d2c5da51d160d67278",
+          "revision": "ab655dfcb3bf0d14b64993b7dfc29cb62b1d6f2c",
           "shader_sha256": "036b24b0760057feeb63ad3cb02b909729e1d5ce5e508bcd2420adfcaddc6a95"
         },
         "case_id": "ABOVE-LAYER-650-interval-horizontal-in-layer",
@@ -2063,7 +2063,7 @@
         3.62862941020211,
         -1.7727505258387923
       ],
-      "owner": "open",
+      "owner": "#630",
       "rule": "registration.json, candidate_rules/first_steps: horizontal displacement in the layer as a velocity",
       "status": "NOT_MET",
       "steps": 144
@@ -2364,7 +2364,7 @@
         "candidate": {
           "implementation_id": "ForwardTimeLoopDriver and BackwardTimeLoopDriver",
           "input_sha256": "e66fa60cf041e35ddc25a638cf113d6b1f9504dfa2307abe23ebd190d9c0c0a6",
-          "revision": "9121747b496519c1c290f4d2c5da51d160d67278",
+          "revision": "ab655dfcb3bf0d14b64993b7dfc29cb62b1d6f2c",
           "shader_sha256": "036b24b0760057feeb63ad3cb02b909729e1d5ce5e508bcd2420adfcaddc6a95"
         },
         "case_id": "ABOVE-LAYER-650-whole-horizontal-in-layer",
@@ -2704,7 +2704,7 @@
         3.62862941020211,
         -1.7727505258387923
       ],
-      "owner": "open",
+      "owner": "#630",
       "rule": "registration.json, candidate_rules/first_steps: horizontal displacement in the layer as a velocity",
       "status": "NOT_MET",
       "steps": 144
@@ -3005,7 +3005,7 @@
         "candidate": {
           "implementation_id": "ForwardTimeLoopDriver and BackwardTimeLoopDriver",
           "input_sha256": "e66fa60cf041e35ddc25a638cf113d6b1f9504dfa2307abe23ebd190d9c0c0a6",
-          "revision": "9121747b496519c1c290f4d2c5da51d160d67278",
+          "revision": "ab655dfcb3bf0d14b64993b7dfc29cb62b1d6f2c",
           "shader_sha256": "036b24b0760057feeb63ad3cb02b909729e1d5ce5e508bcd2420adfcaddc6a95"
         },
         "case_id": "ABOVE-LAYER-650-interval-horizontal-in-layer",
@@ -3345,7 +3345,7 @@
         3.62862941020211,
         -1.7727505258387923
       ],
-      "owner": "open",
+      "owner": "#630",
       "rule": "registration.json, candidate_rules/first_steps: horizontal displacement in the layer as a velocity",
       "status": "NOT_MET",
       "steps": 144

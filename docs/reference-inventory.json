@@ -972,7 +972,7 @@
     "scripts/turbulence/release_above_oracle.sh",
     "fixtures/turbulence/release-above-650-v1/"
    ],
-   "sha256": "5a46aca4800cc42a385bc0d6fd7e6f6405f960a046b1d525aa754cefa8cd1adb",
+   "sha256": "0a2517facc87f1209a651bcc9de8b16051f4e6de62b5e30a23792f1b07bea525",
    "comparison": "Exact raw bytes for regeneration; binary32 replay and candidate rules in registration.json. device.json has the paired records of two adapters. report.json states the registered comparison that is not met (open, #630)."
   },
   {

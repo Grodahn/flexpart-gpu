@@ -29,13 +29,18 @@
    "relative": 0.0001
   },
   "status": "NOT_MET",
-  "owner": "open",
+  "obligation": {
+   "date": "2027-01-02",
+   "decided_by": "maintainer",
+   "owner": "#630",
+   "state": "open"
+  },
   "results": [
    {
     "case_id": "ABOVE-LAYER-650-whole-horizontal-in-layer",
     "adapter": "NVIDIA GeForce MX150",
     "backend": "vulkan",
-    "candidate_revision": "9121747b496519c1c290f4d2c5da51d160d67278",
+    "candidate_revision": "ab655dfcb3bf0d14b64993b7dfc29cb62b1d6f2c",
     "steps": 144,
     "accepted": 0,
     "largest_difference_m_s": 2.65097
@@ -44,7 +49,7 @@
     "case_id": "ABOVE-LAYER-650-interval-horizontal-in-layer",
     "adapter": "NVIDIA GeForce MX150",
     "backend": "vulkan",
-    "candidate_revision": "9121747b496519c1c290f4d2c5da51d160d67278",
+    "candidate_revision": "ab655dfcb3bf0d14b64993b7dfc29cb62b1d6f2c",
     "steps": 144,
     "accepted": 0,
     "largest_difference_m_s": 2.65097
@@ -53,7 +58,7 @@
     "case_id": "ABOVE-LAYER-650-whole-horizontal-in-layer",
     "adapter": "Microsoft Basic Render Driver",
     "backend": "dx12",
-    "candidate_revision": "9121747b496519c1c290f4d2c5da51d160d67278",
+    "candidate_revision": "ab655dfcb3bf0d14b64993b7dfc29cb62b1d6f2c",
     "steps": 144,
     "accepted": 0,
     "largest_difference_m_s": 2.65097
@@ -62,7 +67,7 @@
     "case_id": "ABOVE-LAYER-650-interval-horizontal-in-layer",
     "adapter": "Microsoft Basic Render Driver",
     "backend": "dx12",
-    "candidate_revision": "9121747b496519c1c290f4d2c5da51d160d67278",
+    "candidate_revision": "ab655dfcb3bf0d14b64993b7dfc29cb62b1d6f2c",
     "steps": 144,
     "accepted": 0,
     "largest_difference_m_s": 2.65097

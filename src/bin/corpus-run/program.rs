@@ -26,6 +26,10 @@ const SOURCES: ProgramSources<'static> = ProgramSources {
             include_str!("height_request.rs"),
         ),
         ("src/bin/corpus-run/program.rs", include_str!("program.rs")),
+        (
+            "src/bin/corpus-run/release_ensemble.rs",
+            include_str!("release_ensemble.rs"),
+        ),
         ("src/bin/corpus-run/route.rs", include_str!("route.rs")),
         (
             "fixtures/corpus/corpus.json",

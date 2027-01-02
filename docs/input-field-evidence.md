@@ -210,7 +210,9 @@ as equal if both meet the rule that #650 registered. The status is then `equival
 | --- | --- |
 | `release_distribution` | [Record](../schemas/release-distribution-v1.schema.json): case, rule and limits; for each program its revision, executable, release state of the case, random stream, hash of the ensemble and results |
 | `release_rule`, `original_release_receipt`, `original_release_ensemble` | Always the registered files in `fixtures/turbulence/release-ensemble-650-v1` |
-| `candidate_release_ensemble` | Sums and class counts of the candidate in the format of the original `output.txt`, rows `G`, `E`, `EB` and `F` |
+| `candidate_release_ensemble` | Sums and class counts of the candidate with the registered key, in the format of the original `output.txt`, rows `G`, `E`, `EB` and `F` |
+
+A scored pair also needs the three artifacts of [the next section](#random-states-of-the-scored-runs).
 
 [`release_distribution.py`](../scripts/corpus/release_distribution.py) checks the record:
 
@@ -222,12 +224,47 @@ as equal if both meet the rule that #650 registered. The status is then `equival
   values that are not finite.
 - **Verified by hash only**: the sums and counts, because the single numbers are not stored. Also the velocities of the
   case runs: the check sees that they are not zero and differ, but not their distribution.
-- **Not verified**: that the named candidate executable wrote the ensemble. It may be a device test instead of the scored
-  program. The package that adds the ensemble has to prove this, and that the production run uses the same draw.
+- **Not verified by this check alone**: that the named candidate executable wrote the ensemble. For a scored pair the
+  receipt of the next section shows it. A diagnostic report without the runs of a pair says nothing about it.
 
 The rule is about normalized numbers at 0.05 to 0.95 h. The PBL cases release at 50 m, which is 0.10, 0.034 and 0.024 h,
 so two of them lie below the lowest registered height. The numbers do not depend on the height, but sigma does. Its
 arithmetic is a separate rule of #500 and #650.
+
+### Random states of the scored runs
+
+The check above reads the pristine seed of the original and one registered key. A scored run has another random state: each
+identity of the seed instrument has its own number table, and each realization of the candidate its own Philox key. That one
+state meets the rule says nothing certain about another one. By the
+[registration](../fixtures/corpus/release-records-744-v1/registration.json) a scored pair therefore needs an ensemble from
+the state of each of its two runs, and both have to meet the same unchanged rule.
+
+| Artifact | Content |
+| --- | --- |
+| `candidate_release_receipt` | [Receipt](../schemas/release-ensembles-v1.schema.json) of `corpus-run --release-ensembles`: execution, build, adapter, case, realization, hash of the run receipt, release state, both random states, the hash of both ensembles and of the draws, and the resource check |
+| `scored_candidate_release_ensemble` | Ensemble with the key of the realization |
+| `scored_candidate_release_draws` | Velocities, as binary32 words, of the particles of the case and of the first cell of this ensemble |
+| `seeded_original_release_ensembles` | Always the [committed document](../fixtures/corpus/release-records-744-v1/seeded-original.json) for the identities 1 to 10. A scored original without an identity has the ensemble of #650 |
+
+[`scored_release.py`](../scripts/corpus/scored_release.py) asks for them as soon as the gate has the #53 records of a pair:
+
+- **Program of the candidate**: every entry of the receipt has to equal the receipt of the run whose inputs the record
+  holds, and that run has to be the [scored run](canonical-corpus-route.md#what-is-bound). So a record of another revision, executable, build, adapter,
+  case or realization is `integrity_error`. So is a key that the case does not declare for this realization.
+- **Same draw**: `corpus-run` releases the 15 cells with the production stage in the process of the observed run. The particles of the case
+  have the first logical IDs of its second ensemble. If they are not the same numbers, it ends without a receipt.
+  The gate repeats this from the draws: the velocities of the case have the hash that the resolved inputs of the run name, they are
+  one draw with the first releases of the first cell, and this cell gives its rows of the ensemble bit for bit. So an ensemble
+  of another realization with the label of this one is `integrity_error`. So are equal numbers in the registered and the
+  scored ensemble, if they name two random states, and different ones, if they name the same.
+  The other 14 cells follow by the hash of the file. That the registered ensemble has the registered key is stated by the receipt only,
+  except for the realization 0, whose ensemble it is; the numpy check of the note calculates it again.
+- **Original**: the applied initial state of the scored run has to be that of its ensemble. The gate knows the hash of the committed document.
+- **Form**: a row of an ensemble that repeats is refused, and so are class counts that do not follow their cell.
+- **`not_demonstrated`**: a missing artifact, an identity without an ensemble, an ensemble that does not meet the rule, and equal numbers on both sides.
+
+The particles of a case cannot be the ensemble: a case releases 500 or 1000, the rule needs 65,536 in each cell. The detail of
+the field names the smallest shift that it would find at that size. All sizes, the results and the commands are in the [note](research/release-records-744.md).
 
 ## Limitations of the diagnostic route (#520)
 
@@ -257,6 +294,7 @@ python scripts/corpus/test_density_pair.py
 python scripts/corpus/test_surface_wind_rule.py
 python scripts/corpus/test_original_resolved_heights.py
 python scripts/corpus/test_release_distribution.py
+python scripts/corpus/test_scored_release.py
 ```
 
 For a bound report, the selection of the [#53 binding](run-provenance.md#52-input-equivalence-reports) gets the entry
@@ -288,4 +326,4 @@ are equivalent in all three cases and `vertical_coordinate` in two. In the stabl
 | | | The [rule for the density pair](#density-pair-in-the-vertical-check-760) exists. The canonical route [stores the same heights](research/regional-weather-520.md#comparison) as the original, and the export passes the rule where the original has samples | #520 |
 | | | Samples of both programs at the higher one of the two highest particles, and midway between it and the next lower knot (stored height, release height or ground). [A procedure](research/trajectory-heights-151.md) obtains them. It is qualified as a tool; the final runs wait for #650 and #643 | #151 |
 | `representation_differences` | open | A record of the canonical route resolves [the limitations that the cases name](#limitations-of-the-diagnostic-route-520), except the initial turbulent state | #520, #650 |
-| | | Initial turbulent state. The rule exists (#744) and the forward candidate has the [production initialization](research/release-initialization-650-handoff.md). Its ensemble for the case is missing | #650 |
+| | | Initial turbulent state. The rule exists (#744) and the forward candidate has the [production initialization](research/release-initialization-650-handoff.md). `corpus-run` writes [its ensembles](#random-states-of-the-scored-runs) beside the input evidence. The final ones wait for #643 and #650 | #744, #650 |

@@ -78,6 +78,9 @@ jobs:
           historical_revisions="$(python3 scripts/corpus/pbl_history.py --list-revisions)"
           git fetch --no-tags --depth=1 origin ${historical_revisions}
           python3 scripts/run_offline_tests.py
+      - name: Check the corpus launcher
+        working-directory: flexpart-gpu
+        run: bash scripts/test_run_corpus_shell.sh
       - name: Check Rust formatting
         working-directory: flexpart-gpu
         run: cargo fmt --all -- --check

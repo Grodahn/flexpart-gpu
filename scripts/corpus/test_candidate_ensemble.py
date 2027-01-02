@@ -488,6 +488,9 @@ class CanonicalEnsembleTest(EnsembleTestCase):
             return self.runner.execute(project, request, member, directory, log, **special.get(member["member_id"], {}))
         return ensemble.run_ensemble(ROOT, request or self.request(), self.runner.executable, None, execute, evidence=folder)
 
+    def release(self, member, receipt, folder):
+        """Release ensembles of this run below ``folder``, or None for a record without them."""
+
     def evidence(self, request, change=lambda run: None):
         """A canonical run with exported inputs for each member, whose results are those of ``Runner``."""
         from test_candidate_export import Run, export
@@ -509,7 +512,8 @@ class CanonicalEnsembleTest(EnsembleTestCase):
             shutil.copyfile(result, path / result.name)
             receipt["files"][result.name] = ensemble.digest(result)
             (path / "run.json").write_text(json.dumps(receipt), encoding="utf-8")
-            export.write_record(path, ensemble.record_path(folder, request, member))
+            export.write_record(path, ensemble.record_path(folder, request, member), None,
+                                self.release(member, receipt, folder / member["member_id"]))
         return folder
 
     def test_ensemble_names_its_route_and_build(self):

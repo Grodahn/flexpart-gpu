@@ -12,6 +12,7 @@ use super::retirement_records::RetirementRecords;
 use super::temporal::temporal_blend_weights;
 use super::{GpuContext, ParticleBuffers};
 use crate::meteorology::temporal::RequestedSampleTime;
+use crate::particle_identity::LogicalParticlePopulation;
 use crate::physics::{LogicalPhiloxLayout, ParticlePhiloxProcess, PhiloxCounter, PhiloxKey};
 
 /// Release-time arguments, including the process counter and the run key.
@@ -34,6 +35,50 @@ pub(super) struct ReleaseTurbulence {
 struct ReleaseProfileBatch {
     grids: [wgpu::Buffer; 8],
     words: [u32; (RELEASE_TURBULENCE_UNIFORM_BYTES / 4) as usize],
+}
+
+impl ReleaseProfileBatch {
+    /// Arguments of one batch: the grids of both analyses, their size, the release time with its weights
+    /// between the analyses, and the capacity, first slot and number of the released particles.
+    fn new(
+        grids: [wgpu::Buffer; 8],
+        [nx, ny]: [u32; 2],
+        (epoch, [dt1, dt2, dtt]): (i32, [f32; 3]),
+        [capacity, first_slot, count]: [u32; 3],
+        population: LogicalParticlePopulation,
+        (key, base): (PhiloxKey, PhiloxCounter),
+    ) -> Result<Self, MeteorologyCompositionError> {
+        let layout = LogicalPhiloxLayout::new(population, ParticlePhiloxProcess::ReleaseTurbulence)
+            .map_err(|_| {
+                MeteorologyCompositionError::Incompatible("Gaussian release Philox domain")
+            })?;
+        let [counter0, counter1, counter2, counter3] = layout.step_counter(base, 0);
+        Ok(Self {
+            grids,
+            words: [
+                capacity,
+                first_slot,
+                count,
+                population.count(),
+                nx,
+                ny,
+                u32::from_ne_bytes(epoch.to_ne_bytes()),
+                0,
+                dt1.to_bits(),
+                dt2.to_bits(),
+                dtt.to_bits(),
+                0,
+                counter0,
+                counter1,
+                counter2,
+                counter3,
+                key[0],
+                key[1],
+                0,
+                0,
+            ],
+        })
+    }
 }
 
 impl ReleaseTurbulence {
@@ -99,38 +144,19 @@ impl ReleaseTurbulence {
         }
         let epoch = i32::try_from(time.epoch_seconds)
             .map_err(|_| invalid("Gaussian release time outside the particle clock"))?;
-        let layout = LogicalPhiloxLayout::new(population, ParticlePhiloxProcess::ReleaseTurbulence)
-            .map_err(|_| invalid("Gaussian release Philox domain"))?;
         let [lower, upper] = analyses.values.map(bound_grids);
-        let [counter0, counter1, counter2, counter3] = layout.step_counter(base, 0);
-        self.batch = Some(ReleaseProfileBatch {
-            grids: std::array::from_fn(|i| {
-                let grid = if i < 4 { lower[i] } else { upper[i - 4] };
-                grid.clone()
-            }),
-            words: [
+        self.batch = Some(ReleaseProfileBatch::new(
+            std::array::from_fn(|i| if i < 4 { lower[i] } else { upper[i - 4] }.clone()),
+            [word(analyses.grid.nx)?, word(analyses.grid.ny)?],
+            (epoch, [dt1, dt2, dtt]),
+            [
                 word(particles.capacity())?,
                 word(slots.start)?,
                 word(slots.len())?,
-                population.count(),
-                word(analyses.grid.nx)?,
-                word(analyses.grid.ny)?,
-                u32::from_ne_bytes(epoch.to_ne_bytes()),
-                0,
-                dt1.to_bits(),
-                dt2.to_bits(),
-                dtt.to_bits(),
-                0,
-                counter0,
-                counter1,
-                counter2,
-                counter3,
-                key[0],
-                key[1],
-                0,
-                0,
             ],
-        });
+            population,
+            (key, base),
+        )?);
         Ok(())
     }
 
@@ -157,6 +183,10 @@ impl ReleaseTurbulence {
         self.pipeline.encode(ctx, &buffers, batch.words[2], encoder);
     }
 }
+
+#[path = "release_ensemble.rs"]
+pub(crate) mod ensemble;
+
 #[cfg(test)]
 #[path = "release_turbulence_tests.rs"]
 pub(crate) mod tests;

@@ -5,6 +5,8 @@ The runs are synthetic, as in the tests of both ensembles. Their weather is not 
 #848 is replaced here; ``test_revised_oracle_admission.py`` and ``test_seeded_original.py`` cover it.
 """
 import argparse
+import contextlib
+import io
 import json
 from pathlib import Path
 import shutil
@@ -32,6 +34,7 @@ class PairTestCase(candidates.EnsembleTestCase):
     request = candidates.CanonicalEnsembleTest.request
     start = candidates.CanonicalEnsembleTest.start
     evidence = candidates.CanonicalEnsembleTest.evidence
+    release = candidates.CanonicalEnsembleTest.release
 
     def setUp(self):
         super().setUp()
@@ -227,6 +230,40 @@ class PairedInputsTest(PairTestCase):
         with self.assertRaisesRegex(oracle_ensemble.EnsembleError, "only the first 2 members|declared"):
             self.write(allow_leading_subset=False)
         self.assertFalse(self.folder.exists())
+
+    def test_two_candidates_need_one_list_each_for_the_ensemble_statistics(self):
+        # The second candidate is another build. It gets new folders for its evidence.
+        for name in ("input-evidence", "scratch"):
+            (self.data / name).rename(self.data / f"first-{name}")
+        self.BUILD = self.BUILD | {"rustc": "another rustc"}
+        folder = self.evidence(self.request())
+        second, index = self.start(self.request(evidence=candidates.ensemble.describe_evidence(folder, self.request())), folder)
+        self.assertEqual(index["state"], "COMPLETE", index["members"])
+        self.original, index = self.run_original(request=self.original_request([self.name, second.parent.name]))
+        self.assertEqual(index["state"], "COMPLETE", index)
+        reports = paired_inputs.write_bindings([self.candidate, second], self.original, self.folder, allow_leading_subset=True)
+        self.assertEqual(len(reports), 2 * COUNT)
+        found = self.equivalence()
+        self.assertEqual(found["verdict"], "INTEGRITY_ERROR")
+        self.assertIn("foreign candidate execution", found["reason"])
+        for number, self.candidate in enumerate((self.candidate, second)):
+            self.folder = self.data / f"pairs-{number}"
+            self.write()
+            self.assertEqual(self.equivalence()["verdict"], "INPUT_EQUIVALENCE_NOT_DEMONSTRATED")
+
+    def test_exit_code_is_that_of_the_worst_pair(self):
+        arguments = ["--candidate", str(self.candidate), "--original", str(self.original), "--allow-leading-subset", "--output"]
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output), contextlib.redirect_stderr(output):
+            self.assertEqual(paired_inputs.main([*arguments, str(self.folder)]), 2)
+            self.assertEqual(paired_inputs.main([*arguments[:-2], "--output", str(self.data / "other")]), 1)
+            gate = paired_inputs.input_equivalence
+            for verdicts, code in (((gate.VERDICT_EQUIVALENT,) * 2, 0), ((gate.VERDICT_NOT_DEMONSTRATED, gate.VERDICT_MISMATCH), 3),
+                                   ((gate.VERDICT_INTEGRITY_ERROR, gate.VERDICT_NOT_DEMONSTRATED), 4)):
+                reports = {str(number): {"verdict": verdict, "fields": []} for number, verdict in enumerate(verdicts)}
+                with mock.patch.object(paired_inputs, "write_bindings", return_value=reports):
+                    self.assertEqual(paired_inputs.main([*arguments, "unused"]), code)
+        self.assertIn("PAIRED_INPUTS_REJECTED", output.getvalue())
 
     def test_leading_original_is_no_scorable_ensemble(self):
         side, members = statistics.load_side(statistics.ORACLE, self.original)

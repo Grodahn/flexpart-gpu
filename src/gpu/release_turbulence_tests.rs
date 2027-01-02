@@ -1,5 +1,6 @@
 //! Device controls reusing the phase-1 FLEXPART 11.2 records.
 
+pub(crate) use super::ensemble::OBSERVE_TRANSPORT_NUMBERS;
 use super::*;
 use crate::gpu::turbulence_inputs::{PrescribedPblSamples, TEST_LANE_RULE};
 use crate::gpu::{
@@ -65,15 +66,6 @@ fn particle(id: u64, x: f32, y: f32, z: f32, epoch: i32) -> Particle {
     )
 }
 
-/// Rule of the fused transport kernel that also stores its first numbers in the `vel` fields, which it
-/// does not use. So a test reads the numbers that the transport consumes. Only for the fused kernel.
-pub(crate) const OBSERVE_TRANSPORT_NUMBERS: (&str, &str) = (
-    "particles[particle_id].cbt = particle.cbt;",
-    "particles[particle_id].cbt = particle.cbt;
-    particles[particle_id].vel_u = eta_uv.x;
-    particles[particle_id].vel_v = eta_uv.y;
-    particles[particle_id].vel_w = eta_w01.x;",
-);
 /// Identification of an address, no accuracy claim (`device-registration-addendum-1.json`).
 pub(crate) const NUMBER_BOUND: f32 = 1e-5;
 
@@ -595,6 +587,91 @@ fn test_release_turbulence_transport_consumes_its_own_block() {
             released.turb_w.to_bits(),
             "the control does not reuse the release block"
         );
+    }
+}
+
+/// Each draw of a captured ensemble has the numbers of the given random state at its own logical ID, and a
+/// release that the stage refuses gives no ensemble (#744).
+#[test]
+fn test_release_ensemble_has_the_numbers_of_its_random_state() {
+    use super::ensemble::{
+        capture_release_ensemble, ReleaseEnsembleCell, ReleaseEnsembleError, ReleaseRandomState,
+    };
+    const N: u32 = 64;
+    let context = pollster::block_on(GpuContext::new()).expect("required WGSL adapter");
+    let cells: Vec<_> = ORIGINAL_INPUT
+        .lines()
+        .skip(2)
+        .step_by(7)
+        .take(3)
+        .map(|line| {
+            let values: Vec<_> = line.split_whitespace().map(float).collect();
+            let [ust, wst, ol, height, z] = <[f32; 5]>::try_from(values).unwrap();
+            ReleaseEnsembleCell {
+                friction_velocity_m_s: ust,
+                convective_velocity_scale_m_s: wst,
+                obukhov_length_m: ol,
+                mixing_height_m: height,
+                release_height_agl_m: z,
+            }
+        })
+        .collect();
+    let random = ReleaseRandomState {
+        key: [KEY[0] + 3, KEY[1]],
+        base_counter: [5, 0, 0, 0],
+        vertical_substeps: 2,
+    };
+    let population = LogicalParticlePopulation::new(3 * u64::from(N)).unwrap();
+    let number = |id, process| {
+        let layout = LogicalPhiloxLayout::new(population, process).unwrap();
+        let counter = layout.counter(random.base_counter, 0, id, 0).unwrap();
+        host_numbers(counter, random.key)
+    };
+    let transport = ParticlePhiloxProcess::Turbulence {
+        vertical_substeps: random.vertical_substeps,
+    };
+    let mut received = Vec::new();
+    capture_release_ensemble(&context, random, &cells, N, |cell, draws| {
+        assert_eq!((cell, draws.len()), (received.len(), N as usize));
+        let mut sigmas = [0.0_f32; 2];
+        for (member, draw) in draws.iter().enumerate() {
+            let id = LogicalParticleId::new((cell * N as usize + member) as u64).unwrap();
+            let released = number(id, ParticlePhiloxProcess::ReleaseTurbulence);
+            assert!((draw.turbulent_velocity[2] - released[2]).abs() <= NUMBER_BOUND);
+            assert!(same_numbers(draw.first_step_numbers, number(id, transport)));
+            if member == 0 {
+                sigmas = std::array::from_fn(|k| draw.turbulent_velocity[k] / released[k]);
+                assert!(sigmas.iter().all(|sigma| *sigma > 0.0));
+            }
+            for k in 0..2 {
+                let expected = sigmas[k] * released[k];
+                assert!((draw.turbulent_velocity[k] - expected).abs() <= 1e-4 * sigmas[k]);
+            }
+        }
+        received.push(sigmas);
+    })
+    .unwrap();
+    assert_eq!(received.len(), 3);
+
+    let below = ReleaseEnsembleCell {
+        release_height_agl_m: -1.0,
+        ..cells[0]
+    };
+    let refused = capture_release_ensemble(&context, random, &[cells[0], below], N, |cell, _| {
+        assert_eq!(cell, 0);
+    });
+    assert!(matches!(
+        refused,
+        Err(ReleaseEnsembleError::Cell { cell: 1, .. })
+    ));
+    // Every batch above checks its buffers against this size. Doubling the releases doubles all but the small parts.
+    let [one, two] = [65_536, 131_072].map(super::ensemble::ReleaseEnsembleMemory::of);
+    assert_eq!(one.largest_buffer_bytes, 65_536 * 96);
+    assert!(one.peak_bytes > 2 * one.batch_storage_bytes);
+    assert!((1.99..2.0).contains(&(two.peak_bytes as f64 / one.peak_bytes as f64)));
+    for (cells, count) in [(&cells[..0], N), (&cells[..], 0)] {
+        let empty = capture_release_ensemble(&context, random, cells, count, |_, _| ());
+        assert!(matches!(empty, Err(ReleaseEnsembleError::Request(_))));
     }
 }
 

@@ -1,0 +1,153 @@
+{
+  "schema": "flexpart-gpu.original-r2-630-input-registration.v1",
+  "base_revision": "5833305b797fe90555d723f7503b0c332cec29af",
+  "reference": {
+    "version": "11.2",
+    "commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "environment": "resolute-eccodes-2.34.1",
+    "environment_manifest_sha256": "b953d1ca29f8cdda88de51522b1d336fbc8afa56cf191785415b1add2d0dad98",
+    "openmp_threads": 1,
+    "seed_contract_sha256": "61feeb3a1b764f3ac3ee79e721fcdeb44e6f6c69f626974ae7d9b13098a07fc4"
+  },
+  "requested_identities": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+  ],
+  "repeat_identity_per_case": 3,
+  "snapshot_elapsed_s": [
+    0,
+    300,
+    600,
+    900,
+    1200,
+    1500,
+    1800,
+    2100,
+    2400,
+    2700,
+    3000,
+    3300,
+    3600
+  ],
+  "cases": {
+    "PBL-STABLE-004-R2": {
+      "particles": 1000,
+      "case_path": "fixtures/corpus/cases/PBL-STABLE-004-R2.json",
+      "case_sha256": "f320acf9ff0e64e0256b3ff8275180fef4a0ee662b12eee46e687818194f993b",
+      "fortran_fixture": "fixtures/corpus/fortran/PBL-STABLE-004-R2",
+      "fortran_fixture_sha256": {
+        "AGECLASSES": "9841fc0f1d25f2658cd44e7a8d6fb6b218bb0a196e4adcb2e069d2a27e0f9b98",
+        "COMMAND": "c635aa3c330c21155ddf44cccd8e5bd6b05423cceaf302ca169aa2301fedfff1",
+        "INPUT_DERIVATION.json": "fcbcd3c227832c7ed87a74c2b8a6804b03d122d811d3e43d8231d1729294afe0",
+        "METEO.txt": "25ec602807705b366e7df55a0d326f29c3f07d63fd2d64ab84022eb308542f13",
+        "METEO_ARGS.txt": "91b0beb1be0a01f595131b2b30c0e6a32551e55c1d5cb600e946c2c033deec86",
+        "OUTGRID": "9a1ef70eca8f1b7a0baecbc09c0d9e4cfdfca23b793d98c023591ec3b9e81f56",
+        "RECEPTORS": "d4695cc54c7178b43e2c874bbef65b1d2e3fad5a70b7da3143b39fdafa9d199d",
+        "RELEASES": "cdfe5a76b2405aa152f6651be5283bba9b045534634a8e87bcc8af0ae20fd859",
+        "SPECIES/SPECIES_024": "bca206e6b79baefbad0478d0e95ae21ef50a5958ee0463df159d3d0a63386020"
+      },
+      "historical_input_receipt": "fixtures/corpus/field-evidence-673-v1/PBL-STABLE-004-R2/original-run-manifest.json",
+      "historical_input_receipt_sha256": "7539b3b4d35c25fb1269265646a17c45b8eb3f889bff4d44f9eac1c68a1c94d8",
+      "historical_run_relative_to_data_root": "Target/corpus/oracle-releases/11.2-resolute-eccodes-2.34.1/run.CGs9gNqg",
+      "expected_native_options_and_weather_sha256": {
+        "options/AGECLASSES": "9841fc0f1d25f2658cd44e7a8d6fb6b218bb0a196e4adcb2e069d2a27e0f9b98",
+        "options/COMMAND": "c635aa3c330c21155ddf44cccd8e5bd6b05423cceaf302ca169aa2301fedfff1",
+        "options/IGBP_int1.dat": "0931bb9989bf96b2cb4361118d807e7df0d0429fdec19ada4cbd9a15d9e0d124",
+        "options/OUTGRID": "9a1ef70eca8f1b7a0baecbc09c0d9e4cfdfca23b793d98c023591ec3b9e81f56",
+        "options/PARTOPTIONS": "dee3213286d2b0a53247a5c0ce7f39a73ef2ed3d18e1357149f9e56baf667109",
+        "options/RECEPTORS": "d4695cc54c7178b43e2c874bbef65b1d2e3fad5a70b7da3143b39fdafa9d199d",
+        "options/RELEASES": "cdfe5a76b2405aa152f6651be5283bba9b045534634a8e87bcc8af0ae20fd859",
+        "options/sfcdata.t": "f64072e7f7dcf0fa0bafda7662c6dbaee29f36da0f1f62f64e53778c2d2607d7",
+        "options/sfcdepo.t": "8a361624d3986b66208a1842f55a48a6fdf97c249fe5a04b3bbf48f853e2d818",
+        "options/SPECIES/SPECIES_024": "bca206e6b79baefbad0478d0e95ae21ef50a5958ee0463df159d3d0a63386020",
+        "meteo/AVAILABLE": "7d8a3ddcd94d8e6cee9bf11a46b64f47c37adb8977dbdfdcc9e199bf15124687",
+        "meteo/EN2024010100": "0744c6ac25b0787668724fdb1b80b7bd7d59d276bb55fe1a1ad0407a836431d7",
+        "meteo/EN2024010103": "5ad45897c221356c6fb9e917d1eaeba272330cd6d2fefe312ad4c8d516f6167d",
+        "meteo/meteo.json": "e6cb3a99a6ab85ad8f5f2c6525c128d1613bedbfbff82dd088450ccabf789617",
+        "pathnames": "2d7c186bf1b65d25dc4b5134e714c06e06884a20802b89eff7534667e61728be"
+      }
+    },
+    "PBL-NEUTRAL-005-R2": {
+      "particles": 500,
+      "case_path": "fixtures/corpus/cases/PBL-NEUTRAL-005-R2.json",
+      "case_sha256": "7a43a63ecdbbfa3825da8236d450836b73fb0fa7265ab6f500edd9fcf00f9cec",
+      "fortran_fixture": "fixtures/corpus/fortran/PBL-NEUTRAL-005-R2",
+      "fortran_fixture_sha256": {
+        "AGECLASSES": "9841fc0f1d25f2658cd44e7a8d6fb6b218bb0a196e4adcb2e069d2a27e0f9b98",
+        "COMMAND": "c635aa3c330c21155ddf44cccd8e5bd6b05423cceaf302ca169aa2301fedfff1",
+        "INPUT_DERIVATION.json": "c344e6ecc9e98de75e654dd7c2d75e46a4f19f99899c67fc5c1908f51dd7df2c",
+        "METEO.txt": "fb2054e4e7beb2f052a47e5fcd6a3734c392d908d7de15ec51e8d0fdffc06c96",
+        "METEO_ARGS.txt": "6f320d18f7adce3cb5aedc5ca1051a2afbde74689240b5ad280f3a1bcd1343f2",
+        "OUTGRID": "9a1ef70eca8f1b7a0baecbc09c0d9e4cfdfca23b793d98c023591ec3b9e81f56",
+        "RECEPTORS": "d4695cc54c7178b43e2c874bbef65b1d2e3fad5a70b7da3143b39fdafa9d199d",
+        "RELEASES": "789f4beaf64ae593b696b60033a15bbb24221ca0966bb7a5dcbdebb9ddfa61ea",
+        "SPECIES/SPECIES_024": "bca206e6b79baefbad0478d0e95ae21ef50a5958ee0463df159d3d0a63386020"
+      },
+      "historical_input_receipt": "fixtures/corpus/field-evidence-673-v1/PBL-NEUTRAL-005-R2/original-run-manifest.json",
+      "historical_input_receipt_sha256": "1640216acbe474d99371551ffbd76fcf7a8cc291a4777c00511995a51ea01e58",
+      "historical_run_relative_to_data_root": "Target/corpus/oracle-releases/11.2-resolute-eccodes-2.34.1/run.weqsSf7h",
+      "expected_native_options_and_weather_sha256": {
+        "options/AGECLASSES": "9841fc0f1d25f2658cd44e7a8d6fb6b218bb0a196e4adcb2e069d2a27e0f9b98",
+        "options/COMMAND": "c635aa3c330c21155ddf44cccd8e5bd6b05423cceaf302ca169aa2301fedfff1",
+        "options/IGBP_int1.dat": "0931bb9989bf96b2cb4361118d807e7df0d0429fdec19ada4cbd9a15d9e0d124",
+        "options/OUTGRID": "9a1ef70eca8f1b7a0baecbc09c0d9e4cfdfca23b793d98c023591ec3b9e81f56",
+        "options/PARTOPTIONS": "dee3213286d2b0a53247a5c0ce7f39a73ef2ed3d18e1357149f9e56baf667109",
+        "options/RECEPTORS": "d4695cc54c7178b43e2c874bbef65b1d2e3fad5a70b7da3143b39fdafa9d199d",
+        "options/RELEASES": "789f4beaf64ae593b696b60033a15bbb24221ca0966bb7a5dcbdebb9ddfa61ea",
+        "options/sfcdata.t": "f64072e7f7dcf0fa0bafda7662c6dbaee29f36da0f1f62f64e53778c2d2607d7",
+        "options/sfcdepo.t": "8a361624d3986b66208a1842f55a48a6fdf97c249fe5a04b3bbf48f853e2d818",
+        "options/SPECIES/SPECIES_024": "bca206e6b79baefbad0478d0e95ae21ef50a5958ee0463df159d3d0a63386020",
+        "meteo/AVAILABLE": "7d8a3ddcd94d8e6cee9bf11a46b64f47c37adb8977dbdfdcc9e199bf15124687",
+        "meteo/EN2024010100": "f4554975d39065fc9c8593eb73949a2c69236ea2b908ce27e63f522eb0e60719",
+        "meteo/EN2024010103": "17d76eb5d7df6dbf15475e0386d79915cbd400831088db37ad617488cf4d1590",
+        "meteo/meteo.json": "9e925c28ca1d53e276377caff13cbc700b1e9d7b4b2bf1f28da44bf1ef3493c2",
+        "pathnames": "2d7c186bf1b65d25dc4b5134e714c06e06884a20802b89eff7534667e61728be"
+      }
+    },
+    "PBL-UNSTABLE-006-R2": {
+      "particles": 1000,
+      "case_path": "fixtures/corpus/cases/PBL-UNSTABLE-006-R2.json",
+      "case_sha256": "20200218cdfe2588d30192a96c7de1df3d200568e30bfd33cec0fa22551d4398",
+      "fortran_fixture": "fixtures/corpus/fortran/PBL-UNSTABLE-006-R2",
+      "fortran_fixture_sha256": {
+        "AGECLASSES": "9841fc0f1d25f2658cd44e7a8d6fb6b218bb0a196e4adcb2e069d2a27e0f9b98",
+        "COMMAND": "c635aa3c330c21155ddf44cccd8e5bd6b05423cceaf302ca169aa2301fedfff1",
+        "INPUT_DERIVATION.json": "111fa96bfd52a7a50a2426e1bf11631dc4ee597aaa2fb5e4088a2e61b0519eee",
+        "METEO.txt": "5307292230997efe45e05fd49e459ebc9e5f0af59a879afda333547044b4c4c9",
+        "METEO_ARGS.txt": "23b59da18ac360cb5906ca1e0e032e915f22b0fb81ad1139e6c47a88f6609eaf",
+        "OUTGRID": "9a1ef70eca8f1b7a0baecbc09c0d9e4cfdfca23b793d98c023591ec3b9e81f56",
+        "RECEPTORS": "d4695cc54c7178b43e2c874bbef65b1d2e3fad5a70b7da3143b39fdafa9d199d",
+        "RELEASES": "ff4d9568da01b502f1ba43a45e95038fbc97dc63d41c2d37efbba66359ec14e7",
+        "SPECIES/SPECIES_024": "bca206e6b79baefbad0478d0e95ae21ef50a5958ee0463df159d3d0a63386020"
+      },
+      "historical_input_receipt": "fixtures/corpus/field-evidence-673-v1/PBL-UNSTABLE-006-R2/original-run-manifest.json",
+      "historical_input_receipt_sha256": "f772e70b7efd393fd297d156be7fab8d43bb0c5a4ba696c4abc02d00c8eed368",
+      "historical_run_relative_to_data_root": "Target/corpus/oracle-releases/11.2-resolute-eccodes-2.34.1/run.KCcFL5g6",
+      "expected_native_options_and_weather_sha256": {
+        "options/AGECLASSES": "9841fc0f1d25f2658cd44e7a8d6fb6b218bb0a196e4adcb2e069d2a27e0f9b98",
+        "options/COMMAND": "c635aa3c330c21155ddf44cccd8e5bd6b05423cceaf302ca169aa2301fedfff1",
+        "options/IGBP_int1.dat": "0931bb9989bf96b2cb4361118d807e7df0d0429fdec19ada4cbd9a15d9e0d124",
+        "options/OUTGRID": "9a1ef70eca8f1b7a0baecbc09c0d9e4cfdfca23b793d98c023591ec3b9e81f56",
+        "options/PARTOPTIONS": "dee3213286d2b0a53247a5c0ce7f39a73ef2ed3d18e1357149f9e56baf667109",
+        "options/RECEPTORS": "d4695cc54c7178b43e2c874bbef65b1d2e3fad5a70b7da3143b39fdafa9d199d",
+        "options/RELEASES": "ff4d9568da01b502f1ba43a45e95038fbc97dc63d41c2d37efbba66359ec14e7",
+        "options/sfcdata.t": "f64072e7f7dcf0fa0bafda7662c6dbaee29f36da0f1f62f64e53778c2d2607d7",
+        "options/sfcdepo.t": "8a361624d3986b66208a1842f55a48a6fdf97c249fe5a04b3bbf48f853e2d818",
+        "options/SPECIES/SPECIES_024": "bca206e6b79baefbad0478d0e95ae21ef50a5958ee0463df159d3d0a63386020",
+        "meteo/AVAILABLE": "7d8a3ddcd94d8e6cee9bf11a46b64f47c37adb8977dbdfdcc9e199bf15124687",
+        "meteo/EN2024010100": "d8b1963022438f5d40fe4b5bb9911db18a0075d77cf342d4a103a019cae3e4d9",
+        "meteo/EN2024010103": "a2db9b27bf3cf51ab93f65004c472b0cdd8282a10a126c6dbc6eb9a6b3917a7e",
+        "meteo/meteo.json": "e0b4ff9e55a3dccd237d5067ca819c6755cbb323717581973917509796a616d8",
+        "pathnames": "2d7c186bf1b65d25dc4b5134e714c06e06884a20802b89eff7534667e61728be"
+      }
+    }
+  }
+}

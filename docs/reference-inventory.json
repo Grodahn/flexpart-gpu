@@ -795,6 +795,25 @@
    "comparison": "Exact native concentration and repeated trace bytes, exact integer particle-time accounting, and input audit status. Original observations only."
   },
   {
+   "id": "PHYS-TURBULENCE-TIMESTEP-630-ORIGINAL-R2",
+   "title": "Registered original R2 timestep ensemble and passive observer controls (#630)",
+   "kind": "full_executable",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "docs/research/turbulence-timestep-630-original-r2-registration.md",
+    "docs/research/turbulence-timestep-630-original-r2-inputs.json",
+    "docs/research/turbulence-timestep-630-original-r2-preflight.json",
+    "docs/research/turbulence-timestep-630-original-r2-results.md",
+    "docs/research/turbulence-timestep-630-original-r2-summary.json",
+    "docs/research/turbulence-timestep-630-original-r2-native-bytes.json",
+    "scripts/turbulence/observe_original_r2_630.py",
+    "scripts/turbulence/summarize_original_r2_630.py",
+    "scripts/turbulence/verify_original_r2_full_bytes.py"
+   ],
+   "sha256": "1dcaecec6de18237e35691a6353886774f494af4976be484537f146a38f02582",
+   "comparison": "Exact registered R2 case, Fortran input and weather identities, particle and substep ledgers, all-native-file byte controls and original-only vertical metrics."
+  },
+  {
    "id": "PHYS-EXECUTION-GROUPING-825",
    "title": "Offline execution grouping estimates from the archived #630 traces (#825 part A)",
    "kind": "analytical",

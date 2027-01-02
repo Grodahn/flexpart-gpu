@@ -63,6 +63,14 @@ python scripts/evaluate/ensemble_statistics.py --candidate-index CANDIDATE_INDEX
   programs. They do not count as shared inputs of the members.
 - `paired_inputs.py` copies the files that the original read from the repository or a cache into `FOLDER/consumed`. Run it in
   the checkout that ran the original. The index and the documents need the candidate ensemble at its place.
+- Ensembles from before this option cannot be bound later. Their runs do not have the evidence among their inputs.
+
+**Shown on real runs** (2027-01-02, offline gates on Docker runs of the instrument): identities 1 and 2 of each revised PBL case
+with the two candidate members of [#520](canonical-corpus-route.md), on WARP and on the MX150. In all 12 pairs every document is
+bound, and 20 of 21 fields are equivalent. The open one is `representation_differences`, only because the
+[#744 record](input-field-evidence.md#initial-turbulent-velocities-744) is missing. The concentration files of the 12
+runs are those of the [#848 qualification](research/pbl-r2-oracle-seed-admission-848.md), byte for byte. Two members are no
+complete ensemble, so nothing was scored. A member takes about 9 s.
 
 ## Artifacts
 

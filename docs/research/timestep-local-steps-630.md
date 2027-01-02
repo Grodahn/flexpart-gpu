@@ -107,3 +107,77 @@ Without influence in a 300 s arm that stays in the layer, and therefore only rec
 - 11.2 makes a step above the layer in the rest of an interval. Production has one local step, so no rest exists.
 - Production interpolates in another order (height before time). That changes the rounding only.
 - The direction of the pair belongs to the wind of the start in production and to the sum in 11.2. Both agree for one local step.
+
+## Results
+
+Evidence level: unmodified original `advance` with prescribed fields and numbers against the forward driver on two adapters, and complete runs of the candidate alone. **No** ensemble, no comparison of
+arms and no parity claim. Files: [`device/`](../../fixtures/turbulence/timestep-local-steps-630-v1/device/); `python scripts/turbulence/timestep_local.py check` repeats every verdict below without a GPU.
+
+**Original.** 864 intervals with 5,249 local steps: six cases, nine arms, eight particles, two intervals ([`report.json`](../../fixtures/turbulence/timestep-local-steps-630-v1/report.json)).
+
+**Candidate against the original.** All rows are inside the registered bounds, and no exact rule is broken. Largest deviation as a part of its bound:
+
+| Quantity | Rows | WARP | MX150 |
+| --- | ---: | ---: | ---: |
+| Displacement east, interval | 864 | 0.541 | 0.541 |
+| Displacement north, interval | 864 | 0.110 | 0.111 |
+| Height, interval | 864 | 0.011 | 0.007 |
+| Height, earlier local steps | 4,564 | 0.011 | 0.007 |
+| Pair along, intervals and local steps | 6,113 | 0.006 | 0.024 |
+| Pair across, intervals and local steps | 6,113 | 0.005 | 0.004 |
+| `w/sigw`, intervals and local steps | 5,760 | 0.006 | 0.007 |
+
+The horizontal displacement is the difference of two stored places, divided by 300 s. The resolution of a binary32 place is most of its deviation.
+
+**Wrong rules.** Each of the eleven misses a bound by more than the registered factor 10 (table: multiple of the bound). For `start_density` the test uses three arms instead of one since its first run, where it missed by
+10.5 in arm C: an addition to the negative control, not to a bound.
+
+| Rule | WARP | MX150 |
+| --- | ---: | ---: |
+| `always_corrected` | 771 | 771 |
+| `complete_interval_above` | 4,007 | 4,007 |
+| `last_wind_direction` | 16 | 16 |
+| `never_corrected` | 1,040 | 1,040 |
+| `no_ground_mirror` | 13,215 | 13,215 |
+| `no_remaining_time` | 8,408 | 8,408 |
+| `pair_before_update` | 7,142 | 7,142 |
+| `return_to_layer` | 2,992 | 2,992 |
+| `start_density` | 29 | 29 |
+| `start_profile` | 2,762 | 2,762 |
+| `start_wind` | 2,825 | 2,825 |
+
+**Baseline and production.** With production's own random numbers, the exchange of the four rules `pair`, `vertical_wind`, `second_wind` and `ground` makes the arm equal to the unmodified production step in all 96 intervals of the
+six cases (largest deviation 0.015 on WARP and 0.010 on the MX150). So these four are the whole difference in these cases. The equality is one within rounding, not of bits, because production interpolates in another order. Without any one of them the two differ by
+more than 6,000 times a bound. The first rule is the one that the horizontal comparison of #650 found.
+
+**Random numbers.** In every arm the device draws what the host calculates at the registered address. Numbers of another arm fail, and another order of the slots gives equal bytes.
+
+**Fail closed.** 19 faults end the step: each skipped pass, skipped samplers, values that are not finite, a missing tropopause, and a result that nobody took. Another interval, a fixed X scale, deposition and an arm that is
+not registered are refused before the first step.
+
+**Complete runs.** Each of the three R2 cases ran 3,600 s with each of the nine arms on both adapters, with one realization of 1,000, 500 and 1,000 particles. All time accounts are closed, the ledger accepts every step, and a second series has equal bytes.
+
+- **No particle left the layer in these runs.** The weather of the cases is uniform, and the kernel mirrors at `h`. So they say nothing about the step above the layer. Only the rows above do.
+- Time of one run on the MX150, without the weather (0.6 s) and with the readbacks of each interval, over 54 runs: 77 to 94 ms for one local step in an interval, 90 to 118 ms for H300, 110 to 130 ms for C, 135 to 155 ms for H60 and M60, 159 to 175 ms for D, 252 to 280 ms
+  for H20. The first run of the series took 259 ms. This is no throughput: the dispatches are almost empty.
+
+## Limits
+
+- The steps above the layer have the production address, which has no arm. Two arms of a case therefore use equal numbers for their steps above the layer. The comparison has to count that or give each arm a key of its own.
+- No sorting, compaction, separated validation kernels, deposition, deterministic or backward run with an arm. The call refuses the first ones, and the backward driver has no such call. Production refuses settling velocities.
+- The adaptive proposal of 11.2 (555-572) is not here. It needs a length for each lane in the production gate and up to 300 rounds for an interval.
+- The device comparison is for the texts that `production_sha256` in each report names. After a change `check` prints a note, and the device tests have to be repeated before the arms are used.
+- Lavapipe did not run these tests. No CI job runs them; CI checks the stored reports.
+
+## Repeat
+
+```sh
+FLEXPART_GPU_LOCAL_STEPS_REPORT=<folder> cargo test --release --locked --lib local_step -- --include-ignored --nocapture --test-threads=1
+python scripts/turbulence/timestep_local.py device mx150 <folder>          # or warp
+cargo build --release --locked --features eccodes,timestep-diagnostic-630 --bin corpus-run
+target/release/corpus-run --case PBL-STABLE-004-R2 --seed-index 0 --out-dir <folder> --timestep-diagnostic-630 H60
+python scripts/turbulence/timestep_local.py runs mx150 <first folder> <second folder>
+```
+
+Each run writes `<folder>/<case>/<arm>/seed_NNN.json` (schema `flexpart-gpu.timestep-local-run.v1`) with program, adapter, dataset, key, and for the times 300 to 3,600 s the height, mass, mixing height, elapsed
+time, time above the layer, local steps and substeps of each particle in the order of the logical identity.

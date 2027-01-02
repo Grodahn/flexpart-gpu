@@ -24,8 +24,9 @@
 //! `--observe-resolved-inputs` also exports the inputs that the canonical route used in the one realization of
 //! `--seed-index`, and `--height-request REQUEST.json` adds heights that an earlier run of the same program made
 //! necessary (#151, `scripts/corpus/trajectory_heights.py`). `--canonical-weather DATASET.json` reads the dataset of
-//! the case from another place. `--build-identity` prints the revision and the build of this program, or fails if
-//! the checkout has other sources.
+//! the case from another place. `--release-ensembles FOLDER` adds the ensembles of the initial turbulent
+//! velocities to an observed run (#744, `corpus-run/release_ensemble.rs`).
+//! `--build-identity` prints the revision and the build of this program, or fails if the checkout has other sources.
 //!
 //! Usage:
 //!   cargo run --release --bin corpus-run -- --case WIND-UNI-002 --seeds 10
@@ -198,6 +199,8 @@ struct Arguments {
     canonical_weather: Option<PathBuf>,
     /// Heights that an earlier run of the same program made necessary.
     height_request: Option<PathBuf>,
+    /// New folder for the release ensembles of an observed run.
+    release_ensembles: Option<PathBuf>,
     /// Print the identity of the program instead of a run.
     build_identity: bool,
     /// Diagnostic arm of #630 instead of the production time loop. Only a build for it has the option.
@@ -214,6 +217,7 @@ fn parse_args() -> Arguments {
     let mut route = None;
     let mut canonical_weather = None;
     let mut height_request = None;
+    let mut release_ensembles = None;
     #[cfg(all(feature = "eccodes", feature = "timestep-diagnostic-630"))]
     let mut timestep_arm = None;
     let mut seeds: Option<usize> = None;
@@ -242,6 +246,10 @@ fn parse_args() -> Arguments {
             "--height-request" => {
                 let value = args.next().expect("--height-request needs a value");
                 height_request = Some(PathBuf::from(value));
+            }
+            "--release-ensembles" => {
+                let value = args.next().expect("--release-ensembles needs a value");
+                release_ensembles = Some(PathBuf::from(value));
             }
             #[cfg(all(feature = "eccodes", feature = "timestep-diagnostic-630"))]
             "--timestep-diagnostic-630" => {
@@ -295,6 +303,7 @@ fn parse_args() -> Arguments {
         route,
         canonical_weather,
         height_request,
+        release_ensembles,
         build_identity,
         #[cfg(all(feature = "eccodes", feature = "timestep-diagnostic-630"))]
         timestep_arm,
@@ -1368,6 +1377,8 @@ fn select_routes(arguments: &Arguments, registration: &Registration) -> Result<V
         }
     } else if arguments.height_request.is_some() {
         return Err("--height-request needs --observe-resolved-inputs".into());
+    } else if arguments.release_ensembles.is_some() {
+        return Err("--release-ensembles needs --observe-resolved-inputs".into());
     }
     if arguments.seed_index.is_some() && arguments.seeds.is_some() {
         return Err("--seed-index excludes --seeds".into());
@@ -1413,6 +1424,7 @@ fn run_canonical_case(
         out_dir: &arguments.out_dir,
         is_observed: arguments.observe_resolved_inputs,
         height_request: arguments.height_request.as_deref(),
+        release_ensembles: arguments.release_ensembles.as_deref(),
     };
     #[cfg(all(feature = "eccodes", feature = "timestep-diagnostic-630"))]
     if let Some(arm) = arguments.timestep_arm {

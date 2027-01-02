@@ -36,7 +36,9 @@ pub(in super::super) fn run(
     arm: LocalStepArm,
 ) -> Result<PathBuf> {
     ensure!(
-        !request.is_observed && request.height_request.is_none(),
+        !request.is_observed
+            && request.height_request.is_none()
+            && request.release_ensembles.is_none(),
         "a diagnostic arm has no observed inputs"
     );
     super::validate_candidate_runner_support(request.case_id, request.manifest)

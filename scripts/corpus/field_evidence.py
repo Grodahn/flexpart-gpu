@@ -19,7 +19,8 @@ for each named field on the artifacts themselves. Requirements: docs/input-field
 * The evidence of the original comes from the pristine program. The scored original is that program, or its registered
   seed instrument (``seeded_original.py``, #151).
 * Only the initial turbulent velocities may be equal in distribution instead, by the rule of #650
-  (``release_distribution.py``, #744).
+  (``release_distribution.py``, #744). A scored pair also needs an ensemble from the random state of each of its two
+  runs (``scored_release.py``).
 * A limitation that the case names blocks a record, unless the record names the registration of #520 and holds the
   evidence that it demands (``limitation_resolutions.py``).
 
@@ -42,6 +43,7 @@ import oracle_reference  # noqa: E402
 import pbl_case_inputs as inputs  # noqa: E402
 import release_distribution as distribution  # noqa: E402
 import run_provenance as provenance  # noqa: E402
+import scored_release  # noqa: E402
 from corpus import seeded_original  # noqa: E402
 import surface_wind_rule  # noqa: E402
 import validation_case_schema as schemas  # noqa: E402
@@ -78,11 +80,13 @@ ARTIFACTS = {
 # too), and the artifacts for the initial velocities. A record that names one of the last needs all of them.
 ROUNDING_RULES = {**density_pair.FIXED_PATHS, **surface_wind_rule.FIXED_PATHS}
 OPTIONAL = {DOMAIN: (RECEIPT,), VERTICAL: (RECEIPT, density_pair.RULE, surface_wind_rule.WIND), CANDIDATE: (RECEIPT, *ROUNDING_RULES),
-            REPRESENTATION: (RECEIPT, *ROUNDING_RULES, *distribution.ARTIFACTS, limitation_resolutions.RULE)}
+            REPRESENTATION: (RECEIPT, *ROUNDING_RULES, *distribution.ARTIFACTS, *scored_release.ARTIFACTS,
+                             limitation_resolutions.RULE)}
 # The checks of #151 read their rules from these files, so a record cannot bring other ones.
 FIXED_PATHS = {"registration": inputs.FIXTURE / "registration.json",
                "comparison_rule": inputs.pbl.FIXTURE / "registration.json",
-               **ROUNDING_RULES, **distribution.FIXED_PATHS, **limitation_resolutions.FIXED_PATHS}
+               **ROUNDING_RULES, **distribution.FIXED_PATHS, **scored_release.FIXED_PATHS,
+               **limitation_resolutions.FIXED_PATHS}
 
 # What advection and turbulence read. SURFACE maps the case name to the name in the #151 observation.
 SURFACE = {name: key for key, name in inputs.DERIVED.items()}
@@ -520,11 +524,13 @@ class Evidence:
             self.uniform(document)
             show(document["release_state"]["count"] == case["release"]["particle_count"], f"{side}: incomplete release state")
             states.append(document["release_state"]["turbulent_velocity_sha256"])
-        if set(distribution.ARTIFACTS) & set(self.record["artifacts"]):
+        if {*distribution.ARTIFACTS, *scored_release.ARTIFACTS} & set(self.record["artifacts"]):
             # The steps of one run have one release state, and the ensembles do not depend on the step.
             state = self.resolved("candidate")["release_state"]["turbulent_velocity_sha256"]
             if state not in self.starts:
                 self.starts[state] = distribution.check(self, bind, show)
+                if self.producers is not None:
+                    self.starts[state] += f"; {scored_release.check(self, bind, show)}"
             start = self.starts[state]
         else:
             show(states[0] == states[1], "the particles start with other turbulent velocities")

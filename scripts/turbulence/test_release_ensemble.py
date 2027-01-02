@@ -27,6 +27,28 @@ class ReleaseEnsemble(unittest.TestCase):
         self.assertTrue(result["ensemble"]["passes"])
         self.assertEqual(result["profile"]["rows_that_differ_from_the_crosswalk"], [])
 
+    def test_rows_that_repeat_or_belong_to_no_cell_are_refused(self):
+        lines = (release.FIXTURE / "output.txt").read_text(encoding="utf-8").splitlines()
+        first = {kind: next(i for i, line in enumerate(lines) if line.startswith(f"{kind} ")) for kind in ("T", "G", "E", "D", "F")}
+        cell = first["E"]
+        zero = "F " + " ".join(["0" * 16] * 9)
+        for name, reason, changed in (
+                ("T", "repeated row: T", [*lines[:first["T"]], lines[first["T"]], *lines[first["T"]:]]),
+                ("G", "repeated row: G", [*lines[:first["G"]], lines[first["G"]], *lines[first["G"]:]]),
+                ("G later", "repeated row: G", [*lines, lines[first["G"]]]),
+                ("E later", "repeated row: E", [*lines, lines[cell]]),
+                ("D", "repeated row: D", [*lines, lines[first["D"]]]),
+                ("failing F first", "repeated row: F", [*lines[:first["F"]], zero, *lines[first["F"]:]]),
+                ("classes of another cell", "unexpected class row", [*lines[:cell + 1], lines[cell + 1].replace("EB 1", "EB 2"), *lines[cell + 2:]]),
+                ("classes without a cell", "unexpected class row", [*lines, lines[cell + 1]]),
+                ("fourth component", "unexpected class row", [*lines[:cell + 4], lines[cell + 3].replace("EB 1 3", "EB 1 4"), *lines[cell + 4:]]),
+                ("component twice", "unexpected class row", [*lines[:cell + 2], lines[cell + 1], *lines[cell + 2:]]),
+                ("class missing", "unexpected class row", [*lines[:cell + 1], lines[cell + 1].rsplit(" ", 1)[0], *lines[cell + 2:]]),
+                ("longer sums", "another length", [*lines[:cell], lines[cell] + " " + "0" * 16, *lines[cell + 1:]])):
+            with self.subTest(name), self.assertRaisesRegex(ValueError, reason):
+                release.parse_original(changed)
+        self.assertEqual(release.parse_original(lines), self.original)
+
     def test_a_changed_report_is_stale(self):
         report = release.load(release.FIXTURE / "report.json")
         self.assertTrue(release.agree(report, copy.deepcopy(report)))

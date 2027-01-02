@@ -146,6 +146,10 @@ pub use preflight::{
     GpuPreflightError, GpuPreflightOptions, GpuPreflightRecord, GpuPreflightReport,
     GpuSmokeTestEvidence, GPU_PREFLIGHT_SCHEMA_ID, GPU_PREFLIGHT_SCHEMA_VERSION,
 };
+pub use release_turbulence::ensemble::{
+    capture_release_ensemble, ReleaseDraw, ReleaseEnsembleCell, ReleaseEnsembleError,
+    ReleaseEnsembleMemory, ReleaseRandomState,
+};
 pub use rng::{sample_philox_uniform4_gpu, GpuPhiloxError, PhiloxUniformBlock};
 pub use settling::{
     build_settling_gpu_row, compute_settling_velocities_gpu, create_settling_output_buffer,

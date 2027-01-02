@@ -73,7 +73,7 @@ nothing about another one. One run of the original can serve many realizations.
 The evidence exists before the scored run, because it is an input of that run.
 
 ```bash
-# Plain, discovery and observation run of each realization
+# Plain, discovery and observation run of each realization; the last one also writes the release ensembles of #744
 python scripts/corpus/trajectory_heights.py run --program PROGRAM --case CASE --seed-index 0 --output EVIDENCE/seed_000
 # Check them and write EVIDENCE/seed_000/CASE.record.json; --original, if the trajectories need new heights of the original
 python scripts/corpus/trajectory_heights.py record EVIDENCE/seed_000
@@ -123,7 +123,7 @@ Three realizations in one process need 2.1 to 2.5 s on the MX150, one needs 1.9 
 
 - The evidence has to exist before the original runs, because it is among its inputs. New evidence of a candidate therefore needs [new runs of the original](oracle-ensembles.md#members-for-scored-pairs).
 - The registration names one route and the time step of the case. A run with another local step, such as the arms of [#630](research/timestep-comparison-score-630.md), gets no input evidence from it.
-- The #744 record of each case. Without it the limitation `INITIAL_TURBULENT_STATE` stays open.
+- The final [release ensembles](input-field-evidence.md#random-states-of-the-scored-runs) of each realization, on the revision of the final runs. The tools exist.
 - `physics_profile_sha256` is version 1, which the cases name (#682).
 - Crates are identified by `Cargo.lock` only. Shared system libraries, such as ecCodes, are not identified at all. A wrongly decoded weather would change the exported inputs, which the gate compares with the original.
 - Whoever can write the files and all their hashes can forge them. See [the bound](research/trajectory-heights-151.md#a-forged-value).

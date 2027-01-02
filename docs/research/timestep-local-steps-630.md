@@ -105,6 +105,18 @@ This order is an open obligation of #630 for production: in the registered compa
 So the loop follows 11.2. The test `test_local_steps_move_with_the_new_pair` counts it with the registered bound of the displacement in all intervals that start in the layer, once with this order and once with the
 pair before each local step. The rule was written before its first run: the first has to meet the bound in all intervals, the second has to miss it in every arm.
 
+| Order, intervals that start in the layer | Baseline | A | B | C | D | H300 | H60 | H20 | M60 | All |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| New pair (loop of the arms), met | 76 | 76 | 77 | 77 | 77 | 76 | 77 | 76 | 73 | **685 of 685** |
+| Pair before the step (order of production), met | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | **1 of 685** |
+
+WARP and the MX150 give the same counts. The second proof uses unchanged production: if the arm Baseline has the other three rules of production but the new pair, it differs from production in the horizontal displacement only (up to 8,263
+times the bound). Height, pair and `w/sigw` stay within 0.01 of their bounds.
+
+- **This proves** that the loop has the order of 11.2, and that this order with the unchanged production kernels gives the horizontal displacement of the original within the registered bound, in every arm.
+- **This does not prove** anything about the production route. It still moves a particle with the pair from before the step, in every turbulent run, and the obligation of #630 stays open for it. It does not show the effect on an ensemble either.
+- A repair of production needs more than the pair: without the second wind at the reached height (`second_wind` below) the displacement still misses by up to 6,621 times the bound, if the mean wind changes with height or time.
+
 ## Differences between production and 11.2
 
 They are known rules of production and **not changed** here. The arm `Baseline` (300 s, four substeps) follows 11.2 and therefore does not equal production.
@@ -161,7 +173,7 @@ The horizontal displacement is the difference of two stored places, divided by 3
 | `start_wind` | 2,825 | 2,825 |
 
 **Baseline and production.** With production's own random numbers, the exchange of the four rules `pair`, `vertical_wind`, `second_wind` and `ground` makes the arm equal to the unmodified production step in all 96 intervals of the
-six cases (largest deviation 0.015 on WARP and 0.010 on the MX150). So these four are the whole difference in these cases. The equality is one within rounding, not of bits, because production interpolates in another order. Without any one of them the two differ by
+six cases (largest deviation 0.015 on WARP and 0.010 on the MX150). So these four are the whole difference in these cases. The equality is one within rounding, not of bits: production interpolates in another order, and the arm moves the particle with a mean velocity. Without any one of them the two differ by
 more than 6,000 times a bound. The first rule is the one that the horizontal comparison of #650 found.
 
 **Random numbers.** In every arm the device draws what the host calculates at the registered address. Numbers of another arm fail, and another order of the slots gives equal bytes.
@@ -172,8 +184,12 @@ not registered are refused before the first step.
 **Complete runs.** Each of the three R2 cases ran 3,600 s with each of the nine arms on both adapters, with one realization of 1,000, 500 and 1,000 particles. All time accounts are closed, the ledger accepts every step, and a second series has equal bytes.
 
 - **No particle left the layer in these runs.** The weather of the cases is uniform, and the kernel mirrors at `h`. So they say nothing about the step above the layer. Only the rows above do.
+- The runs are of commit `0e9115d6` (MX150) and `9fd929fc` (WARP), whose programs have the same sources of the run. After the merge of main with #854 one more series on the MX150 gave the same bytes, apart from the identity of the program.
 - Time of one run on the MX150, without the weather (0.6 s) and with the readbacks of each interval, over 54 runs: 77 to 94 ms for one local step in an interval, 90 to 118 ms for H300, 110 to 130 ms for C, 135 to 155 ms for H60 and M60, 159 to 175 ms for D, 252 to 280 ms
   for H20. The first run of the series took 259 ms. This is no throughput: the dispatches are almost empty.
+
+**Production unchanged.** The canonical `corpus-run` of `d9bc6113` and of this branch (`9fd929fc`, without the feature) gave the same values for all three cases on WARP and the MX150: particles, ledger, plan and receipt. Only the revision and the hashes of
+program and sources differ.
 
 ## Limits
 

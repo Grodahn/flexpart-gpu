@@ -873,6 +873,19 @@
    "comparison": "Exact raw bytes for regeneration. One local step within the registered #62 tolerance. Rules in registration.json; no comparison between arms and no parity verdict."
   },
   {
+   "id": "PHYS-TIMESTEP-LOCAL-STEPS-630",
+   "title": "Fixed local steps with profiles, mean vertical wind, density gradient and the rest of an interval above the layer, from the unmodified advance, and device reports of the diagnostic run (#630)",
+   "kind": "direct_routine_oracle",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "scripts/turbulence/timestep_local_oracle.f90",
+    "scripts/turbulence/timestep_local_oracle.sh",
+    "fixtures/turbulence/timestep-local-steps-630-v1/"
+   ],
+   "sha256": "8cdd78b7a8d8052e8c67a3138cfb3422bbb36e88a16c92e9d61fe673ed2b83fe",
+   "comparison": "Exact raw bytes for regeneration. Each local step and interval within the rules of registration.json; no comparison between arms and no parity verdict."
+  },
+  {
    "id": "PHYS-DENSITY-GRADIENT-625",
    "title": "Air density, vertical density gradient and their particle interpolation on FLEXPART 11.2",
    "kind": "direct_routine_oracle",

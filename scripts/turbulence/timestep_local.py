@@ -8,6 +8,7 @@ without Docker and without a GPU. There is no comparison of arms here.
 """
 
 import argparse
+import hashlib
 import json
 from pathlib import Path
 import random
@@ -147,6 +148,11 @@ EXCHANGES = ("pair", "vertical_wind", "second_wind", "ground")
 REJECTION = 10.0
 
 
+def text_sha256(path):
+    """Hash of a source with LF, as the device test names it. A checkout may have CRLF."""
+    return hashlib.sha256((ROOT / path).read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+
+
 def check_device(name, reports, registration, counts):
     """Repeat the verdict of one adapter from its three reports."""
     backend, device_type = DEVICES[name]
@@ -157,9 +163,9 @@ def check_device(name, reports, registration, counts):
         adapter = document["adapter"]
         require((adapter["backend"], adapter["device_type"]) == (backend, device_type), f"{label}: adapter {adapter}")
         for path, digest in document["sha256"].items():
-            require(sha256(ROOT / path) == digest, f"{label}: {path} changed after the device run")
+            require(text_sha256(path) == digest, f"{label}: {path} changed after the device run")
         for path, digest in document["production_sha256"].items():
-            if sha256(ROOT / path) != digest:
+            if text_sha256(path) != digest:
                 print(f"note: {path} changed after the device run of {label}, repeat it before the arms are used")
 
     def worst(summary):
@@ -277,7 +283,7 @@ def check():
     require((FIXTURE / "input.txt").read_bytes() == input_text(registration).encode(), "input.txt is stale")
     receipt = load(FIXTURE / "oracle.json")
     for name, digest in receipt["sha256"].items():
-        require(sha256(ROOT / name) == digest, f"{name} changed after the original run")
+        require(text_sha256(name) == digest, f"{name} changed after the original run")
     reference = receipt["view"]["reference"]
     require(reference["pinned_commit"] == registration["reference"]["commit"], "original of another commit")
     probe.require_committed_build(receipt["view"], reference["environment"])

@@ -18,7 +18,7 @@ release block. The standard workload of #625 runs again.
 
 **Validation**: [original rows of the release and of the first steps in both drivers, with the registered wrong rules](research/release-above-layer-650.md#results). One
 registered comparison is not met: the horizontal displacement of the steps in the layer (0 of 144). Each such step uses the turbulent pair
-from before the step. This obligation is open. No ensemble and no parity claim.
+from before the step. This obligation is open and belongs to #630. No ensemble and no parity claim.
 
 ## Turbulence above the boundary layer (#643)
 

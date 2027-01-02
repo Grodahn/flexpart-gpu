@@ -84,8 +84,9 @@ with the pair that the step has just made. The candidate moves it with the pair 
 The registration is unchanged. After this result the test got another check for these steps: the displacement must be that of the pair before the step. This
 describes the candidate. It is no agreement with 11.2. The test also expects 0 of 144 for the original comparison, so it fails as soon as the order changes.
 
-**The obligation is open.** The maintainer has not decided yet what happens to it. The [device records](../../fixtures/turbulence/release-above-650-v1/device.json) of both adapters have
-the two values of every step, and the [report](../../fixtures/turbulence/release-above-650-v1/report.json) gives the status `NOT_MET` with the registered tolerance and the owner `open`.
+**The obligation is open and belongs to [#630](https://github.com/Grodahn/flexpart-gpu/issues/630)**, by decision of the maintainer of 2027-01-02
+([addendum 2](../../fixtures/turbulence/release-above-650-v1/registration-addendum-2.json)). Rule and tolerance are unchanged, and the verdict stays NOT MET until all 144 steps are accepted. The [device records](../../fixtures/turbulence/release-above-650-v1/device.json) of both adapters have
+the two values of every step, and the [report](../../fixtures/turbulence/release-above-650-v1/report.json) gives the status `NOT_MET` with the registered tolerance and the owner.
 
 ### Runs on native weather
 
@@ -103,7 +104,7 @@ compaction mode (the reports of the last two against `0dd6726b`).
 
 | Limit | Owner |
 | --- | --- |
-| **The registered horizontal displacement in the layer is not met.** It uses the pair before the step | open |
+| **The registered horizontal displacement in the layer is not met.** It uses the pair before the step | open, [#630](https://github.com/Grodahn/flexpart-gpu/issues/630) |
 | The proposal of the first step is not stored | [#630](https://github.com/Grodahn/flexpart-gpu/issues/630) |
 | Backward receptors with turbulence are refused in production. The backward rows use the driver with prescribed starts | [#113](https://github.com/Grodahn/flexpart-gpu/issues/113) |
 | A refused release and another refusal of the same step have one error. An own word in the run status does not exist | not planned |

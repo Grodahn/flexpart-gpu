@@ -285,6 +285,16 @@ def in_layer_velocities(registration, original):
     return values
 
 
+def open_obligation():
+    """Addendum 2: who owns the comparison that is not met. Its rule, tolerance and result must be the registered ones."""
+    addendum = load(FIXTURE / "registration-addendum-2.json")
+    require(addendum["amends"]["sha256"] == sha256(FIXTURE / "registration.json"), "addendum 2 belongs to another registration")
+    require(tuple(addendum["tolerance"].values()) == VELOCITY, "addendum 2 has another tolerance")
+    require(addendum["result"] == {"steps": 144, "accepted": 0, "verdict": "NOT_MET"}, "addendum 2 has another result")
+    require(addendum["disposition"]["state"] == "open", "the obligation is not open")
+    return addendum
+
+
 def audit_device(registration, original, records):
     """The identity of every record, and the verdict of the unmet comparison from its stored values."""
     receipt, results = load(FIXTURE / "oracle.json"), []
@@ -313,7 +323,7 @@ def audit_device(registration, original, records):
         policy = row["evidence"]["comparison"]["policy"]
         require((policy["absolute_tolerance"], policy["relative_tolerance"]) == VELOCITY, f"{name}: another tolerance")
         require(row["accepted"] == accepted < len(steps), f"{name}: number of accepted steps")
-        require((row["status"], row["owner"]) == ("NOT_MET", "open"), f"{name}: disposition")
+        require((row["status"], row["owner"]) == ("NOT_MET", open_obligation()["disposition"]["owner"]), f"{name}: disposition")
         results.append({"case_id": name, "adapter": adapter["name"], "backend": adapter["backend"],
                         "candidate_revision": row["evidence"]["candidate"]["revision"],
                         "steps": len(steps), "accepted": accepted,
@@ -332,7 +342,7 @@ def report():
     require(all(controls.values()), f"a wrong rule passed: {controls}")
     unmet = {"rule": "candidate_rules/first_steps: in the layer, horizontal displacement as a velocity",
              "tolerance": {"absolute_m_s": VELOCITY[0], "relative": VELOCITY[1]},
-             "status": "NOT_MET", "owner": "open",
+             "status": "NOT_MET", "obligation": open_obligation()["disposition"],
              "results": audit_device(registration, original, load(FIXTURE / "device.json"))}
     return {"schema": SCHEMA, "claim": "Original values and the registered questions, and the registered candidate "
                                        "comparison that is not met. No parity verdict.",

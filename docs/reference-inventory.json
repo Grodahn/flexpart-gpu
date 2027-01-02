@@ -972,8 +972,8 @@
     "scripts/turbulence/release_above_oracle.sh",
     "fixtures/turbulence/release-above-650-v1/"
    ],
-   "sha256": "fb3fc463cfd95b9d02015f70f9e8fe3327980e0fa37ae6b684abbccd279cfa45",
-   "comparison": "Exact raw bytes for regeneration; binary32 replay and candidate rules in registration.json. device.json has the paired records of two adapters. report.json states the registered comparison that is not met (owner open)."
+   "sha256": "5a46aca4800cc42a385bc0d6fd7e6f6405f960a046b1d525aa754cefa8cd1adb",
+   "comparison": "Exact raw bytes for regeneration; binary32 replay and candidate rules in registration.json. device.json has the paired records of two adapters. report.json states the registered comparison that is not met (open, #630)."
   },
   {
    "id": "PHYS-TURBULENT-X-743",

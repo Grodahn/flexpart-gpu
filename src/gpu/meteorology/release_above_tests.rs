@@ -256,7 +256,7 @@ fn write_not_met(name: &str, steps: &Steps, adapter: &GpuAdapterEvidence) {
     assert!(evidence.require_paired_pass().is_err());
     let record = serde_json::json!({
         "status": "NOT_MET",
-        "owner": "open",
+        "owner": "#630",
         "rule": "registration.json, candidate_rules/first_steps: horizontal displacement in the layer as a velocity",
         "steps": steps.displaced[0].len() / 2,
         "accepted": steps.displaced_as_original,

@@ -228,11 +228,10 @@ fn test_standard_run_completes_and_repeats_on_native_files() {
     assert_eq!(receipt["weather"]["pbl_derivations"], STAMPS.len());
     assert_eq!(receipt["final_state"]["particles"], PARTICLES);
     assert_eq!(receipt["missing_physics"], missing_physics());
-    let release = json!({"part": "release_above_the_boundary_layer",
-        "owner": "#643", "status": "missing"});
+    let mesoscale = json!({"part": "mesoscale_turbulence", "owner": "#763", "status": "missing"});
     let parts = receipt["missing_physics"]["parts"].as_array();
     assert!(
-        parts.expect("list").contains(&release),
+        parts.expect("list").contains(&mesoscale),
         "the receipt says it"
     );
     for name in ["particles.bin", "ledger.json"] {

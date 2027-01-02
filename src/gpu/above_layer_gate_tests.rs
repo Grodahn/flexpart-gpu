@@ -397,6 +397,22 @@ fn text_sha256(text: &str) -> String {
     crate::content_digest::sha256_hex(text.replace("\r\n", "\n").as_bytes())
 }
 
+/// Digest of the program that wrote the stored rows `output` of the fixture file `name`.
+///
+/// It is the driver that links the original routines. The complete original program of the same build has
+/// its own digest in the receipt and did not write these rows.
+pub(crate) fn rows_program_sha256(receipt: &str, name: &str, output: &str) -> String {
+    let receipt: serde_json::Value = serde_json::from_str(receipt).unwrap();
+    let digests = receipt["driver_executable_sha256"].as_array().unwrap();
+    assert!(digests.len() == 2 && digests[0] == digests[1], "{name}");
+    assert_ne!(
+        digests[0], receipt["view"]["build"]["oracle_executable_sha256"],
+        "{name}"
+    );
+    assert_eq!(receipt["sha256"][name], text_sha256(output), "{name}");
+    digests[0].as_str().unwrap().into()
+}
+
 /// The record of one component of all rows that the generic rule can compare.
 fn write_evidence(ctx: &GpuContext, component: usize, rows: &[Row], velocities: &[[f32; 3]]) {
     let (name, rule) = [
@@ -415,8 +431,7 @@ fn write_evidence(ctx: &GpuContext, component: usize, rows: &[Row], velocities: 
     let candidate: Vec<_> = compared()
         .map(|(_, velocity)| f64::from(velocity[component]))
         .collect();
-    let receipt: serde_json::Value = serde_json::from_str(RECEIPT).unwrap();
-    let executable = &receipt["view"]["build"]["oracle_executable_sha256"];
+    let rows_file = "fixtures/turbulence/above-pbl-643-v1/output.txt";
     let revision = std::process::Command::new("git")
         .args(["rev-parse", "HEAD"])
         .output()
@@ -440,7 +455,7 @@ fn write_evidence(ctx: &GpuContext, component: usize, rows: &[Row], velocities: 
         oracle: Some(PinnedOracleEvidence {
             implementation_id: "FLEXPART 11.2 turbulence_above_pbl".into(),
             revision: "d511c8cf8877a7fd1e57c48308706d0930687a62".into(),
-            executable_sha256: executable.as_str().expect("original build").into(),
+            executable_sha256: rows_program_sha256(RECEIPT, rows_file, OUTPUT),
             output_sha256: text_sha256(OUTPUT),
         }),
         comparison: compare_finite_values(
@@ -555,7 +570,7 @@ fn gate_sample(ctx: &GpuContext, rule: Option<(&'static str, &'static str)>) -> 
 }
 
 /// Largest distance of a mean from its expectation in standard errors that the sample gives.
-fn standard_errors(values: impl Iterator<Item = f64> + Clone, expected: f64) -> f64 {
+pub(crate) fn standard_errors(values: impl Iterator<Item = f64> + Clone, expected: f64) -> f64 {
     let count = f64::from(PARTICLES);
     let mean = values.clone().sum::<f64>() / count;
     let variance = values.map(|value| (value - mean).powi(2)).sum::<f64>() / (count - 1.0);
@@ -563,7 +578,7 @@ fn standard_errors(values: impl Iterator<Item = f64> + Clone, expected: f64) -> 
 }
 
 /// Variance of a normal number that is limited to three standard deviations.
-fn limited_variance() -> f64 {
+pub(crate) fn limited_variance() -> f64 {
     let density = (-4.5_f64).exp() / (2.0 * std::f64::consts::PI).sqrt();
     // 1 - Phi(3).
     let tail = 1.349_898_031_630_094_5e-3;

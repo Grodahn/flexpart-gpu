@@ -81,6 +81,7 @@ ROUTINE_OUTPUTS = {
     "density-drift": [("fixtures/turbulence/density-drift-625-v1/output", "output")],
     "release-state": [("fixtures/turbulence/release-state-635-v1/output.txt", "output.txt")],
     "release-ensemble": [("fixtures/turbulence/release-ensemble-650-v1/output.txt", "output.txt")],
+    "release-above": [("fixtures/turbulence/release-above-650-v1/output.txt", "output.txt")],
     "timestep-route": [("fixtures/turbulence/timestep-route-630-v1/output.txt", "output.txt")],
     "turbulence-boundary": [("fixtures/turbulence/vertical-boundaries-62-v1/output.txt", "output.txt")],
     "zero-surface-stress": [("fixtures/turbulence/zero-surface-stress-649-v1/output", "output")],
@@ -259,6 +260,10 @@ def run_above_pbl(work, _checkout):
     routine_probe(work, "above-pbl", ["bash", f"{SCRIPTS}/turbulence/above_pbl_oracle.sh"])
 
 
+def run_release_above(work, _checkout):
+    routine_probe(work, "release-above", ["bash", f"{SCRIPTS}/turbulence/release_above_oracle.sh"])
+
+
 def run_turbulent_x(work, _checkout):
     routine_probe(work, "turbulent-x", ["bash", f"{SCRIPTS}/turbulence/turbulent_x_oracle.sh"])
 
@@ -280,6 +285,7 @@ GROUPS = {"met-a": run_met_a, "met-b": run_met_b, "met-c": run_met_c, "darain": 
           "turbulence-substep": run_turbulence_substep, "normal-limit": run_normal_limit, "density-gradient": run_density_gradient,
           "density-drift": run_density_drift,
           "release-state": run_release_state, "release-ensemble": run_release_ensemble,
+          "release-above": run_release_above,
           "timestep-route": run_timestep_route,
           "turbulence-boundary": run_turbulence_boundary, "zero-surface-stress": run_zero_surface_stress,
           "convective-pbl": run_convective_pbl, "above-pbl": run_above_pbl, "turbulent-x": run_turbulent_x, "wind-frame": run_wind_frame,

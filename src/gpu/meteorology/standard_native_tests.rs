@@ -786,11 +786,8 @@ fn test_standard_native_admission_leaves_the_deterministic_run_unchanged() {
     assert!(equal, "the particles differ");
 }
 
-/// Compare motion driven by both newly initialized and carried pairs over two weather brackets.
-#[test]
-fn test_standard_native_release_turbulence_precedes_first_displacement() {
-    const HORIZONTAL_SCALE: f32 = 1.0e-6;
-    let ctx = device();
+/// Weather with 3 m/s to the east and 4 m/s to the north.
+fn uniform_wind_snapshots() -> Vec<Snapshot> {
     let mut snapshots = snapshots();
     for snapshot in &mut snapshots {
         for (field, speed) in [
@@ -802,6 +799,14 @@ fn test_standard_native_release_turbulence_precedes_first_displacement() {
             field_mut(snapshot, field).values.fill(speed);
         }
     }
+    snapshots
+}
+
+/// Compare motion driven by both newly initialized and carried pairs over two weather brackets.
+#[test]
+fn test_standard_native_release_turbulence_precedes_first_displacement() {
+    const HORIZONTAL_SCALE: f32 = 1.0e-6;
+    let ctx = device();
     let inputs = [0, STEP, SPAN_SECONDS].map(|offset| {
         let instant = timestamp(offset);
         format!(
@@ -819,7 +824,9 @@ fn test_standard_native_release_turbulence_precedes_first_displacement() {
             ..crate::physics::VelocityToGridScale::IDENTITY
         },
     );
-    let stream = stream(&ctx, snapshots).with_pbl_surface().unwrap();
+    let stream = stream(&ctx, uniform_wind_snapshots())
+        .with_pbl_surface()
+        .unwrap();
     let mut stream = pollster::block_on(stream.with_air_density()).unwrap();
     let forcing = ForwardStepForcing::default();
     let mut prior = vec![<crate::particles::Particle as bytemuck::Zeroable>::zeroed(); PARTICLES];
@@ -924,20 +931,25 @@ struct DrivenStep {
     particles: Vec<crate::particles::Particle>,
 }
 
-/// The complete run on the weather stream, with the closing boundary.
+/// The complete run on the weather stream with a declared tropopause, and the closing boundary.
 fn drive(
     driver: &mut ForwardTimeLoopDriver,
     ctx: &Arc<GpuContext>,
+    weather: Vec<Snapshot>,
     mut each: impl FnMut(&ForwardTimeLoopDriver, DrivenStep),
 ) {
-    let stream = stream(ctx, snapshots()).with_pbl_surface().unwrap();
+    let stream = stream(ctx, weather).with_pbl_surface().unwrap();
     let mut stream = pollster::block_on(stream.with_air_density()).unwrap();
     let forcing = ForwardStepForcing::default();
     while let Some(bracket) = pollster::block_on(stream.next_bracket()).unwrap() {
         let last = bracket.analyses()[1].epoch();
         let mut slot = CanonicalMeteorologySlot::default();
+        // The synthetic columns have none.
+        let tropopause = (&[8_000.0_f32; CELLS][..], &[2_u32; CELLS][..]);
+        let source = bracket.canonical().unwrap();
+        let source = source.with_test_tropopause(ctx, [tropopause; 2]);
         let prepared = driver
-            .prepare_canonical_meteorology(bracket.canonical().unwrap(), &mut slot)
+            .prepare_canonical_meteorology(source, &mut slot)
             .unwrap();
         let owners = Arc::clone(prepared.resources());
         drop(prepared);
@@ -1006,7 +1018,7 @@ fn test_standard_native_release_turbulence_uses_its_analyses_and_addresses() {
         TEST_LANE_RULE.set(None);
         let (mut states, mut released, mut transported) = (Vec::new(), 0, 0);
         let mut has_fused_kernel = true;
-        drive(&mut driver, &ctx, |driver, step| {
+        drive(&mut driver, &ctx, snapshots(), |driver, step| {
             states.extend(step.particles.iter().map(|p| {
                 let floats = [p.pos_x, p.pos_y, p.pos_z, p.turb_u, p.turb_v, p.turb_w];
                 (floats.map(f32::to_bits), p.cbt, p.logical_identity())
@@ -1095,7 +1107,7 @@ fn test_standard_native_release_turbulence_leaves_the_last_boundary_uninitialize
         no_horizontal_motion(),
     );
     let (mut released, mut at_the_end) = (0, 0);
-    drive(&mut driver, &ctx, |driver, step| {
+    drive(&mut driver, &ctx, snapshots(), |driver, step| {
         released += step.payload.len();
         for particle in &step.payload {
             let velocity = [particle.turb_u, particle.turb_v, particle.turb_w];
@@ -1207,13 +1219,129 @@ fn test_standard_native_release_turbulence_refuses_missing_inputs() {
     assert!(particles.iter().all(|particle| !particle.is_active()));
 }
 
-/// A release above the mixing height ends the run, moves no resident particle, and the error names it.
+/// One release box reaches over the mixing height. In the driver, each of its particles gets the rule of
+/// its place, with the numbers of its own release block. The first step of a particle above the layer
+/// takes the block of that step and leaves the released state as it is.
 #[test]
-fn test_standard_native_release_turbulence_refuses_above_pbl_before_output() {
+fn test_standard_native_release_covers_both_sides_of_the_mixing_height() {
+    use crate::gpu::release_turbulence::tests::{host_numbers, NUMBER_BOUND};
+    use crate::physics::hanna::{compute_hanna_params, HannaInputs};
+    use crate::physics::{LogicalPhiloxLayout, ParticlePhiloxProcess};
+    const HORIZONTAL_SCALE: f32 = 1.0e-6;
+    const PROFILE_BOUND: f32 = 1e-4;
+    let ctx = device();
+    let config = ForwardTimeLoopConfig::default();
+    let (key, base) = (config.philox_key, config.initial_philox_counter);
+    let population =
+        crate::particle_identity::LogicalParticlePopulation::new(PARTICLES as u64).unwrap();
+    let numbers = |process, step: i64, p: &crate::particles::Particle| {
+        let layout = LogicalPhiloxLayout::new(population, process).unwrap();
+        let (step, id) = (u32::try_from(step).unwrap(), p.logical_identity().unwrap());
+        host_numbers(layout.counter(base, step, id, 0).unwrap(), key)
+    };
+    let releases: Vec<_> = [0, STEP, SPAN_SECONDS]
+        .map(|offset| release_line("box", [offset; 2], [10, 200]))
+        .into();
+    let mut driver = driver_with_release(
+        &ctx,
+        ForwardTimeLoopMode::Standard,
+        &releases.join(
+            "
+",
+        ),
+        crate::physics::VelocityToGridScale {
+            x_grid_per_meter: HORIZONTAL_SCALE,
+            y_grid_per_meter: HORIZONTAL_SCALE,
+            ..crate::physics::VelocityToGridScale::IDENTITY
+        },
+    );
+    let (mut in_layer, mut above, mut next_block) = (0, 0, 0);
+    let mut layer_m = [f32::INFINITY, 0.0];
+    drive(
+        &mut driver,
+        &ctx,
+        uniform_wind_snapshots(),
+        |driver, step| {
+            if step.index == TRANSPORT_STEPS {
+                return;
+            }
+            let lanes: Vec<[f32; 4]> = pollster::block_on(crate::gpu::download_buffer_typed(
+                driver.meteorology_context(),
+                driver.test_turbulence_sampling().unwrap().test_pbl_values(),
+                PARTICLES,
+                "boundary-layer values at the start of the step",
+            ))
+            .unwrap();
+            for (released, slot) in step.payload.iter().zip(&step.slots) {
+                let [ust, wst, oli, h] = lanes[*slot];
+                let [u, v, w] = numbers(ParticlePhiloxProcess::ReleaseTurbulence, 0, released);
+                assert_eq!(released.cbt, 1);
+                layer_m = [layer_m[0].min(h.abs()), layer_m[1].max(h.abs())];
+                if released.pos_z <= h.abs() {
+                    let hanna = compute_hanna_params(HannaInputs {
+                        ust,
+                        wst,
+                        ol: 1.0 / oli,
+                        h: h.abs(),
+                        z: released.pos_z,
+                    });
+                    assert!((released.turb_u - u * hanna.sigu).abs() <= PROFILE_BOUND * hanna.sigu);
+                    assert!((released.turb_v - v * hanna.sigv).abs() <= PROFILE_BOUND * hanna.sigv);
+                    assert!((released.turb_w - w).abs() <= NUMBER_BOUND);
+                    in_layer += 1;
+                    continue;
+                }
+                assert!(
+                    h < 0.0,
+                    "the step treats the particle as one above the layer"
+                );
+                assert!((released.turb_u / 0.3 - u).abs() <= NUMBER_BOUND);
+                assert!((released.turb_v / 0.3 - v).abs() <= NUMBER_BOUND);
+                assert_eq!(released.turb_w.to_bits(), 0);
+                let moved = &step.particles[*slot];
+                let state = |p: &crate::particles::Particle| {
+                    let velocity = [p.turb_u, p.turb_v, p.turb_w].map(f32::to_bits);
+                    (velocity, p.cbt, p.logical_identity())
+                };
+                assert_eq!(state(moved), state(released));
+                let offset = STEP as f32 * HORIZONTAL_SCALE;
+                let actual = [
+                    (moved.cell_x - released.cell_x) as f32 + moved.pos_x - released.pos_x,
+                    (moved.cell_y - released.cell_y) as f32 + moved.pos_y - released.pos_y,
+                ];
+                // 2 * 50 m2/s over the step, below the tropopause.
+                let scale = (100.0 / STEP as f32).sqrt();
+                let follows = |index: i64| {
+                    let noise =
+                        numbers(ParticlePhiloxProcess::AboveLayerTurbulence, index, released);
+                    let pairs = actual.into_iter().zip([3.0, 4.0]).zip(noise);
+                    pairs
+                        .into_iter()
+                        .all(|((a, wind), n)| (a - (wind + scale * n) * offset).abs() <= 3e-6)
+                };
+                assert!(follows(step.index), "step {}: {actual:?}", step.index);
+                next_block += usize::from(follows(step.index + 1));
+                above += 1;
+            }
+        },
+    );
+    println!(
+        "RELEASE-ABOVE-650 driver: {in_layer} releases in the layer, {above} above it, heights \
+         {layer_m:?} m, {next_block} first steps agree with the next block"
+    );
+    assert_eq!(in_layer + above, PARTICLES);
+    assert!(in_layer > 0 && above > 0);
+    assert_eq!(next_block, 0);
+}
+
+/// The device refuses the first step of a release above the mixing height without a tropopause. The run
+/// ends, no resident particle moves, and the error names the step with its release.
+#[test]
+fn test_standard_native_release_turbulence_names_a_refused_first_step() {
     let ctx = device();
     let input = [
         release_line("inside", [0; 2], [50, 55]),
-        release_line("above", [STEP; 2], [50_000, 50_000]),
+        release_line("above", [STEP; 2], [3_000, 3_000]),
     ]
     .join("\n");
     let mut driver = driver_with_release(
@@ -1224,6 +1352,7 @@ fn test_standard_native_release_turbulence_refuses_above_pbl_before_output() {
     );
     let weather = Weather::new();
     let mut slot = CanonicalMeteorologySlot::default();
+    // Only the brackets of a stream have a tropopause.
     let prepared = driver
         .prepare_canonical_meteorology(weather.bracket(&ctx), &mut slot)
         .unwrap();
@@ -1242,7 +1371,8 @@ fn test_standard_native_release_turbulence_refuses_above_pbl_before_output() {
         );
         let text = error.to_string();
         assert!(
-            text.contains("above the mixing height") && text.contains("#643"),
+            text.contains("initialized a turbulent release")
+                && text.contains("without a tropopause"),
             "{text}"
         );
     };

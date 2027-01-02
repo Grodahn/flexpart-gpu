@@ -1,0 +1,57 @@
+{
+ "schema": "flexpart-gpu.release-above-registration.v1",
+ "issue": 650,
+ "statement": "Declared before the first original run of this driver and before any candidate value. Original values for a particle that is released above the mixing height, and for its first steps above and in the layer. It also fixes the rules that the candidate must meet. No candidate result, no parity verdict.",
+ "reference": {
+  "version": "11.2", "commit": "d511c8cf8877a7fd1e57c48308706d0930687a62", "environment": "resolute-eccodes-2.34.1", "build": "eta=no",
+  "routines": ["initialise_mod::init_particle", "advance_mod::advance", "advance_mod::adv_in_pbl", "advance_mod::adv_above_pbl", "turbulence_mod::windalign"],
+  "rule": "initialise_mod.f90:751 and 826-851: if zt/h > 1, with h the largest of eight mixing heights (four corners, two analyses), then u = n1 * 0.3 m/s, v = n2 * 0.3 m/s, w = 0, sigw = 0, icbt = 1 and idt = abs(lsynctime). Two numbers of the table are used.",
+  "configuration": "turbswitch true, cblflag 0, ifine 4, lturbulence 1, lmesoscale_turb false, lsettling false, method 1, no nests, one thread, uniform density and wind, d_trop = 50 and d_strat = 0.1. ctl = 0 and mintime = interval, so that a step in the layer is the whole interval, as arm F300 of #643."
+ },
+ "reused": {
+  "release-ensemble-650-v1": "Section P: 32 single releases above the mixing height with fields that differ between corners and analyses, among them the next binary32 number above h. They show which mixing height counts, the arithmetic and the proposal with ctl = 1/5 and mintime = 1. They were recorded before this registration; the candidate refuses them until now.",
+  "above-pbl-643-v1": "Rules of the step above the layer, with their bounds.",
+  "wind-frame-757-v1": "The pair in the layer is along and across the wind (windalign)."
+ },
+ "constants": {"release_velocity_m_s": 0.3, "d_trop_m2_s": 50.0, "d_strat_m2_s": 0.1, "transition_depth_m": 1000.0},
+ "philox_key": [3737180555, 305419896],
+ "numbers": "Normal numbers from Philox4x32-10 with the counter [block, call, case * 64 + height, 650]. Call 0 is the release. They are prescribed values, not a random sample. Every lane of one height takes the same numbers in a call of advance.",
+ "release_numbers": {
+  "rows": "Six lanes for each height, from the three numbers a, b, c of the height.",
+  "lanes": [["a", "b", "c"], ["a", "b", "-c"], ["-b", "a", "c"], ["0", "0", "c"], ["3", "-3", "c"], ["b", "0", "c"]]
+ },
+ "tape": 31,
+ "regimes": [
+  {"id": "neutral", "ust": 0.5, "wst": 0.0, "oli": 0.0001220703125},
+  {"id": "stable", "ust": 0.3, "wst": 0.0, "oli": 0.0078125},
+  {"id": "unstable", "ust": 0.3, "wst": 1.5, "oli": -0.015625}
+ ],
+ "cases": [
+  {"id": "rise-troposphere", "purpose": "Two steps above the layer below the tropopause, then the mixing height rises above the particle.", "regime": "neutral", "direction": 1, "interval_s": 300, "tropopause_m": 6000.0, "wind_m_s": [4.0, -2.0], "h_m": [800, 800, 3000, 3000], "w_m_s": [0, 0, 0, 0], "z0_m": [900, 2200]},
+  {"id": "rise-transition", "purpose": "The same in the transition band, with another wind direction. The low tropopause is synthetic.", "regime": "unstable", "direction": 1, "interval_s": 300, "tropopause_m": 1600.0, "wind_m_s": [-3.0, 5.0], "h_m": [800, 800, 3000, 3000], "w_m_s": [0, 0, 0, 0], "z0_m": [1700, 2200]},
+  {"id": "rise-stratosphere", "purpose": "The same in the stratosphere. The low tropopause is synthetic.", "regime": "stable", "direction": 1, "interval_s": 300, "tropopause_m": 600.0, "wind_m_s": [0.0, 6.0], "h_m": [800, 3000, 3000], "w_m_s": [0, 0, 0], "z0_m": [1700, 2200]},
+  {"id": "sink", "purpose": "The mean wind carries the particle down into the layer.", "regime": "neutral", "direction": 1, "interval_s": 300, "tropopause_m": 12000.0, "wind_m_s": [4.0, -2.0], "h_m": [800, 800, 800], "w_m_s": [-2, 0, 0], "z0_m": [900, 1200]},
+  {"id": "rise-backward", "purpose": "The first case backward in time.", "regime": "neutral", "direction": -1, "interval_s": 300, "tropopause_m": 6000.0, "wind_m_s": [4.0, -2.0], "h_m": [800, 800, 3000, 3000], "w_m_s": [0, 0, 0, 0], "z0_m": [900, 2200]},
+  {"id": "rise-900", "purpose": "An interval of 900 s: the proposal follows the interval.", "regime": "neutral", "direction": 1, "interval_s": 900, "tropopause_m": 6000.0, "wind_m_s": [4.0, -2.0], "h_m": [800, 3000, 3000], "w_m_s": [0, 0, 0], "z0_m": [900, 2200]}
+ ],
+ "expectations": {
+  "note": "Questions to the original. A failure is recorded, not repaired by a new rule.",
+  "release": "u and v have the bits of n * 0.3 in binary32, w is zero, the sign is 1 and the proposal is the interval. The third number has no effect on any later value.",
+  "above": "A step above the layer changes no bit of the state, and moves the particle with the wind and its own noise. The released pair does not move it.",
+  "frame": "The first step in the layer moves the particle along the ground with the wind plus the new pair turned along and across the wind (windalign). The pair of the release enters it as along and across, not as grid components.",
+  "memory": "The new pair is linear in the released one with one factor for all lanes of a height, so the released pair is the memory of the first step in the layer. w/sigw starts from zero."
+ },
+ "original_controls": ["pair in grid axes", "released pair moves the particle above the layer", "third number as vertical velocity", "sigma of the layer top as scale"],
+ "candidate_rules": {
+  "release_rows": "Production release kernel with the numbers of the row: u and v within 1e-6 relative of the original and the number of equal bits is reported; w has the bits of +0; the sign is 1; the run is not refused. All 32 rows above the layer of section P and all lanes of this fixture. The 48 rows in the layer keep their rule.",
+  "first_steps": "Both production drivers, from the released state of the original and with its numbers. Above the layer the rules of above-pbl-643-v1. In the layer: height 1e-3 m or 1e-4 of the displacement; horizontal displacement as a velocity, u, v and w/sigw * sigw of the original 1e-4 m/s or 1e-4 relative; equal sign. Every interval from the original state before it, and every case as a whole with the state that the candidate left.",
+  "address": "The release takes the first two numbers of its existing block, 2 * 2^64 + logical index, with the key of the run. No new address: a particle is released once, either in the layer or above it. For 65536 particles u/0.3 and v/0.3 equal the host numbers of that address within 1e-5, the bound of release-ensemble-650-v1. The numbers of its first step above the layer come from 3 * 2^64 + step * N + index.",
+  "distribution": {"key": [3737180555, 305419896], "particles": 65536, "quantities": "u/0.3, v/0.3, their product, and their products with the three numbers of the first step above the layer", "expected_variance": "1 - 2 * 3 * phi(3) + 2 * (9 - 1) * (1 - Phi(3))", "rule": "|mean|, |second moment - expected variance| and |product mean| are at most 5 standard errors, with the standard errors estimated from the sample. Rule and bound of above-layer-candidate-643-v1."},
+  "independence": "The state of a release has the same bits in another slot, batch, cohort and partition of the run.",
+  "mixed_release": "One release may put particles in the layer and above it. Each takes its own rule.",
+  "proposal": "The candidate has fixed steps of the whole interval and stores no proposal. idt of the release belongs to #630.",
+  "fail_closed": "Unchanged: an invalid profile, a wrong release time or identity, a height below ground or not finite, no canonical PBL grids, no logical identities, and a backward run in production. A release above the layer without a tropopause is initialized, because the original reads none there. Its first step is then refused by the rule of #643.",
+  "wrong_rules": ["sigma of the layer (Hanna) above it", "third number as vertical velocity", "exchanged numbers", "pair turned to the grid axes at the release", "boundary with >= instead of >", "interpolated mixing height", "released pair moves the particle above the layer"],
+  "deterministic_mode": "Same bits, dispatches, bindings and memory plan as the head of #643."
+ }
+}

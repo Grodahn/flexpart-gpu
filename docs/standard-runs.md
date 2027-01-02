@@ -8,7 +8,6 @@ comparison with FLEXPART 11.2. These known parts of the turbulence are missing o
 
 | Missing part or difference | Owner |
 | --- | --- |
-| Release above the mixing height. 11.2 has a rule for its initial velocity; here the run ends with an error | #643 |
 | Mesoscale turbulence. It is off by default in 11.2 | #763 |
 | Adaptive turbulence time step. The number of substeps is fixed | #630 |
 | Rest of an interval in which the wind carries a particle above the mixing height. 11.2 makes one step above the layer in it; here the particle gets no turbulence until the next interval | #630 |
@@ -17,6 +16,7 @@ comparison with FLEXPART 11.2. These known parts of the turbulence are missing o
 
 A particle that starts a step above the mixing height gets the turbulence of 11.2 for that place
 ([#643](research/above-layer-transport-643.md)). A column without a tropopause ends the run if such a particle is in it.
+A release may reach over the mixing height ([#650](research/release-above-layer-650.md)).
 
 ## Parts
 
@@ -50,8 +50,8 @@ target/release/standard-run.exe simulate fixtures/scale/standard-stage-b-650-v1/
 ```
 
 - Start it in the root of the checkout. The folder must not exist.
-- This workload releases all particles 10 m above ground. **The workload of #625 (10 to 500 m) ends at step 0 since #650**, because some
-  of its particles start above the mixing height. Its file stays unchanged, and #643 owns the missing rule. The error names the release.
+- This workload releases all particles 10 m above ground. The [workload of #625](../fixtures/scale/standard-stage-b-625-v1/workload.json) (10 to 500 m), where some
+  particles start above the mixing height, [runs again](#release-above-the-mixing-height).
 - `FLEXPART_GPU_SOFTWARE=0` requires hardware Vulkan, `1` requires a software adapter. Another adapter is an error.
 
 ## Workload
@@ -68,7 +68,7 @@ An unknown key or value is an error.
 | `physics.density_drift` | Only `sampled_at_particle`: [density pair](research/density-drift-625.md#implementation) at the start of each step (#625). `none` is refused |
 | `physics.vertical_substeps`, `physics.philox_key` | Substeps of one step, key of the random numbers |
 | `particles`, `mass_kg`, `species` | One species without settling, deposition and decay |
-| `release` | Uniform box at the start of the run, not above the mixing height (#643) |
+| `release` | Uniform box at the start of the run |
 
 `resources` has the four budgets of the [deterministic workloads](dataset-simulations.md#memory-policy).
 
@@ -118,7 +118,7 @@ The same revision passed on this adapter: 28 PBL and native-step tests, 12 deter
 
 ## Run with the density drift
 
-**These runs are history.** Since #650 the program refuses their release heights. Use the named revisions to repeat them.
+**These runs are history.** Since #650 the particles start with a turbulent velocity. Use the named revisions to repeat them.
 
 The [workload of #625](../fixtures/scale/standard-stage-b-625-v1/workload.json) differs from the registered one only in `density_drift`. It was a
 composition check without a registration of its own. Two processes on 2026-12-30, NVIDIA GeForce MX150, Vulkan, driver 582.42, revision `2d507dd1`.
@@ -147,3 +147,10 @@ With the turbulence above the boundary layer (#643), two processes on 2027-01-01
 [workload of #650](../fixtures/scale/standard-stage-b-650-v1/workload.json) (release at 10 m): `particles.bin` `6848cba6a5f5e7febe17c4e9054f163fadd8efed758a6359dd352d9ef8822d94`,
 the same `ledger.json`, all 10,000 particles active and finite. Height 0.085 to 2875 m, median 521 m. `5833305b` gives `05166cd2f7b71e738635bd5ef2f04877718612c9c989c07c02e7db98f21e596f`
 for this workload, and 3204 particles differ. The plan has 274,428 bytes more, 178,953,876, for the tropopause of three analyses. This says nothing about agreement with 11.2.
+
+### Release above the mixing height
+
+The workload of #625 (release from 10 to 500 m) again, with [the start velocity above the mixing height](research/release-above-layer-650.md). Two processes on 2027-01-02 at
+`106caf1b` on the same adapter: `particles.bin` `18f4c8f5cb8b1cd6eda0b09915077509b1b2c539a9c685767a79ad99b6031501`, `ledger.json` `7a8eb6a0458960c7e68c0e154ea3de742b4065c7d6b7ae3b3d8df602f114c316`
+in both, all 10,000 particles active and finite. Height 0.017 to 3438 m, median 530 m. Plan 178,953,876 bytes, allocated 158,180,880. The workload of #650 keeps its bytes. This says
+nothing about agreement with 11.2.

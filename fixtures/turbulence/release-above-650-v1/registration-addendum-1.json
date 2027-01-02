@@ -1,0 +1,18 @@
+{
+ "schema": "flexpart-gpu.release-above-registration-addendum.v1",
+ "issue": 650,
+ "amends": {
+  "file": "fixtures/turbulence/release-above-650-v1/registration.json",
+  "sha256": "cee763fe9f971ed2bd09d5ac51f1021c4cda4465f76d0b4810920ebe5a79b03d",
+  "statement": "That file and input.txt stay unchanged. Written after the first original run and before any candidate value."
+ },
+ "first_run": {
+  "revision": "21f6f13e",
+  "output_sha256": "e0fb0363c3d44a4943f2a7d456fc7c68d0183164e3e6432c4e6483b752a257cc",
+  "equal_runs": 2,
+  "failure": "sink 1 1: the third number acts. Lanes 1 and 2 of the case sink differ in sigw after the first step, 0.2537 and 0.5865 m/s. All other values of the two lanes are equal."
+ },
+ "cause": "sigw of a row A is not a value of the particle. The driver calculates it with hanna for a step that would start at the place reached. After a step above the layer the module values u*, w* and L are still those of the last step in the layer, here of the case before. Lane 1 is the only one that no lane of its own case precedes.",
+ "change": "The driver sets u*, w* and L from the prescribed fields before this one call of hanna. The step itself reads them from the fields (interpol_pbl).",
+ "required": "The output of the changed driver differs from the first one in this one value only, which becomes that of lane 2. All registered questions and rules stay as they are."
+}

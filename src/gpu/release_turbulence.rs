@@ -1,4 +1,4 @@
-//! Device initialization of Gaussian within-PBL velocities immediately after release placement.
+//! Device initialization of the turbulent velocities immediately after release placement.
 
 use super::advection_resident::ResidentTransportStatus;
 use super::error_scopes::DeviceErrorScopes;

@@ -3,6 +3,23 @@
 Track physics-affecting changes to flexpart-gpu. Every PR that modifies
 shaders, physics kernels, or advection logic must add an entry here.
 
+## Release above the mixing height (#650)
+
+**Date**: 2027-01-02
+**Impact**: forward runs with turbulence on canonical weather that release particles above the mixing height. Such a run ended with an error. All other runs keep
+their bits, passes and memory.
+**Files**: `src/shaders/turbulent_release.wgsl`, `src/simulation/timeloop/error.rs`, `src/bin/standard-run/run.rs`
+
+Such a particle starts with the velocity of `init_particle` (`initialise_mod.f90:826-851`): two normal numbers times 0.3 m/s along and across the wind, no vertical
+velocity, sign 1. The pair does not move the particle above the layer. It is the memory of the first step in the layer. The numbers are the first two of the existing
+release block. The standard workload of #625 runs again.
+
+**Deviation**: the proposal of the first step is not stored (#630).
+
+**Validation**: [original rows of the release and of the first steps in both drivers, with the registered wrong rules](research/release-above-layer-650.md#results). One
+registered comparison is not met: the horizontal displacement of the steps in the layer (0 of 144). Each such step uses the turbulent pair
+from before the step. This obligation is open and belongs to #630. No ensemble and no parity claim.
+
 ## Turbulence above the boundary layer (#643)
 
 **Date**: 2027-01-01
@@ -20,7 +37,7 @@ The random numbers have a process of their own in the Philox counter (offset `3 
 particle above the mixing height in a column without a tropopause ends the run.
 
 **Deviation**: a particle that leaves the layer inside a step gets its first step above it in the next one; the original makes one in the rest of the interval
-(#630). A release above the mixing height is still refused.
+(#630). A release above the mixing height was still refused; the entry above changed this.
 
 **Validation**: [original rows in the gate and in both drivers, with the registered wrong rules](research/above-layer-transport-643.md#results). No ensemble and
 no parity claim.

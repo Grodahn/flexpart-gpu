@@ -28,7 +28,7 @@ tests. The 80-byte uniform and its upload are covered by the existing turbulence
 allowance. Deterministic runs allocate no new release pipeline, bind group or uniform.
 
 Production releases without canonical PBL analyses or logical IDs are refused, as
-are releases above the mixing height and backward receptor initialization. No adaptive
+is backward receptor initialization. No adaptive
 first-step proposal was added.
 
 A release at the last boundary of a run is placed and booked, and stays without a turbulent
@@ -39,13 +39,11 @@ Nothing transports it later: the driver refuses further steps, and no run starts
 particles of another. A future restart must initialize a particle whose release time
 `time_mem` is the current time, as line 476 does.
 
-**A release above the mixing height ends the run until #643.** This affects the standard
-workload of #625, which releases from 10 to 500 m above ground: it ran before #650 and now
-ends at step 0. The file is unchanged. [A workload that runs](../../fixtures/scale/standard-stage-b-650-v1/workload.json)
-releases at 10 m ([commands](../standard-runs.md#commands)). The error names the release
-step and #643. It cannot tell this from another refusal of the same step, because the run
-status has one word for all of them. An exact cause needs an own value of that word in the
-shaders, which fits into #643.
+**A release above the mixing height ended the run until its rule [was added](release-above-layer-650.md).** This
+affected the standard workload of #625, which releases from 10 to 500 m above ground. The file is
+unchanged, and it runs again. [The workload of this report](../../fixtures/scale/standard-stage-b-650-v1/workload.json)
+releases at 10 m ([commands](../standard-runs.md#commands)). The error of a
+refused release step names its possible causes, because the run status has one word for all of them.
 
 ## Qualification matrix
 
@@ -58,7 +56,7 @@ shaders, which fits into #643.
 | Invalid and missing inputs | The same filter | 14 invalid profile values, wrong release time, other identity, two invalid heights, no PBL grids, no logical IDs, backward: each refused, particles unchanged |
 | Release at the last boundary | The same filter | Passed: window over the whole run, ledger closed, no further step |
 | Device wait of the forward time loops (#459) | `cargo test --test device_wait_timeout -- --ignored --nocapture --test-threads=1` | Passed on the MX150: step and end of the forward loop and the decay end after 59 s. The backward case is refused before its submission |
-| Arithmetic, range, release-pair transport, lane and partition identity | `cargo test --lib release_turbulence -- --nocapture --test-threads=1` | MX150 and Lavapipe: 48 within-PBL original rows, nine #635 releases, 32 above-PBL refusals, negative controls, logical slot/partition control, 48 production releases and 256 continued displacements |
+| Arithmetic, range, release-pair transport, lane and partition identity | `cargo test --lib release_turbulence -- --nocapture --test-threads=1` | MX150 and Lavapipe: 48 within-PBL original rows, nine #635 releases, 32 above-PBL refusals (at that revision), negative controls, logical slot/partition control, 48 production releases and 256 continued displacements |
 | Registered distribution and #739 atoms | Capture and evaluator below | See results below |
 | Production driver regression | `cargo test --lib gpu::meteorology::advection_production_tests -- --nocapture --test-threads=1` | MX150 normal mode at `e27d742e`: 144 passed. Independent transport controls use explicit test-only prescribed starts. The 11 focused release checks and the 12 tests of `forward_timeloop` with the #308 verified injection pass in all three modes. |
 | Independent software WGSL | Repeat focused qualification on Lavapipe Vulkan | Passed on llvmpipe, Mesa 25.0.7-2+deb13u1 |

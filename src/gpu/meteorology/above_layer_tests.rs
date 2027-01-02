@@ -581,19 +581,37 @@ fn is_step_accepted(candidate: [f64; 3], original: [f64; 3], states: [State; 2])
         && states[0].words() == states[1].words()
 }
 
+/// `source` is the issue whose rows are compared.
 fn write_rows(
+    source: &str,
     quantity: &str,
     input: &str,
     adapter: &GpuAdapterEvidence,
     values: [Vec<f64>; 2],
     policy: [f64; 2],
 ) {
+    let evidence = rows_evidence(source, quantity, input, adapter, values, policy);
+    println!(
+        "ABOVE-LAYER-{source}-EVIDENCE: {}",
+        serde_json::to_string(&evidence).unwrap()
+    );
+    evidence.require_paired_pass().unwrap();
+}
+
+fn rows_evidence(
+    source: &str,
+    quantity: &str,
+    input: &str,
+    adapter: &GpuAdapterEvidence,
+    values: [Vec<f64>; 2],
+    policy: [f64; 2],
+) -> GpuCalculationEvidence {
     let findings = Findings {
         adapter: Some(adapter.clone()),
         ..Findings::default()
     };
-    let mut evidence = paired("643", quantity, &findings, values, policy);
-    evidence.case_id = format!("ABOVE-LAYER-643-{quantity}");
+    let mut evidence = paired(source, quantity, &findings, values, policy);
+    evidence.case_id = format!("ABOVE-LAYER-{source}-{quantity}");
     let shaders = concat!(
         include_str!("../../shaders/above_layer_turbulence.wgsl"),
         include_str!("../../shaders/pbl_sample_gate.wgsl"),
@@ -608,11 +626,7 @@ fn write_rows(
     let sha256 = |text: &str| sha256_hex(text.replace("\r\n", "\n").as_bytes());
     evidence.candidate.shader_sha256 = sha256(shaders);
     evidence.candidate.input_sha256 = sha256(input);
-    println!(
-        "ABOVE-LAYER-643-EVIDENCE: {}",
-        serde_json::to_string(&evidence).unwrap()
-    );
-    evidence.require_paired_pass().unwrap();
+    evidence
 }
 
 /// Rows of section S whose end differs from the original, by their number, and the displacements of
@@ -716,6 +730,7 @@ fn test_above_layer_driver_reads_the_original_tropopause() {
     );
     let policy = [DISPLACEMENT_M, DISPLACEMENT_RELATIVE];
     write_rows(
+        "643",
         "S-displacement",
         INPUT,
         &adapter,
@@ -1136,9 +1151,16 @@ fn test_above_layer_driver_matches_every_original_step_and_excursion() {
         vertical,
         ..
     } = compared;
-    write_rows("E-horizontal", INPUT, &adapter, horizontal, HORIZONTAL_RULE);
+    write_rows(
+        "643",
+        "E-horizontal",
+        INPUT,
+        &adapter,
+        horizontal,
+        HORIZONTAL_RULE,
+    );
     let policy = [DISPLACEMENT_M, DISPLACEMENT_RELATIVE];
-    write_rows("E-displacement", INPUT, &adapter, vertical, policy);
+    write_rows("643", "E-displacement", INPUT, &adapter, vertical, policy);
 }
 
 /// A column without a tropopause ends the run as soon as a particle above the layer needs it.
@@ -1283,3 +1305,6 @@ fn test_above_layer_driver_mirrors_the_correction_at_the_ground() {
         assert_eq!(accepted(without_mirror), expected);
     }
 }
+
+#[path = "release_above_tests.rs"]
+mod release_above_tests;

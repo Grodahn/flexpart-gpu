@@ -97,6 +97,15 @@ with the two words of the key exchanged, no step has the registered numbers.
 
 The excursions with a mean vertical wind through `h` are not compared in the layer: there the first step of the candidate differs (#630).
 
+**Correction of 2027-01-02.** The paired records of the device tests of #643 and #642 named a wrong program as the source of the original rows: `904211d6...`, the complete FLEXPART
+program of the same build. The rows come from drivers that link the original routines. For the rows of #643 this is `d30c2ad6...`, field `driver_executable_sha256` of the
+[receipt](../../fixtures/turbulence/above-pbl-643-v1/oracle.json). The digest of the rows themselves, the values and the results were right. The tests now read the digest of the driver and compare the rows
+with the receipt. Logs from before this date keep the wrong name.
+
+The [receipt of #62](../../fixtures/turbulence/vertical-boundaries-62-v1/oracle.json) has no digest of its driver, and that program is not retained. Two new links on 2027-01-02 of the same sources and objects with the same compiler
+give `0858bc0b...` and write the stored rows ([record](../../fixtures/turbulence/pbl-exit-642-v1/layer-driver-rebuild.json)). The same way gives the recorded digest for the driver of #643. So this is very probably the first driver of #62, but
+nobody recorded it then. The records of the #62 rows name this digest.
+
 **Native weather.** The [standard run on ERA5](../standard-runs.md#run-with-the-density-drift) with 10,000 particles passed twice with equal bytes. 3204 particles differ from the same
 run of `5833305b`, the ledger is equal. This proves the composition and no agreement with 11.2.
 
@@ -117,7 +126,6 @@ Six files of the M1 binding changed for the variants with turbulence. Their reas
 | A particle that leaves the layer inside an interval gets no step above it in the rest of the interval. The fixed step is the whole interval, so no time is left. Exit time, remaining time and the local step proposal (`idt`) that such a step leaves are missing | [#630](https://github.com/Grodahn/flexpart-gpu/issues/630) |
 | The rows of the arms with 75 s and with adaptive steps give their steps above the layer only. Their way through the layer is no evidence here | #630 |
 | In the layer a particle moves with the wind before its turbulence, so a complete excursion can differ from the original in an interval that starts in the layer with a vertical wind | #630 |
-| A release above `h` is refused. Its initial velocity has a rule of its own (`initialise_mod.f90:826-851`) | #643, next part |
 | No tropopause in a column where the original has an old or undefined value | [#737](https://github.com/Grodahn/flexpart-gpu/issues/737) |
 | A particle mirrored to `h` can stay above it if its displacement in one step is very large, because the rounding error of the correction grows with the wind. With 64 particles in a uniform wind none did up to 22 `h`. At 28 `h` (`h` 100 m, -3.1 m/s, 900 s) 3 did on the MX150 and 2 on WARP. They make one more step above the layer | #630, whose local steps make such displacements rare |
 | Runs with host winds have no tropopause. There the stored pair still acts above `h` | #117 |

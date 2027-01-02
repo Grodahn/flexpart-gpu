@@ -1,0 +1,27 @@
+{
+  "amends": {
+    "file": "fixtures/turbulence/release-above-650-v1/registration.json",
+    "sha256": "cee763fe9f971ed2bd09d5ac51f1021c4cda4465f76d0b4810920ebe5a79b03d",
+    "statement": "That file stays unchanged, with its rule and its tolerance. Written after the candidate values. It changes no result, only says who owns the open obligation."
+  },
+  "cause": "Production moves a particle with the turbulent pair from before the step. FLEXPART 11.2 moves it with the new pair of the step. This holds for every step in the layer, not only after a release.",
+  "disposition": {
+    "date": "2027-01-02",
+    "decided_by": "maintainer",
+    "owner": "#630",
+    "state": "open"
+  },
+  "issue": 650,
+  "required": "The obligation stays open until the same rule with the same tolerance accepts all 144 steps. Then the test of the candidate, which expects 0 of 144, fails and the registered comparison takes its place.",
+  "result": {
+    "accepted": 0,
+    "steps": 144,
+    "verdict": "NOT_MET"
+  },
+  "rule": "candidate_rules/first_steps: in the layer, horizontal displacement as a velocity",
+  "schema": "flexpart-gpu.release-above-registration-addendum.v1",
+  "tolerance": {
+    "absolute_m_s": 0.0001,
+    "relative": 0.0001
+  }
+}

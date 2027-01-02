@@ -103,7 +103,7 @@ run of `5833305b`, the ledger is equal. This proves the composition and no agree
 Base `5833305b`, candidate `24a4c794`, two release programs, MX150. The four frozen workloads of stage B with 250,000 particles each (`point`, `spread`, `spread-batches`,
 `spread-device-budget`) have equal plans, equal `particles.bin` and equal `ledger.json`. Plans and receipts differ only in times, free and used host memory
 and the digest of the program. The [#273 check](../../src/gpu/meteorology/deterministic_forward_tests.rs) gives the same trace of passes,
-queries, status words and particles on both revisions.
+queries, status words and particles on both revisions. Only the digests of the changed shader files and the identities of a run differ.
 
 Six files of the M1 binding changed for the variants with turbulence. Their reasons stand in the
 [registration record](m1-trajectory-registration-292.md).

@@ -117,5 +117,5 @@ cargo test --lib release_ -- --nocapture --test-threads=1
 ```
 
 The first command needs no device and no Docker. The second one needs a device. The oracle gate runs the original again
-(`python scripts/gate_oracle.py --groups release-above`), and a new recording works as in [#643](above-pbl-references-643.md#repeat) with
+([`gate_oracle.py originals`](../reference-environment.md), group `release-above`), and a new recording works as in [#643](above-pbl-references-643.md#repeat) with
 `release_above_oracle.sh` and `release_above.py`.

@@ -1696,6 +1696,17 @@
    "comparison": "Registration only. It names the route and the rule which realizations need input evidence; no result and no tolerance."
   },
   {
+   "id": "CORPUS-SEEDED-ORIGINAL-151",
+   "title": "Relation of the seed instrument as scored original to the input evidence of the pristine program (#151)",
+   "kind": "input_definition",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "fixtures/corpus/seeded-original-151-v1/"
+   ],
+   "sha256": "466a3741d76f981736e8dc2809a18af9facf7d6511094cdf5d9f57e2c7522d93",
+   "comparison": "Registration only. It names the #360 and #848 documents by hash and what has to be equal; no result and no tolerance."
+  },
+  {
    "id": "CORPUS-LIMITATION-RESOLUTIONS-520",
    "title": "Evidence that resolves the limitations which the revised PBL cases name (#520)",
    "kind": "input_definition",

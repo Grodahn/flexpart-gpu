@@ -121,9 +121,8 @@ Three realizations in one process need 2.1 to 2.5 s on the MX150, one needs 1.9 
 
 ## What stays open
 
-- A bound report needs a paired #53 manifest with a run of the original that had the same evidence as input. `oracle_ensemble.py` has no such entry yet ([#60](https://github.com/Grodahn/flexpart-gpu/issues/60)).
-- The gate accepts only the pristine executable of the original as the scored one. The members of a [seeded ensemble](research/pbl-r2-oracle-seed-admission-848.md) come from the instrument with the seed, another executable, so each of them is
-  refused. This needs a registered relation between the two programs.
+- The evidence has to exist before the original runs, because it is among its inputs. New evidence of a candidate therefore needs [new runs of the original](oracle-ensembles.md#members-for-scored-pairs).
+- The registration names one route and the time step of the case. A run with another local step, such as the arms of [#630](research/timestep-comparison-score-630.md), gets no input evidence from it.
 - The #744 record of each case. Without it the limitation `INITIAL_TURBULENT_STATE` stays open.
 - `physics_profile_sha256` is version 1, which the cases name (#682).
 - Crates are identified by `Cargo.lock` only. Shared system libraries, such as ecCodes, are not identified at all. A wrongly decoded weather would change the exported inputs, which the gate compares with the original.

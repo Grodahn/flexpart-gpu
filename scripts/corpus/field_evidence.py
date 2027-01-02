@@ -16,6 +16,8 @@ for each named field on the artifacts themselves. Requirements: docs/input-field
 * A scored run needs the receipt of the canonical run that exported the inputs of the candidate. It has to be the same
   route, build, case, dataset and realization with the same result (``canonical_route.py``, #520), and a field is
   ``equivalent`` only if the documents of all steps of that run give this.
+* The evidence of the original comes from the pristine program. The scored original is that program, or its registered
+  seed instrument (``seeded_original.py``, #151).
 * Only the initial turbulent velocities may be equal in distribution instead, by the rule of #650
   (``release_distribution.py``, #744).
 * A limitation that the case names blocks a record, unless the record names the registration of #520 and holds the
@@ -40,6 +42,7 @@ import oracle_reference  # noqa: E402
 import pbl_case_inputs as inputs  # noqa: E402
 import release_distribution as distribution  # noqa: E402
 import run_provenance as provenance  # noqa: E402
+from corpus import seeded_original  # noqa: E402
 import surface_wind_rule  # noqa: E402
 import validation_case_schema as schemas  # noqa: E402
 
@@ -212,6 +215,7 @@ class Evidence:
         bind(self.record["reference"] == {"revision": self.reference.pinned_commit,
                                           "environment": self.reference.environment}, "the record names another original")
         self.documents, self.starts, self.receipt, self.step_list = {}, {}, None, None
+        self.relation = None  # In words, if the scored original is the seed instrument.
 
     def file(self, name):
         """Path of an artifact whose bytes have the bound hash."""
@@ -252,9 +256,17 @@ class Evidence:
                      for name in ("METEO_ARGS.txt", "INPUT_DERIVATION.json")}
         for key, path in consumed.items():
             bind(run["artifacts"]["inputs"].get(key) == text_sha256(path), f"the original run read another {key}")
-        if self.producers is not None:
-            bind(self.producers["oracle"]["oracle_executable_sha256"] == run["oracle"]["executable_sha256"]
-                 and self.producers["oracle"]["oracle_revision"] == self.reference.pinned_commit,
+        scored = None if self.producers is None else self.producers["oracle"]
+        if scored is not None and scored["oracle_kind"] == provenance.ORACLE_SEEDABLE:
+            if self.relation is None:
+                try:
+                    execution, = run["executions"]
+                    self.relation = seeded_original.relate(self.case_id, scored, execution, self.reference, text_sha256)
+                except (KeyError, TypeError, ValueError) as error:
+                    raise BindingError(f"seeded original: {error}") from None
+        elif scored is not None:
+            bind(scored["oracle_executable_sha256"] == run["oracle"]["executable_sha256"]
+                 and scored["oracle_revision"] == self.reference.pinned_commit,
                  "the evidence belongs to another original executable than the scored run")
         return run
 
@@ -552,7 +564,9 @@ def evaluate(record_path, case_path, oracle_dir, producers=None):
     results = {}
     for field in evidence.record["fields"]:
         try:
-            results[field] = ("equivalent", f"{label}: {evidence.check_run(field)}.")
+            found = evidence.check_run(field)
+            relation = f"; {evidence.relation}" if evidence.relation else ""
+            results[field] = ("equivalent", f"{label}: {found}{relation}.")
         except Insufficient as error:
             results[field] = ("not_demonstrated", f"{label} is not sufficient: {error}.")
         except broken as error:

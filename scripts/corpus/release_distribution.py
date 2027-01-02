@@ -9,6 +9,7 @@ Recomputed: every test and the range rule of both sides, from the sums and class
 Verified by hash only: these sums and counts. The single numbers of an ensemble are not stored.
 """
 
+import copy
 import hashlib
 from pathlib import Path
 import sys
@@ -83,6 +84,13 @@ def describe(case_id, case_sha256, original, candidate, paths):
     return document
 
 
+def smallest_shift(registration, count):
+    """Shift of a mean, in sigma, that one test of the rule finds with probability 0.99 in ``count`` releases."""
+    smaller = copy.deepcopy(registration)
+    smaller["ensemble"]["particles_per_cell"] = count
+    return ensemble.detectable(smaller)["one_cell"]["mean_in_sigma"]
+
+
 def check(evidence, bind, show):
     """Return what both ensembles show, or raise through ``bind`` (identity) or ``show`` (evidence)."""
     document = evidence.artifact(RECORD)
@@ -134,4 +142,6 @@ def check(evidence, bind, show):
     limits = document["rule"]
     return (f"the initial turbulent velocities are EQUAL IN DISTRIBUTION, not in bits: both ensembles meet the rule of #650 "
             f"({limits['tests']} tests, {limits['cells']} cells with {limits['particles_per_cell']} releases each, smallest p "
-            f"{smallest[0]} for the original and {smallest[1]} for the candidate)")
+            f"{smallest[0]} for the original and {smallest[1]} for the candidate). This concerns the release of both programs. The {count} "
+            f"particles of the case are too few to show a small difference: at this size a test of the rule finds a shift of a mean "
+            f"from {smallest_shift(registration, count):.2g} sigma on only")

@@ -112,6 +112,7 @@ def chi_square_p(value, degrees):
 def parse_record(fields):
     """Counts and sums of one ensemble: n, largest values, then the sums that the driver adds."""
     n, values = int(fields[0]), fields[1:]
+    require(len(values) == 18, "a row of sums has another length")
     sums = [double(text) for text in values[3:18]]
     return {"n": n, "largest": [real(text) for text in values[:3]], "first": sums[0:3], "second": sums[3:6],
             "pair": sums[6:9], "squares": sums[9:12], "neighbour": sums[12:15], "bins": []}
@@ -252,21 +253,28 @@ def read_original(path):
 
 
 def parse_original(lines):
-    """The records of an ensemble by kind of row. The form is that of the original driver."""
-    result = {"E": {}, "G": {}, "P": []}
+    """The records of an ensemble by kind of row. The form is that of the original driver.
+
+    Only the profile rows ``P`` can repeat. Class rows follow the sums that they belong to, one for each component.
+    """
+    result, seen, owner = {"E": {}, "G": {}, "P": []}, set(), None
     for line in lines:
         kind, *values = line.split()
         if kind in ("TB", "EB"):
-            record = result["T"] if kind == "TB" else result["E"][int(values[0])]
-            require(len(record["bins"]) == int(values[1]) - 1, f"unexpected class row: {line[:40]}")
+            require(owner == (kind[0], int(values[0])) and int(values[1]) == len(record["bins"]) + 1 <= len(COMPONENTS)
+                    and len(values) == 2 + CLASSES, f"unexpected class row: {line[:40]}")
             record["bins"].append(list(map(int, values[2:])))
-        elif kind == "T":
-            result["T"] = parse_record(values[1:])
+            continue
+        name = (kind, int(values[0])) if kind in ("E", "G") else (kind,)
+        require(kind == "P" or name not in seen, f"repeated row: {line[:40]}")
+        seen.add(name)
+        owner = (kind, int(values[0])) if kind in ("T", "E") else None
+        if kind == "T":
+            record = result["T"] = parse_record(values[1:])
         elif kind == "E":
-            require(int(values[0]) not in result["E"], "repeated cell")
-            result["E"][int(values[0])] = parse_record(values[1:])
+            record = result["E"][name[1]] = parse_record(values[1:])
         elif kind == "G":
-            result["G"][int(values[0])] = list(map(real, values[1:]))
+            result["G"][name[1]] = list(map(real, values[1:]))
         elif kind == "P":
             row = dict(zip(ROW, map(real, values[3:21]), strict=True))
             result["P"].append(row | {"case": int(values[1]), "itime": int(values[2]),

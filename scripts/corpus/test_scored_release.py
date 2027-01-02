@@ -5,11 +5,16 @@ The ensembles of the original are the committed ones. Those of the candidate are
 The runs are synthetic, as in ``test_paired_inputs.py``.
 """
 import copy
+import functools
 import hashlib
+import importlib
 import json
 from pathlib import Path
+import random
 import shutil
+import struct
 import sys
+import tempfile
 import unittest
 from unittest import mock
 
@@ -26,19 +31,69 @@ RULE = distribution.ensemble.load(distribution.FIXED_PATHS[distribution.RULE])
 KEY, COUNTER = RULE["candidate_rules"]["identity"]["key"], RULE["candidate_rules"]["identity"]["base_counter"]
 
 
+# Each realization has its own draw.
+SEED = 744
+
+
 def sha(data):
     return hashlib.sha256(data).hexdigest()
 
 
+@functools.cache
+def cell_of(seed, draw=limited):
+    """Velocities of the first cell as words."""
+    scale, generator = distribution.ensemble.read_original(distribution.FIXED_PATHS[distribution.ORIGINAL])["G"][1], random.Random(seed)
+    return [[words(generator, draw, sigma) for sigma in (scale[5], scale[6], 1.0)] for _ in range(65536)]
+
+
+def words(generator, draw, sigma):
+    return struct.pack(">f", draw(generator) * sigma).hex().upper()
+
+
+def case_of(cell, count):
+    """Velocities of the particles of a case with other sigmas, from the same draw."""
+    def scaled(word, factor):
+        return struct.pack(">f", struct.unpack(">f", bytes.fromhex(word))[0] * factor).hex().upper()
+    return [[scaled(u, 0.7), scaled(v, 1.3), w] for u, v, w in cell[:count]]
+
+
+@functools.cache
+def text_of(seed, draw=limited):
+    """A complete ensemble whose first cell holds these velocities."""
+    return with_cell(ensemble_text(draw, seed=seed), cell_of(seed, draw))
+
+
+def with_cell(text, cell):
+    record = scored.sums(cell, distribution.ensemble.parse_original(text.splitlines())["G"][1])
+    values = [*(record["largest"]), *(value for name in ("first", "second", "pair", "squares", "neighbour") for value in record[name])]
+    rows = ["E 1 65536 " + " ".join(struct.pack(">f" if i < 3 else ">d", value).hex().upper() for i, value in enumerate(values)),
+            *(f"EB 1 {k} " + " ".join(map(str, bins)) for k, bins in enumerate(record["bins"], 1))]
+    kept = [line for line in text.splitlines() if not line.startswith(("E 1 ", "EB 1 "))]
+    place = next(i for i, line in enumerate(kept) if line.startswith("E "))
+    return "\n".join([*kept[:place], *rows, *kept[place:]]) + "\n"
+
+
+def draws_text(case, cell):
+    return "".join(f"{kind} {' '.join(row)}\n" for kind, rows in (("C", case), ("D", cell)) for row in rows)
+
+
 def write_release(target, receipt, receipt_path, state, texts):
-    """What ``corpus-run`` writes to ``target`` beside the run with this ``receipt``. ``texts``: registered and scored ensemble."""
+    """What ``corpus-run`` writes to ``target`` beside the run with this ``receipt``. ``texts``: registered and scored ensemble.
+
+    The draws are those of this realization, as its run released them.
+    """
     index = receipt["seed_index"]
+    cell = cell_of(SEED + index)
+    case = case_of(cell, state["count"])
+    draws = draws_text(case, cell).encode()
     document = {"schema": "flexpart-gpu.corpus-release-ensembles.v1", "registration_sha256": seeded.text_sha256(seeded.REGISTRATION),
                 **{name: receipt[name] for name in ("case_id", "case_sha256", "seed_index", "execution", "build", "adapter")},
                 "run_receipt_sha256": field_evidence.text_sha256(receipt_path), "release_state": state,
-                "same_draw": {"particles": state["count"], "sigma_ratio_u_v": [0.5, 0.5], "largest_relative_gap": 1e-7},
+                "memory": {"capture_peak_bytes": 1, "run_peak_bytes": 1, "available_bytes": 2},
+                "draws": {"file": "draws.txt", "sha256": sha(draws)}, "same_draw": scored.same_draw(case, cell),
                 "cells": 15, "releases_per_cell": 65536, "ensembles": {}}
     target.mkdir(parents=True, exist_ok=True)
+    (target / "draws.txt").write_bytes(draws)
     for name, text, key in zip(("registered", "scored"), texts, (KEY, [KEY[0] + index, KEY[1]])):
         (target / f"{name}.txt").write_bytes(text.encode())
         document["ensembles"][name] = {"file": f"{name}.txt", "sha256": sha(text.encode()),
@@ -47,11 +102,10 @@ def write_release(target, receipt, receipt_path, state, texts):
     return target
 
 
-class ScoredReleaseTest(pairs.PairTestCase):
+class ReleasePairTestCase(pairs.PairTestCase):
     @classmethod
     def setUpClass(cls):
-        cls.texts = [ensemble_text(limited, seed=seed) for seed in (744, 745)]
-        cls.wide = ensemble_text(lambda generator: 1.02 * limited(generator), seed=746)
+        cls.texts = [text_of(SEED + index) for index in range(COUNT + 1)]
 
     def release(self, member, receipt, folder):
         """The realization 0 repeats the registered key."""
@@ -62,9 +116,10 @@ class ScoredReleaseTest(pairs.PairTestCase):
 
     def evidence(self, request):
         def draws(run):
-            digest = sha(str(run.run["seed_index"]).encode())
+            cell = cell_of(SEED + run.run["seed_index"])
             for document in run.documents:
-                document["release_state"]["turbulent_velocity_sha256"] = digest
+                state = document["release_state"]
+                state["turbulent_velocity_sha256"] = scored.state_sha256(case_of(cell, state["count"]))
         return super().evidence(request, draws)
 
     def pair(self, member=1):
@@ -96,6 +151,19 @@ class ScoredReleaseTest(pairs.PairTestCase):
         self.path(name).write_text(json.dumps(document), encoding="utf-8", newline="\n")
         self.bind(name)
 
+    def replace(self, text):
+        """Another scored ensemble with a matching receipt and record."""
+        self.path(scored.SCORED).write_bytes(text.encode())
+        self.edit(scored.RECEIPT, lambda d: d["ensembles"]["scored"].update(sha256=sha(text.encode())))
+        self.bind(scored.SCORED)
+
+    def draw(self, case, cell, **receipt):
+        """Other draws with a matching receipt and record."""
+        text = draws_text(case, cell).encode()
+        self.path(scored.DRAWS).write_bytes(text)
+        self.edit(scored.RECEIPT, lambda d: d.update(draws={"file": "draws.txt", "sha256": sha(text)}, **receipt))
+        self.bind(scored.DRAWS)
+
     def found(self, producers=True):
         return field_evidence.evaluate(self.record, CASE_PATH, ORACLE_DIR, self.producers if producers else None)[FIELD]
 
@@ -104,6 +172,8 @@ class ScoredReleaseTest(pairs.PairTestCase):
         self.assertEqual(found[0], status, found)
         self.assertIn(reason, found[1])
 
+
+class ScoredReleaseTest(ReleasePairTestCase):
     def test_scored_pairs_with_a_complete_record_are_equivalent(self):
         self.pair()
         self.assertEqual(len(self.reports), COUNT)
@@ -113,6 +183,8 @@ class ScoredReleaseTest(pairs.PairTestCase):
             self.assertIn("EQUAL IN DISTRIBUTION, not in bits", detail)
             self.assertIn(f"original with the identity {number + 1}", detail)
             self.assertIn(f"candidate realization {number}", detail)
+            self.assertIn("The 1000 particles of the case are too few to show a small difference", detail)
+            self.assertIn("a shift of a mean from 0.22 sigma on only", detail)
             for role in ("candidate", "oracle"):
                 labels = report["provenance_binding"][role]["artifacts"]
                 self.assertLessEqual({f"field_evidence.{name}" for name in (*distribution.ARTIFACTS, *scored.ARTIFACTS)}, set(labels))
@@ -157,6 +229,8 @@ class ScoredReleaseTest(pairs.PairTestCase):
                 ("the scored ensemble has another random stream", stream("scored", vertical_substeps=2)),
                 ("the registered ensemble has another random stream", stream("registered", key=[KEY[0] + 1, KEY[1]])),
                 ("names another scored ensemble", lambda d: d["ensembles"]["scored"].update(sha256=other)),
+                ("names other draws", lambda d: d["draws"].update(sha256=other)),
+                ("names another comparison", lambda d: d["same_draw"].update(largest_relative_gap=0)),
                 ("names another registered ensemble", lambda d: d["ensembles"]["registered"].update(sha256=other)),
                 ("same_draw", lambda d: d["same_draw"].update(largest_relative_gap=1e-3)),
                 ("same_draw", lambda d: d.pop("same_draw"))):
@@ -170,25 +244,62 @@ class ScoredReleaseTest(pairs.PairTestCase):
 
     def test_ensemble_that_fails_the_rule_leaves_the_pair_open(self):
         self.pair()
-        for text, reason in ((self.wide, "scored candidate: the ensemble does not meet the rule"),
-                             (self.texts[1].replace("E 7 65536", "E 7 65535"), "cell 7 has 65535 releases"),
-                             (distribution.FIXED_PATHS[distribution.ORIGINAL].read_text(encoding="ascii"), None)):
+        wide = ensemble_text(lambda generator: 1.02 * limited(generator), seed=746)
+        for text, reason in ((with_cell(wide, cell_of(SEED + 1)), "scored candidate: the ensemble does not meet the rule"),
+                             (self.texts[1].replace("E 7 65536", "E 7 65535"), "cell 7 has 65535 releases")):
             with self.subTest(reason):
-                self.path(scored.SCORED).write_bytes(text.encode())
-                self.edit(scored.RECEIPT, lambda d, text=text: d["ensembles"]["scored"].update(sha256=sha(text.encode())))
-                self.bind(scored.SCORED)
-                if reason:
-                    self.refuse(reason, "not_demonstrated")
-                else:
-                    # The pristine numbers are another draw than that of the identity 2.
-                    self.assertEqual(self.found()[0], "equivalent")
+                self.replace(text)
+                self.refuse(reason, "not_demonstrated")
         stored = json.loads(seeded.DOCUMENT.read_bytes())["ensembles"]["2"]["rows"]
         scales = [row for row in self.texts[0].splitlines() if row.startswith("G ")]
         rows = "\n".join([*scales, *(row for row in stored if row[0] != "G")]) + "\n"
-        self.path(scored.SCORED).write_bytes(rows.encode())
-        self.edit(scored.RECEIPT, lambda d: d["ensembles"]["scored"].update(sha256=sha(rows.encode())))
-        self.bind(scored.SCORED)
+        self.replace(with_cell(rows, cell_of(SEED + 1)))
         self.refuse("both scored ensembles hold the same numbers", "not_demonstrated")
+
+    def test_scored_ensemble_is_bound_to_the_scored_run(self):
+        """Every change has a matching receipt and matching hashes. Only the draws themselves show it."""
+        self.pair()
+        before = {path: path.read_bytes() for path in self.folder.rglob("*") if path.is_file()}
+        own, other = cell_of(SEED + 1), cell_of(SEED + 2)
+        case = case_of(own, 1000)
+        swapped = [own[1], own[0], *own[2:]]
+        later = [*own[:-1], own[-2]]
+        for reason, change in (
+                # The registered ensemble, and that of a third realization, with the label of this one.
+                ("the same numbers, but name two random states", lambda: self.replace(self.texts[0])),
+                ("does not hold the draws of its first cell", lambda: self.replace(self.texts[2])),
+                # One cell alone is enough to see that both ensembles are not independent.
+                ("the same numbers, but name two random states", lambda: self.replace(with_cell(self.texts[0], own))),
+                # The draws of the third realization as well.
+                ("does not hold the particles that the scored run released",
+                 lambda: (self.replace(self.texts[2]), self.draw(case_of(other, 1000), other))),
+                ("is another draw than the release of the scored run", lambda: (self.replace(self.texts[2]), self.draw(case, other))),
+                ("is another draw than the release of the scored run", lambda: self.draw(case, swapped)),
+                # The particles of the case do not reach the last release, but the sums do.
+                ("does not hold the draws of its first cell", lambda: self.draw(case, later)),
+                ("does not hold the first cell", lambda: self.draw(case, own[:-1])),
+                ("does not hold the particles that the scored run released", lambda: self.draw(case[:-1], own)),
+                ("unexpected row", lambda: self.draw(case, [[*own[0], "00000000"], *own[1:]]))):
+            with self.subTest(reason):
+                change()
+                self.refuse(reason)
+            for path, data in before.items():
+                path.write_bytes(data)
+        self.assertEqual(self.found()[0], "equivalent")
+        self.pair(member=0)
+        self.replace(with_cell(self.texts[2], cell_of(SEED)))
+        self.refuse("one random state has two ensembles")
+
+    def test_repeated_rows_are_refused(self):
+        self.pair()
+        zero = "E 1 65536 " + " ".join(["00000000"] * 3 + ["0" * 16] * 15)
+        text = self.texts[1]
+        for row in ("F " + " ".join(["412E848000000000"] * 9), next(line for line in text.splitlines() if line.startswith("G 3 ")), zero):
+            place = f"\n{row.split()[0]} " if row[0] == "F" else "\n" + " ".join(row.split()[:2]) + " "
+            with self.subTest(row[:3]):
+                self.assertEqual(text.count(place) + text.startswith(place[1:]), 1)
+                self.replace(text.replace(place, f"\n{row}{place}", 1))
+                self.refuse("repeated row")
 
     def test_state_of_the_scored_original_selects_its_ensemble(self):
         self.pair()
@@ -222,13 +333,61 @@ class ScoredReleaseTest(pairs.PairTestCase):
         record["artifacts"][scored.ORIGINALS]["path"] = "other.json"
         self.record.write_text(json.dumps(record), encoding="utf-8")
         self.refuse(f"{scored.ORIGINALS} is not the registered file")
-        # The gate also checks the content of the registered file.
+        # A changed file at the registered place is refused too, whatever it changes.
         document = json.loads(seeded.DOCUMENT.read_bytes())
-        document["instrument"]["oracle_executable_sha256"] = "0" * 64
+        document["claim"] += " Changed."
         (self.folder / "other.json").write_text(json.dumps(document), encoding="utf-8")
         self.bind(scored.ORIGINALS)
         with mock.patch.dict(field_evidence.FIXED_PATHS, {scored.ORIGINALS: self.folder / "other.json"}):
-            self.refuse("another instrument_executable_sha256 than the admitted instrument")
+            self.refuse("is not the committed document")
+
+
+class CounterexampleTest(ReleasePairTestCase):
+    """False evidence from the review of PR 854, through the whole #52 gate with new #53 bindings."""
+
+    def release(self, member, receipt, folder):
+        """Realization 0: a failing row F before the passing one. Realization 1: the registered ensemble with another label."""
+        run = folder / "observation" / CASE
+        state = json.loads((run / "resolved_inputs/step_000.json").read_bytes())["release_state"]
+        passing = self.texts[0]
+        hidden = passing.replace("\nF ", "\nF " + " ".join(["412E848000000000"] * 9) + "\nF ")
+        return write_release(folder / "release" / CASE, receipt, run / "run.json", state, (passing, [hidden, passing][member["seed_index"]]))
+
+    def test_hidden_row_and_wrong_label_are_refused(self):
+        self.pair()
+        for report, reason in zip(self.reports.values(), ("repeated row: F", "the same numbers, but name two random states"), strict=True):
+            self.assertEqual(report["verdict"], input_equivalence.VERDICT_INTEGRITY_ERROR)
+            field, = (field for field in report["fields"] if field["field_id"] == FIELD)
+            self.assertIn(reason, field["detail"])
+
+
+class ExchangedIdentitiesTest(ReleasePairTestCase):
+    """The committed document with the rows of the identities 1 and 2 exchanged, through the whole #52 gate."""
+
+    def setUp(self):
+        (ROOT / "target").mkdir(exist_ok=True)
+        folder = tempfile.TemporaryDirectory(dir=ROOT / "target")
+        self.addCleanup(folder.cleanup)
+        document = json.loads(seeded.DOCUMENT.read_bytes())
+        one, two = (document["ensembles"][name] for name in "12")
+        one["rows"], two["rows"] = two["rows"], one["rows"]
+        seeded.check_document(document)  # Its own entries show nothing.
+        path = Path(folder.name) / "exchanged.json"
+        path.write_text(json.dumps(document), encoding="utf-8")
+        # The gate loads the modules by their short names.
+        gate = importlib.import_module("field_evidence")
+        for paths in (scored.FIXED_PATHS, field_evidence.FIXED_PATHS, gate.FIXED_PATHS):
+            patch = mock.patch.dict(paths, {scored.ORIGINALS: path})
+            patch.start()
+            self.addCleanup(patch.stop)
+        super().setUp()
+
+    def test_exchanged_identities_of_the_original_are_refused(self):
+        self.pair()
+        for report in self.reports.values():
+            self.assertEqual(report["verdict"], input_equivalence.VERDICT_INTEGRITY_ERROR)
+            field, = (field for field in report["fields"] if field["field_id"] == FIELD)
+            self.assertIn(f"{scored.ORIGINALS} is not the committed document", field["detail"])
 
 
 class SeededDocumentTest(unittest.TestCase):

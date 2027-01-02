@@ -680,6 +680,8 @@ pub(super) fn run(context: &ProcessContext, request: &Request<'_>) -> Result<Pat
         request.manifest.release.particle_count,
         u32::try_from(heights.map_or(0, <[f32]>::len))?,
     )?;
+    // The ensembles are made while the resources of the run exist, so the same budget has to hold both.
+    let ensemble_memory = ensembles.as_ref().map(|e| e.admit(&plan)).transpose()?;
     let not_applied =
         PROFILE_NOT_APPLIED.map(|(entry, used)| json!({"entry": entry, "used": used}));
     let integration = json!({"timestep_s": settings.config.timestep_seconds, "steps": settings.steps,
@@ -744,11 +746,15 @@ pub(super) fn run(context: &ProcessContext, request: &Request<'_>) -> Result<Pat
                 vertical_substeps: config.langevin_vertical_substeps,
             };
             let mut identity = json!({"seed_index": seed_index, "run_receipt_sha256": receipt_sha256,
-                "release_state": release_state(&observed.released)});
+                "release_state": release_state(&observed.released), "memory": ensemble_memory});
             for name in ["case_id", "case_sha256", "execution", "build", "adapter"] {
                 identity[name] = shared[name].clone();
             }
-            ensembles.write(&ctx, random, &observed.released, &identity)?;
+            ensembles
+                .write(&ctx, random, &observed.released, &identity)
+                .with_context(|| {
+                    format!("the run is complete, but its release ensembles failed and have no receipt (realization {seed_index})")
+                })?;
         }
     }
     Ok(folder)

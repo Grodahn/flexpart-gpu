@@ -241,8 +241,9 @@ the state of each of its two runs, and both have to meet the same unchanged rule
 
 | Artifact | Content |
 | --- | --- |
-| `candidate_release_receipt` | [Receipt](../schemas/release-ensembles-v1.schema.json) of `corpus-run --release-ensembles`: execution, build, adapter, case, realization, hash of the run receipt, release state, both random states and the hash of both ensembles |
+| `candidate_release_receipt` | [Receipt](../schemas/release-ensembles-v1.schema.json) of `corpus-run --release-ensembles`: execution, build, adapter, case, realization, hash of the run receipt, release state, both random states, the hash of both ensembles and of the draws, and the resource check |
 | `scored_candidate_release_ensemble` | Ensemble with the key of the realization |
+| `scored_candidate_release_draws` | Velocities, as binary32 words, of the particles of the case and of the first cell of this ensemble |
 | `seeded_original_release_ensembles` | Always the [committed document](../fixtures/corpus/release-records-744-v1/seeded-original.json) for the identities 1 to 10. A scored original without an identity has the ensemble of #650 |
 
 [`scored_release.py`](../scripts/corpus/scored_release.py) asks for them as soon as the gate has the #53 records of a pair:
@@ -252,11 +253,18 @@ the state of each of its two runs, and both have to meet the same unchanged rule
   case or realization is `integrity_error`. So is a key that the case does not declare for this realization.
 - **Same draw**: `corpus-run` releases the 15 cells with the production stage in the process of the observed run. The particles of the case
   have the first logical IDs of its second ensemble. If they are not the same numbers, it ends without a receipt.
-- **Original**: the applied initial state of the scored run has to be that of its ensemble.
+  The gate repeats this from the draws: the velocities of the case have the hash that the resolved inputs of the run name, they are
+  one draw with the first releases of the first cell, and this cell gives its rows of the ensemble bit for bit. So an ensemble
+  of another realization with the label of this one is `integrity_error`. So are equal numbers in the registered and the
+  scored ensemble, if they name two random states, and different ones, if they name the same.
+  The other 14 cells follow by the hash of the file. That the registered ensemble has the registered key is stated by the receipt only,
+  except for the realization 0, whose ensemble it is; the numpy check of the note calculates it again.
+- **Original**: the applied initial state of the scored run has to be that of its ensemble. The gate knows the hash of the committed document.
+- **Form**: a row of an ensemble that repeats is refused, and so are class counts that do not follow their cell.
 - **`not_demonstrated`**: a missing artifact, an identity without an ensemble, an ensemble that does not meet the rule, and equal numbers on both sides.
 
-The particles of a case cannot be the ensemble: a case releases 500 or 1000, the rule needs 65,536 in each cell. What it would
-see at that size, the results and the commands are in the [note](research/release-records-744.md).
+The particles of a case cannot be the ensemble: a case releases 500 or 1000, the rule needs 65,536 in each cell. The detail of
+the field names the smallest shift that it would find at that size. All sizes, the results and the commands are in the [note](research/release-records-744.md).
 
 ## Limitations of the diagnostic route (#520)
 

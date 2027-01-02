@@ -33,6 +33,9 @@ DOCUMENT = FIXTURE / "seeded-original.json"
 PROGRAMS = ROOT / "docs/corpus-stochastic-environment-admission-11.2-v1.json"
 DRIVER, LAUNCHER = ensemble.SOURCES[0], ROOT / "scripts/turbulence/seeded_release_ensemble.sh"
 INPUTS = (DRIVER, ensemble.FIXTURE / "input.txt", ensemble.FIXTURE / "output.txt", ensemble.FIXTURE / "registration.json")
+# The stored rows leave out a part of the output, so ``output_sha256`` of a run cannot be repeated from them. This pins the
+# document as a whole, and with it which rows belong to which identity. ``record`` writes another one: compare, then change it.
+DOCUMENT_SHA256 = "b85e5873eae596a0449c9714e5b9f5b48643f83fdf1c11c996cca39a0b55a92e"
 SCHEMA = "flexpart-gpu.seeded-release-ensembles.v1"
 VERSION = 1  # Of the instrument. run-corpus.sh runs this one.
 # The profile rows do not depend on the seed except for their numbers, and #650 has checked them.
@@ -158,6 +161,7 @@ def read(entry, scales):
 
 def check():
     """What the rule of #650 gives for each identity."""
+    require(text_sha256(DOCUMENT) == DOCUMENT_SHA256, f"{DOCUMENT.name} is not the committed document")
     document, registration = load(DOCUMENT), load(ensemble.FIXTURE / "registration.json")
     check_document(document)
     scales, found = ensemble.read_original(ensemble.FIXTURE / "output.txt")["G"], {}

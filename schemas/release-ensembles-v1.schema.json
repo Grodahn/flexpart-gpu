@@ -5,7 +5,7 @@
   "description": "Issue #744. corpus-run writes it after an observed run on the canonical route, beside the two ensembles that the same process made. Consumer: scripts/corpus/scored_release.py. It holds no verdict.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schema", "registration_sha256", "case_id", "case_sha256", "seed_index", "execution", "build", "adapter", "run_receipt_sha256", "release_state", "same_draw", "cells", "releases_per_cell", "ensembles"],
+  "required": ["schema", "registration_sha256", "case_id", "case_sha256", "seed_index", "execution", "build", "adapter", "run_receipt_sha256", "release_state", "memory", "draws", "same_draw", "cells", "releases_per_cell", "ensembles"],
   "properties": {
     "schema": {"const": "flexpart-gpu.corpus-release-ensembles.v1"},
     "registration_sha256": {"$ref": "#/$defs/sha256"},
@@ -24,6 +24,27 @@
       "properties": {
         "count": {"type": "integer", "minimum": 1},
         "turbulent_velocity_sha256": {"$ref": "#/$defs/sha256"}
+      }
+    },
+    "memory": {
+      "type": "object",
+      "description": "Resource check before the run: the capture beside the run, within the budget of the run without its reserve [bytes].",
+      "additionalProperties": false,
+      "required": ["capture_peak_bytes", "run_peak_bytes", "available_bytes"],
+      "properties": {
+        "capture_peak_bytes": {"type": "integer", "minimum": 1},
+        "run_peak_bytes": {"type": "integer", "minimum": 0},
+        "available_bytes": {"type": "integer", "minimum": 1}
+      }
+    },
+    "draws": {
+      "type": "object",
+      "description": "Velocities of the particles of the case (rows C, with the hash in release_state) and of the first cell of the scored ensemble (rows D), as binary32 words. The gate repeats same_draw and the sums of this cell from them.",
+      "additionalProperties": false,
+      "required": ["file", "sha256"],
+      "properties": {
+        "file": {"type": "string", "minLength": 1},
+        "sha256": {"$ref": "#/$defs/sha256"}
       }
     },
     "same_draw": {

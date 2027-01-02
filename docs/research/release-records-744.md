@@ -31,7 +31,11 @@ Every identity was evaluated once. One run of the pristine state and the ten ide
 
 `corpus-run --release-ensembles FOLDER` makes them after an observed run, in the same process and on the same adapter. The production release stage
 draws the velocities from declared values of 15 cells. The fused transport kernel then does the first local step, once unchanged and once with the numbers
-made visible; both have to leave the same state. This work is outside of the memory plan of the run and does not change its files.
+made visible; both have to leave the same state. It changes no byte of the run.
+
+The resources of the run still exist then. So the program checks before the run that the capture (90 MB) and the planned peak of the run fit together into the
+budget of the run without its reserve. Otherwise it stops and writes nothing. If the capture fails later, the files of the run stay, the
+ensembles get no receipt, and the program ends with exit code 1.
 
 - The ensemble depends on key, counter and vertical substeps, not on the case: the three cases give the same bytes for the same realization. So ten
   realizations are ten random samples, not thirty.

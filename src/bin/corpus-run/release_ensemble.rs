@@ -6,7 +6,9 @@
 //! and no verdict. `scripts/corpus/scored_release.py` judges them.
 //!
 //! The released particles of the case have the first logical IDs of the second ensemble. They have to be the
-//! same draw, or the run ends without a receipt.
+//! same draw, or the run ends without a receipt. `draws.txt` holds the velocities of this comparison, so that
+//! the gate can repeat it: those of the case, whose hash its resolved inputs name, and the first cell of the
+//! second ensemble, whose sums are rows of this ensemble.
 //! Rule: `fixtures/corpus/release-records-744-v1/registration.json`.
 
 use super::text_sha256;
@@ -14,9 +16,11 @@ use anyhow::{ensure, Context, Result};
 use flexpart_gpu::{
     content_digest::sha256_hex,
     gpu::{
-        capture_release_ensemble, GpuContext, ReleaseDraw, ReleaseEnsembleCell, ReleaseRandomState,
+        capture_release_ensemble, GpuContext, ReleaseDraw, ReleaseEnsembleCell,
+        ReleaseEnsembleMemory, ReleaseRandomState,
     },
     particles::Particle,
+    simulation::cohort_plan::{CohortPlan, MemoryEstimate},
 };
 use serde_json::{json, Value};
 use std::{
@@ -136,6 +140,47 @@ impl Sums {
 fn stream(random: ReleaseRandomState) -> Value {
     json!({"key": random.key, "base_counter": random.base_counter,
         "vertical_substeps": random.vertical_substeps})
+}
+
+/// Velocities of the compared particles: rows `C` of the case and `D` of the first cell, in the order of the IDs.
+fn draws_text(released: &[Particle], ensemble: &[ReleaseDraw]) -> Result<String> {
+    let case = released
+        .iter()
+        .map(|p| ('C', [p.turb_u, p.turb_v, p.turb_w]));
+    let cell = ensemble.iter().map(|draw| ('D', draw.turbulent_velocity));
+    let mut text = String::new();
+    for (kind, velocity) in case.chain(cell) {
+        let [u, v, w] = velocity.map(f32::to_bits);
+        writeln!(text, "{kind} {u:08X} {v:08X} {w:08X}")?;
+    }
+    Ok(text)
+}
+
+/// Admit the capture beside the resources of a run, which still exist then.
+///
+/// Budget, reserve and largest binding are those of the plan of the run. The plan itself does not change.
+///
+/// # Errors
+/// Both together need more than the budget without its reserve, or a buffer is too large for a binding.
+fn admit(run: &MemoryEstimate, binding_bytes: u64, need: ReleaseEnsembleMemory) -> Result<Value> {
+    let configured = run.configured_bytes.context("the run has no GPU budget")?;
+    let available = configured.saturating_sub(run.reserve_bytes);
+    let required = run.batch_peak_bytes.saturating_add(need.peak_bytes);
+    ensure!(
+        required <= available,
+        "the release ensembles need {} bytes beside the {} bytes of the run, and the budget has {available}",
+        need.peak_bytes,
+        run.batch_peak_bytes
+    );
+    ensure!(
+        need.largest_buffer_bytes <= binding_bytes,
+        "the release ensembles need a buffer of {} bytes, and the largest binding is {binding_bytes}",
+        need.largest_buffer_bytes
+    );
+    Ok(
+        json!({"capture_peak_bytes": need.peak_bytes, "run_peak_bytes": run.batch_peak_bytes,
+        "available_bytes": available}),
+    )
 }
 
 /// How the released particles of the case agree with the ensemble at the same logical IDs.
@@ -265,6 +310,15 @@ impl ReleaseEnsembles {
         })
     }
 
+    /// Resource check of both ensembles, which are made one after the other. Entry of the receipt.
+    ///
+    /// # Errors
+    /// The budget of the run has no room for them.
+    pub(super) fn admit(&self, plan: &CohortPlan) -> Result<Value> {
+        let need = ReleaseEnsembleMemory::of(self.releases_per_cell);
+        admit(&plan.gpu, plan.buffer_caps.storage_binding_bytes, need)
+    }
+
     /// Text of one ensemble, and the draws of its first cell.
     fn capture(
         &self,
@@ -331,6 +385,7 @@ impl ReleaseEnsembles {
             self.capture(ctx, self.registered)?.0
         };
         let same_draw = same_draw(released, &first_cell)?;
+        let draws = draws_text(released, &first_cell)?;
         fs::create_dir_all(&self.folder)?;
         let mut receipt = identity.clone();
         receipt["schema"] = json!(SCHEMA);
@@ -338,6 +393,8 @@ impl ReleaseEnsembles {
         receipt["cells"] = json!(self.cells.len());
         receipt["releases_per_cell"] = json!(self.releases_per_cell);
         receipt["same_draw"] = same_draw;
+        fs::write(self.folder.join("draws.txt"), &draws).context("draws.txt")?;
+        receipt["draws"] = json!({"file": "draws.txt", "sha256": sha256_hex(draws.as_bytes())});
         for (name, random, text) in [
             ("registered", self.registered, registered_text),
             ("scored", scored, scored_text),
@@ -431,6 +488,57 @@ mod tests {
         let mut other_id = released(&case);
         other_id.remove(0);
         assert!(same_draw(&other_id, &ensemble).is_err());
+    }
+
+    /// The capture gets what the budget of the run leaves, and nothing of the reserve.
+    #[test]
+    fn test_budget_without_room_for_the_capture_is_refused() {
+        let need = ReleaseEnsembleMemory::of(65_536);
+        let run = MemoryEstimate {
+            configured_bytes: Some(need.peak_bytes + 1_000 + 50),
+            reserve_bytes: 50,
+            shared_bytes: 0,
+            cohort_resident_bytes: 0,
+            cohort_peak_bytes: 0,
+            cohort_fixed_bytes: 0,
+            bytes_per_particle: 0,
+            batch_peak_bytes: 1_000,
+        };
+        let largest = need.largest_buffer_bytes;
+        let admitted = admit(&run, largest, need).expect("exactly enough");
+        assert_eq!(admitted["available_bytes"], need.peak_bytes + 1_000);
+        let change = |configured_bytes, batch_peak_bytes| MemoryEstimate {
+            configured_bytes,
+            batch_peak_bytes,
+            ..run
+        };
+        let refused = |run: &MemoryEstimate, binding, reason: &str| {
+            let error = admit(run, binding, need).expect_err(reason).to_string();
+            assert!(error.contains(reason), "{error}");
+        };
+        let budget = run.configured_bytes;
+        refused(&change(budget, 1_001), largest, "the budget has");
+        refused(
+            &change(budget.map(|b| b - 1), 1_000),
+            largest,
+            "the budget has",
+        );
+        refused(&change(Some(10), 0), largest, "the budget has 0");
+        refused(&change(None, 0), largest, "no GPU budget");
+        refused(&run, largest - 1, "the largest binding");
+    }
+
+    #[test]
+    fn test_draws_name_the_bits_of_both_sides() {
+        let text = draws_text(
+            &released(&[[1.0, -0.5, 3.0]]),
+            &draws(&[[2.0, 0.0, 3.0], [0.25, 1.0, -3.0]]),
+        )
+        .expect("text");
+        assert_eq!(
+            text,
+            "C 3F800000 BF000000 40400000\nD 40000000 00000000 40400000\nD 3E800000 3F800000 C0400000\n"
+        );
     }
 
     /// The registered files give 15 cells, and the sums have the form of the original.

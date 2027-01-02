@@ -57,6 +57,46 @@ pub struct ReleaseEnsembleCell {
     pub release_height_agl_m: f32,
 }
 
+/// Parameter blocks of both stages and the one-word gates of the prescribed samples \[bytes\], with room.
+const CONTROL_BYTES: u64 = 4096;
+/// Small PBL grids of a batch: seven fields, four nodes and two analyses \[bytes\].
+const GRID_BYTES: u64 = 7 * 4 * 2 * 4;
+/// A batch can wait for its release on the device while the next one is built.
+const RESIDENT_BATCHES: u64 = 2;
+
+/// Requested device and staging memory of a capture \[bytes\], counted as in `docs/cohort-planning.md`.
+///
+/// The capture is no part of the plan of a run. A caller that still holds a run has to admit both together.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ReleaseEnsembleMemory {
+    /// Storage and control buffers of one batch.
+    pub batch_storage_bytes: u64,
+    /// Largest buffer.
+    pub largest_buffer_bytes: u64,
+    /// Everything that can exist together, with the staging memory of uploads and readbacks.
+    pub peak_bytes: u64,
+}
+
+impl ReleaseEnsembleMemory {
+    /// Memory for batches of `releases_per_cell` particles.
+    #[must_use]
+    pub const fn of(releases_per_cell: u32) -> Self {
+        let count = releases_per_cell as u64;
+        let particles = count * std::mem::size_of::<Particle>() as u64;
+        // u*, w*, 1/L and h; the density pair; the status, which has one more word.
+        let lanes = count * 16 + count * 8 + (count + 1) * 4;
+        let status = ResidentTransportStatus::words(count) * 4;
+        let uploaded = 2 * particles + lanes + GRID_BYTES + CONTROL_BYTES;
+        let batch_storage_bytes = uploaded + status + count * 4;
+        let readback = 2 * particles + status;
+        Self {
+            batch_storage_bytes,
+            largest_buffer_bytes: particles,
+            peak_bytes: RESIDENT_BATCHES * (batch_storage_bytes + uploaded + readback),
+        }
+    }
+}
+
 /// Random state of a run, as the release stage and the transport of this run use it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ReleaseRandomState {
@@ -257,6 +297,17 @@ impl Capture<'_> {
                 (random.key, random.base_counter),
             )?),
         };
+        let lanes = PrescribedPblSamples::new(ctx, &vec![lane(cell); batch.len()]);
+        let allocated = [&particles.particle_buffer, &payload, records.buffer()]
+            .into_iter()
+            .chain([status.buffer()])
+            .chain(lanes.inputs().bindings())
+            .chain(grids.iter().flat_map(bound_grids))
+            .map(wgpu::Buffer::size)
+            .sum::<u64>();
+        if allocated > ReleaseEnsembleMemory::of(count).batch_storage_bytes {
+            return Err(refuse("the batch needs more memory than planned"));
+        }
         let mut encoder = ctx
             .device
             .create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
@@ -290,7 +341,6 @@ impl Capture<'_> {
         };
         let counter = LogicalPhiloxLayout::new(self.population, process)?
             .step_counter(random.base_counter, 0);
-        let lanes = PrescribedPblSamples::new(ctx, &vec![lane(cell); batch.len()]);
         let mut encoder = ctx
             .device
             .create_command_encoder(&wgpu::CommandEncoderDescriptor::default());

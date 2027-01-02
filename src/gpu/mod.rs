@@ -146,7 +146,7 @@ pub use preflight::{
 };
 pub use release_turbulence::ensemble::{
     capture_release_ensemble, ReleaseDraw, ReleaseEnsembleCell, ReleaseEnsembleError,
-    ReleaseRandomState,
+    ReleaseEnsembleMemory, ReleaseRandomState,
 };
 pub use rng::{sample_philox_uniform4_gpu, GpuPhiloxError, PhiloxUniformBlock};
 pub use settling::{

@@ -664,6 +664,11 @@ fn test_release_ensemble_has_the_numbers_of_its_random_state() {
         refused,
         Err(ReleaseEnsembleError::Cell { cell: 1, .. })
     ));
+    // Every batch above checks its buffers against this size. Doubling the releases doubles all but the small parts.
+    let [one, two] = [65_536, 131_072].map(super::ensemble::ReleaseEnsembleMemory::of);
+    assert_eq!(one.largest_buffer_bytes, 65_536 * 96);
+    assert!(one.peak_bytes > 2 * one.batch_storage_bytes);
+    assert!((1.99..2.0).contains(&(two.peak_bytes as f64 / one.peak_bytes as f64)));
     for (cells, count) in [(&cells[..0], N), (&cells[..], 0)] {
         let empty = capture_release_ensemble(&context, random, cells, count, |_, _| ());
         assert!(matches!(empty, Err(ReleaseEnsembleError::Request(_))));

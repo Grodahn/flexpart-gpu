@@ -185,6 +185,7 @@ def release_record(case_id, folder, run, original):
     distribution, scored = gate.distribution, gate.scored_release
     paths = distribution.FIXED_PATHS | scored.FIXED_PATHS | {
         distribution.CANDIDATE: folder / "registered.txt", scored.SCORED: folder / "scored.txt",
+        scored.DRAWS: folder / "draws.txt",
         scored.RECEIPT: folder / "receipt.json", distribution.RECORD: folder / "distribution.json"}
     need(not paths[distribution.RECORD].exists(), f"{paths[distribution.RECORD]} exists")
     program, execution = load(ROOT / rule_paths(case_id)["original_run"])["oracle"], run["execution"]

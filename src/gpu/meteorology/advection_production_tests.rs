@@ -202,7 +202,18 @@ fn bracket_with_initial<'a>(
     r: [&'a VerticalTransformResult; 2],
     initial: usize,
 ) -> CanonicalMeteorologyBracket<'a> {
-    let (uv, w) = prepared_vector(ctx, s, r, initial);
+    bracket_on_target(ctx, s, r, initial, None)
+}
+
+/// The same on the common heights that a run has already, as for a later bracket of a stream.
+fn bracket_on_target<'a>(
+    ctx: &GpuContext,
+    s: [&'a Snapshot; 2],
+    r: [&'a VerticalTransformResult; 2],
+    initial: usize,
+    target: Option<&SharedHeightTarget>,
+) -> CanonicalMeteorologyBracket<'a> {
+    let (uv, w) = prepared_vector_on(ctx, s, r, initial, target);
     let density = prepared_density(ctx, s, r, &uv);
     let views = r.map(|r| r.runtime_view().unwrap());
     CanonicalMeteorologyBracket::from_shared_height_vector(s, views, uv, w)
@@ -240,19 +251,29 @@ pub(super) fn prepared_vector(
     [Arc<PreparedSharedHeightUv>; 2],
     [Arc<PreparedSharedHeightW>; 2],
 ) {
+    prepared_vector_on(ctx, s, r, initial, None)
+}
+
+fn prepared_vector_on(
+    ctx: &GpuContext,
+    s: [&Snapshot; 2],
+    r: [&VerticalTransformResult; 2],
+    initial: usize,
+    target: Option<&SharedHeightTarget>,
+) -> (
+    [Arc<PreparedSharedHeightUv>; 2],
+    [Arc<PreparedSharedHeightW>; 2],
+) {
     let views = r.map(|r| r.runtime_view().unwrap());
     let prep = pollster::block_on(SharedHeightPreparer::new(ctx)).unwrap();
     let wp = pollster::block_on(SharedHeightWPreparer::new(ctx)).unwrap();
     let sources = [0, 1].map(|i| SharedHeightSource::upload(ctx, s[i], views[i]).unwrap());
     let mut enc = ctx.device.create_command_encoder(&Default::default());
-    let target = prep
-        .initialize(
-            ctx,
-            &sources[initial],
-            SharedHeightInitialization::RegionalMother,
-            &mut enc,
-        )
-        .unwrap();
+    let target = target.cloned().unwrap_or_else(|| {
+        let initial = &sources[initial];
+        let rule = SharedHeightInitialization::RegionalMother;
+        prep.initialize(ctx, initial, rule, &mut enc).unwrap()
+    });
     let uv = sources.map(|source| Arc::new(prep.prepare(ctx, &source, &target, &mut enc).unwrap()));
     let w = [0, 1].map(|i| {
         let source = SharedHeightWSource::upload(ctx, s[i], views[i], Arc::clone(&uv[i])).unwrap();

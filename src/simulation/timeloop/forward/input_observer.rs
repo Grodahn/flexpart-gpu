@@ -1,12 +1,14 @@
 //! One more sample of the wind and of the density pair of a step, at the lanes of an observer (#520, #151).
 //!
-//! A step samples at its particles only, and `pbl_sample_gate.wgsl` replaces U and V of its start wind.
+//! A step samples at its particles only, and `pbl_sample_gate.wgsl` replaces U and V of its start wind,
+//! and W too for a particle that starts the step above the boundary layer (#643).
 //! The input comparison with FLEXPART 11.2 needs fixed heights. [`ForwardInputObserver`] therefore records
 //! the same two production samplers once more, on the same buffers and at the same time, after the
 //! device has accepted the step. It owns all lanes that it writes.
 //!
 //! The first lanes are those of the particles, copied on the device from the lanes of the step. The caller
-//! compares them with what the step used, so a pass over other buffers or another time is an error.
+//! compares them with what the step used, so a pass over other buffers or another time is an error. It
+//! compares the density pair in every lane, W only in the lanes that start in the layer, and never U and V.
 //!
 //! **Removal:** see `docs/research/candidate-export-520.md`.
 

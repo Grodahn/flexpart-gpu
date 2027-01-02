@@ -17,7 +17,7 @@ use crate::gpu::{
     turbulence_inputs::StepNumbers,
 };
 use crate::physics::VelocityToGridScale;
-use crate::simulation::TimeLoopError;
+use crate::simulation::{CanonicalMeteorologyResources, TimeLoopError};
 
 const INPUT: &str = include_str!("../../../fixtures/turbulence/above-pbl-643-v1/input.txt");
 /// Points of the grid of the original driver in each direction, one degree apart from (0, 0).
@@ -40,20 +40,29 @@ type Tropopause = [(f32, u32); COLUMNS];
 struct Setting {
     direction: i64,
     interval_s: i64,
-    /// Start of the first prescribed step after the first analysis in the direction of time \[s\].
-    offset_s: i64,
     wind_m_s: [f32; 2],
     /// u\* \[m/s\], w\* \[m/s\] and 1/L \[1/m\].
     layer: [f32; 3],
-    /// The analysis that the original reads (`memind(1)`), then the other one. None for a run without.
-    tropopause: Option<[Tropopause; 2]>,
 }
 
 /// What changes from step to step.
 #[derive(Clone, Copy, Debug)]
 struct Weather {
     mixing_height_m: f32,
-    wind_m_s: f32,
+    /// Vertical wind at the first analysis in the direction of time and at the other one.
+    wind_m_s: [f32; 2],
+}
+
+/// One prescribed step. A driver costs far more than a step, so cases with one setting share it.
+#[derive(Clone)]
+struct Step {
+    weather: Weather,
+    /// The analysis that the original reads (`memind(1)`), then the other one. None for a run without.
+    tropopause: Option<[Tropopause; 2]>,
+    /// New places and states of all particles. None continues with those of the step before.
+    starts: Option<Vec<Place>>,
+    /// New analyses, the first of them this time before the step \[s\]. None keeps those in use.
+    offset_s: Option<i64>,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -100,8 +109,8 @@ struct Wrong {
 }
 
 struct Trajectories {
-    /// Before the first and after each step, in the order of the starts.
-    states: Vec<Vec<Particle>>,
+    /// Before and after each step, in the order of the starts.
+    steps: Vec<[Vec<Particle>; 2]>,
     kernels: &'static str,
     adapter: GpuAdapterEvidence,
 }
@@ -132,24 +141,18 @@ fn heat_flux_w_m2(convective_m_s: f32, mixing_height_m: f32) -> f32 {
     buoyancy_flux * density * CPA * SURFACE_TEMPERATURE_K / GA
 }
 
-/// The first step releases the particles. Each further one takes its weather and its row of random
-/// numbers, which are in the order of the steps and, within one, of the starts. Without numbers the
-/// run draws its own.
+/// The first step releases the particles. Each further one takes its row of random numbers, which are
+/// in the order of the steps and, within one, of the starts. The rows begin again behind the last one.
+/// Without numbers the run draws its own.
 fn run(
     setting: &Setting,
-    starts: &[Place],
-    weather: &[Weather],
+    steps: &[Step],
     numbers: &[StepNumbers],
     wrong: Wrong,
 ) -> Result<Trajectories, TimeLoopError> {
-    let Setting {
-        direction,
-        interval_s,
-        ..
-    } = *setting;
-    let lanes = starts.len();
     if !numbers.is_empty() {
-        assert_eq!(numbers.len(), lanes * weather.len());
+        let lanes = steps[0].starts.as_ref().unwrap().len();
+        assert_eq!(lanes * steps.len() % numbers.len(), 0);
         // The release step is step zero, so the row of the last step is the first one of the table.
         let mut table = numbers.to_vec();
         table.rotate_right(lanes);
@@ -157,13 +160,7 @@ fn run(
     }
     TEST_LANE_RULE.set(wrong.lane);
     TEST_HEIGHT_RULE.set(wrong.height);
-    let result = run_prescribed(
-        setting,
-        starts,
-        weather,
-        wrong.gate,
-        [direction, interval_s],
-    );
+    let result = run_prescribed(setting, steps, wrong.gate);
     TEST_STEP_NUMBERS.set(None);
     TEST_LANE_RULE.set(None);
     TEST_HEIGHT_RULE.set(None);
@@ -173,19 +170,32 @@ fn run(
 
 fn run_prescribed(
     setting: &Setting,
-    starts: &[Place],
-    weather: &[Weather],
+    steps: &[Step],
     gate: Option<Rule>,
-    [direction, interval_s]: [i64; 2],
 ) -> Result<Trajectories, TimeLoopError> {
-    // The release step must lie behind the first analysis, too. The place in the interval between the
-    // analyses has no influence here, only the order of the analyses.
-    let offset_s = setting.offset_s.max(interval_s);
-    let first = START_SECONDS + direction * (interval_s - offset_s);
-    let second = first + direction * MEMORY_INTERVAL_S;
-    let epochs = [first.min(second), first.max(second)];
-    let snapshots = snapshots(epochs);
-    let runtimes = snapshots.each_ref().map(|s| runtime(s, "#643 zero omega"));
+    let Setting {
+        direction,
+        interval_s,
+        ..
+    } = *setting;
+    let analyses: Vec<_> = (0_i64..)
+        .zip(steps)
+        .filter_map(|(index, step)| {
+            let mut offset_s = step.offset_s?;
+            if index == 0 {
+                // The release step must lie behind the first analysis, too. The place in the interval
+                // between the analyses has no influence here, only the order of the analyses.
+                offset_s = offset_s.max(interval_s);
+            }
+            let first = START_SECONDS + direction * ((index + 1) * interval_s - offset_s);
+            let second = first + direction * MEMORY_INTERVAL_S;
+            let epochs = [first.min(second), first.max(second)];
+            let snapshots = snapshots(epochs);
+            let runtimes = snapshots.each_ref().map(|s| runtime(s, "#643 zero omega"));
+            Some((epochs, snapshots, runtimes))
+        })
+        .collect();
+    let starts = steps[0].starts.as_ref().unwrap();
     let latitude = starts[0].position[1].to_radians();
     let scale = VelocityToGridScale {
         // The forward stages have their own scale at each latitude (#743).
@@ -205,39 +215,8 @@ fn run_prescribed(
         nx: POINTS,
         ny: POINTS,
     };
-    let steps = [weather.len() as i64, interval_s];
-    let mut driver = Driver::with_scaling(direction, &grid, starts.len(), steps, scaling);
-
-    let context = driver.context();
-    let initial = usize::from(direction == -1);
-    let mut source =
-        bracket_with_initial(context, snapshots.each_ref(), runtimes.each_ref(), initial);
-    if let Some([mut earlier, mut later]) = setting.tropopause {
-        if direction == -1 {
-            std::mem::swap(&mut earlier, &mut later);
-        }
-        let split = [earlier, later].map(|columns| (columns.map(|c| c.0), columns.map(|c| c.1)));
-        let columns = split.each_ref().map(|(m, status)| (&m[..], &status[..]));
-        source = source.with_test_tropopause(context, columns);
-    }
-    let mut slot = CanonicalMeteorologySlot::default();
-    let prepared = match &driver {
-        Driver::Forward(driver) => driver.prepare_canonical_meteorology(source, &mut slot),
-        Driver::Backward(driver) => driver.prepare_canonical_meteorology(source, &mut slot),
-    }
-    .unwrap();
-    let owners = Arc::clone(prepared.resources());
-    drop(prepared);
-    let fill = |output: &wgpu::Buffer, value: f32| {
-        let count = usize::try_from(output.size() / 4).unwrap();
-        upload_control(driver.context(), output, &vec![value; count]);
-    };
-    // The original has a uniform density.
-    for member in &owners.density_fields().unwrap()[0].members {
-        let [density, gradient, _] = member.prepared_density.as_ref().unwrap().resident();
-        fill(density.read_only(), 1.0);
-        fill(gradient.read_only(), 0.0);
-    }
+    let duration = [steps.len() as i64, interval_s];
+    let mut driver = Driver::with_scaling(direction, &grid, starts.len(), duration, scaling);
 
     let unused = ndarray::Array1::from_vec(vec![0.0, 1.0, 2.0]);
     let wind_grid = WindFieldGrid::new(POINTS, POINTS, 3, 3, 3, 1.0, 1.0, 0.0, 0.0, unused);
@@ -250,22 +229,47 @@ fn run_prescribed(
     surface.friction_velocity_ms.fill(friction);
     surface.inv_obukhov_length_per_m.fill(inverse_length);
 
-    let mut states = Vec::new();
-    let mut advance = |driver: &mut Driver, now: &Weather| {
-        for member in &owners.fields()[0].members {
+    let upload = ControlUpload::new(driver.context());
+    let fill = |context: &GpuContext, output: &wgpu::Buffer, value: f32| {
+        let count = usize::try_from(output.size() / 4).unwrap();
+        upload.assign(context, output, &vec![value; count]);
+    };
+    // Members and epochs are in the order of time, a prescribed pair in the direction of the run.
+    let in_time = |pair: [usize; 2]| {
+        if direction == 1 {
+            pair
+        } else {
+            [pair[1], pair[0]]
+        }
+    };
+    let mut advance = |driver: &mut Driver,
+                       owners: &CanonicalMeteorologyResources<'_>,
+                       epochs: [i64; 2],
+                       step: &Step| {
+        let now = &step.weather;
+        let members = &owners.fields()[0].members;
+        assert_eq!(members.len(), 2);
+        for (member, analysis) in members.iter().zip(in_time([0, 1])) {
             let uv = member.prepared_uv.as_ref().unwrap();
             let w = member.prepared_w.as_ref().unwrap();
             let [east, north] = setting.wind_m_s;
-            for (output, value) in [(uv.u(), east), (uv.v(), north), (w.w(), now.wind_m_s)] {
-                let count = usize::try_from(output.size() / 4).unwrap();
-                upload_control(driver.context(), output, &vec![value; count]);
+            fill(driver.context(), uv.u(), east);
+            fill(driver.context(), uv.v(), north);
+            fill(driver.context(), w.w(), now.wind_m_s[analysis]);
+        }
+        if let Some(columns) = &step.tropopause {
+            for (columns, is_backward) in columns.iter().zip([direction == -1, direction == 1]) {
+                let [height, status] = owners.tropopause(is_backward).unwrap();
+                let context = driver.context();
+                upload.assign(context, height, &columns.map(|column| column.0));
+                upload.assign(context, status, &columns.map(|column| column.1));
             }
         }
         surface.mixing_height_m.fill(now.mixing_height_m);
         let heat_flux = heat_flux_w_m2(convective, now.mixing_height_m);
         surface.sensible_heat_flux_w_m2.fill(heat_flux);
         let met = MetTimeBracket {
-            canonical: Some(&owners),
+            canonical: Some(owners),
             wind_t0: &unused_wind,
             wind_t1: &unused_wind,
             surface_t0: &surface,
@@ -284,35 +288,80 @@ fn run_prescribed(
         }
     };
     TEST_GATE_RULE.set(gate);
-    advance(&mut driver, &weather[0])?;
-    let mut particles = driver.particles();
-    assert_eq!(particles.len(), starts.len());
-    for (particle, start) in particles.iter_mut().zip(starts) {
-        assert!(alive(particle));
-        start.prescribe(particle);
-    }
-    driver.upload(&particles);
-    states.push(particles);
-    for now in weather {
-        advance(&mut driver, now)?;
+    let mut slot = CanonicalMeteorologySlot::default();
+    let mut next_analyses = analyses.iter();
+    let mut resources = None;
+    let mut done: Vec<[Vec<Particle>; 2]> = Vec::new();
+    for (index, step) in steps.iter().enumerate() {
+        if step.offset_s.is_some() {
+            let (epochs, snapshots, runtimes) = next_analyses.next().unwrap();
+            let context = driver.context();
+            let initial = usize::from(direction == -1);
+            let target = resources.as_ref().map(
+                |(owners, _): &(Arc<CanonicalMeteorologyResources<'_>>, _)| {
+                    owners.fields()[0].members[0]
+                        .prepared_uv
+                        .as_ref()
+                        .unwrap()
+                        .target()
+                },
+            );
+            let (pair, geometry) = (snapshots.each_ref(), runtimes.each_ref());
+            let mut source = bracket_on_target(context, pair, geometry, initial, target);
+            if let Some(columns) = &step.tropopause {
+                let split = in_time([0, 1]).map(|analysis| {
+                    let columns = &columns[analysis];
+                    (columns.map(|c| c.0), columns.map(|c| c.1))
+                });
+                let columns = split.each_ref().map(|(m, status)| (&m[..], &status[..]));
+                source = source.with_test_tropopause(context, columns);
+            }
+            let prepared = match &driver {
+                Driver::Forward(driver) => driver.prepare_canonical_meteorology(source, &mut slot),
+                Driver::Backward(driver) => driver.prepare_canonical_meteorology(source, &mut slot),
+            }
+            .unwrap();
+            let owners = Arc::clone(prepared.resources());
+            // The original has a uniform density.
+            for member in &owners.density_fields().unwrap()[0].members {
+                let [density, gradient, _] = member.prepared_density.as_ref().unwrap().resident();
+                fill(context, density.read_only(), 1.0);
+                fill(context, gradient.read_only(), 0.0);
+            }
+            resources = Some((owners, *epochs));
+        }
+        let (owners, epochs) = resources.as_ref().unwrap();
+        if index == 0 {
+            advance(&mut driver, owners, *epochs, step)?;
+        }
+        let mut particles = driver.particles();
+        if let Some(starts) = &step.starts {
+            assert_eq!(particles.len(), starts.len());
+            for (particle, start) in particles.iter_mut().zip(starts) {
+                assert!(alive(particle));
+                start.prescribe(particle);
+            }
+            driver.upload(&particles);
+        }
+        advance(&mut driver, owners, *epochs, step)?;
         let after = driver.particles();
         if !after.iter().all(alive) {
             // A refused step. The run must report it, at the latest when it goes on.
-            advance(&mut driver, now)?;
+            advance(&mut driver, owners, *epochs, step)?;
             if let Driver::Forward(driver) = &mut driver {
                 pollster::block_on(driver.finalize())?;
             }
             panic!("a run with a refused step reports success");
         }
-        assert_eq!(after.len(), starts.len());
-        states.push(after);
+        assert_eq!(after.len(), particles.len());
         // The step used the declared layer in every lane.
         let values = driver.sampling().test_pbl_values();
         let values =
-            download_buffer_typed::<[f32; 4]>(driver.context(), values, starts.len(), "#643");
+            download_buffer_typed::<[f32; 4]>(driver.context(), values, after.len(), "#643");
         for [u, w, l, h] in pollster::block_on(values).unwrap() {
             let found = [u, w, l, h.abs()];
-            let expected = [friction, convective, inverse_length, now.mixing_height_m];
+            let height_m = step.weather.mixing_height_m;
+            let expected = [friction, convective, inverse_length, height_m];
             for (found, expected) in found.into_iter().zip(expected) {
                 // w* goes through a power on the device, the others are interpolated only.
                 #[allow(clippy::float_cmp)] // The same value, not a near one.
@@ -321,22 +370,24 @@ fn run_prescribed(
                 assert!(error <= tolerance * expected.abs(), "{found} {expected}");
             }
         }
+        done.push([particles, after]);
     }
     let kernels = driver.kernels();
     if matches!(driver, Driver::Forward(_)) {
         // The terminal boundary audits the masses without a transport.
-        advance(&mut driver, &weather[0])?;
+        let (owners, epochs) = resources.as_ref().unwrap();
+        advance(&mut driver, owners, *epochs, steps.last().unwrap())?;
     }
     if let Driver::Forward(driver) = &mut driver {
         pollster::block_on(driver.finalize())?;
     }
-    for particles in &states {
+    for particles in done.iter().flatten() {
         let mass: f64 = particles.iter().map(|p| f64::from(p.mass[0])).sum();
         let error = (mass - 1.0).abs();
         assert!(error <= MASS_LEDGER_RELATIVE_TOLERANCE, "{mass} kg");
     }
     Ok(Trajectories {
-        states,
+        steps: done,
         kernels,
         adapter: GpuAdapterEvidence::from_context(driver.context()),
     })
@@ -384,6 +435,7 @@ struct SamplingRow {
 struct Case {
     name: &'static str,
     setting: Setting,
+    tropopause_m: f32,
     weather: Vec<Weather>,
     starts: Vec<Place>,
     /// Numbers of a pair of lanes and a call.
@@ -473,15 +525,13 @@ fn read_case(input: &mut Input, arms: &[&'static str], tape: usize) -> Case {
     let setting = Setting {
         direction,
         interval_s,
-        offset_s: 0,
         wind_m_s: [input.next(), input.next()],
         layer: [input.next(), input.next(), input.next()],
-        tropopause: Some([[(tropopause_m, COMPLETE); COLUMNS]; 2]),
     };
     let weather = (0..calls)
         .map(|_| Weather {
             mixing_height_m: input.next(),
-            wind_m_s: input.next(),
+            wind_m_s: [input.next(); 2],
         })
         .collect();
     let starts = (0..lanes)
@@ -503,6 +553,7 @@ fn read_case(input: &mut Input, arms: &[&'static str], tape: usize) -> Case {
     Case {
         name,
         setting,
+        tropopause_m,
         weather,
         starts,
         numbers,
@@ -564,211 +615,196 @@ fn write_rows(
     evidence.require_paired_pass().unwrap();
 }
 
-/// Rows of section S whose column or analysis the candidate reads otherwise.
-fn sampling_rejections(
+/// Rows of section S whose end differs from the original, by their number, and the displacements of
+/// original and candidate.
+#[derive(Default)]
+struct SamplingResult {
+    rejected: Vec<usize>,
+    displacements: [Vec<f64>; 2],
+}
+
+/// Section S with both analyses in the order of the original, then with exchanged ones. One run for each
+/// direction of time; each of its steps has the analyses of one group of rows.
+fn run_sampling(
     sampling: &Sampling,
     gate: Option<Rule>,
-    is_swapped: bool,
-) -> (Vec<usize>, [Vec<f64>; 2], GpuAdapterEvidence) {
-    let mut rejected = Vec::new();
-    let mut displacements = [Vec::new(), Vec::new()];
+) -> ([SamplingResult; 2], GpuAdapterEvidence) {
+    let mut results = <[SamplingResult; 2]>::default();
     let mut adapter = None;
-    for (group, rows) in sampling.rows.chunks(8).enumerate() {
-        let of = |row: &SamplingRow| (row.first, row.direction, row.time_s);
-        assert!(rows.iter().all(|row| of(row) == of(&rows[0])));
-        let row = &rows[0];
-        let order = [row.first, 1 - row.first].map(|field| {
-            let field = if is_swapped { 1 - field } else { field };
-            sampling.fields_m[field].map(|height_m| (height_m, COMPLETE))
-        });
-        let setting = Setting {
-            direction: row.direction,
-            interval_s: INTERVAL_S,
-            offset_s: row.time_s.abs(),
-            wind_m_s: [0.0; 2],
-            layer: [FRICTION_VELOCITY_M_S, 0.0, 0.0],
-            tropopause: Some(order),
-        };
-        let state = State {
-            velocity: [0.0; 3],
-            sign: 1,
-        };
-        let starts: Vec<_> = rows
+    let state = State {
+        velocity: [0.0; 3],
+        sign: 1,
+    };
+    for direction in [1, -1] {
+        let groups: Vec<_> = [0, 1]
+            .into_iter()
+            .flat_map(|exchange| {
+                let groups = sampling.rows.chunks(8).enumerate();
+                groups.map(move |(group, rows)| (exchange, group, rows))
+            })
+            .filter(|(.., rows)| rows[0].direction == direction)
+            .collect();
+        let steps: Vec<_> = groups
             .iter()
-            .map(|row| Place {
-                position: [row.place[0], row.place[1], f64::from(sampling.height_m)],
-                state,
+            .map(|(exchange, _, rows)| {
+                let of = |row: &SamplingRow| (row.first, row.direction, row.time_s);
+                assert!(rows.len() == 8 && rows.iter().all(|row| of(row) == of(&rows[0])));
+                let first = rows[0].first;
+                let order = [first, 1 - first].map(|field| {
+                    let field = if *exchange == 1 { 1 - field } else { field };
+                    sampling.fields_m[field].map(|height_m| (height_m, COMPLETE))
+                });
+                let height_m = f64::from(sampling.height_m);
+                let place = |row: &SamplingRow| Place {
+                    position: [row.place[0], row.place[1], height_m],
+                    state,
+                };
+                Step {
+                    weather: Weather {
+                        mixing_height_m: 100.0,
+                        wind_m_s: [0.0; 2],
+                    },
+                    tropopause: Some(order),
+                    starts: Some(rows.iter().map(place).collect()),
+                    offset_s: Some(rows[0].time_s.abs()),
+                }
             })
             .collect();
-        let weather = [Weather {
-            mixing_height_m: 100.0,
-            wind_m_s: 0.0,
-        }];
+        let setting = Setting {
+            direction,
+            interval_s: INTERVAL_S,
+            wind_m_s: [0.0; 2],
+            layer: [FRICTION_VELOCITY_M_S, 0.0, 0.0],
+        };
         let wrong = Wrong {
             gate,
             ..Wrong::default()
         };
-        let numbers = vec![sampling.numbers; rows.len()];
-        let found = run(&setting, &starts, &weather, &numbers, wrong).unwrap();
-        for (index, (row, particle)) in rows.iter().zip(&found.states[1]).enumerate() {
-            let end = Place::of(particle);
-            assert_eq!(end.position[..2], row.end[..2], "no horizontal movement");
-            assert_eq!(end.state.words(), state.words());
-            let original = row.end[2] - f64::from(sampling.height_m);
-            let candidate = end.position[2] - f64::from(sampling.height_m);
-            if deviation(candidate, original) > 1.0 {
-                rejected.push(8 * group + index + 1);
+        let found = run(&setting, &steps, &[sampling.numbers; 8], wrong).unwrap();
+        for ((exchange, group, rows), [_, after]) in groups.iter().zip(&found.steps) {
+            let result = &mut results[*exchange];
+            for (index, (row, particle)) in rows.iter().zip(after).enumerate() {
+                let end = Place::of(particle);
+                assert_eq!(end.position[..2], row.end[..2], "no horizontal movement");
+                assert_eq!(end.state.words(), state.words());
+                let original = row.end[2] - f64::from(sampling.height_m);
+                let candidate = end.position[2] - f64::from(sampling.height_m);
+                if deviation(candidate, original) > 1.0 {
+                    result.rejected.push(8 * group + index + 1);
+                }
+                result.displacements[0].push(original);
+                result.displacements[1].push(candidate);
             }
-            displacements[0].push(original);
-            displacements[1].push(candidate);
         }
         adapter = Some(found.adapter);
     }
-    (rejected, displacements, adapter.unwrap())
+    for result in &results {
+        assert_eq!(result.displacements[0].len(), sampling.rows.len());
+    }
+    (results, adapter.unwrap())
 }
 
 /// The column `int(x), int(y)` of the analysis at or before the start, in both directions of time.
 #[test]
 fn test_above_layer_driver_reads_the_original_tropopause() {
     let (sampling, _) = read_sections();
-    let (rejected, displacements, adapter) = sampling_rejections(&sampling, None, false);
-    assert_eq!(rejected, [0_usize; 0]);
+    let ([found, other_analysis], adapter) = run_sampling(&sampling, None);
+    assert_eq!(found.rejected, [0_usize; 0]);
     println!(
         "ABOVE-LAYER-643 S: {} rows accepted",
-        displacements[0].len()
+        found.displacements[0].len()
     );
     let policy = [DISPLACEMENT_M, DISPLACEMENT_RELATIVE];
-    write_rows("S-displacement", INPUT, &adapter, displacements, policy);
+    write_rows(
+        "S-displacement",
+        INPUT,
+        &adapter,
+        found.displacements,
+        policy,
+    );
 
     let nearest = (
         "vec2<i32>(vec2<f32>(cell) + fraction)",
         "vec2<i32>(vec2<f32>(cell) + fraction + 0.5)",
     );
-    let (nearest, ..) = sampling_rejections(&sampling, Some(nearest), false);
-    let (other_analysis, ..) = sampling_rejections(&sampling, None, true);
+    let ([nearest, _], _) = run_sampling(&sampling, Some(nearest));
     println!(
         "ABOVE-LAYER-643 S wrong rules: nearest column {}, other analysis {} rows rejected",
-        nearest.len(),
-        other_analysis.len()
+        nearest.rejected.len(),
+        other_analysis.rejected.len()
     );
-    assert!(!nearest.is_empty());
-    assert_eq!(other_analysis.len(), 40);
+    assert!(!nearest.rejected.is_empty());
+    assert_eq!(other_analysis.rejected.len(), 40);
 }
 
-/// An interval of the original that starts above the layer.
-struct Interval {
-    label: String,
-    setting: Setting,
-    weather: Weather,
-    numbers: StepNumbers,
-    start: Place,
-    end: Place,
+/// One run with all of a case: first its excursions, which are arm F300 with the state that the
+/// candidate left, then for each arm every interval from the state of the original.
+fn run_case(case: &Case, wrong: Wrong) -> Result<Trajectories, TimeLoopError> {
+    let calls = case.weather.len();
+    let lanes = case.starts.len();
+    let mut steps = Vec::new();
+    for arm in std::iter::once(None).chain(case.arms.iter().map(Some)) {
+        for (call, weather) in case.weather.iter().enumerate() {
+            let original =
+                |lane: usize| Some(case.original(arm?, lane, call.checked_sub(1)?).place);
+            let starts = match (call, arm) {
+                (0, _) => Some(case.starts.clone()),
+                (_, None) => None,
+                (_, Some(_)) => (0..lanes).map(original).collect(),
+            };
+            steps.push(Step {
+                weather: *weather,
+                tropopause: Some([[(case.tropopause_m, COMPLETE); COLUMNS]; 2]),
+                starts,
+                offset_s: (call == 0).then_some(0),
+            });
+        }
+    }
+    let numbers: Vec<_> = (0..calls)
+        .flat_map(|call| (0..lanes).map(move |lane| case.numbers(lane, call)))
+        .collect();
+    run(&case.setting, &steps, &numbers, wrong)
 }
 
-/// All of them, from every arm. Intervals that share a run are in one group.
-fn intervals(cases: &[Case]) -> Vec<Vec<Interval>> {
-    let mut groups = BTreeMap::<String, Vec<Interval>>::new();
-    for case in cases {
-        for arm in &case.arms {
-            for (lane, start) in case.starts.iter().enumerate() {
-                let mut start = *start;
-                for (call, weather) in case.weather.iter().enumerate() {
-                    let end = case.original(arm, lane, call).place;
-                    if start.is_above(weather.mixing_height_m) {
-                        let group = format!("{:?} {weather:?}", case.setting);
-                        groups.entry(group).or_default().push(Interval {
-                            label: format!("{} {arm} {} {}", case.name, lane + 1, call + 1),
-                            setting: case.setting,
-                            weather: *weather,
-                            numbers: case.numbers(lane, call),
-                            start,
-                            end,
-                        });
-                    }
-                    start = end;
+/// Intervals of the original that start above the layer, one step from its own state: accepted or not
+/// for each of them, and the compared values.
+#[derive(Default)]
+struct Compared {
+    accepted: Vec<(String, bool)>,
+    horizontal: [Vec<f64>; 2],
+    vertical: [Vec<f64>; 2],
+}
+
+fn compare_intervals(case: &Case, found: &Trajectories, compared: &mut Compared) {
+    let calls = case.weather.len();
+    assert_eq!(found.steps.len(), calls * (1 + case.arms.len()));
+    for (arm, steps) in case.arms.iter().zip(found.steps.chunks(calls).skip(1)) {
+        for (call, [before, after]) in steps.iter().enumerate() {
+            for lane in 0..case.starts.len() {
+                let original_start = match call.checked_sub(1) {
+                    Some(call) => case.original(arm, lane, call).place,
+                    None => case.starts[lane],
+                };
+                if !original_start.is_above(case.weather[call].mixing_height_m) {
+                    continue;
+                }
+                let original_end = case.original(arm, lane, call).place;
+                let [start, end] = [before, after].map(|particles| Place::of(&particles[lane]));
+                let candidate = movement(&start, &end, &case.setting);
+                let original = movement(&original_start, &original_end, &case.setting);
+                // The original keeps the state in each of these intervals.
+                let [kept, state] = [original_start, original_end].map(|place| place.state.words());
+                assert_eq!(kept, state);
+                let is_accepted = is_step_accepted(candidate, original, [start.state, end.state]);
+                let label = format!("{} {arm} {} {}", case.name, lane + 1, call + 1);
+                compared.accepted.push((label, is_accepted));
+                for (index, movement) in [original, candidate].into_iter().enumerate() {
+                    compared.horizontal[index].extend(&movement[..2]);
+                    compared.vertical[index].push(movement[2]);
                 }
             }
         }
     }
-    groups.into_values().collect()
-}
-
-/// What a group gives: accepted or not for each interval, and the compared values of the accepted run.
-struct Compared {
-    accepted: Vec<bool>,
-    horizontal: [Vec<f64>; 2],
-    vertical: [Vec<f64>; 2],
-    found: Trajectories,
-}
-
-fn compare_group(group: &[Interval], wrong: Wrong) -> Result<Compared, TimeLoopError> {
-    let starts: Vec<_> = group.iter().map(|interval| interval.start).collect();
-    let numbers: Vec<_> = group.iter().map(|interval| interval.numbers).collect();
-    let found = run(
-        &group[0].setting,
-        &starts,
-        &[group[0].weather],
-        &numbers,
-        wrong,
-    )?;
-    let mut compared = Compared {
-        accepted: Vec::new(),
-        horizontal: [Vec::new(), Vec::new()],
-        vertical: [Vec::new(), Vec::new()],
-        found,
-    };
-    for (lane, interval) in group.iter().enumerate() {
-        let [start, end] = [0, 1].map(|step| Place::of(&compared.found.states[step][lane]));
-        let candidate = movement(&start, &end, &interval.setting);
-        let original = movement(&interval.start, &interval.end, &interval.setting);
-        let states = [start.state, end.state];
-        // The original keeps the state in each of these intervals.
-        assert_eq!(interval.start.state.words(), interval.end.state.words());
-        compared
-            .accepted
-            .push(is_step_accepted(candidate, original, states));
-        for (index, movement) in [original, candidate].into_iter().enumerate() {
-            compared.horizontal[index].extend(&movement[..2]);
-            compared.vertical[index].push(movement[2]);
-        }
-    }
-    Ok(compared)
-}
-
-/// Every interval of the original that starts above the layer, one step from its own state.
-#[test]
-fn test_above_layer_driver_matches_every_original_step() {
-    let (_, cases) = read_sections();
-    let groups = intervals(&cases);
-    let count: usize = groups.iter().map(Vec::len).sum();
-    let mut kernels = BTreeMap::<&str, usize>::new();
-    let mut values = [(); 2].map(|()| [Vec::new(), Vec::new()]);
-    let mut adapter = None;
-    for group in &groups {
-        let compared = compare_group(group, Wrong::default()).unwrap();
-        for (interval, is_accepted) in group.iter().zip(&compared.accepted) {
-            assert!(is_accepted, "{}", interval.label);
-        }
-        for (all, found) in values
-            .iter_mut()
-            .zip([&compared.horizontal, &compared.vertical])
-        {
-            for (all, found) in all.iter_mut().zip(found) {
-                all.extend(found);
-            }
-        }
-        *kernels.entry(compared.found.kernels).or_default() += group.len();
-        adapter = Some(compared.found.adapter);
-    }
-    println!(
-        "ABOVE-LAYER-643 E: {count} intervals in {} runs accepted, kernels {kernels:?}",
-        groups.len()
-    );
-    let adapter = adapter.unwrap();
-    let [horizontal, vertical] = values;
-    write_rows("E-horizontal", INPUT, &adapter, horizontal, HORIZONTAL_RULE);
-    let policy = [DISPLACEMENT_M, DISPLACEMENT_RELATIVE];
-    write_rows("E-displacement", INPUT, &adapter, vertical, policy);
 }
 
 /// Wrong rules of the two registrations that need the transport or the stored state.
@@ -784,7 +820,6 @@ fn test_above_layer_driver_rejects_the_registered_wrong_rules() {
         ..Wrong::default()
     };
     let (_, cases) = read_sections();
-    let groups = intervals(&cases);
     let rules = [
         (
             "overwritten-state",
@@ -848,22 +883,33 @@ fn test_above_layer_driver_rejects_the_registered_wrong_rules() {
         ),
     ];
     for (name, case, wrong) in rules {
-        let starts_with = |group: &&Vec<Interval>| group[0].label.starts_with(case);
-        let group = groups.iter().find(starts_with).unwrap();
-        let rejected = match compare_group(group, wrong) {
-            Ok(compared) => compared.accepted.iter().filter(|ok| !**ok).count(),
-            // The transport refuses a height below the ground.
-            Err(error) => {
-                println!("ABOVE-LAYER-643 E wrong rule {name}: {error}");
-                group.len()
-            }
-        };
+        let case = cases.iter().find(|found| found.name == case).unwrap();
+        let mut compared = Compared::default();
+        compare_intervals(case, &run_case(case, wrong).unwrap(), &mut compared);
+        let accepted = compared.accepted;
+        let rejected = accepted.iter().filter(|(_, is_accepted)| !is_accepted);
+        let rejected = rejected.count();
         println!(
             "ABOVE-LAYER-643 E wrong rule {name}: {rejected} of {} intervals rejected",
-            group.len()
+            accepted.len()
         );
         assert!(rejected > 0, "{name}");
     }
+
+    // The steps after the return show a state that the excursion changed.
+    let case = &cases[0];
+    assert_eq!(case.name, "collapse-troposphere");
+    let forgotten = gate(
+        "winds[2u * params.capacity + lane] = particles[lane].turb_w;",
+        "winds[2u * params.capacity + lane] = select(particles[lane].turb_w, 0.0, \
+         particles[lane].pos_z > abs(pbl_samples[lane].w));",
+    );
+    let (_, rejected) = follow(case, &run_case(case, forgotten).unwrap());
+    println!(
+        "ABOVE-LAYER-643 excursions wrong rule forgotten state: {} steps rejected",
+        rejected.len()
+    );
+    assert!(!rejected.is_empty());
 }
 
 /// Velocities of the documented formula, for the steps whose start the original does not have.
@@ -894,10 +940,8 @@ fn test_above_layer_driver_draws_its_registered_numbers() {
         let setting = Setting {
             direction,
             interval_s: INTERVAL_S,
-            offset_s: 0,
             wind_m_s: [0.0; 2],
             layer: [FRICTION_VELOCITY_M_S, 0.0, 0.0],
-            tropopause: Some([[(TROPOPAUSE_M, COMPLETE); COLUMNS]; 2]),
         };
         // One half uses two numbers, the other one is in the band and uses three.
         let starts: Vec<_> = (0..LANES)
@@ -906,15 +950,25 @@ fn test_above_layer_driver_draws_its_registered_numbers() {
                 state: start(0.0).state,
             })
             .collect();
-        let weather = [Weather {
-            mixing_height_m: MIXING_HEIGHT_M,
-            wind_m_s: 0.0,
-        }; 3];
-        let found = run(&setting, &starts, &weather, &[], Wrong::default()).unwrap();
+        let first = Step {
+            weather: Weather {
+                mixing_height_m: MIXING_HEIGHT_M,
+                wind_m_s: [0.0; 2],
+            },
+            tropopause: Some([[(TROPOPAUSE_M, COMPLETE); COLUMNS]; 2]),
+            starts: Some(starts),
+            offset_s: Some(0),
+        };
+        let next = Step {
+            starts: None,
+            offset_s: None,
+            ..first.clone()
+        };
+        let steps = [first, next.clone(), next];
+        let found = run(&setting, &steps, &[], Wrong::default()).unwrap();
         let mut agreements = [0; 2];
-        for step in 1..=weather.len() {
-            for lane in 0..LANES as usize {
-                let [from, to] = [step - 1, step].map(|at| &found.states[at][lane]);
+        for (step, [before, after]) in (1..).zip(&found.steps) {
+            for (from, to) in before.iter().zip(after) {
                 let id = to.logical_identity().expect("an identity");
                 assert_eq!(from.logical_identity(), Some(id));
                 let id = id.index();
@@ -931,7 +985,6 @@ fn test_above_layer_driver_draws_its_registered_numbers() {
                     let candidate = movement(&from, &to, &setting);
                     is_step_accepted(candidate, expected, [from.state, to.state])
                 };
-                let step = u32::try_from(step).unwrap();
                 agreements[0] += usize::from(agrees(step));
                 agreements[1] += usize::from(agrees(step - 1));
             }
@@ -939,10 +992,10 @@ fn test_above_layer_driver_draws_its_registered_numbers() {
         println!(
             "ABOVE-LAYER-643 address {direction}: {} of {} steps agree, {} with the block before",
             agreements[0],
-            LANES as usize * weather.len(),
+            LANES as usize * steps.len(),
             agreements[1]
         );
-        assert_eq!(agreements, [LANES as usize * weather.len(), 0]);
+        assert_eq!(agreements, [LANES as usize * steps.len(), 0]);
     }
 }
 
@@ -959,29 +1012,25 @@ struct Excursions {
     compared_above: usize,
 }
 
-/// Arm F300 as complete trajectories. Every step carries the state that the candidate left.
-fn follow(
-    case: &Case,
-    wrong: Wrong,
-) -> Result<(Excursions, Vec<String>, Trajectories), TimeLoopError> {
-    let lanes = case.starts.len();
-    let numbers: Vec<_> = (0..case.weather.len())
-        .flat_map(|call| (0..lanes).map(move |lane| case.numbers(lane, call)))
-        .collect();
-    let found = run(&case.setting, &case.starts, &case.weather, &numbers, wrong)?;
-    let tropopause_m = f64::from(case.setting.tropopause.unwrap()[0][0].0);
+/// Arm F300 as complete trajectories. Every step carries the state that the candidate left. Gives the
+/// counts and the rejected steps.
+fn follow(case: &Case, found: &Trajectories) -> (Excursions, Vec<String>) {
+    let tropopause_m = f64::from(case.tropopause_m);
     let signed_s = (case.setting.interval_s * case.setting.direction) as f64;
     let mut counts = Excursions::default();
     let mut rejected = Vec::new();
-    for lane in 0..lanes {
+    for lane in 0..case.starts.len() {
         // Whether every interval so far can have the result of the original.
         let mut is_comparable = true;
         let mut was_above = false;
         for (call, weather) in case.weather.iter().enumerate() {
-            let [start, end] = [call, call + 1].map(|step| Place::of(&found.states[step][lane]));
+            let [start, end] = found.steps[call]
+                .each_ref()
+                .map(|all| Place::of(&all[lane]));
             let original = case.original("F300", lane, call);
             let label = format!("{} {} {}", case.name, lane + 1, call + 1);
             let is_above = start.is_above(weather.mixing_height_m);
+            let wind_m_s = weather.wind_m_s[0];
             let candidate = movement(&start, &end, &case.setting);
             if is_above {
                 counts.steps_above += 1;
@@ -993,7 +1042,7 @@ fn follow(
                     case.numbers(lane, call),
                 );
                 let [east, north] = case.setting.wind_m_s.map(f64::from);
-                let upwards = f64::from(weather.wind_m_s) + noise[2];
+                let upwards = f64::from(wind_m_s) + noise[2];
                 let mut height_m = start.position[2] + upwards * signed_s;
                 if height_m < 0.0 {
                     height_m = (-height_m).min(f64::from(weather.mixing_height_m));
@@ -1009,8 +1058,8 @@ fn follow(
             } else {
                 counts.returns += usize::from(was_above);
                 counts.exits += usize::from(end.is_above(weather.mixing_height_m));
-                is_comparable &= weather.wind_m_s == 0.0;
-                if start.state.words() == end.state.words() && weather.wind_m_s == 0.0 {
+                is_comparable &= wind_m_s == 0.0;
+                if start.state.words() == end.state.words() && wind_m_s == 0.0 {
                     rejected.push(format!("{label} without turbulence in the layer"));
                 }
             }
@@ -1037,16 +1086,25 @@ fn follow(
             was_above = is_above;
         }
     }
-    Ok((counts, rejected, found))
+    (counts, rejected)
 }
 
-/// Out of the layer, above it and back: the state waits for the return, and the mass stays.
+/// Every interval of the original that starts above the layer, one step from its own state. And the
+/// whole way out of the layer, above it and back: the state waits for the return, and the mass stays.
 #[test]
-fn test_above_layer_driver_follows_complete_excursions() {
+fn test_above_layer_driver_matches_every_original_step_and_excursion() {
     let (_, cases) = read_sections();
+    let mut kernels = BTreeMap::<&str, usize>::new();
+    let mut compared = Compared::default();
     let mut total = Excursions::default();
+    let mut adapter = None;
     for case in &cases {
-        let (counts, rejected, found) = follow(case, Wrong::default()).unwrap();
+        let found = run_case(case, Wrong::default()).unwrap();
+        let before = compared.accepted.len();
+        compare_intervals(case, &found, &mut compared);
+        *kernels.entry(found.kernels).or_default() += compared.accepted.len() - before;
+
+        let (counts, rejected) = follow(case, &found);
         println!(
             "ABOVE-LAYER-643 excursions {}: {counts:?}, kernels {}",
             case.name, found.kernels
@@ -1058,23 +1116,29 @@ fn test_above_layer_driver_follows_complete_excursions() {
         total.compared_in_layer += counts.compared_in_layer;
         total.compared_returns += counts.compared_returns;
         total.compared_above += counts.compared_above;
+        adapter = Some(found.adapter);
     }
     println!("ABOVE-LAYER-643 excursions, all: {total:?}");
     assert!(total.exits > 0 && total.returns > 0 && total.compared_returns > 0);
 
-    // The steps after the return show a state that the excursion changed.
-    let case = &cases[0];
-    assert_eq!(case.name, "collapse-troposphere");
-    let forgotten = Wrong {
-        gate: Some((
-            "winds[2u * params.capacity + lane] = particles[lane].turb_w;",
-            "winds[2u * params.capacity + lane] = select(particles[lane].turb_w, 0.0, \
-             particles[lane].pos_z > abs(pbl_samples[lane].w));",
-        )),
-        ..Wrong::default()
-    };
-    let (_, rejected, _) = follow(case, forgotten).unwrap();
-    assert!(!rejected.is_empty());
+    for (label, is_accepted) in &compared.accepted {
+        assert!(is_accepted, "{label}");
+    }
+    let count = compared.accepted.len();
+    println!(
+        "ABOVE-LAYER-643 E: {count} intervals in {} runs accepted, kernels {kernels:?}",
+        cases.len()
+    );
+    assert_eq!(count, 589);
+    let adapter = adapter.unwrap();
+    let Compared {
+        horizontal,
+        vertical,
+        ..
+    } = compared;
+    write_rows("E-horizontal", INPUT, &adapter, horizontal, HORIZONTAL_RULE);
+    let policy = [DISPLACEMENT_M, DISPLACEMENT_RELATIVE];
+    write_rows("E-displacement", INPUT, &adapter, vertical, policy);
 }
 
 /// A column without a tropopause ends the run as soon as a particle above the layer needs it.
@@ -1089,45 +1153,133 @@ fn test_above_layer_driver_refuses_a_missing_tropopause() {
     // Particles are in column (1, 1).
     let (own, other) = (POINTS + 1, 2 * POINTS + 2);
     for direction in [1, -1] {
-        let attempt = |tropopause: Option<[Tropopause; 2]>, height_m: f64| {
-            let setting = Setting {
-                direction,
-                interval_s: INTERVAL_S,
-                offset_s: 0,
-                wind_m_s: [1.0, 0.0],
-                layer: [FRICTION_VELOCITY_M_S, 0.0, 0.0],
-                tropopause,
-            };
-            let start = Place {
-                position: [1.5, 1.5, height_m],
-                state: start(0.0).state,
-            };
-            let weather = Weather {
-                mixing_height_m: MIXING_HEIGHT_M,
-                wind_m_s: 0.0,
-            };
-            let numbers = [[0.5; 7]; 2];
-            run(
-                &setting,
-                &[start; 2],
-                &[weather],
-                &numbers,
-                Wrong::default(),
-            )
+        let setting = Setting {
+            direction,
+            interval_s: INTERVAL_S,
+            wind_m_s: [1.0, 0.0],
+            layer: [FRICTION_VELOCITY_M_S, 0.0, 0.0],
         };
+        let step = |tropopause: Option<[Tropopause; 2]>, height_m: f64| Step {
+            weather: Weather {
+                mixing_height_m: MIXING_HEIGHT_M,
+                wind_m_s: [0.0; 2],
+            },
+            tropopause,
+            starts: Some(vec![
+                Place {
+                    position: [1.5, 1.5, height_m],
+                    state: start(0.0).state,
+                };
+                2
+            ]),
+            offset_s: Some(0),
+        };
+        let attempt = |steps: &[Step]| run(&setting, steps, &[[0.5; 7]; 2], Wrong::default());
         let above = 900.0;
-        attempt(Some([good; 2]), above).unwrap();
+        // One run takes every admitted column after the other, with the same analyses.
+        let mut admitted = vec![step(Some([good; 2]), above)];
         for bad in [(5_000.0, 3), (5_000.0, 0), (f32::NAN, COMPLETE)] {
-            let error = attempt(Some([with(own, bad), good]), above).err();
+            let error = attempt(&[step(Some([with(own, bad), good]), above)]).err();
             println!(
                 "ABOVE-LAYER-643 refusal {direction} {bad:?}: {}",
                 error.expect("a refusal")
             );
-            attempt(Some([with(other, bad), good]), above).unwrap();
-            attempt(Some([good, with(own, bad)]), above).unwrap();
-            attempt(Some([with(own, bad); 2]), 400.0).unwrap();
+            admitted.push(step(Some([with(other, bad), good]), above));
+            admitted.push(step(Some([good, with(own, bad)]), above));
+            admitted.push(step(Some([with(own, bad); 2]), 400.0));
         }
-        assert!(attempt(None, above).is_err());
-        attempt(None, 400.0).unwrap();
+        for step in &mut admitted[1..] {
+            step.offset_s = None;
+        }
+        assert_eq!(attempt(&admitted).unwrap().steps.len(), 10);
+        assert!(attempt(&[step(None, above)]).is_err());
+        attempt(&[step(None, 400.0)]).unwrap();
+    }
+}
+
+/// The correction has its own mirror at the ground (`petterssen_corr`, advance_mod.f90:754-765). The
+/// rows of the original all have a uniform wind, and then it has nothing to correct.
+///
+/// The wind changes in time only. An interval T = 2048 s, one quarter of the time between the
+/// analyses, starts one quarter behind the first one. With the winds a and b there, it starts with
+/// w = a + (b - a) / 4 and ends with w' = a + (b - a) / 2. The heights are calculated by hand:
+/// z1 = z + w T, mirrored if negative, then z2 = z1 + (w' - w) / 2 T, mirrored again. A mirrored height
+/// is min(h - 1e-9, -z), with h = 100 m. There is no turbulence below the tropopause in the vertical.
+/// A backward run has the opposite winds and the same heights.
+#[test]
+fn test_above_layer_driver_mirrors_the_correction_at_the_ground() {
+    const INTERVAL_S: i64 = 2_048;
+    const H_M: f32 = 100.0;
+    /// Winds a and b \[m/s\], then start and end \[m\] of four particles.
+    type Row = ([f32; 2], [[f64; 2]; 4]);
+    const ROWS: [Row; 2] = [
+        // w = 0 and w' = -0.25: z1 = z, and the correction is -256 m.
+        (
+            [0.25, -0.75],
+            [
+                [150.0, 100.0], // -106 m, more than h below the ground
+                [200.0, 56.0],  // -56 m
+                [240.0, 16.0],  // -16 m
+                [300.0, 44.0],  // stays above the ground
+            ],
+        ),
+        // w = -0.125 and w' = -0.25: -256 m in the prediction, and -128 m in the correction.
+        (
+            [0.0, -0.5],
+            [
+                [150.0, 28.0],  // -106 m gives 100 m, then -28 m
+                [200.0, 72.0],  // -56 m gives 56 m, then -72 m
+                [300.0, 84.0],  // 44 m, then -84 m
+                [270.0, 100.0], // 14 m, then -114 m
+            ],
+        ),
+    ];
+    let without_mirror = Wrong {
+        height: Some((
+            "return mirrored_at_ground(base_m + correction_m, -h);",
+            "return base_m + correction_m;",
+        )),
+        ..Wrong::default()
+    };
+    for direction in [1_i64, -1] {
+        let setting = Setting {
+            direction,
+            interval_s: INTERVAL_S,
+            wind_m_s: [0.0; 2],
+            layer: [FRICTION_VELOCITY_M_S, 0.0, 0.0],
+        };
+        let steps = ROWS.map(|(wind_m_s, heights_m)| Step {
+            weather: Weather {
+                mixing_height_m: H_M,
+                wind_m_s: wind_m_s.map(|wind_m_s| wind_m_s * direction as f32),
+            },
+            tropopause: Some([[(5_000.0, COMPLETE); COLUMNS]; 2]),
+            starts: Some(Vec::from(heights_m.map(|[start_m, _]| Place {
+                position: [1.0, 1.0, start_m],
+                state: start(0.0).state,
+            }))),
+            offset_s: Some(INTERVAL_S),
+        });
+        let accepted = |wrong: Wrong| -> Vec<bool> {
+            let found = run(&setting, &steps, &[[0.0; 7]; 4], wrong).unwrap();
+            let rows = found.steps.iter().zip(ROWS);
+            rows.flat_map(|([_, after], (wind_m_s, heights_m))| {
+                let ends = after.iter().map(|particle| f64::from(particle.pos_z));
+                let accepted = ends
+                    .zip(heights_m)
+                    .map(move |(end_m, [start_m, expected_m])| {
+                        println!("#643 correction {direction} {wind_m_s:?} {start_m} m: {end_m} m");
+                        // A mirrored particle is in the layer at its next step.
+                        end_m <= f64::from(H_M) && deviation(end_m, expected_m) <= 1.0
+                    });
+                accepted.collect::<Vec<_>>()
+            })
+            .collect()
+        };
+        assert_eq!(accepted(Wrong::default()), [true; 8]);
+        // Only the particle that stays above the ground does not need the mirror.
+        let (yes, no) = (true, false);
+        let expected = [no, no, no, yes, no, no, no, no];
+        assert_eq!(accepted(without_mirror), expected);
     }
 }

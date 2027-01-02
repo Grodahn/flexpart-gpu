@@ -1683,6 +1683,17 @@
    "comparison": "Registration only. It names the #360 and #848 documents by hash and what has to be equal; no result and no tolerance."
   },
   {
+   "id": "CORPUS-RELEASE-RECORDS-744",
+   "title": "Ensembles of the initial turbulent velocities for a scored pair (#744)",
+   "kind": "input_definition",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "fixtures/corpus/release-records-744-v1/"
+   ],
+   "sha256": "2ab4072e24cc3c3d5ac40aedc1b4491681dcdb890175c9268e5104bdb81c5bad",
+   "comparison": "Registration of the random states that a pair has to cover with the unchanged rule of #650. No result and no new limit."
+  },
+  {
    "id": "CORPUS-LIMITATION-RESOLUTIONS-520",
    "title": "Evidence that resolves the limitations which the revised PBL cases name (#520)",
    "kind": "input_definition",

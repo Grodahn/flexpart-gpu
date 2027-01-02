@@ -431,7 +431,7 @@ fn write_evidence(ctx: &GpuContext, component: usize, rows: &[Row], velocities: 
     let candidate: Vec<_> = compared()
         .map(|(_, velocity)| f64::from(velocity[component]))
         .collect();
-    let name = "fixtures/turbulence/above-pbl-643-v1/output.txt";
+    let rows_file = "fixtures/turbulence/above-pbl-643-v1/output.txt";
     let revision = std::process::Command::new("git")
         .args(["rev-parse", "HEAD"])
         .output()
@@ -455,7 +455,7 @@ fn write_evidence(ctx: &GpuContext, component: usize, rows: &[Row], velocities: 
         oracle: Some(PinnedOracleEvidence {
             implementation_id: "FLEXPART 11.2 turbulence_above_pbl".into(),
             revision: "d511c8cf8877a7fd1e57c48308706d0930687a62".into(),
-            executable_sha256: rows_program_sha256(RECEIPT, name, OUTPUT),
+            executable_sha256: rows_program_sha256(RECEIPT, rows_file, OUTPUT),
             output_sha256: text_sha256(OUTPUT),
         }),
         comparison: compare_finite_values(

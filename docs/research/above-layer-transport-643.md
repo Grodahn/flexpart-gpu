@@ -117,7 +117,6 @@ Six files of the M1 binding changed for the variants with turbulence. Their reas
 | A particle that leaves the layer inside an interval gets no step above it in the rest of the interval. The fixed step is the whole interval, so no time is left. Exit time, remaining time and the local step proposal (`idt`) that such a step leaves are missing | [#630](https://github.com/Grodahn/flexpart-gpu/issues/630) |
 | The rows of the arms with 75 s and with adaptive steps give their steps above the layer only. Their way through the layer is no evidence here | #630 |
 | In the layer a particle moves with the wind before its turbulence, so a complete excursion can differ from the original in an interval that starts in the layer with a vertical wind | #630 |
-| A release above `h` is refused. Its initial velocity has a rule of its own (`initialise_mod.f90:826-851`) | #643, next part |
 | No tropopause in a column where the original has an old or undefined value | [#737](https://github.com/Grodahn/flexpart-gpu/issues/737) |
 | A particle mirrored to `h` can stay above it if its displacement in one step is very large, because the rounding error of the correction grows with the wind. With 64 particles in a uniform wind none did up to 22 `h`. At 28 `h` (`h` 100 m, -3.1 m/s, 900 s) 3 did on the MX150 and 2 on WARP. They make one more step above the layer | #630, whose local steps make such displacements rare |
 | Runs with host winds have no tropopause. There the stored pair still acts above `h` | #117 |

@@ -915,7 +915,7 @@ mod tests;
 
 #[cfg(test)]
 #[path = "above_layer_gate_tests.rs"]
-mod above_layer_gate_tests;
+pub(crate) mod above_layer_gate_tests;
 
 #[cfg(test)]
 #[path = "density_drift_tests.rs"]

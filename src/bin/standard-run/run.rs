@@ -51,8 +51,7 @@ const HOST_ANALYSES: u64 = 2;
 
 /// Parts of the turbulence of FLEXPART 11.2 that this run does not have or does in another way,
 /// with their state and owners.
-pub(super) const MISSING: [(&str, &str, &str); 6] = [
-    ("release_above_the_boundary_layer", "missing", "#643"),
+pub(super) const MISSING: [(&str, &str, &str); 5] = [
     ("mesoscale_turbulence", "missing", "#763"),
     ("adaptive_turbulence_time_step", "missing", "#630"),
     (

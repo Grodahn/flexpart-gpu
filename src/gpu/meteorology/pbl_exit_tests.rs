@@ -23,6 +23,10 @@ const LAYER_RECEIPT: &str =
 const ABOVE_ROWS: &str = include_str!("../../../fixtures/turbulence/above-pbl-643-v1/output.txt");
 const ABOVE_RECEIPT: &str =
     include_str!("../../../fixtures/turbulence/above-pbl-643-v1/oracle.json");
+const RELEASE_ABOVE_ROWS: &str =
+    include_str!("../../../fixtures/turbulence/release-above-650-v1/output.txt");
+const RELEASE_ABOVE_RECEIPT: &str =
+    include_str!("../../../fixtures/turbulence/release-above-650-v1/oracle.json");
 const ABOVE_REGISTRATION: &str =
     include_str!("../../../fixtures/turbulence/above-pbl-643-v1/registration.json");
 
@@ -617,6 +621,7 @@ fn paired(
 ) -> GpuCalculationEvidence {
     let (output, receipt) = match source {
         "62" => (LAYER_ROWS, LAYER_RECEIPT),
+        "650" => (RELEASE_ABOVE_ROWS, RELEASE_ABOVE_RECEIPT),
         _ => (ABOVE_ROWS, ABOVE_RECEIPT),
     };
     let receipt: serde_json::Value = serde_json::from_str(receipt).unwrap();

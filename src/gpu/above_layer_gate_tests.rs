@@ -555,7 +555,7 @@ fn gate_sample(ctx: &GpuContext, rule: Option<(&'static str, &'static str)>) -> 
 }
 
 /// Largest distance of a mean from its expectation in standard errors that the sample gives.
-fn standard_errors(values: impl Iterator<Item = f64> + Clone, expected: f64) -> f64 {
+pub(crate) fn standard_errors(values: impl Iterator<Item = f64> + Clone, expected: f64) -> f64 {
     let count = f64::from(PARTICLES);
     let mean = values.clone().sum::<f64>() / count;
     let variance = values.map(|value| (value - mean).powi(2)).sum::<f64>() / (count - 1.0);
@@ -563,7 +563,7 @@ fn standard_errors(values: impl Iterator<Item = f64> + Clone, expected: f64) -> 
 }
 
 /// Variance of a normal number that is limited to three standard deviations.
-fn limited_variance() -> f64 {
+pub(crate) fn limited_variance() -> f64 {
     let density = (-4.5_f64).exp() / (2.0 * std::f64::consts::PI).sqrt();
     // 1 - Phi(3).
     let tail = 1.349_898_031_630_094_5e-3;

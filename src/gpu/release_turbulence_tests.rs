@@ -9,7 +9,7 @@ use crate::gpu::{
 use crate::particle_identity::{LogicalParticleId, LogicalParticlePopulation};
 use crate::particles::{Particle, ParticleInit};
 use crate::pbl::PblState;
-use crate::physics::{sample_langevin_noise, LangevinStep, PhiloxRng};
+use crate::physics::{philox_counter_add, sample_langevin_noise, LangevinStep, PhiloxRng};
 use bytemuck::Zeroable;
 use wgpu::util::DeviceExt;
 
@@ -18,6 +18,44 @@ const ORIGINAL_INPUT: &str =
 const ORIGINAL_OUTPUT: &str =
     include_str!("../../fixtures/turbulence/release-ensemble-650-v1/output.txt");
 const KEY: PhiloxKey = [3737180555, 305419896];
+/// Prescribed releases above the mixing height, and what the original made of them.
+const ABOVE_INPUT: &str = include_str!("../../fixtures/turbulence/release-above-650-v1/input.txt");
+const ABOVE_OUTPUT: &str =
+    include_str!("../../fixtures/turbulence/release-above-650-v1/output.txt");
+/// Registered rule of a release above the layer (`release-above-650-v1`): relative.
+const ABOVE_RULE: f32 = 1e-6;
+/// Scale of its horizontal velocity \[m/s\].
+const ABOVE_SCALE_M_S: f32 = 0.3;
+
+/// Production shader with the numbers of the row instead of its own.
+fn prescribed_shader() -> String {
+    let own = "release_normals(particle.logical_id - 1u)";
+    assert_eq!(SHADER.matches(own).count(), 1);
+    SHADER.replace(
+        own,
+        "bitcast<vec3<f32>>(vec3<u32>(release.key, release.process_base.x))",
+    )
+}
+
+/// Words of one release with these numbers, for [`prescribed_shader`].
+fn prescribed(epoch: i32, numbers: [f32; 3]) -> [u32; 20] {
+    let mut words = params(1, 0, 1, 1, u32::try_from(epoch).unwrap());
+    [words[16], words[17], words[12]] = numbers.map(f32::to_bits);
+    words
+}
+
+/// The registered rule of a release above the layer. Counts the components with the bits of the original.
+fn is_above_accepted(state: &Particle, original: [f32; 3], equal: &mut usize) -> bool {
+    let found = [state.turb_u, state.turb_v, state.turb_w];
+    let pairs = || found.into_iter().zip(original);
+    *equal += pairs().filter(|(a, b)| a.to_bits() == b.to_bits()).count();
+    pairs()
+        .take(2)
+        .all(|(a, b)| (a - b).abs() <= ABOVE_RULE * b.abs())
+        && found[2].to_bits() == 0
+        && original[2].to_bits() == 0
+        && state.cbt == 1
+}
 
 fn float(word: &str) -> f32 {
     f32::from_bits(u32::from_str_radix(word, 16).unwrap())
@@ -274,10 +312,7 @@ fn velocity(particle: &Particle) -> [u32; 4] {
 #[test]
 fn test_release_turbulence_prescribed_profile_matches_original() {
     let context = pollster::block_on(GpuContext::new()).expect("required WGSL adapter");
-    let shader = SHADER.replace(
-        "release_normals(particle.logical_id - 1u)",
-        "bitcast<vec3<f32>>(vec3<u32>(release.key, release.process_base.x))",
-    );
+    let shader = prescribed_shader();
     let pipeline = QueryPass::new(
         &context,
         "prescribed release normals",
@@ -292,6 +327,7 @@ fn test_release_turbulence_prescribed_profile_matches_original() {
         .map(|lines| grid_buffers(&context, lines))
         .collect();
     let mut counts = [0, 0];
+    let mut equal = 0;
     let mut original_velocities = Vec::new();
     let mut device_velocities = Vec::new();
     for line in ORIGINAL_OUTPUT
@@ -302,9 +338,7 @@ fn test_release_turbulence_prescribed_profile_matches_original() {
         let profile = row[2].parse::<usize>().unwrap() - 1;
         let epoch = row[3].parse::<i32>().unwrap();
         let released = particle(0, float(row[4]), float(row[5]), float(row[6]), epoch);
-        let mut words = params(1, 0, 1, 1, u32::try_from(epoch).unwrap());
-        [words[16], words[17], words[12]] =
-            [float(row[16]), float(row[17]), float(row[18])].map(f32::to_bits);
+        let words = prescribed(epoch, [16, 17, 18].map(|column| float(row[column])));
         let (particles, payload, status) = dispatch(
             &context,
             &pipeline,
@@ -315,9 +349,10 @@ fn test_release_turbulence_prescribed_profile_matches_original() {
         );
         let inside = float(row[11]) > 0.0;
         counts[usize::from(inside)] += 1;
-        assert_eq!(status[6 * 2] == 0, inside, "{line}");
+        assert_eq!(status[6 * 2], 0, "{line}");
+        let state = &particles[0];
+        assert_eq!(velocity(state), velocity(&payload[0]));
         if inside {
-            let state = &particles[0];
             for (actual, expected) in [
                 (state.turb_u, float(row[19])),
                 (state.turb_v, float(row[20])),
@@ -331,10 +366,18 @@ fn test_release_turbulence_prescribed_profile_matches_original() {
             assert_eq!(state.cbt, 1);
             original_velocities.extend([19, 20, 21].map(|column| f64::from(float(row[column]))));
             device_velocities.extend([state.turb_u, state.turb_v, state.turb_w].map(f64::from));
-            assert_eq!(velocity(state), velocity(&payload[0]));
+        } else {
+            let original = [19, 20, 21].map(|column| float(row[column]));
+            assert!(
+                is_above_accepted(state, original, &mut equal),
+                "{line}: {state:?}"
+            );
         }
     }
     assert_eq!(counts, [32, 48]);
+    println!(
+        "RELEASE-ABOVE-650 section P: 32 rows accepted, {equal} of 96 components with equal bits"
+    );
     if let Ok(revision) = std::env::var("FLEXPART_GPU_CANDIDATE_REVISION") {
         report_prescribed_comparison(
             &context,
@@ -364,9 +407,7 @@ fn test_release_turbulence_prescribed_profile_matches_original() {
         grids.hmix.fill(value(profile[11]));
         let grids = std::array::from_fn(|_| PblBuffers::from_state(&context, &grids).unwrap());
         let release = particle(0, 0.25, 0.5, value(profile[7]), 0);
-        let mut words = params(1, 0, 1, 1, 0);
-        [words[16], words[17], words[12]] =
-            [value(state[4]), value(state[5]), value(state[6])].map(f32::to_bits);
+        let words = prescribed(0, [4, 5, 6].map(|column| value(state[column])));
         let (particles, _, status) =
             dispatch(&context, &pipeline, &grids, &[release], &[release], words);
         assert_eq!(status[12], 0);
@@ -456,13 +497,189 @@ fn report_prescribed_comparison(
     );
 }
 
+/// The releases above the layer whose first steps `release-above-650-v1` has.
+#[test]
+fn test_release_turbulence_above_the_layer_matches_original() {
+    let context = pollster::block_on(GpuContext::new()).expect("required WGSL adapter");
+    let pipeline = QueryPass::new(
+        &context,
+        "prescribed release above the layer",
+        &prescribed_shader(),
+        &[
+            false, true, true, true, true, true, true, true, true, false, false, true,
+        ],
+    );
+    let mut words = ABOVE_INPUT.split_whitespace();
+    let mut next = || words.next().expect("a longer input");
+    let value = |word: &str| word.parse::<f32>().unwrap();
+    let count = |word: &str| word.parse::<usize>().unwrap();
+    let (cases, tape) = (count(next()), count(next()));
+    let (mut rows, mut equal) = (0, 0);
+    for _ in 0..cases {
+        let case = next();
+        let _direction_and_interval = [next(), next()];
+        let [calls, heights, lanes] = [(); 3].map(|()| count(next()));
+        let _tropopause_and_wind = [(); 3].map(|()| next());
+        let [ust, wst, oli] = [(); 3].map(|()| value(next()));
+        let mixing_height_m = value(next());
+        // The other calls and the numbers of the steps.
+        for _ in 1..2 * calls + heights * calls * tape {
+            next();
+        }
+        let grids = uniform_grids(&context, [ust, wst, oli, mixing_height_m]);
+        for lane in 1..=lanes {
+            let _height = next();
+            let [start_m, a, b, c] = [(); 4].map(|()| value(next()));
+            let released = particle(0, 0.25, 0.5, start_m, 0);
+            let (particles, _, status) = dispatch(
+                &context,
+                &pipeline,
+                &grids,
+                &[released],
+                &[released],
+                prescribed(0, [a, b, c]),
+            );
+            assert_eq!(status[6 * 2], 0, "{case} {lane}");
+            let prefix = format!("I {case} {lane} 0 ");
+            let mut lines = ABOVE_OUTPUT
+                .lines()
+                .filter(|line| line.starts_with(&prefix));
+            let row: Vec<_> = lines.next().unwrap().split_whitespace().collect();
+            let original = [7, 8, 9].map(|column| value(row[column]));
+            assert!(
+                is_above_accepted(&particles[0], original, &mut equal),
+                "{case} {lane}: {:?}",
+                particles[0]
+            );
+            rows += 1;
+        }
+    }
+    assert!(rows == 72 && words.next().is_none());
+    println!("RELEASE-ABOVE-650 releases: {rows} rows accepted, {equal} of 216 components with equal bits");
+}
+
+/// The production draw above the layer: the registered address, and the registered statistics, also
+/// together with the numbers of the first step above the layer.
+#[test]
+fn test_release_turbulence_above_the_layer_draws_the_registered_numbers() {
+    use crate::gpu::turbulence_inputs::above_layer_gate_tests::{
+        limited_variance, standard_errors,
+    };
+    const PARTICLES: u32 = 65_536;
+    const BOUND: f64 = 5.0;
+    let context = pollster::block_on(GpuContext::new()).expect("required WGSL adapter");
+    let population = LogicalParticlePopulation::new(u64::from(PARTICLES)).unwrap();
+    let base = |process| {
+        let layout = LogicalPhiloxLayout::new(population, process).unwrap();
+        layout.step_counter([0; 4], 0)
+    };
+    let host = |process| -> Vec<[f32; 3]> {
+        let base = base(process);
+        let counters = (0..u64::from(PARTICLES)).map(|id| philox_counter_add(base, id));
+        counters.map(|counter| host_numbers(counter, KEY)).collect()
+    };
+    let release_base = base(ParticlePhiloxProcess::ReleaseTurbulence);
+    assert_eq!(release_base, [0, 0, 2, 0]);
+    let expected = host(ParticlePhiloxProcess::ReleaseTurbulence);
+    let first_step = host(ParticlePhiloxProcess::AboveLayerTurbulence);
+    let grids = uniform_grids(&context, [0.4, 0.5, 0.01, 300.0]);
+    // Another order than the identities. The factor is odd.
+    let batch: Vec<_> = (0..PARTICLES)
+        .map(|slot| u64::from(slot.wrapping_mul(40_503).wrapping_add(11) % PARTICLES))
+        .map(|id| particle(id, 0.25, 0.5, 900.0, 0))
+        .collect();
+    let draw = |shader: &str, batch: &[Particle]| -> Vec<[f32; 2]> {
+        let pipeline = QueryPass::new(
+            &context,
+            "release above the layer",
+            shader,
+            &[
+                false, true, true, true, true, true, true, true, true, false, false, true,
+            ],
+        );
+        let count = u32::try_from(batch.len()).unwrap();
+        let words = params(count, 0, count, PARTICLES, 0);
+        let (particles, _, status) = dispatch(&context, &pipeline, &grids, batch, batch, words);
+        assert!(status.iter().all(|word| *word == 0));
+        let mut numbers = vec![[f32::NAN; 2]; expected.len()];
+        for particle in &particles {
+            assert_eq!((particle.turb_w.to_bits(), particle.cbt), (0, 1));
+            let id = usize::try_from(particle.logical_identity().unwrap().index()).unwrap();
+            numbers[id] = [particle.turb_u, particle.turb_v].map(|value| value / ABOVE_SCALE_M_S);
+        }
+        numbers
+    };
+    let agreeing = |numbers: &[[f32; 2]], expected: &[[f32; 3]]| {
+        let agrees = |(found, host): &(&[f32; 2], &[f32; 3])| {
+            same_numbers([found[0], found[1], 0.0], [host[0], host[1], 0.0])
+        };
+        numbers.iter().zip(expected).filter(agrees).count()
+    };
+    let statistics = |numbers: &[[f32; 2]], others: &[[f32; 3]]| {
+        let column = |k: usize| numbers.iter().map(move |row| f64::from(row[k]));
+        let other = |k: usize| others.iter().map(move |row| f64::from(row[k]));
+        let product = |(a, b): (f64, f64)| a * b;
+        let mut found = vec![(
+            "product 0 1".to_owned(),
+            standard_errors(column(0).zip(column(1)).map(product), 0.0),
+        )];
+        for k in 0..2 {
+            found.push((format!("mean {k}"), standard_errors(column(k), 0.0)));
+            let squares = column(k).map(|value| value * value);
+            let distance = standard_errors(squares, limited_variance());
+            found.push((format!("second moment {k}"), distance));
+            for step in 0..3 {
+                let products = column(k).zip(other(step)).map(product);
+                let distance = standard_errors(products, 0.0);
+                found.push((format!("number {k} with first step {step}"), distance));
+            }
+        }
+        found
+    };
+    let worst = |found: &[(String, f64)]| found.iter().map(|(_, d)| *d).fold(0.0, f64::max);
+
+    let numbers = draw(SHADER, &batch);
+    assert_eq!(agreeing(&numbers, &expected), batch.len());
+    // A partition into two cohorts gives every particle the same bits.
+    let (first, second) = batch.split_at(30_011);
+    let parts = [first, second].map(|part| draw(SHADER, part));
+    for (whole, parts) in numbers.iter().zip(parts[0].iter().zip(&parts[1])) {
+        let own = if parts.0[0].is_nan() {
+            parts.1
+        } else {
+            parts.0
+        };
+        assert_eq!(whole.map(f32::to_bits), own.map(f32::to_bits));
+    }
+
+    let found = statistics(&numbers, &first_step);
+    for (name, distance) in &found {
+        println!("RELEASE-ABOVE-650 statistics {name}: {distance:.2} standard errors");
+    }
+    assert_eq!(found.len(), 11);
+    assert!(worst(&found) <= BOUND);
+
+    // The block of the first step above the layer, which has the next value in the third word.
+    let own = "counter_add(release.process_base, logical_id)";
+    assert_eq!(SHADER.matches(own).count(), 1);
+    let step_block = "counter_add(release.process_base + vec4<u32>(0u, 0u, 1u, 0u), logical_id)";
+    let reused = draw(&SHADER.replace(own, step_block), &batch);
+    assert_eq!(agreeing(&reused, &first_step), batch.len());
+    assert!(agreeing(&reused, &expected) < 10);
+    let distance = worst(&statistics(&reused, &first_step));
+    println!("RELEASE-ABOVE-650 block of the first step reused: {distance:.0} standard errors");
+    assert!(distance > BOUND);
+}
+
 #[test]
 fn test_release_turbulence_slot_and_partition_keep_logical_state() {
     let context = pollster::block_on(GpuContext::new()).expect("required WGSL adapter");
     let stage = ReleaseTurbulence::new(&context).unwrap();
     let lines: Vec<_> = ORIGINAL_INPUT.lines().skip(17).take(8).collect();
     let grids = grid_buffers(&context, &lines);
-    let batch = [0, 1, 2].map(|id| particle(id, 0.5, 0.25, 45.0, 2048));
+    // The second one starts above the mixing height.
+    let batch = [(0, 45.0), (1, 900.0), (2, 45.0)]
+        .map(|(id, height_m)| particle(id, 0.5, 0.25, height_m, 2048));
     let (_, reference, status) = dispatch(
         &context,
         &stage.pipeline,
@@ -472,6 +689,10 @@ fn test_release_turbulence_slot_and_partition_keep_logical_state() {
         params(3, 0, 3, 4, 2048),
     );
     assert_eq!(status[6 * 4], 0);
+    assert_eq!(
+        [0, 1, 2].map(|id| reference[id].turb_w == 0.0),
+        [false, true, false]
+    );
     for id in [2, 0, 1] {
         let mut continued = particle(3, 0.5, 0.25, 45.0, 0);
         continued.turb_u = 1.5;
@@ -605,6 +826,7 @@ fn test_release_turbulence_refuses_invalid_profiles_and_particles() {
     let stage = ReleaseTurbulence::new(&context).unwrap();
     let valid = [0.4, 0.5, 0.01, 300.0];
     let good = particle(0, 0.25, 0.5, 60.0, 0);
+    let above = particle(0, 0.25, 0.5, 900.0, 0);
     let refuses = |grids: &[PblBuffers; 2], resident: Particle, member: Particle, words| {
         let (after, payload, status) = dispatch(
             &context,
@@ -623,7 +845,9 @@ fn test_release_turbulence_refuses_invalid_profiles_and_particles() {
     };
     let words = params(1, 0, 1, 1, 0);
     let grids = uniform_grids(&context, valid);
-    assert!(!refuses(&grids, good, good, words), "valid release");
+    for valid in [good, above] {
+        assert!(!refuses(&grids, valid, valid, words), "valid release");
+    }
 
     for analysis in 0..2 {
         for (quantity, value) in [
@@ -652,10 +876,12 @@ fn test_release_turbulence_refuses_invalid_profiles_and_particles() {
                 }
                 PblBuffers::from_state(&context, &state).unwrap()
             });
-            assert!(
-                refuses(&grids, good, good, words),
-                "analysis {analysis}, quantity {quantity}: {value}"
-            );
+            for good in [good, above] {
+                assert!(
+                    refuses(&grids, good, good, words),
+                    "analysis {analysis}, quantity {quantity}: {value}"
+                );
+            }
         }
     }
 
@@ -804,29 +1030,19 @@ fn test_release_turbulence_rejects_wrong_profile_and_components() {
         .chunks_exact(8)
         .map(|lines| grid_buffers(&context, lines))
         .collect();
-    let prescribed = SHADER.replace(
-        "release_normals(particle.logical_id - 1u)",
-        "bitcast<vec3<f32>>(vec3<u32>(release.key, release.process_base.x))",
-    );
-    // P6 is between analyses and P8 is exactly at the maximum mixing height.
+    let production = prescribed_shader();
+    // P5 is above the layer. P6 is between analyses and P8 is exactly at the maximum mixing height.
     // P46 is unstable, where changing the Obukhov length changes horizontal sigmas.
-    type ProfileMutation = (
-        &'static str,
-        u32,
-        bool,
-        &'static [(&'static str, &'static str)],
-    );
-    let controls: [ProfileMutation; 8] = [
+    type ProfileMutation = (&'static str, u32, &'static [(&'static str, &'static str)]);
+    let controls: [ProfileMutation; 11] = [
         (
             "first_analysis_only",
             6,
-            false,
             &[("release.time.xyz", "vec3<f32>(0.0, 1.0, 1.0)")],
         ),
         (
             "interpolated_mixing_height",
             8,
-            true,
             &[
                 ("max(max(n00.w, n10.w), max(n01.w, n11.w))", "dot(p, vec4<f32>(n00.w, n10.w, n01.w, n11.w))"),
                 ("max(lower.value.w, upper.value.w)", "temporal(lower.value.www, upper.value.www, time).x"),
@@ -835,13 +1051,11 @@ fn test_release_turbulence_rejects_wrong_profile_and_components() {
         (
             "nearest_point",
             6,
-            false,
             &[("p.x * n00.xyz + p.y * n10.xyz + p.z * n01.xyz + p.w * n11.xyz", "n00.xyz")],
         ),
         (
             "interpolated_obukhov_length",
             46,
-            false,
             &[
                 ("p.x * n00.xyz + p.y * n10.xyz + p.z * n01.xyz + p.w * n11.xyz",
                  "vec3<f32>((p.x * n00 + p.y * n10 + p.z * n01 + p.w * n11).xy, dot(p, 1.0 / vec4<f32>(n00.z, n10.z, n01.z, n11.z)))"),
@@ -851,29 +1065,40 @@ fn test_release_turbulence_rejects_wrong_profile_and_components() {
         (
             "layer_without_edge",
             8,
-            true,
-            &[("particle.pos_z > profile.w", "particle.pos_z >= profile.w")],
+            &[("particle.pos_z <= profile.w", "particle.pos_z < profile.w")],
         ),
         (
             "wrong horizontal scale",
             6,
-            false,
             &[("normal.x * hanna.sigu", "normal.x * hanna.sigw")],
         ),
         (
             "swapped noise components",
             6,
-            false,
             &[("normal.x * hanna.sigu", "normal.y * hanna.sigu")],
         ),
         (
             "physical vertical state",
             6,
-            false,
             &[("normal.z);", "normal.z * hanna.sigw);")],
         ),
+        (
+            "sigma of the layer above it",
+            5,
+            &[("particle.pos_z <= profile.w", "true")],
+        ),
+        (
+            "third number as vertical velocity above the layer",
+            5,
+            &[("ABOVE_LAYER_VELOCITY_M_S, 0.0)", "ABOVE_LAYER_VELOCITY_M_S, normal.z)")],
+        ),
+        (
+            "swapped noise components above the layer",
+            5,
+            &[("normal.xy * ABOVE", "normal.yx * ABOVE")],
+        ),
     ];
-    for (name, fixture_id, refuses_release, replacements) in controls {
+    for (name, fixture_id, replacements) in controls {
         let prefix = format!("P {fixture_id} ");
         let row: Vec<_> = ORIGINAL_OUTPUT
             .lines()
@@ -884,11 +1109,9 @@ fn test_release_turbulence_rejects_wrong_profile_and_components() {
         let profile = row[2].parse::<usize>().unwrap() - 1;
         let epoch = row[3].parse::<i32>().unwrap();
         let released = particle(0, float(row[4]), float(row[5]), float(row[6]), epoch);
-        let mut words = params(1, 0, 1, 1, u32::try_from(epoch).unwrap());
-        [words[16], words[17], words[12]] =
-            [float(row[16]), float(row[17]), float(row[18])].map(f32::to_bits);
+        let words = prescribed(epoch, [16, 17, 18].map(|column| float(row[column])));
         let expected = [float(row[19]), float(row[20]), float(row[21])];
-        let mut shader = prescribed.clone();
+        let mut shader = production.clone();
         for (correct, wrong) in replacements {
             assert_eq!(shader.matches(correct).count(), 1, "{name}");
             shader = shader.replace(correct, wrong);
@@ -909,10 +1132,7 @@ fn test_release_turbulence_rejects_wrong_profile_and_components() {
             &[released],
             words,
         );
-        assert_eq!(status[12], u32::from(refuses_release), "{name}");
-        if refuses_release {
-            continue;
-        }
+        assert_eq!(status[12], 0, "{name}");
         let actual = &particles[0];
         let horizontal_matches = [actual.turb_u, actual.turb_v]
             .into_iter()

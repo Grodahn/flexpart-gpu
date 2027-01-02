@@ -65,7 +65,9 @@ length L.
   between both with a drift ([rule](../../src/shaders/above_layer_turbulence.wgsl),
   [comparison](../research/above-layer-transport-643.md)). Its velocities of the layer wait for its
   return. In the step in which a particle leaves the layer, the original makes one more step above
-  it; the fixed step has no such part (#630). A release above the mixing height is refused.
+  it; the fixed step has no such part (#630). A release above the
+  mixing height starts with a horizontal pair of 0.3 m/s scale and without a vertical velocity
+  ([rule](../research/release-above-layer-650.md)).
 - Mesoscale velocity fluctuations and the skewed convective closure are not composed; #63 owns
   the convective closure.
 

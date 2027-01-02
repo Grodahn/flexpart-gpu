@@ -34,7 +34,7 @@ for entry in (ROOT / "scripts", ROOT / "scripts/evaluate"):
     if str(entry) not in sys.path:
         sys.path.insert(0, str(entry))
 
-from corpus import field_evidence, pbl_history  # noqa: E402
+from corpus import ensemble_evidence, field_evidence, pbl_history  # noqa: E402
 from corpus.audit_corpus_inputs import audit_reference_successor  # noqa: E402
 from corpus.ensemble_contract import (  # noqa: E402
     INDEX_NAME, RECEIPT_ERRORS, SCIENTIFIC_VERDICT, EnsembleError, check_index_document, corpus_root,
@@ -63,7 +63,7 @@ EVIDENCE = {SOFTWARE: "SOFTWARE_WGSL_NOT_HARDWARE_EVIDENCE", HARDWARE: "HARDWARE
 # src/gpu/adapter.rs reads these; a member sees only the values of the declared policy.
 SOFTWARE_VARIABLE, SOFTWARE_ALIAS, BACKEND_VARIABLE = (
     "FLEXPART_GPU_SOFTWARE", "WGPU_FORCE_FALLBACK_ADAPTER", "WGPU_BACKEND")
-EVIDENCE_FOLDER = "evidence"
+EVIDENCE_FOLDER = ensemble_evidence.FOLDER
 # corpus-run writes these placeholders for a case without a random identity.
 NO_IDENTITY = {"philox_key": [0, 0], "philox_counter": [0, 0, 0, 0]}
 
@@ -197,7 +197,7 @@ def consumed_inputs(project, request):
 
 def record_path(folder, request, member):
     """Input evidence of one member below ``folder``."""
-    return Path(folder) / member["member_id"] / f"{request['case']['case_id']}.record.json"
+    return ensemble_evidence.record_path(folder, request["case"]["case_id"], member["member_id"])
 
 
 def evidence_inputs(project, request, member, ensemble):
@@ -210,8 +210,7 @@ def evidence_inputs(project, request, member, ensemble):
     record = record_path(ensemble / EVIDENCE_FOLDER, request, member)
     expected, = (item["record_sha256"] for item in request["evidence"] if item["member_id"] == member["member_id"])
     require(digest(record) == expected, "the input evidence is another one than requested")
-    return {path.relative_to(ensemble if path.is_relative_to(ensemble) else project).as_posix(): digest(path)
-            for path in field_evidence.bound_paths(record).values()}
+    return ensemble_evidence.candidate_evidence(project, ensemble, record)
 
 
 def describe_evidence(folder, request):
@@ -240,10 +239,6 @@ def copy_evidence(folder, request, ensemble):
                 target = ensemble / EVIDENCE_FOLDER / member["member_id"] / path.relative_to(source)
                 target.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(path, target)
-
-
-def is_evidence(name):
-    return name.startswith(EVIDENCE_FOLDER + "/")
 
 
 def adapter_environment(policy):
@@ -407,7 +402,7 @@ def verify_member(project, request, member, directory):
 
 def shared_inputs(execution):
     """Inputs without the evidence, which each member has for itself."""
-    return {name: value for name, value in execution["inputs_sha256"].items() if not is_evidence(name)}
+    return {name: value for name, value in execution["inputs_sha256"].items() if not ensemble_evidence.is_member_evidence(name)}
 
 
 def shared_identity(receipt):

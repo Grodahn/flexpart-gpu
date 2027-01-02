@@ -63,6 +63,12 @@ write_partoptions $'  MASS=  .false., !\n'
 # Seed spellings reach the instrument unchanged, even an empty one.
 run oracle WIND-UNI-002 --seedable-mode reject "" >/dev/null
 [[ "$(cat "${SCRATCH}/arguments")" == *"<--seedable-mode><reject><--seed=>" ]] || fail "the seed spelling changed"
+# Input evidence of two candidate members; an empty seed before it stays an empty seed (#151).
+run oracle WIND-UNI-002 --seedable-mode reject "" --input-evidence "a b.json" --input-evidence c.json >/dev/null
+[[ "$(cat "${SCRATCH}/arguments")" == *"<--seedable-mode><reject><--seed=><--input-evidence><c.json><--input-evidence><a b.json>" ]] ||
+  fail "the input evidence is not passed on"
+run oracle ADV-ANA-001 --input-evidence c.json >/dev/null
+[[ "$(cat "${SCRATCH}/arguments")" == *"<--input-evidence><c.json>" ]] || fail "a pristine run lost its input evidence"
 compgen -G "${SCRATCH}/data/Target/corpus/oracle-releases/11.2-seedable-resolute-eccodes-2.34.1/run.*" >/dev/null ||
   fail "a seedable run shares the evidence directory of the pristine reference"
 
@@ -81,7 +87,7 @@ test ! -e "${SCRATCH}/arguments" || fail "executed after a failed build"
 # Retired selections, subcommands and unknown cases are usage errors.
 for arguments in "oracle ADV-ANA-001 --reference historical" "oracle ADV-ANA-001 --version 11.1" \
     "oracle ADV-ANA-001 --environment jammy-eccodes-2.24.2" "oracle all --jobs 2" "oracle REPEAT-009" \
-    "oracle WIND-UNI-002 --seedable-mode identity" "oracle-repeatability all 5" "oracle-seed-identities" \
+    "oracle WIND-UNI-002 --seedable-mode identity" "oracle WIND-UNI-002 --input-evidence" "oracle-repeatability all 5" "oracle-seed-identities" \
     "compare" "manifest" "audit" "all --seeds 2" "candidate UNKNOWN"; do
   status=0
   # shellcheck disable=SC2086

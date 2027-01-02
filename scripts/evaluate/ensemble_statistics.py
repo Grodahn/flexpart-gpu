@@ -349,9 +349,8 @@ def load_side(role, index_path, project=ROOT):
         return _side(role, MISSING, "no ensemble index supplied" if index_path is None else "index not found"), []
     data = Path(index_path).read_bytes()
     sha256 = provenance.hash_bytes(data)
-    owner, options = ROLES[role], {"allow_leading_subset": True} if role == CANDIDATE else {}
     try:
-        index, members = owner.load_complete_ensemble(index_path, project, **options)
+        index, members = ROLES[role].load_complete_ensemble(index_path, project, allow_leading_subset=True)
     except IncompleteEnsembleError as error:
         return _side(role, INCOMPLETE, str(error), json.loads(data), sha256), []
     except EnsembleError as error:
@@ -362,6 +361,9 @@ def load_side(role, index_path, project=ROOT):
         selection = index["request"]["selection"]
         return _side(role, NOT_THE_DECLARED_ENSEMBLE, f"only {selection['count']} of "
                      f"{selection['declared_count']} declared members were requested", index, sha256), []
+    if role == ORACLE and index["request"].get("leading") is not None:
+        return _side(role, NOT_THE_DECLARED_ENSEMBLE, f"only the first {index['request']['leading']} members were "
+                     "requested", index, sha256), []
     return _side(role, VERIFIED, "", index, sha256), members
 
 

@@ -6,9 +6,13 @@ repetitions. Every realization is one ``run-corpus.sh oracle`` run with its own 
 #53 run manifest. This module only resolves the members, starts them, verifies their receipts
 and writes one index that refers to them. It holds no statistic and no scientific verdict.
 
+``--candidate`` names a complete candidate ensemble (#56) with input evidence. Each member then has the record of one of
+its members among its inputs, which a scored pair needs (``ensemble_evidence.py``, #151), and the index has version 2.
+
     python scripts/corpus/oracle_ensemble.py run --case WIND-UNI-002-FP112
     python scripts/corpus/oracle_ensemble.py run --case WIND-UNI-002-FP112 --members prescribed
     python scripts/corpus/oracle_ensemble.py run --case ADV-ANA-001-FP112 --members pristine-repeats
+    python scripts/corpus/oracle_ensemble.py run --case PBL-STABLE-004-R2 --members prescribed --candidate NAME
     python scripts/corpus/oracle_ensemble.py verify INDEX
     python scripts/corpus/oracle_ensemble.py characterize INDEX
 """
@@ -27,7 +31,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 from agent_validation import corpus_runner  # noqa: E402
 import audit_oracle_stochastic_11_2 as qualification  # noqa: E402
 from check_corpus_reference_11_2 import audit_shared_inputs  # noqa: E402
-from corpus import corpus_selection, pbl_history, revised_oracle_admission  # noqa: E402
+from corpus import corpus_selection, ensemble_evidence, pbl_history, revised_oracle_admission  # noqa: E402
 from corpus.audit_corpus_inputs import audit_reference_successor  # noqa: E402
 from corpus.ensemble_contract import (  # noqa: E402
     INDEX_NAME, RECEIPT_ERRORS, EnsembleError, check_index_document, corpus_root, count_members,  # noqa: F401
@@ -40,8 +44,7 @@ from write_oracle_run_manifest import (  # noqa: E402
     ENVIRONMENT_ADMISSION, ETEX_CASE, digest, provenance, require_instrument_environment,
     require_seedable_case)
 
-SCHEMA = {"id": "flexpart-gpu.oracle-ensemble-index", "version": 1}
-SCHEMA_PATH = "schemas/oracle-ensemble-index-v1.schema.json"
+SCHEMA_ID = "flexpart-gpu.oracle-ensemble-index"
 CHARACTERIZATION_NAME = "characterization.json"
 PRISTINE, SEEDABLE = provenance.ORACLE_PRISTINE, provenance.ORACLE_SEEDABLE
 # run-corpus.sh executes instrument version 1; the ETEX runner owns version 2.
@@ -112,8 +115,17 @@ def requested_members(declared, selection, contract, predecessor):
     return members
 
 
-def resolve_request(project, case_id, selection="declared"):
-    """Derive the complete ensemble request from the registered case manifest."""
+def index_version(request):
+    """A request with input evidence needs version 2 of the index."""
+    return 2 if "input_evidence" in request else 1
+
+
+def resolve_request(project, case_id, selection="declared", candidates=(), leading=None):
+    """Derive the complete ensemble request from the registered case manifest.
+
+    ``candidates`` names the candidate ensembles whose input evidence the members need, and ``leading`` takes the
+    first members only, which is not the ensemble that the contract prescribes.
+    """
     require(re.fullmatch(r"[A-Z0-9][A-Z0-9-]*", case_id) is not None, f"invalid case id: {case_id!r}")
     reference = resolve_reference(root=project)
     index = corpus_selection.load_index(project)
@@ -142,11 +154,21 @@ def resolve_request(project, case_id, selection="declared"):
         require_instrument_environment(project, reference)
         require(strategy["strategy"] == contract["strategy"], "the manifest names another seed strategy")
         strategy["contract_sha256"] = digest(project / strategy["contract_path"])
-    return {"case": case, "selection": selection, "oracle_kind": declared["kind"], "mode": declared["mode"],
+    require(candidates or leading is None, "only an ensemble with input evidence can have leading members")
+    members = requested_members(declared, selection, contract, predecessor)
+    require(leading is None or type(leading) is int and 1 <= leading < len(members),
+            f"{leading} leading members requested of {len(members)}")
+    members = members[:leading]
+    request = {"case": case, "selection": selection, "oracle_kind": declared["kind"], "mode": declared["mode"],
             "strategy": strategy,
             "reference": {"version": reference.version, "pinned_commit": reference.pinned_commit,
                           "environment": reference.environment, "manifest_sha256": reference.manifest_sha256},
-            "members": requested_members(declared, selection, contract, predecessor)}
+            "members": members}
+    if candidates:
+        require(revision is not None, f"{case_id}: only a revised case has input evidence")
+        request |= {"leading": leading, "input_evidence": ensemble_evidence.describe_candidates(
+            project, case, list(candidates), len(members))}
+    return request
 
 
 # --- Member receipts ---------------------------------------------------------------------
@@ -214,10 +236,14 @@ def check_receipt(project, request, member, receipt):
     return execution
 
 
-def check_consumed_inputs(project, request, receipt, run_directory):
+def check_consumed_inputs(project, request, member, receipt, run_directory):
     """Rehash the consumed options, weather, build receipts and versioned definitions."""
     case_id, version = request["case"]["case_id"], request["reference"]["version"]
     inputs, record = receipt["executions"][0]["inputs_sha256"], receipt["execution_receipt"]
+    found = {key: sha for key, sha in inputs.items() if not key.startswith(case_id + "/")}
+    require(found == ensemble_evidence.original_inputs(
+        project, case_id, ensemble_evidence.member_records(project, request, member)),
+        "the run has other input evidence than requested")
     cache = release.shared_cache(project)
     audit_shared_inputs(receipt, run_directory / "fortran_run" / case_id / "options",
                         cache / f"meteo-{request['reference']['environment']}", case_id + "/")
@@ -252,8 +278,13 @@ def verify_member(project, request, member, run_directory):
     run = qualification.run_receipt(project, resolve_reference(root=project), releases, case_id, run_directory,
                                     request["oracle_kind"], seed_spelling(member))
     require(run["receipt"] == receipt, "the run manifest changed during verification")
-    check_consumed_inputs(project, request, receipt, run_directory)
+    check_consumed_inputs(project, request, member, receipt, run_directory)
     return run
+
+
+def shared_inputs(execution):
+    """Inputs without the evidence of the candidate members, which each member has for itself."""
+    return {name: sha for name, sha in execution["inputs_sha256"].items() if not ensemble_evidence.is_member_evidence(name)}
 
 
 def shared_identity(receipt):
@@ -264,7 +295,7 @@ def shared_identity(receipt):
     return {"oracle kind": execution["oracle_kind"], "oracle revision": execution["oracle_revision"],
             "oracle executable": execution["oracle_executable_sha256"],
             "execution profile": execution["oracle_profile"], "container image": execution["cpu_runtime"],
-            "seed strategy": strategy, "consumed inputs": execution["inputs_sha256"],
+            "seed strategy": strategy, "consumed inputs": shared_inputs(execution),
             "pristine build": (record["build_receipt_sha256"], record["build_cache_key"]),
             "instrument build": record["instrument_build_sha256"], "source": record["source_before"],
             "runtime settings": record["runtime"],
@@ -290,33 +321,40 @@ def build_summary(receipts):
             "build_receipt_sha256": record["build_receipt_sha256"],
             "instrument_build_sha256": record["instrument_build_sha256"],
             "execution_profile": execution["oracle_profile"], "cpu_runtime": execution["cpu_runtime"],
-            "inputs_identity_sha256": provenance.hash_bytes(provenance.canonical_json(execution["inputs_sha256"]))}
+            "inputs_identity_sha256": provenance.hash_bytes(provenance.canonical_json(shared_inputs(execution)))}
 
 
 def build_index(request, members, receipts):
     """Assemble the versioned index from the member entries and verified receipts."""
-    return finish_index({"schema": dict(SCHEMA), "request": request, "build": build_summary(receipts),
+    return finish_index({"schema": {"id": SCHEMA_ID, "version": index_version(request)}, "request": request, "build": build_summary(receipts),
                          "members": members, "problems": ensemble_problems(receipts)})
 
 
 def check_index(project, index):
     """Check an index as a document: schema, identity, exact request and completeness."""
-    check_index_document(project, index, SCHEMA_PATH, lambda request: resolve_request(
-        project, request["case"]["case_id"], request["selection"]))
+    version = index["schema"]["version"]
+    require(type(version) is int and version == index_version(index["request"]),
+            f"{version!r} is not the version of an index with this request")
+    check_index_document(project, index, f"schemas/oracle-ensemble-index-v{version}.schema.json", lambda request: resolve_request(
+        project, request["case"]["case_id"], request["selection"],
+        [entry["ensemble"] for entry in request.get("input_evidence", [])], request.get("leading")))
 
 
-def load_complete_ensemble(index_path, project=ROOT):
+def load_complete_ensemble(index_path, project=ROOT, *, allow_leading_subset=False):
     """Return the verified members of a complete ensemble; the entry point of #58 and #60.
 
     Every run manifest, output and consumed input is checked again. Each entry carries the
     request (``member_id``, ``requested_identity``, ``repetition``) and the paths and the
-    ``run`` that #54/#55 need. Any gap or change raises ``EnsembleError``.
+    ``run`` that #54/#55 need. Leading members alone need explicit consent. Any gap or change
+    raises ``EnsembleError``.
     """
     index_path = Path(index_path).resolve()
     try:
         index = json.loads(index_path.read_bytes())
         check_index(project, index)
         request, root = index["request"], corpus_root(project)
+        require(allow_leading_subset or request.get("leading") is None,
+                f"only the first {request.get('leading')} members were requested")
         require(index_path.parents[1] == (root / "oracle-ensembles" / request["oracle_kind"]
                                           / request["case"]["case_id"]).resolve(),
                 "the index is outside the directory of its oracle kind and case")
@@ -353,20 +391,22 @@ def create_ensemble_directory(project, request, name=None):
                          / request["case"]["case_id"], name)
 
 
-def member_command(request, member):
+def member_command(request, member, records=()):
     """The run-corpus.sh call of one member; only the approved seed options are used."""
     command = [*corpus_runner(), "oracle", request["case"]["case_id"]]
+    evidence = [word for record in records for word in ("--input-evidence", record.as_posix())]
     if request["oracle_kind"] == PRISTINE:
-        return command
+        return command + evidence
     seed = seed_spelling(member)
-    return command + ["--seedable-mode", *(["default"] if seed is None else ["identity", seed])]
+    return command + ["--seedable-mode", *(["default"] if seed is None else ["identity", seed]), *evidence]
 
 
 def execute_member(project, request, member, log):
     """Run one realization in the existing corpus runner; its output is the member log."""
     environment = {**os.environ, "CORPUS_PYTHON": sys.executable}
+    command = member_command(request, member, ensemble_evidence.member_records(project, request, member))
     with log.open("xb") as stream:
-        return subprocess.run(member_command(request, member), cwd=project, env=environment, stdout=stream,
+        return subprocess.run(command, cwd=project, env=environment, stdout=stream,
                               stderr=subprocess.STDOUT).returncode
 
 
@@ -510,6 +550,10 @@ def main(arguments=None):
     run.add_argument("--members", choices=("declared", "prescribed", "pristine-repeats"), default="declared",
                      help="seed and repetitions of the manifest, or the identities or pristine repetitions "
                           "that the seed contract prescribes")
+    run.add_argument("--candidate", action="append", default=[], metavar="NAME",
+                     help="complete candidate ensemble of this case whose input evidence the members need; repeat it for "
+                          "each ensemble that is compared with this one")
+    run.add_argument("--leading", type=int, help="first members only, as many as the candidate ensembles have")
     run.add_argument("--name", help="name of the new ensemble directory (default: a unique name)")
     for name, text in (("verify", "check a complete ensemble again"),
                        ("characterize", "compare the native output of a complete ensemble (needs Docker)")):
@@ -517,7 +561,8 @@ def main(arguments=None):
     options = parser.parse_args(arguments)
     try:
         if options.command == "run":
-            path, index = run_ensemble(ROOT, resolve_request(ROOT, options.case, options.members), options.name)
+            path, index = run_ensemble(ROOT, resolve_request(
+                ROOT, options.case, options.members, options.candidate, options.leading), options.name)
             print(json.dumps({"state": index["state"], "ensemble_id": index["ensemble_id"],
                               "counts": index["counts"], "problems": index["problems"], "index": path.as_posix()}))
             return 0 if index["state"] == "COMPLETE" else 1

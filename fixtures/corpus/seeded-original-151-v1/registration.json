@@ -1,0 +1,43 @@
+{
+ "schema": "flexpart-gpu.seeded-original-relation.v1",
+ "issue": 151,
+ "registered": "2027-01-01, before the code that uses it and before any scored pair with a seeded original",
+ "claim": "A scored run of the original with the seed instrument reads the same inputs and applies the same physics as the pristine run that gave the input evidence. Only the initial state of the random numbers differs.",
+ "sources": {
+  "programs": {
+   "path": "docs/corpus-stochastic-environment-admission-11.2-v1.json",
+   "sha256": "e6bc292a744eb4eb2f3b1687506d75fdca0a59d119a26c84640285e9dee60d0a",
+   "gives": "both executables, contract, patch and environment (#360)"
+  },
+  "admission": {
+   "path": "fixtures/corpus/proofs/pbl-r2-seed-848-v1/admission.json",
+   "sha256": "7df77fcc49f3c00d2ed5c22499e8397082729fe5a9b83e7443c959590490154f",
+   "gives": "the admitted cases by hash, and the seed declaration (#848)"
+  },
+  "qualification": {
+   "path": "fixtures/corpus/proofs/pbl-r2-seed-848-v1/qualification.json",
+   "sha256": "4265333df074ce3102e1ff5dddec35a3da94d74b9727fd086b3b7b89f8c739bd",
+   "gives": "the qualified inputs, and for each case the comparison of the pristine program with the instrument without a seed"
+  }
+ },
+ "equality_in_the_qualification": {
+  "compared": ["grid_sha256 of both concentration files (1800 s and 3600 s)", "particle_values: the 12 variables of the native particle file"],
+  "result": "runs.pristine and runs.default are equal in all three cases",
+  "limit": "the native particle file holds the start of the run; the later state is compared through the concentrations only"
+ },
+ "input_evidence": "stays with the pristine program. The run that it names has to have the pristine executable of the programs document, whatever the scored run is",
+ "scored_original": {
+  "pristine-oracle": "judged as before this registration: its executable and revision are those of the run in the evidence",
+  "seedable-validation-oracle": [
+   "the executable is the instrument of the programs document, and its strategy names the pristine executable of the same document",
+   "strategy, version, contract and patch are those of the programs document and of the admission, in the strategy and among the inputs of the run",
+   "revision and environment manifest are the selected ones; execution profile and container image are those of the pristine run of the evidence",
+   "the case hash is the admitted one, and the committed Fortran input of the case is the qualified one",
+   "the run names the hashes of the programs document, the admission and the qualification among its inputs",
+   "options, path names and weather of the scored run and of the pristine run of the evidence are the qualified ones",
+   "the requested identity is one that the qualification ran, and the applied initial state is the one of this identity"
+  ]
+ },
+ "refused": "every other program, and a missing entry as another value is. No tolerance belongs to this rule, and it makes no field equivalent: the input evidence still has to show each one.",
+ "not_covered": ["the distribution of the initial velocities (#744)", "the statistical independence of the identities", "release_distribution.py, which still demands the pristine program for its ensemble"]
+}

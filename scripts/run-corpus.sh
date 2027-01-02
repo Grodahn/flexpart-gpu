@@ -12,7 +12,7 @@ set -euo pipefail
 #       The revised PBL cases take the canonical production route and need
 #       ecCodes for it. --legacy-diagnostic selects the diagnostic route, whose
 #       output every comparison with the original refuses (#520).
-#   scripts/run-corpus.sh oracle [CASE] [--seedable-mode default|identity N|reject N]
+#   scripts/run-corpus.sh oracle [CASE] [--seedable-mode default|identity N|reject N] [--input-evidence RECORD]...
 #       Fetch, build and run the pinned FLEXPART reference in its locked image
 #       for one case (default: ADV-ANA-001). Every run writes a new evidence
 #       directory below target/corpus/oracle-releases/. The seedable modes use
@@ -48,7 +48,7 @@ json_field() { "${HOST_PYTHON}" -c 'import json,sys; print(json.loads(sys.argv[1
 
 usage_error() {
   log_error "$*"
-  echo "Usage: $0 candidate [CASE] [--seeds N] [--legacy-diagnostic] | oracle [CASE] [--seedable-mode default|identity N|reject N] | all" >&2
+  echo "Usage: $0 candidate [CASE] [--seeds N] [--legacy-diagnostic] | oracle [CASE] [--seedable-mode default|identity N|reject N] [--input-evidence RECORD]... | all" >&2
   exit 2
 }
 
@@ -140,9 +140,11 @@ run_oracle() {
     "============================================" > "${rundir}/pathnames"
   "${HOST_PYTHON}" "${SCRIPT_DIR}/write_oracle_run_manifest.py" qualified-corpus \
     --case "${case}" --fixture-case "${fixture_case}" --run-directory "${rundir}" --evidence "${evidence}" \
-    --build-status "${run_root}/build-status.json" --oracle-checkout "${sources}" "${seed_arguments[@]}"
+    --build-status "${run_root}/build-status.json" --oracle-checkout "${sources}" "${seed_arguments[@]}" \
+    "${INPUT_EVIDENCE[@]}"
 }
 
+INPUT_EVIDENCE=()
 COMMAND="${1:-all}"
 if [ "$#" -gt 0 ]; then shift; fi
 case "${COMMAND}" in
@@ -167,6 +169,11 @@ case "${COMMAND}" in
       for member in ${CASES}; do run_oracle "${member}"; done
       exit 0
     fi
+    # Records of the candidate members that this run is compared with (#151).
+    while [ "$#" -ge 2 ] && [ "${*: -2:1}" = "--input-evidence" ]; do
+      INPUT_EVIDENCE+=(--input-evidence "${*: -1}")
+      set -- "${@:1:$#-2}"
+    done
     # The identity keeps its exact spelling, including an empty one: the
     # instrument must reject invalid spellings itself.
     case "$#:${1:-}:${2:-}" in

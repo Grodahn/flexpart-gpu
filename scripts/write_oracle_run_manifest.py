@@ -664,6 +664,15 @@ def decode_particle_mass(project, image, evidence, output="raw"):
     return transcript
 
 
+def evidence_inputs(project, args):
+    """Input evidence of the candidates that this run is compared with (#52, #151)."""
+    if not args.input_evidence:
+        return {}
+    from corpus import ensemble_evidence  # It reads this module, and the container has no use for it.
+
+    return ensemble_evidence.original_inputs(project, args.case, args.input_evidence)
+
+
 def qualified_corpus(args):
     project = Path(__file__).resolve().parents[1]
     selection = resolve_reference(root=project)
@@ -728,6 +737,7 @@ def qualified_corpus(args):
         raise ValueError("qualified corpus execution requires fresh output directories")
     meteo, meteo_inputs = qualified_meteo(project, fixture, status["docker_image_id"], selection.environment)
     inputs = qualified_inputs(project, case, fixture, rundir, meteo, meteo_inputs, selection, metadata)
+    inputs.update(evidence_inputs(project, args))
     if revision_admission is not None:
         _, native, admission_path, qualification_path = revision_admission
         revised_oracle_admission.verify_native_inputs(case, native, inputs)
@@ -801,7 +811,8 @@ exec /oracle-build/FLEXPART
     source_after = release.verify_release(selection, checkout)
     if (source_before != source_after or not release.valid_release(metadata.parent, identity)
             or {k: v for k, v in inputs.items() if not k.startswith(f"{case}/instrument/")} !=
-                qualified_inputs(project, case, fixture, rundir, meteo, meteo_inputs, selection, metadata)):
+                {**qualified_inputs(project, case, fixture, rundir, meteo, meteo_inputs, selection, metadata),
+                 **evidence_inputs(project, args)}):
         raise ValueError("oracle source, build or inputs changed during execution")
     strategy = None
     kind = provenance.ORACLE_PRISTINE
@@ -879,6 +890,8 @@ def main():
         parser.add_argument("--oracle-checkout", type=Path)
         parser.add_argument("--seedable-mode", choices=["default", "identity", "reject"])
         parser.add_argument("--seed")
+        parser.add_argument("--input-evidence", type=Path, action="append",
+                            help="record of a candidate member that this run is compared with")
         qualified_corpus(parser.parse_args())
         return
     if sys.argv[1:2] == ["check-runtime-profile"]:

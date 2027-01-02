@@ -1,0 +1,25 @@
+{
+ "schema": "flexpart-gpu.release-above-report.v1",
+ "claim": "Original values and the registered questions. No candidate and no parity verdict.",
+ "rows": {
+  "release": 72,
+  "above": 108,
+  "in_layer": 144,
+  "first_in_layer": 72
+ },
+ "largest_difference": {
+  "along_ground_m_s": 6.79212e-07,
+  "vertical_m": 2.16067e-07,
+  "memory_m_s": 5.06398e-08
+ },
+ "rejections_of_wrong_rules": {
+  "pair in grid axes": 72,
+  "released pair moves the particle above the layer": 90,
+  "third number as vertical velocity": 12,
+  "sigma of the layer top as scale": 60
+ },
+ "section_p": {
+  "rows": 32,
+  "next_number_above_h": 16
+ }
+}

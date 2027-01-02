@@ -402,7 +402,15 @@ The module `gpu::meteorology::advection_production_tests` takes most of the test
 its three configurations runs once: the normal one in `gpu-meteorology`, `VALIDATION=1` and
 `COMPACTION=1` in `gpu-transport-physics`. The library suite of `validation-gate.yml` skips the
 module. The contract check fails if a skipped module does not run completely, in the normal
-configuration, in `software-wgpu.yml`. A new push cancels the outdated run of its pull request; runs on
+configuration, in `software-wgpu.yml`.
+
+`gpu-transport-physics` runs each of its two configurations in three test programs at the same
+time: `transport_top_tests`, `deterministic_forward_tests` with `pbl_surface_tests`, and the rest
+of the module. Each program keeps one test thread, because the loader race of
+[#307](linux-llvmpipe-crash-307.md) is between devices of one process. The contract check
+fails if the rest does not skip exactly the named parts. After the run,
+`check_ci_test_coverage.py --listing ... --test-parts ...` fails if a listed test did not run
+exactly once. A new push cancels the outdated run of its pull request; runs on
 `main` always finish.
 
 ## 8. Regular and exhaustive test scope

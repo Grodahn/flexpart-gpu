@@ -1,6 +1,6 @@
 {
  "schema": "flexpart-gpu.release-above-report.v1",
- "claim": "Original values and the registered questions. No candidate and no parity verdict.",
+ "claim": "Original values and the registered questions, and the registered candidate comparison that is not met. No parity verdict.",
  "rows": {
   "release": 72,
   "above": 108,
@@ -21,5 +21,52 @@
  "section_p": {
   "rows": 32,
   "next_number_above_h": 16
+ },
+ "candidate_comparison_not_met": {
+  "rule": "candidate_rules/first_steps: in the layer, horizontal displacement as a velocity",
+  "tolerance": {
+   "absolute_m_s": 0.0001,
+   "relative": 0.0001
+  },
+  "status": "NOT_MET",
+  "owner": "open",
+  "results": [
+   {
+    "case_id": "ABOVE-LAYER-650-whole-horizontal-in-layer",
+    "adapter": "NVIDIA GeForce MX150",
+    "backend": "vulkan",
+    "candidate_revision": "9121747b496519c1c290f4d2c5da51d160d67278",
+    "steps": 144,
+    "accepted": 0,
+    "largest_difference_m_s": 2.65097
+   },
+   {
+    "case_id": "ABOVE-LAYER-650-interval-horizontal-in-layer",
+    "adapter": "NVIDIA GeForce MX150",
+    "backend": "vulkan",
+    "candidate_revision": "9121747b496519c1c290f4d2c5da51d160d67278",
+    "steps": 144,
+    "accepted": 0,
+    "largest_difference_m_s": 2.65097
+   },
+   {
+    "case_id": "ABOVE-LAYER-650-whole-horizontal-in-layer",
+    "adapter": "Microsoft Basic Render Driver",
+    "backend": "dx12",
+    "candidate_revision": "9121747b496519c1c290f4d2c5da51d160d67278",
+    "steps": 144,
+    "accepted": 0,
+    "largest_difference_m_s": 2.65097
+   },
+   {
+    "case_id": "ABOVE-LAYER-650-interval-horizontal-in-layer",
+    "adapter": "Microsoft Basic Render Driver",
+    "backend": "dx12",
+    "candidate_revision": "9121747b496519c1c290f4d2c5da51d160d67278",
+    "steps": 144,
+    "accepted": 0,
+    "largest_difference_m_s": 2.65097
+   }
+  ]
  }
 }

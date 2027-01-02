@@ -972,7 +972,7 @@
     "scripts/turbulence/release_above_oracle.sh",
     "fixtures/turbulence/release-above-650-v1/"
    ],
-   "sha256": "2ca58ea22a7bb3327b8c403ce4fae5ab6b56504e4a6085216f95545915b03e0f",
+   "sha256": "fb3fc463cfd95b9d02015f70f9e8fe3327980e0fa37ae6b684abbccd279cfa45",
    "comparison": "Exact raw bytes for regeneration; binary32 replay and candidate rules in registration.json. No device result."
   },
   {
@@ -1009,7 +1009,7 @@
    "paths": [
     "fixtures/turbulence/pbl-exit-642-v1/"
    ],
-   "sha256": "a53ff28b20ebe70dba36026e6a5114174c863f69fd0320f4cc53890e949c63bf",
+   "sha256": "3504598a66a4f1734c8456edffcae349b99982035922ff41ba8b8b1debd335fd",
    "comparison": "Rows, bounds and wrong rules in registration.json. amendment-1.json records the registered comparison that failed, its cause and the replacement. The original rows are in the two other fixtures."
   },
   {

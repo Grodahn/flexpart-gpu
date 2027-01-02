@@ -10,6 +10,17 @@ the ensembles unpaired. Each pair gets a run manifest with both execution record
 
 ``consumed/`` in the new folder holds the files that the original read and that lie in the repository or a cache. They are
 copied by hash, so run this in the checkout that ran the original.
+
+One call gives one list of bindings. #58 compares one candidate ensemble and refuses a list with reports of another one, so
+call it once for each candidate. A list over several candidates is for a comparison of time steps (#630), whose arms have
+one original.
+
+``oracle_input_dir`` and ``search_roots`` in the list are absolute paths: the Fortran input in this checkout, the ensembles
+and the run of the original. Write the pairs of a result in a checkout that stays where it is. Every reader checks the
+files by hash, so a moved or changed one is refused and never replaced.
+
+Exit codes: 1 if the ensembles are refused and no list exists, otherwise that of ``input_equivalence.py`` for the worst
+pair: 0 equivalent, 2 not demonstrated, 3 mismatch, 4 integrity error.
 """
 import argparse
 import json
@@ -28,6 +39,8 @@ import oracle_seedable_release as seedable  # noqa: E402
 from write_oracle_run_manifest import ENVIRONMENT_ADMISSION, digest, provenance  # noqa: E402
 
 BINDINGS_NAME = "bindings.json"
+EXIT_CODES = {input_equivalence.VERDICT_EQUIVALENT: 0, input_equivalence.VERDICT_NOT_DEMONSTRATED: 2,
+              input_equivalence.VERDICT_MISMATCH: 3, input_equivalence.VERDICT_INTEGRITY_ERROR: 4}
 ADMISSION = oracle_ensemble.revised_oracle_admission.ADMISSION
 
 
@@ -137,13 +150,13 @@ def write_bindings(candidate_indexes, original_index, folder, project=ROOT, *, a
     return reports
 
 
-def main():
+def main(arguments=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--candidate", type=Path, action="append", required=True)
     parser.add_argument("--original", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--allow-leading-subset", action="store_true", help="the ensembles are not complete as declared; #58 refuses them")
-    options = parser.parse_args()
+    options = parser.parse_args(arguments)
     try:
         reports = write_bindings(options.candidate, options.original, options.output,
                                  allow_leading_subset=options.allow_leading_subset)
@@ -155,7 +168,7 @@ def main():
         for field in report["fields"]:
             if field["status"] != "equivalent":
                 print(f"  [{field['status']}] {field['field_id']}: {field['detail']}")
-    return 2 if any(report["verdict"] == input_equivalence.VERDICT_INTEGRITY_ERROR for report in reports.values()) else 0
+    return max(EXIT_CODES[report["verdict"]] for report in reports.values())
 
 
 if __name__ == "__main__":

@@ -738,6 +738,10 @@
        "2a1f19a8a4f2511264762667787030fb28ec79158585e89d942c7ba67e6377c6"
       ],
       [
+       "Check the corpus launcher",
+       "d606e4b218e90a28d3168fd214b3cff1b7cedbd3a624a0b727ff87374bdb9da7"
+      ],
+      [
        "Check Rust formatting",
        "5c744a97c48359c21a5c3d00a682b47e141356c8fbbc161242021e7fca91d951"
       ],

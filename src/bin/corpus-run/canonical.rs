@@ -59,6 +59,8 @@ use std::{
 mod height_request;
 mod release_ensemble;
 use height_request::HeightRequest;
+#[cfg(feature = "timestep-diagnostic-630")]
+pub(super) mod timestep_arm;
 use release_ensemble::ReleaseEnsembles;
 
 /// Route name in the seed file. Consumers of the diagnostic route refuse it.

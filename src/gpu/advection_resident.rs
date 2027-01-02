@@ -384,6 +384,26 @@ impl AboveLayerStages {
 pub(crate) struct AboveLayerTransport<'a> {
     pub(crate) stages: &'a AboveLayerStages,
     pub(crate) pbl_samples: &'a wgpu::Buffer,
+    /// Diagnostic (#630): passes around the two stages for an interval with several local steps. Never
+    /// present in a production build.
+    #[cfg(any(test, feature = "timestep-diagnostic-630"))]
+    pub(crate) local_steps: Option<super::timestep_local_steps::LocalStepTransport<'a>>,
+}
+
+#[cfg(any(test, feature = "timestep-diagnostic-630"))]
+fn encode_local_steps(
+    ctx: &GpuContext,
+    stage: super::timestep_local_steps::LocalStage,
+    above_layer: Option<AboveLayerTransport<'_>>,
+    values: &wgpu::Buffer,
+    encoder: &mut wgpu::CommandEncoder,
+) -> Result<(), MeteorologyCompositionError> {
+    let Some((above, local_steps)) =
+        above_layer.and_then(|above| Some((above, above.local_steps?)))
+    else {
+        return Ok(());
+    };
+    local_steps.encode(ctx, stage, above.pbl_samples, values, encoder)
 }
 
 /// Buffers of a stage in the order of its bindings.
@@ -895,6 +915,14 @@ impl ResidentAdvectionStep {
             if stage == 0 {
                 sampler.encode_particle_queries(ctx, particles, &sampling, encoder);
             } else {
+                #[cfg(any(test, feature = "timestep-diagnostic-630"))]
+                encode_local_steps(
+                    ctx,
+                    super::timestep_local_steps::LocalStage::Predict,
+                    above_layer,
+                    values,
+                    encoder,
+                )?;
                 let storage = vec![
                     &particles.particle_buffer,
                     values,
@@ -944,6 +972,14 @@ impl ResidentAdvectionStep {
         if let Some(fault) = predictor_state_fault {
             fault.encode(ctx, particles, predictor_state, capacity, active, encoder);
         }
+        #[cfg(any(test, feature = "timestep-diagnostic-630"))]
+        encode_local_steps(
+            ctx,
+            super::timestep_local_steps::LocalStage::Correct,
+            above_layer,
+            values,
+            encoder,
+        )?;
         // The corrector consumes the same-lane placed predictor directly from device memory.
         let storage = vec![
             &particles.particle_buffer,

@@ -11,6 +11,9 @@ Time, substeps and random numbers are counted on the device.
 **Not a result.** No ensemble ran and no arm was compared with another one. The timestep decision of
 #630 is still **BLOCKED**, see [Open before the comparison](#open-before-the-comparison).
 
+The profiles here are constant. [Local steps on canonical weather](timestep-local-steps-630.md) runs the same arms with the fields of the three R2
+cases, a mean vertical wind, a density gradient and the step above the layer.
+
 Evidence level: unmodified original `advance` with prescribed constant profiles, and the production
 turbulence kernel text with a diagnostic loop, on a software adapter.
 

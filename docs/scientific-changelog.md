@@ -3,6 +3,19 @@
 Track physics-affecting changes to flexpart-gpu. Every PR that modifies
 shaders, physics kernels, or advection logic must add an entry here.
 
+## Local steps of the fixed timestep arms, diagnostic only (#630)
+
+**Date**: 2027-01-02
+**Impact**: none on production. Tests and builds with the feature `timestep-diagnostic-630` can run one of the nine registered arms on canonical weather.
+**Files**: `src/gpu/timestep_local_steps.rs`, `src/shaders/diagnostic_local_step{s,_record}.wgsl`, `src/simulation/timeloop/forward/{local_steps,operators}.rs`,
+`src/gpu/advection_resident.rs`, `src/bin/corpus-run/timestep_arm.rs`
+
+An arm follows `advance_mod.f90:208-334` inside the unchanged interval of 300 s. Four differences between production and 11.2 explain why the arm with one
+step of 300 s and four substeps does not equal production: the pair that moves the particle, the order of turbulence and mean vertical wind, the height of the second
+wind, and the ground ([table](research/timestep-local-steps-630.md#differences-between-production-and-112)). Production keeps them.
+
+**Validation**: 864 intervals of the unmodified original on two adapters, eleven rejected wrong rules, and complete runs of the candidate. No comparison of arms.
+
 ## Turbulence above the boundary layer (#643)
 
 **Date**: 2027-01-01

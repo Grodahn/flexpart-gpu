@@ -11,6 +11,8 @@ default = []
 era5-petterssen-replay = []
 eccodes = ["dep:eccodes", "dep:eccodes-sys"]
 netcdf = ["dep:netcdf"]
+# Diagnostic local steps of the #630 comparison, never in a production build. #685 removes them.
+timestep-diagnostic-630 = []
 
 [dependencies]
 wgpu = "31.0.1"

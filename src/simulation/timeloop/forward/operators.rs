@@ -80,6 +80,10 @@ impl ForwardTimeLoopDriver {
             dt_seconds: step_dt_seconds,
             decay_constants_s_inv: forcing.decay_lanes(),
         };
+        #[cfg(any(test, feature = "timestep-diagnostic-630"))]
+        if let Some(local_steps) = &self.local_steps {
+            local_steps.require_taken()?;
+        }
         let t = profiling.then(Instant::now);
         let mut encoder =
             self.gpu_context
@@ -164,25 +168,46 @@ impl ForwardTimeLoopDriver {
             }
 
             // ── PBL values at the start position (both paths) ─────────
-            if standard {
+            'sampling: {
+                if !standard {
+                    break 'sampling;
+                }
+                let met = TurbulenceMeteorology {
+                    canonical,
+                    times,
+                    step_grids: &self.pbl_buffers[self.pbl_write_index],
+                    release_grid: &self.release_grid,
+                };
+                let step = TurbulenceStep {
+                    dt_seconds: step_dt_seconds,
+                    is_backward: false,
+                    philox_key: self.config.philox_key,
+                    initial_philox_counter: self.config.initial_philox_counter,
+                    index: self.step_index,
+                };
+                #[cfg(any(test, feature = "timestep-diagnostic-630"))]
+                if let Some(local_steps) = &mut self.local_steps {
+                    record!("diagnostic-local-steps");
+                    local_steps.encode(
+                        &self.gpu_context,
+                        &mut self.turbulence_sampling,
+                        &super::local_steps::LocalStepInputs {
+                            particles: &self.particle_buffers,
+                            run: &self.transport_status,
+                            met,
+                            step,
+                        },
+                        &mut encoder,
+                    )?;
+                    break 'sampling;
+                }
                 record!("pbl-particle-sample");
                 encode_turbulence_sampling(
                     &self.gpu_context,
                     &mut self.turbulence_sampling,
                     &self.particle_buffers,
-                    &TurbulenceMeteorology {
-                        canonical,
-                        times,
-                        step_grids: &self.pbl_buffers[self.pbl_write_index],
-                        release_grid: &self.release_grid,
-                    },
-                    TurbulenceStep {
-                        dt_seconds: step_dt_seconds,
-                        is_backward: false,
-                        philox_key: self.config.philox_key,
-                        initial_philox_counter: self.config.initial_philox_counter,
-                        index: self.step_index,
-                    },
+                    &met,
+                    step,
                     &self.transport_status,
                     &mut encoder,
                 )?;
@@ -191,6 +216,20 @@ impl ForwardTimeLoopDriver {
             // ── Advection (both paths) ───────────────────────────────
             let advection = if let Some(canonical) = canonical {
                 record!("resident-petterssen");
+                let above_layer = self
+                    .turbulence_sampling
+                    .as_ref()
+                    .and_then(TurbulenceSampling::above_layer);
+                #[cfg(any(test, feature = "timestep-diagnostic-630"))]
+                let above_layer = match &self.local_steps {
+                    Some(local_steps) => local_steps.transport(
+                        above_layer,
+                        &self.particle_buffers,
+                        &self.transport_status,
+                        self.step_index,
+                    )?,
+                    None => above_layer,
+                };
                 let step = ResidentAdvectionStep::encode(
                     &self.gpu_context,
                     &self.particle_buffers,
@@ -215,9 +254,7 @@ impl ForwardTimeLoopDriver {
                     self.config.velocity_to_grid_scale,
                     self.config.x_displacement_scaling,
                     &self.resident_advection_kernels,
-                    self.turbulence_sampling
-                        .as_ref()
-                        .and_then(TurbulenceSampling::above_layer),
+                    above_layer,
                     &mut encoder,
                 )?;
 
@@ -250,7 +287,21 @@ impl ForwardTimeLoopDriver {
                 n_substeps: self.config.langevin_vertical_substeps,
             };
 
-            let next_philox_counter = if !standard {
+            #[cfg(any(test, feature = "timestep-diagnostic-630"))]
+            let has_local_steps = self.local_steps.is_some();
+            #[cfg(not(any(test, feature = "timestep-diagnostic-630")))]
+            let has_local_steps = false;
+            let next_philox_counter = if !standard || has_local_steps {
+                #[cfg(any(test, feature = "timestep-diagnostic-630"))]
+                if let Some(local_steps) = &mut self.local_steps {
+                    local_steps.encode_close(
+                        &self.gpu_context,
+                        &self.particle_buffers,
+                        &self.transport_status,
+                        self.step_index,
+                        &mut encoder,
+                    )?;
+                }
                 self.philox_counter
             } else if !self.validation_mode {
                 // ── Production: fused Hanna+Langevin (single dispatch) ──

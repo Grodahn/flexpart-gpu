@@ -32,6 +32,10 @@ const SOURCES: ProgramSources<'static> = ProgramSources {
         ),
         ("src/bin/corpus-run/route.rs", include_str!("route.rs")),
         (
+            "src/bin/corpus-run/timestep_arm.rs",
+            include_str!("timestep_arm.rs"),
+        ),
+        (
             "fixtures/corpus/corpus.json",
             include_str!("../../../fixtures/corpus/corpus.json"),
         ),

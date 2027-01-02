@@ -1,0 +1,155 @@
+{
+ "schema": "flexpart-gpu.timestep-local-steps-registration.v1",
+ "issue": 630,
+ "statement": "Declared before the first value of the candidate and before the run of the original. It admits the fixed arms to run on canonical weather. It compares no arms, judges no ensemble and changes no production rule.",
+ "reference": {
+  "version": "11.2",
+  "commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+  "environment": "resolute-eccodes-2.34.1",
+  "build": "eta=no",
+  "routines": ["advance_mod::advance", "advance_mod::adv_in_pbl", "advance_mod::adv_above_pbl", "advance_mod::petterssen_corr", "advance_mod::update_xy", "advance_mod::pushpartdown", "turbulence_mod::turbulence_pbl", "turbulence_mod::turbulence_above_pbl", "turbulence_mod::windalign"],
+  "configuration": "turbswitch true (CTL >= 0.1), cblflag 0, lturbulence 1, lmesoscale_turb false, method 1. A fixed arm is ctl = 0 and mintime = local step, ifine = substeps, and part%idt = local step at the start of each interval."
+ },
+ "interval_s": 300,
+ "arms": [
+  {"id": "Baseline", "local_step_s": 300, "substeps": 4},
+  {"id": "A", "local_step_s": 300, "substeps": 10},
+  {"id": "B", "local_step_s": 300, "substeps": 20},
+  {"id": "C", "local_step_s": 60, "substeps": 4},
+  {"id": "D", "local_step_s": 20, "substeps": 4},
+  {"id": "H300", "local_step_s": 150, "substeps": 4},
+  {"id": "H60", "local_step_s": 30, "substeps": 4},
+  {"id": "H20", "local_step_s": 10, "substeps": 4},
+  {"id": "M60", "local_step_s": 30, "substeps": 2}
+ ],
+ "arm_rule": "The names and numbers are those of docs/research/turbulence-timestep-630-registration.md. No other pair is an arm.",
+ "random_numbers": {
+  "generator": "Philox-4x32-10 with the key of the run, as in production",
+  "counter": "initial counter of the run + 4 * 2^64 + arm * 2^48 + ((s * L + k) * N + index) * B + b",
+  "terms": {
+   "arm": "32 * local step [s] + substeps",
+   "s": "index of the synchronization interval in the run",
+   "L": "local steps of a complete interval, 300 / local step",
+   "k": "local step in the interval",
+   "N": "complete number of logical particles of the run",
+   "index": "logical identity - 1",
+   "B": "ceil((2 + substeps) / 4)",
+   "b": "draw / 4. Draws 0 and 1 are u and v, draw 2 + j is substep j. Two draws share the two words of their half of the block, as in production."
+  },
+  "disjoint_from": "turbulence of the layer (0), release sampling (1 * 2^64), release turbulence (2 * 2^64) and the step above the layer (3 * 2^64). The term of the arm keeps two arms of one key independent.",
+  "above_layer": "A step above the layer keeps the production address 3 * 2^64 + s * N + index. An interval has at most one.",
+  "ranges": "N * B <= 2^32 and the last block of the run < 2^48. Otherwise the run is refused."
+ },
+ "original_cases": {
+  "grid": {"points": [3, 3], "spacing_deg": 1.0, "origin_deg": [0.0, 0.0], "metres_per_degree": 111200.0},
+  "heights_m": [0.0, 1137.8990478515625, 4574.7412109375, 9521.84375],
+  "memory_interval_s": 8192,
+  "first_interval_start_s": 1200,
+  "intervals": 2,
+  "interval_rule": "The second interval of a lane starts for both programs from the state that the original reached in the first one.",
+  "horizontal_slope_per_deg": {"u": [0.2, -0.1], "v": [-0.15, 0.25], "w": [0.1, 0.1], "density": [0.0, 0.0], "gradient": [0.05, -0.05]},
+  "node_rule": "value(m, k, i, j) = level value * (1 + slope_x * (i - 1) + slope_y * (j - 1)), in binary64, then binary32",
+  "cases": [
+   {"id": "stable", "friction_m_s": 0.3, "convective_m_s": 0.0, "inverse_obukhov_per_m": 0.0078125, "mixing_height_m": 400.0, "tropopause_m": 9000.0,
+    "u_m_s": [[3.0, 9.0, 14.0, 20.0], [5.0, 12.0, 15.0, 21.0]], "v_m_s": [[-1.0, 3.0, 5.0, 6.0], [1.0, -2.0, 4.0, 6.0]], "w_m_s": [[0.0, 0.06, 0.1, 0.0], [-0.02, 0.1, 0.1, 0.0]],
+    "density_kg_m3": [1.2, 1.05, 0.75, 0.42], "gradient_kg_m4": [-4e-4, -5e-5, -8e-5, -6e-5]},
+   {"id": "neutral", "friction_m_s": 0.5, "convective_m_s": 0.0, "inverse_obukhov_per_m": 0.0009765625, "mixing_height_m": 800.0, "tropopause_m": 9000.0,
+    "u_m_s": [[-6.0, -12.0, -14.0, -16.0], [-4.0, -15.0, -15.0, -18.0]], "v_m_s": [[2.0, 7.0, 5.0, 6.0], [4.0, 3.0, 4.0, 6.0]], "w_m_s": [[0.0, -0.08, -0.1, 0.0], [0.03, -0.04, -0.1, 0.0]],
+    "density_kg_m3": [1.2, 1.05, 0.75, 0.42], "gradient_kg_m4": [-5e-4, -1e-4, -8e-5, -6e-5]},
+   {"id": "unstable", "friction_m_s": 0.3, "convective_m_s": 1.5, "inverse_obukhov_per_m": -0.015625, "mixing_height_m": 2000.0, "tropopause_m": 9000.0,
+    "u_m_s": [[2.0, 6.0, -4.0, -8.0], [4.0, 5.0, -5.0, -9.0]], "v_m_s": [[-5.0, -8.0, 2.0, 6.0], [-3.0, -9.0, 3.0, 6.0]], "w_m_s": [[0.0, 0.1, -0.15, 0.0], [0.0, 0.05, -0.1, 0.0]],
+    "density_kg_m3": [1.18, 1.04, 0.74, 0.42], "gradient_kg_m4": [-3e-4, -6e-5, -9e-5, -6e-5]},
+   {"id": "exit-troposphere", "friction_m_s": 0.5, "convective_m_s": 0.0, "inverse_obukhov_per_m": 0.0009765625, "mixing_height_m": 800.0, "tropopause_m": 9000.0,
+    "u_m_s": [[4.0, 13.0, 14.0, 16.0], [6.0, 10.0, 15.0, 18.0]], "v_m_s": [[-2.0, 6.0, 5.0, 6.0], [-4.0, 9.0, 4.0, 6.0]], "w_m_s": [[0.3, 0.6, 0.4, 0.0], [0.4, 0.7, 0.4, 0.0]],
+    "density_kg_m3": [1.2, 1.05, 0.75, 0.42], "gradient_kg_m4": [-4e-4, -5e-5, -8e-5, -6e-5]},
+   {"id": "exit-transition", "friction_m_s": 0.3, "convective_m_s": 0.0, "inverse_obukhov_per_m": 0.0078125, "mixing_height_m": 400.0, "tropopause_m": 300.0,
+    "u_m_s": [[5.0, 10.0, 14.0, 16.0], [3.0, 12.0, 15.0, 18.0]], "v_m_s": [[3.0, -6.0, 5.0, 6.0], [2.0, -9.0, 4.0, 6.0]], "w_m_s": [[0.2, 0.5, 0.4, 0.0], [0.3, 0.3, 0.4, 0.0]],
+    "density_kg_m3": [1.2, 1.05, 0.75, 0.42], "gradient_kg_m4": [-4e-4, -5e-5, -8e-5, -6e-5]},
+   {"id": "sinking", "friction_m_s": 0.3, "convective_m_s": 0.0, "inverse_obukhov_per_m": 0.0078125, "mixing_height_m": 400.0, "tropopause_m": 9000.0,
+    "u_m_s": [[-3.0, 8.0, 14.0, 16.0], [-5.0, 9.0, 15.0, 18.0]], "v_m_s": [[6.0, -4.0, 5.0, 6.0], [7.0, -3.0, 4.0, 6.0]], "w_m_s": [[-0.5, -0.8, -0.4, 0.0], [-0.6, -0.5, -0.4, 0.0]],
+    "density_kg_m3": [1.2, 1.05, 0.75, 0.42], "gradient_kg_m4": [-4e-4, -5e-5, -8e-5, -6e-5]}
+  ],
+  "lanes": {
+   "height_over_h": {
+    "stable": [0.01, 0.05, 0.2, 0.4, 0.6, 0.8, 0.95, 1.3],
+    "neutral": [0.005, 0.05, 0.2, 0.4, 0.6, 0.8, 0.95, 1.3],
+    "unstable": [0.002, 0.05, 0.2, 0.4, 0.56, 0.7, 0.9, 1.2],
+    "exit-troposphere": [0.1, 0.55, 0.7, 0.8, 0.88, 0.93, 0.97, 1.05],
+    "exit-transition": [0.2, 0.55, 0.7, 0.8, 0.88, 0.93, 0.97, 1.05],
+    "sinking": [0.01, 0.03, 0.08, 0.2, 0.5, 0.9, 1.1, 1.5]
+   },
+   "x": [0.7, 1.1, 1.3, 0.9, 1.2, 0.6, 1.4, 0.8],
+   "y": [1.2, 0.6, 0.9, 1.4, 1.1, 0.8, 1.3, 0.7],
+   "along_m_s": [0.4, -0.6, 0.2, 0.9, -0.3, 0.5, -0.8, 0.1],
+   "across_m_s": [-0.3, 0.5, 0.7, -0.4, 0.2, -0.9, 0.3, 0.6],
+   "w_over_sigw": [0.5, -1.0, 1.5, 0.2, -0.4, 1.0, -0.2, 0.8],
+   "sign": [1, -1, 1, 1, -1, 1, 1, -1]
+  },
+  "numbers": {
+   "layer": "One table of 211 numbers for each lane and interval, taken in the order of the original and repeated: a local step uses 3 + substeps entries, 0 and 1 for the pair and 3 + j for substep j.",
+   "above_layer": "Three numbers for each lane, for every step above the layer of it.",
+   "source": "Standard normal numbers of Python random.Random(630).gauss, limited to -3 and 3, four decimals"
+  }
+ },
+ "comparison": {
+  "rows": {
+   "L": "state after local step k of an interval, for k < L and up to the step that leaves the layer. The original shows it when LSYNCTIME is k local steps. For k = 1 that call is corrected, because its length then equals LSYNCTIME, so this row compares the turbulent state and not the height.",
+   "I": "state after the complete interval"
+  },
+  "height": {"absolute_m_per_local_step": 0.001, "relative": 0.0001, "basis": "The #62 height rule. Its absolute part holds for one local step. Row k contains the rounding of k steps, because the candidate does not start again from the original, so the absolute part is k mm. A complete interval has k = number of its local steps, at least 1."},
+  "horizontal": {"absolute_m_s": 0.0001, "relative": 0.0001, "basis": "The #643 rule for the displacement of an interval as a velocity: displacement in metres at the latitude of the start, divided by 300 s."},
+  "pair": {"absolute_m_s": 0.0001, "relative": 0.0001, "basis": "The #62 velocity rule."},
+  "vertical_memory": {"absolute_m_s": 0.0001, "relative": 0.0001, "basis": "The #62 velocity rule for w/sigw times sigw of hanna at the end height. Above the layer w/sigw must have the same bits as after the last local step in it."},
+  "exact": ["sign of the reflection", "number of local steps in the layer", "time in the layer and above it", "whether the interval was corrected"],
+  "rule": "equal if |c - o| <= absolute or |c - o| / max(|c|, |o|) <= relative",
+  "exit_margin_m": 0.05,
+  "exit_margin_rule": "No row of the original may end nearer to h than this. Otherwise the rounding could decide about the exit, and the case is replaced before the candidate runs."
+ },
+ "wrong_rules": {
+  "requirement": "Each one must put at least one row of the original cases outside a bound by more than ten times that bound. The texts change the diagnostic shader only.",
+  "rules": {
+   "start_wind": "Every local step moves with the wind of the first one.",
+   "start_profile": "The Hanna profile of every local step belongs to the height at the start of the interval.",
+   "start_density": "Every local step uses the density term of the first one.",
+   "pair_before_update": "A local step moves with the pair from before its update, as production does.",
+   "no_remaining_time": "A particle that leaves the layer stays where it left it.",
+   "complete_interval_above": "The step above the layer takes 300 s and not the time that is left.",
+   "return_to_layer": "A particle goes on in the layer after its step above it.",
+   "always_corrected": "Every interval has the Petterssen correction.",
+   "never_corrected": "No interval has it.",
+   "last_wind_direction": "The pair is turned into the direction of the last wind and not of the summed displacement.",
+   "no_ground_mirror": "A height below the ground becomes zero."
+  }
+ },
+ "baseline_and_production": {
+  "expectation": "The arm Baseline does not equal production, because the arm follows the order of 11.2.",
+  "named_rules": {
+   "pair": "Production moves a particle with the pair from before the update, 11.2 with the one after it.",
+   "vertical_wind": "Production applies the mean vertical wind and its correction before the turbulence, and decides with that height about the exit from the layer and the height of the Hanna profile. 11.2 applies it after the turbulence and decides then.",
+   "second_wind": "Production samples the second wind at the height that the mean wind alone reaches, 11.2 at the height after the turbulence.",
+   "ground": "Production puts a particle of the layer whose mean wind ends below the ground at zero, 11.2 mirrors it."
+  },
+  "proof": "The diagnostic kernel with these four rules exchanged for those of production, one local step of 300 s and four substeps and the same random numbers has to equal the production driver within the comparison rules above, with k = 1, on all lanes of the cases. Without any one of the four exchanges at least one row must be outside. Then the four rules are the whole difference on these cases."
+ },
+ "complete_runs": {
+  "cases": ["PBL-STABLE-004-R2", "PBL-NEUTRAL-005-R2", "PBL-UNSTABLE-006-R2"],
+  "length_s": 3600,
+  "adapters": ["WARP", "MX150"],
+  "requirements": [
+   "The weather is that of fixtures/corpus/canonical-route-520-v1, through the production decoder, stream and samplers.",
+   "Each particle has for each of the twelve intervals: elapsed time 300 s, local steps in the layer times the step plus the time above it = 300 s, substeps = local steps times the substeps of the arm. Anything else is an error.",
+   "Heights, masses and the mixing height at the particle exist for 300, 600, ..., 3600 s and every released particle, in the order of the logical identity.",
+   "The mass ledger of production accepts every step.",
+   "A second run has equal bytes on the same adapter."
+  ],
+  "no_statement": "No number of these runs is compared between arms or with the original here."
+ },
+ "fail_closed": [
+  "an invalid lane of a sampler, a wind without direction that is not zero, a missing tropopause above the layer",
+  "a local step, a sampler or a pass of the transport that did not run for a lane",
+  "a value that is not finite",
+  "an elapsed time other than 300 s",
+  "a result that nobody took before the next interval",
+  "compaction, the separated validation kernels, a backward or deterministic run, host weather without the prepared vector"
+ ]
+}

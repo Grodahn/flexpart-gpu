@@ -1,0 +1,66 @@
+{
+ "schema": "flexpart-gpu.timestep-local-original.v1",
+ "table_numbers": 211,
+ "cases": {
+  "stable": {
+   "local_steps": 1050,
+   "intervals": 144,
+   "starts_above": 18,
+   "exits_with_rest": 0,
+   "exits_at_end": 0,
+   "returns_by_mirror": 0,
+   "corrected": 60,
+   "nearest_to_h_m": 8.332
+  },
+  "neutral": {
+   "local_steps": 1050,
+   "intervals": 144,
+   "starts_above": 18,
+   "exits_with_rest": 0,
+   "exits_at_end": 0,
+   "returns_by_mirror": 0,
+   "corrected": 60,
+   "nearest_to_h_m": 1.204
+  },
+  "unstable": {
+   "local_steps": 1050,
+   "intervals": 144,
+   "starts_above": 18,
+   "exits_with_rest": 0,
+   "exits_at_end": 0,
+   "returns_by_mirror": 0,
+   "corrected": 60,
+   "nearest_to_h_m": 64.085
+  },
+  "exit-troposphere": {
+   "local_steps": 592,
+   "intervals": 144,
+   "starts_above": 50,
+   "exits_with_rest": 28,
+   "exits_at_end": 17,
+   "returns_by_mirror": 0,
+   "corrected": 81,
+   "nearest_to_h_m": 0.242
+  },
+  "exit-transition": {
+   "local_steps": 532,
+   "intervals": 144,
+   "starts_above": 48,
+   "exits_with_rest": 32,
+   "exits_at_end": 19,
+   "returns_by_mirror": 0,
+   "corrected": 81,
+   "nearest_to_h_m": 0.086
+  },
+  "sinking": {
+   "local_steps": 975,
+   "intervals": 144,
+   "starts_above": 27,
+   "exits_with_rest": 0,
+   "exits_at_end": 0,
+   "returns_by_mirror": 0,
+   "corrected": 66,
+   "nearest_to_h_m": 22.709
+  }
+ }
+}

@@ -48,6 +48,10 @@ pub(crate) use ledger::{
     LedgerFault, ALL_SUMS, EXIT_SUM, FLAGS_WORD, MASS_WORD, TEST_LEDGER_FAULT, TEST_MISSING_AUDIT,
 };
 mod input_observer;
+#[cfg(any(test, feature = "timestep-diagnostic-630"))]
+mod local_steps;
+#[cfg(any(test, feature = "timestep-diagnostic-630"))]
+pub use local_steps::{LocalStepInterval, LocalStepLane};
 mod meteorology;
 mod observation;
 #[cfg(test)]
@@ -147,6 +151,9 @@ pub struct ForwardTimeLoopDriver {
     turbulence_sampling: Option<TurbulenceSampling>,
     /// Absent without turbulence.
     turbulence_top_kernel: Option<TurbulenceTopKernel>,
+    /// Diagnostic run of #630 with several local steps in an interval. Never in a production build.
+    #[cfg(any(test, feature = "timestep-diagnostic-630"))]
+    local_steps: Option<local_steps::LocalSteps>,
     /// Intermediate Hanna output buffer (validation path only).
     hanna_params_output: Option<HannaParamsOutputBuffer>,
     /// Separated Hanna kernel (validation path only).
@@ -764,6 +771,8 @@ impl ForwardTimeLoopDriver {
             langevin_fused_dispatch_kernel,
             turbulence_sampling: None,
             turbulence_top_kernel,
+            #[cfg(any(test, feature = "timestep-diagnostic-630"))]
+            local_steps: None,
             hanna_params_output,
             hanna_dispatch_kernel,
             langevin_dispatch_kernel,

@@ -56,6 +56,8 @@ pub(crate) mod settling;
 mod time;
 mod turbulence;
 pub use settling::TransportSettlingConfig;
+#[cfg(test)]
+pub(crate) use turbulence::TEST_STEP_GRID_VALUE;
 
 pub use backward::BackwardTimeLoopDriver;
 pub use config::{
@@ -69,6 +71,8 @@ pub use forward::{
     FieldRange, ForwardFieldSample, ForwardInputObservation, ForwardInputObserver,
     ForwardLaneObservation, ForwardTimeLoopDriver, ForwardWeatherObservation, ProvisionalOutput,
 };
+#[cfg(any(test, feature = "timestep-diagnostic-630"))]
+pub use forward::{LocalStepInterval, LocalStepLane};
 pub use meteorology::{
     CanonicalMeteorologyBracket, CanonicalMeteorologyIdentity, CanonicalMeteorologyResources,
     CanonicalMeteorologySlot, CanonicalMeteorologyStepTimes, ForwardStepMeteorology,

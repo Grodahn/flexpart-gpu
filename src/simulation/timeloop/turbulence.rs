@@ -201,7 +201,7 @@ pub(super) fn require_accepted_samples(
 // values of its diagnosis. A mixing height of zero is what a diagnosis that did not run leaves.
 #[cfg(test)]
 thread_local! {
-    pub(super) static TEST_STEP_GRID_VALUE: std::cell::Cell<Option<(usize, f32)>> =
+    pub(crate) static TEST_STEP_GRID_VALUE: std::cell::Cell<Option<(usize, f32)>> =
         const { std::cell::Cell::new(None) };
 }
 

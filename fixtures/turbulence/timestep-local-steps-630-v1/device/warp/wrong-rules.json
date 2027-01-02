@@ -1,0 +1,116 @@
+{
+  "adapter": {
+    "adapter_class": "software_wgsl",
+    "backend": "dx12",
+    "device_id": 140,
+    "device_type": "cpu",
+    "driver": "10.0.26100.10248",
+    "driver_info": "",
+    "name": "Microsoft Basic Render Driver",
+    "software_fallback_requested": true,
+    "vendor_id": 5140
+  },
+  "comparison": "wrong-rules",
+  "production_sha256": {
+    "src/shaders/above_layer_height.wgsl": "319665a50e3f15c48abe66c5a63054a595d3ca9bdd21d62ee23fcae08db11056",
+    "src/shaders/above_layer_turbulence.wgsl": "59afc2ddf8383a6ff81a051570c7055051375e2cc1bf3668c0db3011d32a6a6c",
+    "src/shaders/advection_corrector.wgsl": "550b080f55ed6a33a97660a24316b6d97c310c3627a3784198519911c0da39df",
+    "src/shaders/advection_predictor_query.wgsl": "045150646f520aaba781e697dda0f3aaceea4658d25f5bf511bfc644afb9ee94",
+    "src/shaders/hanna_profiles.wgsl": "69646e0278b5501a2516ba4b73929b41bcad6bf245f5cd2801180909bd106eeb",
+    "src/shaders/langevin_fused.wgsl": "88a1f668f0e4df819ef999386a95c76f3a80dd23bf4bd03f4a0da41a9bf9104d",
+    "src/shaders/langevin_update.wgsl": "8ca812444cad7e52acf4d236e4d917459f9589cc1a45bb1a2b17130d9223f78f",
+    "src/shaders/pbl_sample_gate.wgsl": "e0b677366697c130c74dc10094ed48eda186e0a225f7c645d7d2ba68e1a570ff",
+    "src/shaders/turbulence_lane_inputs.wgsl": "e4c2d6055e3c3a527ee7fc0041fd8168883e7691a071254dd3c4d3a5d23a2b7c"
+  },
+  "result": {
+    "always_corrected": {
+      "arms": [
+        "C"
+      ],
+      "case": "unstable",
+      "worst_in_bounds": 770.9820261983934
+    },
+    "complete_interval_above": {
+      "arms": [
+        "C"
+      ],
+      "case": "exit-troposphere",
+      "worst_in_bounds": 4007.1723320456404
+    },
+    "last_wind_direction": {
+      "arms": [
+        "C"
+      ],
+      "case": "neutral",
+      "worst_in_bounds": 15.522853550768867
+    },
+    "never_corrected": {
+      "arms": [
+        "Baseline"
+      ],
+      "case": "unstable",
+      "worst_in_bounds": 1040.3316631094292
+    },
+    "no_ground_mirror": {
+      "arms": [
+        "Baseline",
+        "C"
+      ],
+      "case": "sinking",
+      "worst_in_bounds": 13215.128883237747
+    },
+    "no_remaining_time": {
+      "arms": [
+        "C"
+      ],
+      "case": "exit-troposphere",
+      "worst_in_bounds": 8408.386838871373
+    },
+    "pair_before_update": {
+      "arms": [
+        "Baseline",
+        "C"
+      ],
+      "case": "stable",
+      "worst_in_bounds": 7142.409524754454
+    },
+    "return_to_layer": {
+      "arms": [
+        "C"
+      ],
+      "case": "exit-transition",
+      "worst_in_bounds": 2992.4196962393994
+    },
+    "start_density": {
+      "arms": [
+        "C",
+        "D",
+        "H20"
+      ],
+      "case": "neutral",
+      "worst_in_bounds": 28.744331166815012
+    },
+    "start_profile": {
+      "arms": [
+        "C"
+      ],
+      "case": "stable",
+      "worst_in_bounds": 2762.313939220181
+    },
+    "start_wind": {
+      "arms": [
+        "C"
+      ],
+      "case": "exit-troposphere",
+      "worst_in_bounds": 2825.0928841075292
+    }
+  },
+  "schema": "flexpart-gpu.timestep-local-device.v1",
+  "sha256": {
+    "fixtures/turbulence/timestep-local-steps-630-v1/input.txt": "356e96a922f4b9b8429e840db58d2c16f9a0dac57d40927311d5ff29c1e4d4aa",
+    "fixtures/turbulence/timestep-local-steps-630-v1/output.txt": "17646b9af6bbf065bafc89579629241ff5af7cf08e6ec3a1f2c144e26a6e9746",
+    "fixtures/turbulence/timestep-local-steps-630-v1/registration.json": "1cee625211eef7ea3c2425ba8aec06980c7e4d2a338a6539ba70e09795aa28c3",
+    "src/shaders/diagnostic_local_step_record.wgsl": "c51f66601f5734e339d14fc75a8e379e6acfc271e835c0b7b547cef7b201693f",
+    "src/shaders/diagnostic_local_steps.wgsl": "0a521903c14a359e64548983021ca680d0f645a97bba3b3158f6758c02e6dee3"
+  }
+}

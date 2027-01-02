@@ -1,0 +1,247 @@
+{
+  "adapter": {
+    "adapter_class": "hardware_gpu",
+    "backend": "vulkan",
+    "device_id": 7312,
+    "device_type": "discrete_gpu",
+    "driver": "NVIDIA",
+    "driver_info": "582.42",
+    "name": "NVIDIA GeForce MX150",
+    "software_fallback_requested": false,
+    "vendor_id": 4318
+  },
+  "comparison": "production",
+  "production_sha256": {
+    "src/shaders/above_layer_height.wgsl": "319665a50e3f15c48abe66c5a63054a595d3ca9bdd21d62ee23fcae08db11056",
+    "src/shaders/above_layer_turbulence.wgsl": "59afc2ddf8383a6ff81a051570c7055051375e2cc1bf3668c0db3011d32a6a6c",
+    "src/shaders/advection_corrector.wgsl": "550b080f55ed6a33a97660a24316b6d97c310c3627a3784198519911c0da39df",
+    "src/shaders/advection_predictor_query.wgsl": "045150646f520aaba781e697dda0f3aaceea4658d25f5bf511bfc644afb9ee94",
+    "src/shaders/hanna_profiles.wgsl": "69646e0278b5501a2516ba4b73929b41bcad6bf245f5cd2801180909bd106eeb",
+    "src/shaders/langevin_fused.wgsl": "88a1f668f0e4df819ef999386a95c76f3a80dd23bf4bd03f4a0da41a9bf9104d",
+    "src/shaders/langevin_update.wgsl": "8ca812444cad7e52acf4d236e4d917459f9589cc1a45bb1a2b17130d9223f78f",
+    "src/shaders/pbl_sample_gate.wgsl": "e0b677366697c130c74dc10094ed48eda186e0a225f7c645d7d2ba68e1a570ff",
+    "src/shaders/turbulence_lane_inputs.wgsl": "e4c2d6055e3c3a527ee7fc0041fd8168883e7691a071254dd3c4d3a5d23a2b7c"
+  },
+  "result": {
+    "arm": {
+      "broken_exact_rules": 6,
+      "quantities": {
+        "displacement east": {
+          "compared": 96,
+          "worst_in_bounds": 8389.4083,
+          "worst_row": "unstable 1 2: 2.4383295625088475 0.39271534307936373"
+        },
+        "displacement north": {
+          "compared": 96,
+          "worst_in_bounds": 7807.5297,
+          "worst_row": "stable 1 1: -0.243718425432841 -1.1116156180699668"
+        },
+        "height": {
+          "compared": 96,
+          "worst_in_bounds": 9881.9554,
+          "worst_row": "exit-troposphere 1 2: 202.0226593017578 2.384767532348633"
+        },
+        "pair across": {
+          "compared": 96,
+          "worst_in_bounds": 7381.4926,
+          "worst_row": "exit-troposphere 7 1: 1.14569091796875 0.30000001192092896"
+        },
+        "pair along": {
+          "compared": 96,
+          "worst_in_bounds": 12132.7412,
+          "worst_row": "exit-troposphere 2 2: 0.29893189668655396 -1.401632308959961"
+        },
+        "vertical memory": {
+          "compared": 67,
+          "worst_in_bounds": 6381.1558,
+          "worst_row": "exit-troposphere 4 1: -0.012554377007235606 -0.6506699548999109"
+        }
+      }
+    },
+    "exchanged": {
+      "broken_exact_rules": 0,
+      "quantities": {
+        "displacement east": {
+          "compared": 96,
+          "worst_in_bounds": 0.0098,
+          "worst_row": "sinking 2 2: -2.8056585043648465 -2.805661265888677"
+        },
+        "displacement north": {
+          "compared": 96,
+          "worst_in_bounds": 0.0,
+          "worst_row": ""
+        },
+        "height": {
+          "compared": 96,
+          "worst_in_bounds": 0.0076,
+          "worst_row": "neutral 3 2: 0.7696380615234375 0.7696304321289063"
+        },
+        "pair across": {
+          "compared": 96,
+          "worst_in_bounds": 0.0015,
+          "worst_row": "exit-transition 3 1: 0.3785170614719391 0.378517210483551"
+        },
+        "pair along": {
+          "compared": 96,
+          "worst_in_bounds": 0.0006,
+          "worst_row": "neutral 6 1: 0.8531491756439209 0.8531492352485657"
+        },
+        "vertical memory": {
+          "compared": 67,
+          "worst_in_bounds": 0.0008,
+          "worst_row": "exit-troposphere 1 1: -0.8543444796372768 -0.854344404089936"
+        }
+      }
+    },
+    "without": {
+      "ground": {
+        "broken_exact_rules": 1,
+        "quantities": {
+          "displacement east": {
+            "compared": 96,
+            "worst_in_bounds": 2368.302,
+            "worst_row": "sinking 1 1: -2.2348813356922106 -2.9284194979217864"
+          },
+          "displacement north": {
+            "compared": 96,
+            "worst_in_bounds": 1164.422,
+            "worst_row": "sinking 2 1: 4.107615152994792 4.648948987325033"
+          },
+          "height": {
+            "compared": 96,
+            "worst_in_bounds": 7549.8303,
+            "worst_row": "sinking 3 1: 116.55842590332031 28.558792114257813"
+          },
+          "pair across": {
+            "compared": 96,
+            "worst_in_bounds": 2352.0625,
+            "worst_row": "sinking 1 1: 0.40880388021469116 0.6440101265907288"
+          },
+          "pair along": {
+            "compared": 96,
+            "worst_in_bounds": 2996.0799,
+            "worst_row": "sinking 1 1: 0.5599081516265869 0.8595161437988281"
+          },
+          "vertical memory": {
+            "compared": 67,
+            "worst_in_bounds": 7852.2945,
+            "worst_row": "sinking 1 1: -0.45312470859865783 0.33210474022142655"
+          }
+        }
+      },
+      "pair": {
+        "broken_exact_rules": 0,
+        "quantities": {
+          "displacement east": {
+            "compared": 96,
+            "worst_in_bounds": 8263.2098,
+            "worst_row": "unstable 1 2: 2.261155943810407 0.39271534307936373"
+          },
+          "displacement north": {
+            "compared": 96,
+            "worst_in_bounds": 7206.5568,
+            "worst_row": "stable 1 1: -0.31052350997924805 -1.1116156180699668"
+          },
+          "height": {
+            "compared": 96,
+            "worst_in_bounds": 0.0076,
+            "worst_row": "neutral 3 2: 0.7696380615234375 0.7696304321289063"
+          },
+          "pair across": {
+            "compared": 96,
+            "worst_in_bounds": 0.0015,
+            "worst_row": "exit-transition 3 1: 0.3785170614719391 0.378517210483551"
+          },
+          "pair along": {
+            "compared": 96,
+            "worst_in_bounds": 0.0006,
+            "worst_row": "neutral 6 1: 0.8531491756439209 0.8531492352485657"
+          },
+          "vertical memory": {
+            "compared": 67,
+            "worst_in_bounds": 0.0008,
+            "worst_row": "exit-troposphere 1 1: -0.8543444796372768 -0.854344404089936"
+          }
+        }
+      },
+      "second_wind": {
+        "broken_exact_rules": 0,
+        "quantities": {
+          "displacement east": {
+            "compared": 96,
+            "worst_in_bounds": 5773.7804,
+            "worst_row": "sinking 6 1: 1.040213109740673 0.43961689816381155"
+          },
+          "displacement north": {
+            "compared": 96,
+            "worst_in_bounds": 6621.4373,
+            "worst_row": "exit-troposphere 1 2: -1.6644822359085083 -0.5623557567596436"
+          },
+          "height": {
+            "compared": 96,
+            "worst_in_bounds": 0.0076,
+            "worst_row": "neutral 3 2: 0.7696380615234375 0.7696304321289063"
+          },
+          "pair across": {
+            "compared": 96,
+            "worst_in_bounds": 0.0015,
+            "worst_row": "exit-transition 3 1: 0.3785170614719391 0.378517210483551"
+          },
+          "pair along": {
+            "compared": 96,
+            "worst_in_bounds": 0.0006,
+            "worst_row": "neutral 6 1: 0.8531491756439209 0.8531492352485657"
+          },
+          "vertical memory": {
+            "compared": 67,
+            "worst_in_bounds": 0.0008,
+            "worst_row": "exit-troposphere 1 1: -0.8543444796372768 -0.854344404089936"
+          }
+        }
+      },
+      "vertical_wind": {
+        "broken_exact_rules": 6,
+        "quantities": {
+          "displacement east": {
+            "compared": 96,
+            "worst_in_bounds": 0.0098,
+            "worst_row": "sinking 2 2: -2.8056585043648465 -2.805661265888677"
+          },
+          "displacement north": {
+            "compared": 96,
+            "worst_in_bounds": 0.0,
+            "worst_row": ""
+          },
+          "height": {
+            "compared": 96,
+            "worst_in_bounds": 9995.1809,
+            "worst_row": "sinking 5 2: 0.012999773025512695 26.975482940673828"
+          },
+          "pair across": {
+            "compared": 96,
+            "worst_in_bounds": 7381.4926,
+            "worst_row": "exit-troposphere 7 1: 1.14569091796875 0.30000001192092896"
+          },
+          "pair along": {
+            "compared": 96,
+            "worst_in_bounds": 12132.7412,
+            "worst_row": "exit-troposphere 2 2: 0.29893189668655396 -1.401632308959961"
+          },
+          "vertical memory": {
+            "compared": 67,
+            "worst_in_bounds": 6381.1558,
+            "worst_row": "exit-troposphere 4 1: -0.012554377007235606 -0.6506699548999109"
+          }
+        }
+      }
+    }
+  },
+  "schema": "flexpart-gpu.timestep-local-device.v1",
+  "sha256": {
+    "fixtures/turbulence/timestep-local-steps-630-v1/input.txt": "356e96a922f4b9b8429e840db58d2c16f9a0dac57d40927311d5ff29c1e4d4aa",
+    "fixtures/turbulence/timestep-local-steps-630-v1/output.txt": "17646b9af6bbf065bafc89579629241ff5af7cf08e6ec3a1f2c144e26a6e9746",
+    "fixtures/turbulence/timestep-local-steps-630-v1/registration.json": "1cee625211eef7ea3c2425ba8aec06980c7e4d2a338a6539ba70e09795aa28c3",
+    "src/shaders/diagnostic_local_step_record.wgsl": "c51f66601f5734e339d14fc75a8e379e6acfc271e835c0b7b547cef7b201693f",
+    "src/shaders/diagnostic_local_steps.wgsl": "0a521903c14a359e64548983021ca680d0f645a97bba3b3158f6758c02e6dee3"
+  }
+}

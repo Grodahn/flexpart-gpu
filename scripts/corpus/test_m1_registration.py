@@ -140,7 +140,7 @@ CHANGED_AFTER_EXECUTION = {
         "#599: Error scopes are guards since the wgpu upgrade. A wait names its own submission. No kernel changed. "
         "#113: Device grids of the PBL diagnosis can be blended. No existing function changed."),
     "src/gpu/advection_resident.rs": (
-        "84ddb1f9595105858bae2ed2d32a6fe09589d4867115e21cea343077dd27996a",
+        "28ab88b0ce2eb58b03ca83a0bf6f0b3f80d954bfbf980094a4ea71fd6f53549c",
         "#471: Both stages use one U/V/W sampler for the two bracketing levels. Control words, order of the stages, "
         "predictor, corrector and guard are the same. "
         "#476: The prepared winds are checked once per bracket, and each stage reads the verdict. "
@@ -153,7 +153,9 @@ CHANGED_AFTER_EXECUTION = {
         "#644: A step lends its heights and control words to the turbulence. No pass changed. "
         "#618: A run can select another order of the slots in the sampler. No existing function changed. "
         "#643: A run with turbulence has its own variants of the two Petterssen stages. A deterministic run keeps its "
-        "stages, buffers and bindings; the height rule moved into a prepended file."),
+        "stages, buffers and bindings; the height rule moved into a prepended file. "
+        "#630: Tests and the feature of the timestep diagnostic can record passes around the two stages. Any other build "
+        "compiles none of it."),
     "src/shaders/advection_predictor_query.wgsl": (
         "045150646f520aaba781e697dda0f3aaceea4658d25f5bf511bfc644afb9ee94",
         "#530: It counts its finished workgroups. "
@@ -173,7 +175,7 @@ CHANGED_AFTER_EXECUTION = {
         "#530: The same counter. "
         "#511: It ends every trajectory of the one population after a failure."),
     "src/simulation/timeloop/forward/operators.rs": (
-        "7c2c5e104666e1092aedd407eea5728c51671fe321b151603b07eeb8a4a32e8c",
+        "396426ec509eb0a76808bc6acf481ac9dbb3011d84dfb62bb755fe3f81e13d95",
         "#471: The scalar sampling kernels are no longer built in every step. "
         "#476: The step passes the verdict of its bracket and reports its submission. "
         "#510: It also passes the status of the run. "
@@ -185,7 +187,9 @@ CHANGED_AFTER_EXECUTION = {
         "#644: The model top also applies after the turbulence. Deterministic runs do not execute this pass. "
         "#113: One function records the PBL diagnosis, also from canonical surface fields. The registered route runs no PBL diagnosis. It also "
         "samples the boundary-layer values of the turbulence before the transport. Deterministic runs record none of this. "
-        "#643: A step with turbulence passes its length, random address and turbulent stages. A deterministic run passes none."),
+        "#643: A step with turbulence passes its length, random address and turbulent stages. A deterministic run passes none. "
+        "#630: Tests and the feature of the timestep diagnostic can replace the turbulence of a step. Any other build "
+        "compiles none of it, and the order of its passes is the same."),
     "src/gpu/shared_height.rs": (
         "a0adabaeee903c08c3fed671b4aaf33505575cc769d954efd9bb40fe2a3e05ea",
         "#476: The prepared buffers record whether a raw handle was lent. Kernel, inputs and values are the same. "

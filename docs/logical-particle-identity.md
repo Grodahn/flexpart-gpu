@@ -49,7 +49,9 @@ member, step zero. The turbulent start velocity of a release (#650) is the third
 process: offset 2 * 2^64, one block per logical member, step zero. The turbulence above the boundary layer
 (#643) is the fourth: offset 3 * 2^64 + s * N + logical_index, one block for each member and step, drawn
 only by particles that start the step above the layer. At most (2^32 - 1) * 2^31 + 2^31 - 1 < 2^63, so it
-ends before 4 * 2^64. Distinct supported particle, step, block and process
+ends before 4 * 2^64. Offset 4 * 2^64 belongs to the
+[diagnostic local steps](research/timestep-local-steps-630.md) of #630, which no production build has (owner
+`src/gpu/timestep_local_steps.rs`, removal #685). Distinct supported particle, step, block and process
 coordinates therefore map injectively into the Philox counter for a fixed
 candidate identity, even when adding the base wraps modulo 2^128.
 

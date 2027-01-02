@@ -390,6 +390,29 @@ class ExchangedIdentitiesTest(ReleasePairTestCase):
             self.assertIn(f"{scored.ORIGINALS} is not the committed document", field["detail"])
 
 
+class SameDrawTest(unittest.TestCase):
+    """The rules of ``same_draw`` in ``src/bin/corpus-run/release_ensemble.rs``."""
+
+    def test_only_the_same_draw_is_accepted(self):
+        cell = cell_of(SEED)[:100]
+        case = case_of(cell, 10)
+        found = scored.same_draw(case, cell)
+        self.assertEqual(found["particles"], 10)
+        for ratio, factor in zip(found["sigma_ratio_u_v"], (0.7, 1.3)):
+            self.assertAlmostEqual(ratio, factor, places=6)
+
+        def moved(particle, component, bits):
+            changed = copy.deepcopy(case)
+            changed[particle][component] = f"{int(changed[particle][component], 16) + bits:08X}"
+            return changed
+        for name, other in (("one bit of w", moved(3, 2, 1)), ("u", moved(4, 0, 200)), ("v", moved(5, 1, 200)), ("order", case[::-1]),
+                            ("at rest", [["00000000"] * 3] * 10), ("nobody", []), ("too many", cell + cell[:1]),
+                            ("opposite", [[f"{int(u, 16) ^ 1 << 31:08X}", v, w] for u, v, w in case])):
+            with self.subTest(name):
+                self.assertIsNone(scored.same_draw(other, cell))
+        self.assertIsNotNone(scored.same_draw(moved(4, 0, 1), cell))
+
+
 class SeededDocumentTest(unittest.TestCase):
     def test_every_identity_has_an_own_ensemble(self):
         found = seeded.check()

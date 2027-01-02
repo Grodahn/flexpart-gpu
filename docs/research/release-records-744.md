@@ -45,7 +45,7 @@ ensembles get no receipt, and the program ends with exit code 1.
 
 ## Qualification of the tools
 
-Revision ee9c5287, one release program (`502bac85...`) for both adapters, realizations 0 and 1 of each case, original identities 1 and 2.
+Revision 1c74f4c1 (after #852), one release program (`88e73f50...`) for both adapters, realizations 0 and 1 of each case, original identities 1 and 2. A first campaign at ee9c5287, before the draws were exported, gave the same ensembles and verdicts.
 
 | Check | WARP | MX150 |
 | --- | --- | --- |
@@ -54,15 +54,19 @@ Revision ee9c5287, one release program (`502bac85...`) for both adapters, realiz
 | numpy calculation: releases in another class, of 983,040 | 12 | 5 |
 | The same with the next key, as a control | 0.037 and 36,407 | 0.037 and 36,408 |
 | Smallest p, realization 0 and 1 | 0.0024, 9.9e-5 | 0.0024, 9.9e-5 |
+| The gate repeats the comparison of the draws and the sums of the first cell | 6 of 6, equal bits | 6 of 6, equal bits |
 | `representation_differences` | equivalent in 6 of 6 pairs | equivalent in 6 of 6 pairs |
 | #52 report | `INPUT_EQUIVALENT`, 21 of 21 fields, 6 of 6 | `INPUT_EQUIVALENT`, 21 of 21 fields, 6 of 6 |
 
 The #58 summary stays `BLOCKED`: two members are no declared ensemble, and the candidate writes no output grid
 ([ensemble statistics](../ensemble-statistics.md)). Nothing was scored.
 
-Controls on these real pairs. Each one has correct hashes in the record, and each is refused as an integrity error: the release files of
-another realization, of another case, of the other adapter and of an earlier build with the same key; the ensemble of another
-realization or the registered one in place of the scored one; two exchanged rows.
+Controls on these real pairs. Each one has correct hashes in the record, and each is refused as an integrity error:
+
+- the release files of another realization, of another case and of the other adapter; the ensemble of another realization or the registered one in place
+  of the scored one; two exchanged rows;
+- with a receipt that matches them: the registered ensemble labelled as the scored one, the ensemble of the other realization with and without its draws,
+  the draws of another case, the scored ensemble of the other adapter, and a failing row `F` before the passing one.
 
 ## What the rule sees at the size of a case
 

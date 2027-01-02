@@ -2,8 +2,9 @@
 """Original values of a fixed local step on fields that change with height (#630).
 
 ``inputs`` writes the driver input from the registration. ``record`` keeps two equal original runs.
-``report`` counts what the rows show. ``check`` repeats all of it for the committed files, without
-Docker and without a GPU. There is no candidate and no comparison of arms here.
+``report`` counts what the rows show. ``device`` keeps the reports that the device tests of
+``local_steps_tests.rs`` wrote on one adapter. ``check`` repeats all of it for the committed files,
+without Docker and without a GPU. There is no comparison of arms here.
 """
 
 import argparse
@@ -139,6 +140,128 @@ def record(view_path, runs):
         "view": view, "sha256": {path.relative_to(ROOT).as_posix(): sha256(path) for path in files}})
 
 
+DEVICES = {"warp": ("dx12", "cpu"), "mx150": ("vulkan", "discrete_gpu")}
+COMPARISONS = ("original", "production", "wrong-rules")
+EXCHANGES = ("pair", "vertical_wind", "second_wind", "ground")
+# A wrong rule has to miss by more than this multiple of a bound.
+REJECTION = 10.0
+
+
+def check_device(name, reports, registration, counts):
+    """Repeat the verdict of one adapter from its three reports."""
+    backend, device_type = DEVICES[name]
+    for comparison, document in reports.items():
+        label = f"{name}/{comparison}"
+        require(document["schema"] == "flexpart-gpu.timestep-local-device.v1", f"{label}: another schema")
+        require(document["comparison"] == comparison, f"{label}: another comparison")
+        adapter = document["adapter"]
+        require((adapter["backend"], adapter["device_type"]) == (backend, device_type), f"{label}: adapter {adapter}")
+        for path, digest in document["sha256"].items():
+            require(sha256(ROOT / path) == digest, f"{label}: {path} changed after the device run")
+        for path, digest in document["production_sha256"].items():
+            if sha256(ROOT / path) != digest:
+                print(f"note: {path} changed after the device run of {label}, repeat it before the arms are used")
+
+    def worst(summary):
+        return max(entry["worst_in_bounds"] for entry in summary["quantities"].values())
+
+    def accepted(summary):
+        return summary["broken_exact_rules"] == 0 and worst(summary) <= 1.0
+
+    original = reports["original"]["result"]
+    compared = {quantity: entry["compared"] for quantity, entry in original["quantities"].items()}
+    intervals, steps = counts["intervals"], counts["local_steps"]
+    for quantity in ("height", "displacement east", "displacement north"):
+        require(compared[quantity] == intervals, f"{name}: {compared[quantity]} of {intervals} rows for {quantity}")
+    for quantity in ("pair along", "pair across"):
+        require(compared[quantity] == intervals + steps, f"{name}: missing rows for {quantity}")
+    require(compared["height of a local step"] == steps - counts["with_steps"], f"{name}: missing heights")
+    require(accepted(original), f"{name}: the comparison with the original is not met")
+    production = reports["production"]["result"]
+    require(accepted(production["exchanged"]), f"{name}: four rules are not the whole difference from production")
+    require(sorted(production["without"]) == sorted(EXCHANGES), f"{name}: another set of exchanged rules")
+    for rule, summary in production["without"].items():
+        require(not accepted(summary), f"{name}: {rule} makes no difference")
+    wrong = reports["wrong-rules"]["result"]
+    require(sorted(wrong) == sorted(registration["wrong_rules"]["rules"]), f"{name}: another set of wrong rules")
+    for rule, entry in wrong.items():
+        require(entry["worst_in_bounds"] > REJECTION, f"{name}: the wrong rule {rule} is not rejected")
+    return worst(original)
+
+
+def read_device(name):
+    return {comparison: load(FIXTURE / "device" / name / f"{comparison}.json") for comparison in COMPARISONS}
+
+
+def record_device(name, folder):
+    target = FIXTURE / "device" / name
+    target.mkdir(parents=True, exist_ok=True)
+    for comparison in COMPARISONS:
+        text = (folder / f"{comparison}.json").read_text(encoding="utf-8")
+        (target / f"{comparison}.json").write_bytes(text.encode())
+
+
+def check_run(document, registration):
+    """Accounts and completeness of one run of an arm with the weather of its case, without a verdict."""
+    arms = {arm["id"]: arm for arm in registration["arms"]}
+    label = f"{document['case_id']} {document['arm']['id']}"
+    require(document["schema"] == "flexpart-gpu.timestep-local-run.v1", f"{label}: another schema")
+    require(document["route"] == "timestep_diagnostic_local_steps_v1", f"{label}: another route")
+    require(document["case_id"] in registration["complete_runs"]["cases"], f"{label}: another case")
+    require(document["arm"] == arms.get(document["arm"]["id"]), f"{label}: another arm")
+    outer, step, substeps = registration["interval_s"], document["arm"]["local_step_s"], document["arm"]["substeps"]
+    count = len(document["logical_ids"])
+    require(count > 0 and document["logical_ids"] == list(range(1, count + 1)), f"{label}: order of the particles")
+    length = registration["complete_runs"]["length_s"]
+    require([row["time_s"] for row in document["intervals"]] == list(range(outer, length + 1, outer)),
+            f"{label}: output times")
+    for row in document["intervals"]:
+        place = f"{label} {row['time_s']} s"
+        columns = ("heights_m", "masses_kg", "mixing_heights_m", "elapsed_s", "above_layer_s", "local_steps",
+                   "substeps", "corrected")
+        require(all(len(row[name]) == count for name in columns), f"{place}: missing particles")
+        require(all(height >= 0.0 and mass > 0.0 and h > 0.0 for height, mass, h in
+                    zip(row["heights_m"], row["masses_kg"], row["mixing_heights_m"])), f"{place}: invalid value")
+        for elapsed, above, steps, inner, corrected in zip(*(row[name] for name in columns[3:])):
+            require(elapsed == outer and steps * step + above == outer, f"{place}: time account")
+            require(inner == steps * substeps, f"{place}: substeps")
+            require(corrected == int((above or step) == outer), f"{place}: correction")
+    return {"particles": count, "local_steps": sum(sum(row["local_steps"]) for row in document["intervals"]),
+            "above_layer_s": sum(sum(row["above_layer_s"]) for row in document["intervals"])}
+
+
+def summarize_runs(name, first, second, registration):
+    """Two complete series of one adapter: equal bytes, complete accounts, one program."""
+    runs, programs = {}, set()
+    for case in registration["complete_runs"]["cases"]:
+        for arm in registration["arms"]:
+            paths = [folder / case / arm["id"] / "seed_000.json" for folder in (first, second)]
+            require(paths[0].read_bytes() == paths[1].read_bytes(), f"{case} {arm['id']}: two runs differ")
+            document = load(paths[0])
+            require((document["case_id"], document["arm"]) == (case, arm), f"{paths[0]}: another run")
+            adapter = document["adapter"]
+            require((adapter["backend"], adapter["device_type"]) == DEVICES[name], f"{case}: adapter {adapter}")
+            programs.add(json.dumps([document["execution"], document["build"], adapter], sort_keys=True))
+            runs.setdefault(case, {})[arm["id"]] = {
+                "sha256": sha256(paths[0]), "particle_words_sha256": document["particle_words_sha256"],
+                "ledger_sha256": document["ledger_sha256"], **check_run(document, registration)}
+    require(len(programs) == 1, "the runs come from several programs or adapters")
+    execution, build, adapter = json.loads(programs.pop())
+    return {"schema": "flexpart-gpu.timestep-local-runs.v1", "equal_runs": 2, "execution": execution,
+            "build": build, "adapter": adapter, "runs": runs}
+
+
+def check_runs(name, document, registration):
+    adapter = document["adapter"]
+    require((adapter["backend"], adapter["device_type"]) == DEVICES[name], f"{name}: runs of {adapter}")
+    require(document["equal_runs"] == 2, f"{name}: no second run")
+    require(sorted(document["runs"]) == sorted(registration["complete_runs"]["cases"]), f"{name}: missing cases")
+    for case, arms in document["runs"].items():
+        require(sorted(arms) == sorted(arm["id"] for arm in registration["arms"]), f"{name} {case}: missing arms")
+        digests = {entry["particle_words_sha256"] for entry in arms.values()}
+        require(len(digests) == len(arms), f"{name} {case}: two arms have equal particles")
+
+
 def check():
     registration = load(FIXTURE / "registration.json")
     require((FIXTURE / "input.txt").read_bytes() == input_text(registration).encode(), "input.txt is stale")
@@ -150,8 +273,14 @@ def check():
     probe.require_committed_build(receipt["view"], reference["environment"])
     result = current_report()
     require(load(FIXTURE / "report.json") == result, "report.json is stale")
-    total = {name: sum(case[name] for case in result["cases"].values()) for name in ("intervals", "local_steps")}
+    total = {name: sum(case[name] for case in result["cases"].values())
+             for name in ("intervals", "local_steps", "starts_above")}
+    total["with_steps"] = total["intervals"] - total["starts_above"]
     print(f"originals of the fixed local steps: {total['intervals']} intervals, {total['local_steps']} local steps")
+    for name in DEVICES:
+        worst = check_device(name, read_device(name), registration, total)
+        check_runs(name, load(FIXTURE / "device" / name / "runs.json"), registration)
+        print(f"{name}: accepted, largest deviation {worst} of its bound")
 
 
 def main():
@@ -162,6 +291,12 @@ def main():
     action.add_argument("--view", type=Path, required=True)
     action.add_argument("runs", type=Path, nargs="+")
     sub.add_parser("report")
+    action = sub.add_parser("device")
+    action.add_argument("name", choices=sorted(DEVICES))
+    action.add_argument("folder", type=Path)
+    action = sub.add_parser("runs")
+    action.add_argument("name", choices=sorted(DEVICES))
+    action.add_argument("folders", type=Path, nargs=2)
     sub.add_parser("check")
     args = parser.parse_args()
     try:
@@ -171,6 +306,11 @@ def main():
             record(args.view, args.runs)
         elif args.action == "report":
             (FIXTURE / "report.json").write_bytes((json.dumps(current_report(), indent=1) + "\n").encode())
+        elif args.action == "device":
+            record_device(args.name, args.folder)
+        elif args.action == "runs":
+            summary = summarize_runs(args.name, *args.folders, load(FIXTURE / "registration.json"))
+            probe.write_json(FIXTURE / "device" / args.name / "runs.json", summary)
         else:
             check()
     except (ValueError, KeyError, TypeError, OSError) as error:

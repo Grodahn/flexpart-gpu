@@ -95,6 +95,8 @@ pub fn philox_counter_add(counter: PhiloxCounter, offset: u64) -> PhiloxCounter 
 pub const LOGICAL_PHILOX_ADDRESSING_V1: &str = "logical_population_v1";
 
 /// Independent particle random domains within one candidate Philox identity.
+///
+/// Offset `4 * 2^64` is taken by the diagnostic local steps of #630 (`gpu/timestep_local_steps.rs`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ParticlePhiloxProcess {
     /// A fixed number of vertical Langevin substeps throughout this run.

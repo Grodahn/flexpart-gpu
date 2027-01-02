@@ -200,6 +200,9 @@ struct Arguments {
     height_request: Option<PathBuf>,
     /// Print the identity of the program instead of a run.
     build_identity: bool,
+    /// Diagnostic arm of #630 instead of the production time loop. Only a build for it has the option.
+    #[cfg(all(feature = "eccodes", feature = "timestep-diagnostic-630"))]
+    timestep_arm: Option<flexpart_gpu::gpu::timestep_local_steps::LocalStepArm>,
 }
 
 fn parse_args() -> Arguments {
@@ -211,6 +214,8 @@ fn parse_args() -> Arguments {
     let mut route = None;
     let mut canonical_weather = None;
     let mut height_request = None;
+    #[cfg(all(feature = "eccodes", feature = "timestep-diagnostic-630"))]
+    let mut timestep_arm = None;
     let mut seeds: Option<usize> = None;
     let mut seed_index: Option<u32> = None;
     let mut out_dir = PathBuf::from("target/corpus/candidate");
@@ -237,6 +242,12 @@ fn parse_args() -> Arguments {
             "--height-request" => {
                 let value = args.next().expect("--height-request needs a value");
                 height_request = Some(PathBuf::from(value));
+            }
+            #[cfg(all(feature = "eccodes", feature = "timestep-diagnostic-630"))]
+            "--timestep-diagnostic-630" => {
+                let value = args.next().expect("the diagnostic needs an arm");
+                let arm = canonical::timestep_arm::arm_of_option(&value);
+                timestep_arm = Some(arm.unwrap_or_else(|reason| refuse(&reason)));
             }
             "--seeds" => {
                 let value = args.next().expect("--seeds needs a value");
@@ -285,6 +296,8 @@ fn parse_args() -> Arguments {
         canonical_weather,
         height_request,
         build_identity,
+        #[cfg(all(feature = "eccodes", feature = "timestep-diagnostic-630"))]
+        timestep_arm,
     }
 }
 
@@ -1359,6 +1372,10 @@ fn select_routes(arguments: &Arguments, registration: &Registration) -> Result<V
     if arguments.seed_index.is_some() && arguments.seeds.is_some() {
         return Err("--seed-index excludes --seeds".into());
     }
+    #[cfg(all(feature = "eccodes", feature = "timestep-diagnostic-630"))]
+    if arguments.timestep_arm.is_some() && one_case != Some(Route::Canonical) {
+        return Err("--timestep-diagnostic-630 needs one --case with canonical weather".into());
+    }
     let canonical = routes.iter().position(|route| *route == Route::Canonical);
     if let (Some(index), false) = (canonical, cfg!(feature = "eccodes")) {
         return Err(format!(
@@ -1397,6 +1414,10 @@ fn run_canonical_case(
         is_observed: arguments.observe_resolved_inputs,
         height_request: arguments.height_request.as_deref(),
     };
+    #[cfg(all(feature = "eccodes", feature = "timestep-diagnostic-630"))]
+    if let Some(arm) = arguments.timestep_arm {
+        return canonical::timestep_arm::run(process_context, &request, arm);
+    }
     canonical::run(process_context, &request)
 }
 

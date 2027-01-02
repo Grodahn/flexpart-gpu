@@ -617,6 +617,8 @@ impl TurbulenceSampling {
         self.above_layer.as_ref().map(|stages| AboveLayerTransport {
             stages,
             pbl_samples: self.samples.values(),
+            #[cfg(any(test, feature = "timestep-diagnostic-630"))]
+            local_steps: None,
         })
     }
 
@@ -901,7 +903,7 @@ fn is_pbl_sampler_skipped() -> bool {
 /// The fatal word after the six stage regions of [`ResidentTransportStatus`].
 ///
 /// Corrector, step guard, ledger audit, release and the backward commit check it.
-const fn fatal_word(capacity: u32) -> u32 {
+pub(super) const fn fatal_word(capacity: u32) -> u32 {
     6 * (capacity + 1)
 }
 

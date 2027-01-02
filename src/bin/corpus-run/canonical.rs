@@ -58,6 +58,8 @@ use std::{
 
 mod height_request;
 use height_request::HeightRequest;
+#[cfg(feature = "timestep-diagnostic-630")]
+pub(super) mod timestep_arm;
 
 /// Route name in the seed file. Consumers of the diagnostic route refuse it.
 const CANONICAL_PATH: &str = "canonical-forward-timestep";

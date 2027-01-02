@@ -40,6 +40,8 @@ pub mod shared_height;
 pub mod shared_height_density;
 pub mod shared_height_w;
 pub mod temporal;
+#[cfg(any(test, feature = "timestep-diagnostic-630"))]
+pub mod timestep_local_steps;
 pub mod tropopause;
 pub mod turbulence_inputs;
 pub(crate) mod turbulence_top;

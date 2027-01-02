@@ -619,7 +619,7 @@ fn test_release_ensemble_has_the_numbers_of_its_random_state() {
     let random = ReleaseRandomState {
         key: [KEY[0] + 3, KEY[1]],
         base_counter: [5, 0, 0, 0],
-        vertical_substeps: 6,
+        vertical_substeps: 2,
     };
     let population = LogicalParticlePopulation::new(3 * u64::from(N)).unwrap();
     let number = |id, process| {
@@ -628,7 +628,7 @@ fn test_release_ensemble_has_the_numbers_of_its_random_state() {
         host_numbers(counter, random.key)
     };
     let transport = ParticlePhiloxProcess::Turbulence {
-        vertical_substeps: 6,
+        vertical_substeps: random.vertical_substeps,
     };
     let mut received = Vec::new();
     capture_release_ensemble(&context, random, &cells, N, |cell, draws| {

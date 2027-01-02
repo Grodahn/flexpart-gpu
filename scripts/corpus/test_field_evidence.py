@@ -664,6 +664,7 @@ class ScoredRunTest(FieldEvidenceTest):
         receipt = dict.fromkeys(canonical_route.RECEIPT_FIELDS) | {
             "schema": "flexpart-gpu.corpus-canonical-run.v2", "case_id": CASE, "case_sha256": entry["case_sha256"], "seed_index": 0,
             "execution_path": "canonical-forward-timestep", "execution": document["execution"],
+            "adapter": {"name": "test-adapter"},
             "build": {"sources_sha256": "c" * 64, "profile": "release", "opt_level": "3", "target": "test", "features": ["eccodes"],
                       "rustflags": "", "rustc": "rustc test"},
             "route_registration_sha256": checker.text_sha256(canonical_route.REGISTRATION),

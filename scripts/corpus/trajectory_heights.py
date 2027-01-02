@@ -14,9 +14,9 @@ realization runs three times, and the last run also samples the heights that the
 program, adapter and seed index (#520). ``candidate_ensemble.py run --evidence`` takes these folders.
 
 ``RUNS`` belongs to one adapter and one seed index. It gets ``plain``, ``discovery`` and ``observation`` with one folder
-for each case, and ``requests``. The observed run also writes its release ensembles to ``release/<case>``, which the
-initial velocities of a scored pair need (#744). ``original`` writes a registration for ``original_resolved_heights.py``, which runs the
-pinned observer and is not changed.
+for each case, and ``requests``. The observation run also writes its release ensembles to ``release/<case>``, which the
+initial velocities of a scored pair need (#744). ``original`` writes a registration for ``original_resolved_heights.py``,
+which runs the pinned observer and is not changed.
 
 The heights come from ``field_evidence.comparison_heights`` and from nowhere else. No sample is ever calculated here: a
 required height without a sample ends the check. The rules of the gate decide about values. Contract and limits:

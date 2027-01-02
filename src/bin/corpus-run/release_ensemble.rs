@@ -323,8 +323,13 @@ impl ReleaseEnsembles {
         released: &[Particle],
         identity: &Value,
     ) -> Result<()> {
-        let (registered_text, _) = self.capture(ctx, self.registered)?;
         let (scored_text, first_cell) = self.capture(ctx, scored)?;
+        // The first realization has the registered state, so its ensemble serves for both.
+        let registered_text = if scored == self.registered {
+            scored_text.clone()
+        } else {
+            self.capture(ctx, self.registered)?.0
+        };
         let same_draw = same_draw(released, &first_cell)?;
         fs::create_dir_all(&self.folder)?;
         let mut receipt = identity.clone();

@@ -18,6 +18,7 @@ import limitation_resolutions as resolutions  # noqa: E402
 import release_distribution as distribution  # noqa: E402
 import test_field_evidence as base  # noqa: E402
 from test_release_distribution import REGISTRATION, ensemble_text, limited  # noqa: E402
+from test_scored_release import write_release  # noqa: E402
 
 FIELD, RULE = checker.REPRESENTATION, resolutions.RULE
 # The only case that names all three limitations.
@@ -74,11 +75,15 @@ class ResolutionTest(base.ScoredRunTest):
             {"program": "FLEXPART", "revision": oracle["pinned_commit"], "environment": "resolute-eccodes-2.34.1",
              "executable_sha256": oracle["executable_sha256"], "release_state": original["release_state"],
              "stream": distribution.ORIGINAL_STREAM},
-            {"program": "constructed", "revision": execution["revision"], "executable_sha256": "c" * 64,
+            {"program": "constructed", "revision": execution["revision"], "executable_sha256": execution["executable_sha256"],
              "runtime_adapter": execution["runtime_adapter"], "release_state": candidate["release_state"],
              "stream": distribution.candidate_stream(REGISTRATION)},
             {distribution.ORIGINAL: distribution.FIXED_PATHS[distribution.ORIGINAL], distribution.CANDIDATE: ensemble}))
-        paths = {**distribution.FIXED_PATHS, **resolutions.FIXED_PATHS, distribution.CANDIDATE: ensemble,
+        # The run has the registered key, and the original no identity, so the scored ensembles are the registered ones.
+        release = write_release(root / "release", self.receipt, self.run_folder / "run.json", candidate["release_state"], (self.ensemble,) * 2)
+        scored = checker.scored_release
+        paths = {**distribution.FIXED_PATHS, **resolutions.FIXED_PATHS, **scored.FIXED_PATHS, distribution.CANDIDATE: ensemble,
+                 scored.SCORED: release / "scored.txt", scored.RECEIPT: release / "receipt.json",
                  distribution.RECORD: root / f"{distribution.RECORD}.json"}
         for name, path in paths.items():
             base_folder = root if path.is_relative_to(root) else checker.ROOT
@@ -116,6 +121,7 @@ class ResolutionTest(base.ScoredRunTest):
         detail = self.details(report)[FIELD]
         self.assertIn(f"the limitations {', '.join(CODES)} of the diagnostic route are resolved by this record", detail)
         self.assertIn("EQUAL IN DISTRIBUTION, not in bits", detail)
+        self.assertIn("the scored runs (original without an identity", detail)
         self.assertEqual(self.require(report), report)
         for role in ("candidate", "oracle"):
             self.assertIn(f"field_evidence.{RULE}", report["provenance_binding"][role]["artifacts"])

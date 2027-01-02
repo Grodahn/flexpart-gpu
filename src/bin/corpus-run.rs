@@ -25,8 +25,8 @@
 //! `--seed-index`, and `--height-request REQUEST.json` adds heights that an earlier run of the same program made
 //! necessary (#151, `scripts/corpus/trajectory_heights.py`). `--canonical-weather DATASET.json` reads the dataset of
 //! the case from another place. `--release-ensembles FOLDER` adds the ensembles of the initial turbulent
-//! velocities to an observed run (#744, `corpus-run/release_ensemble.rs`). `--build-identity` prints the revision and the build of this program, or fails if
-//! the checkout has other sources.
+//! velocities to an observed run (#744, `corpus-run/release_ensemble.rs`).
+//! `--build-identity` prints the revision and the build of this program, or fails if the checkout has other sources.
 //!
 //! Usage:
 //!   cargo run --release --bin corpus-run -- --case WIND-UNI-002 --seeds 10

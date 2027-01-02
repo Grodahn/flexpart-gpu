@@ -29,6 +29,23 @@ def sha(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def write_release(target, receipt, receipt_path, state, texts):
+    """What ``corpus-run`` writes to ``target`` beside the run with this ``receipt``. ``texts``: registered and scored ensemble."""
+    index = receipt["seed_index"]
+    document = {"schema": "flexpart-gpu.corpus-release-ensembles.v1", "registration_sha256": seeded.text_sha256(seeded.REGISTRATION),
+                **{name: receipt[name] for name in scored.SHARED},
+                "run_receipt_sha256": field_evidence.text_sha256(receipt_path), "release_state": state,
+                "same_draw": {"particles": state["count"], "sigma_ratio_u_v": [0.5, 0.5], "largest_relative_gap": 1e-7},
+                "cells": 15, "releases_per_cell": 65536, "ensembles": {}}
+    target.mkdir(parents=True, exist_ok=True)
+    for name, text, key in zip(("registered", "scored"), texts, (KEY, [KEY[0] + index, KEY[1]])):
+        (target / f"{name}.txt").write_bytes(text.encode())
+        document["ensembles"][name] = {"file": f"{name}.txt", "sha256": sha(text.encode()),
+                                       "stream": {"key": key, "base_counter": COUNTER, "vertical_substeps": 4}}
+    (target / "receipt.json").write_text(json.dumps(document), encoding="utf-8", newline="\n")
+    return target
+
+
 class ScoredReleaseTest(pairs.PairTestCase):
     @classmethod
     def setUpClass(cls):
@@ -36,22 +53,11 @@ class ScoredReleaseTest(pairs.PairTestCase):
         cls.wide = ensemble_text(lambda generator: 1.02 * limited(generator), seed=746)
 
     def release(self, member, receipt, folder):
-        """What corpus-run writes beside the run. The realization 0 repeats the registered key."""
-        state = json.loads((folder / "observation" / CASE / "resolved_inputs/step_000.json").read_bytes())["release_state"]
-        target = folder / "release" / CASE
-        target.mkdir(parents=True)
-        index = member["seed_index"]
-        document = {"schema": "flexpart-gpu.corpus-release-ensembles.v1", "registration_sha256": seeded.text_sha256(seeded.REGISTRATION),
-                    **{name: receipt[name] for name in scored.SHARED},
-                    "run_receipt_sha256": sha((folder / "observation" / CASE / "run.json").read_bytes()), "release_state": state,
-                    "same_draw": {"particles": state["count"], "sigma_ratio_u_v": [0.5, 0.5], "largest_relative_gap": 1e-7},
-                    "cells": 15, "releases_per_cell": 65536, "ensembles": {}}
-        for name, text, key in (("registered", self.texts[0], KEY), ("scored", self.texts[index], [KEY[0] + index, KEY[1]])):
-            (target / f"{name}.txt").write_bytes(text.encode())
-            document["ensembles"][name] = {"file": f"{name}.txt", "sha256": sha(text.encode()),
-                                           "stream": {"key": key, "base_counter": COUNTER, "vertical_substeps": 4}}
-        (target / "receipt.json").write_text(json.dumps(document), encoding="utf-8", newline="\n")
-        return target
+        """The realization 0 repeats the registered key."""
+        run = folder / "observation" / CASE
+        state = json.loads((run / "resolved_inputs/step_000.json").read_bytes())["release_state"]
+        return write_release(folder / "release" / CASE, receipt, run / "run.json", state,
+                             (self.texts[0], self.texts[member["seed_index"]]))
 
     def evidence(self, request):
         def draws(run):

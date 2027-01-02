@@ -62,7 +62,11 @@ python scripts/evaluate/ensemble_statistics.py --candidate-index CANDIDATE_INDEX
 - [`ensemble_evidence.py`](../scripts/corpus/ensemble_evidence.py) owns the names of these files in the manifests of both
   programs. They do not count as shared inputs of the members.
 - `paired_inputs.py` copies the files that the original read from the repository or a cache into `FOLDER/consumed`. Run it in
-  the checkout that ran the original. The index and the documents need the candidate ensemble at its place.
+  the checkout that ran the original. The index and the documents need the candidate ensemble at its place. The list holds absolute
+  paths to this checkout and to the runs, so write the pairs of a result in a checkout that stays.
+- #58 compares one candidate ensemble and refuses a list with reports of another one. Call `paired_inputs.py` once for each
+  candidate. One list over several candidates is for the time step arms of [#630](research/timestep-comparison-score-630.md), which share one original.
+- Exit codes of `paired_inputs.py`: 1 if the ensembles are refused, otherwise that of `input_equivalence.py` for the worst pair (0, 2, 3 or 4).
 - Ensembles from before this option cannot be bound later. Their runs do not have the evidence among their inputs.
 
 **Shown on real runs** (2027-01-02, offline gates on Docker runs of the instrument): identities 1 and 2 of each revised PBL case

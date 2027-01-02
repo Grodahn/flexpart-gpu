@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "schemas/release-ensembles-v1.schema.json",
+  "title": "FLEXPART-GPU receipt of the release ensembles of corpus-run v1",
+  "description": "Issue #744. corpus-run writes it after an observed run on the canonical route, beside the two ensembles that the same process made. Consumer: scripts/corpus/scored_release.py. It holds no verdict.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "registration_sha256", "case_id", "case_sha256", "seed_index", "execution", "build", "adapter", "run_receipt_sha256", "release_state", "same_draw", "cells", "releases_per_cell", "ensembles"],
+  "properties": {
+    "schema": {"const": "flexpart-gpu.corpus-release-ensembles.v1"},
+    "registration_sha256": {"$ref": "#/$defs/sha256"},
+    "case_id": {"type": "string", "minLength": 1},
+    "case_sha256": {"$ref": "#/$defs/sha256"},
+    "seed_index": {"type": "integer", "minimum": 0},
+    "execution": {"type": "object", "description": "As in the receipt of the run."},
+    "build": {"type": "object", "description": "As in the receipt of the run."},
+    "adapter": {"type": "object", "description": "As in the receipt of the run."},
+    "run_receipt_sha256": {"$ref": "#/$defs/sha256"},
+    "release_state": {
+      "type": "object",
+      "description": "The particles that the run of the case released, as in its resolved inputs.",
+      "additionalProperties": false,
+      "required": ["count", "turbulent_velocity_sha256"],
+      "properties": {
+        "count": {"type": "integer", "minimum": 1},
+        "turbulent_velocity_sha256": {"$ref": "#/$defs/sha256"}
+      }
+    },
+    "same_draw": {
+      "type": "object",
+      "description": "Comparison of these particles with the scored ensemble at the same logical IDs. w/sigma_w has equal bits.",
+      "additionalProperties": false,
+      "required": ["particles", "sigma_ratio_u_v", "largest_relative_gap"],
+      "properties": {
+        "particles": {"type": "integer", "minimum": 1},
+        "sigma_ratio_u_v": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "number"}},
+        "largest_relative_gap": {"type": "number", "minimum": 0, "maximum": 1e-6}
+      }
+    },
+    "cells": {"type": "integer"},
+    "releases_per_cell": {"type": "integer"},
+    "ensembles": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["registered", "scored"],
+      "properties": {
+        "registered": {"$ref": "#/$defs/ensemble"},
+        "scored": {"$ref": "#/$defs/ensemble"}
+      }
+    }
+  },
+  "$defs": {
+    "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "ensemble": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["file", "sha256", "stream"],
+      "properties": {
+        "file": {"type": "string", "minLength": 1},
+        "sha256": {"$ref": "#/$defs/sha256"},
+        "stream": {
+          "type": "object",
+          "description": "Philox key and base counter of the run, and the vertical substeps, which are part of the address of a transport number.",
+          "additionalProperties": false,
+          "required": ["key", "base_counter", "vertical_substeps"],
+          "properties": {
+            "key": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "integer"}},
+            "base_counter": {"type": "array", "minItems": 4, "maxItems": 4, "items": {"type": "integer"}},
+            "vertical_substeps": {"type": "integer", "minimum": 1}
+          }
+        }
+      }
+    }
+  }
+}

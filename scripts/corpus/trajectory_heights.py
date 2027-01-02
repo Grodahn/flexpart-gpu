@@ -14,7 +14,8 @@ realization runs three times, and the last run also samples the heights that the
 program, adapter and seed index (#520). ``candidate_ensemble.py run --evidence`` takes these folders.
 
 ``RUNS`` belongs to one adapter and one seed index. It gets ``plain``, ``discovery`` and ``observation`` with one folder
-for each case, and ``requests``. ``original`` writes a registration for ``original_resolved_heights.py``, which runs the
+for each case, and ``requests``. The observed run also writes its release ensembles to ``release/<case>``, which the
+initial velocities of a scored pair need (#744). ``original`` writes a registration for ``original_resolved_heights.py``, which runs the
 pinned observer and is not changed.
 
 The heights come from ``field_evidence.comparison_heights`` and from nowhere else. No sample is ever calculated here: a
@@ -39,6 +40,7 @@ gate, load, need, original, ROOT = export.gate, export.load, export.need, furthe
 REGISTRATION = ROOT / "fixtures/corpus/trajectory-heights-151-v1/registration.json"
 REQUEST_SCHEMA = ROOT / "schemas/height-request-v1.schema.json"
 KINDS = ("plain", "discovery", "observation")
+RELEASE = "release"
 REFUSALS = (ValueError, KeyError, TypeError, AttributeError, OSError, subprocess.CalledProcessError)
 SCOPE = ("Sample coverage and gate results of these runs only. No other realization, adapter or revision, and no verdict about a case. "
          "The highest particle of the candidate is that at step starts and at the end of the run, not inside a step.")
@@ -279,7 +281,8 @@ def run(program, cases, seed_index, output):
         write(path, gate.validate(request, REQUEST_SCHEMA, "height request"))
         print(f"{case_id}: {len(request['required_heights_m'])} required heights, added for the candidate: "
               f"{request['additional_heights_m']}, missing in the original: {missing_originals(request)}", flush=True)
-        start("observation", "--observe-resolved-inputs", "--height-request", str(path))
+        start("observation", "--observe-resolved-inputs", "--height-request", str(path),
+              "--release-ensembles", str(output.resolve() / RELEASE / case_id))
 
 
 def record(folders, original_folder=None, raw=None):
@@ -294,7 +297,8 @@ def record(folders, original_folder=None, raw=None):
                 folder.mkdir(exist_ok=True)
                 shutil.copyfile(source / f"{case_id}.json", folder / f"{case_id}.json")
             path = runs / f"{case_id}.record.json"
-            export.write_record(runs / "observation" / case_id, path, folder)
+            release = runs / RELEASE / case_id
+            export.write_record(runs / "observation" / case_id, path, folder, release if release.is_dir() else None)
             fixtures = ROOT / "fixtures/corpus"
             yield path, gate.evaluate(path, fixtures / f"cases/{case_id}.json", fixtures / f"fortran/{case_id}")
 

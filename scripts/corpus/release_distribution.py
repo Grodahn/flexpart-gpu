@@ -47,7 +47,11 @@ def candidate_stream(registration):
 
 def results(registration, path, scales, require):
     """Verdict of the registered rule for one ensemble, and its records. ``scales`` are the cells of the original."""
-    data = ensemble.read_original(path)
+    return judge(registration, ensemble.read_original(path), scales, require)
+
+
+def judge(registration, data, scales, require):
+    """:func:`results` of an ensemble that is already read."""
     limits = rule(registration)
     require(list(data["E"]) == list(range(1, limits["cells"] + 1)), "not all registered cells are present")
     records = list(data["E"].values())

@@ -180,11 +180,33 @@ def original_document(case_id, folder=None):
     return Path(folder or ROOT / "fixtures/corpus/original-resolved-151-v2").resolve() / f"{case_id}.json"
 
 
-def write_record(folder, target, original_folder=None):
+def release_record(case_id, folder, run, original):
+    """Write ``distribution.json`` beside the release ensembles of ``run`` (#744). Returns the path of every artifact for them."""
+    distribution, scored = gate.distribution, gate.scored_release
+    paths = distribution.FIXED_PATHS | scored.FIXED_PATHS | {
+        distribution.CANDIDATE: folder / "registered.txt", scored.SCORED: folder / "scored.txt",
+        scored.RECEIPT: folder / "receipt.json", distribution.RECORD: folder / "distribution.json"}
+    need(not paths[distribution.RECORD].exists(), f"{paths[distribution.RECORD]} exists")
+    program, execution = load(ROOT / rule_paths(case_id)["original_run"])["oracle"], run["execution"]
+    document = distribution.describe(
+        case_id, run["case_sha256"],
+        {"program": "FLEXPART", "revision": program["pinned_commit"], "executable_sha256": program["executable_sha256"],
+         "environment": gate.oracle_reference.resolve_reference(root=ROOT).environment,
+         "release_state": load(original)["release_state"], "stream": distribution.ORIGINAL_STREAM},
+        {**{name: execution[name] for name in ("program", "revision", "executable_sha256", "runtime_adapter")},
+         "release_state": load(paths[scored.RECEIPT])["release_state"],
+         "stream": distribution.candidate_stream(load(paths[distribution.RULE]))}, paths)
+    paths[distribution.RECORD].write_text(json.dumps(document, indent=1) + "\n", encoding="utf-8", newline="\n")
+    return paths
+
+
+def write_record(folder, target, original_folder=None, release_folder=None):
     """Write the record ``target`` for the input evidence of a scored run: the run in ``folder`` with its receipt.
 
     The caller has checked the run. The record states no result. ``folder`` and an original outside of the repository
-    have to lie below the folder of the record, so that the evidence can move as a whole.
+    have to lie below the folder of the record, so that the evidence can move as a whole. The same holds for
+    ``release_folder``, which ``corpus-run --release-ensembles`` wrote in the process of this run. Without it the initial
+    velocities stay open.
     """
     folder, target = Path(folder).resolve(), Path(target).resolve()
     run = load(folder / "run.json")
@@ -193,8 +215,11 @@ def write_record(folder, target, original_folder=None):
     case_id = run["case_id"]
     resolutions = {name: path.relative_to(ROOT).as_posix() for name, path in gate.limitation_resolutions.FIXED_PATHS.items()}
     record = gate.make_record(case_id, gate.FIELDS, rule_paths(case_id) | resolutions)
-    for name, path in (("candidate_resolved", folder / "resolved_inputs/step_000.json"), (gate.RECEIPT, folder / "run.json"),
-                       ("original_resolved", original_document(case_id, original_folder))):
+    original = original_document(case_id, original_folder)
+    paths = {"candidate_resolved": folder / "resolved_inputs/step_000.json", gate.RECEIPT: folder / "run.json", "original_resolved": original}
+    if release_folder is not None:
+        paths |= release_record(case_id, Path(release_folder).resolve(), run, original)
+    for name, path in paths.items():
         base = target.parent if path.is_relative_to(target.parent) else ROOT
         need(path.is_relative_to(base), f"{path} is neither below the record nor in the repository")
         record["artifacts"][name] = {"path": path.relative_to(base).as_posix(), "sha256": gate.text_sha256(path)}

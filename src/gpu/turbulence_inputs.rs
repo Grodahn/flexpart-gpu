@@ -31,6 +31,7 @@
 //! turbulence.
 
 use super::advection_resident::{AboveLayerStages, AboveLayerTransport, ResidentTransportStatus};
+use super::error_scopes::with_device_errors;
 use super::meteorology::{
     resident::{
         uniform, QueryPass, ResidentQueryBatch, ResidentQueryBatchParts, ResidentQueryKernelParts,
@@ -421,63 +422,69 @@ impl TurbulenceSampling {
     /// `has_density` decides for the life of the run whether each step samples the density pair,
     /// `has_wind` whether it samples the start wind.
     /// # Errors
-    /// Rejects an invalid grid, sizes beyond the device limits and every device error.
+    /// Rejects an invalid grid, sizes beyond device limits and scoped device errors during construction.
     pub(crate) fn new(
         ctx: &GpuContext,
         grid: &HorizontalGrid,
         capacity: usize,
         [has_density, has_wind]: [bool; 2],
     ) -> Result<Self, MeteorologyCompositionError> {
-        let capacity =
-            u32::try_from(capacity).map_err(|_| invalid("turbulence sampling capacity"))?;
-        let extent = |n: usize| u32::try_from(n).map_err(|_| invalid("turbulence sampling grid"));
-        let limits = ctx.device.limits();
-        if (limits.max_storage_buffers_per_shader_stage as usize) < GATE_BINDINGS.len() {
-            return Err(MeteorologyCompositionError::Unsupported(
-                "turbulence on an adapter without 10 storage buffers per shader stage",
-            ));
-        }
-        let samples = PblSamples::new(ctx, capacity)?;
-        let buffer = |label, words: u64, usage| {
-            ctx.device.create_buffer(&wgpu::BufferDescriptor {
-                label: Some(label),
-                size: words * WORD_BYTES,
-                usage,
-                mapped_at_creation: false,
+        with_device_errors(&ctx.device, || {
+            let capacity =
+                u32::try_from(capacity).map_err(|_| invalid("turbulence sampling capacity"))?;
+            let extent =
+                |n: usize| u32::try_from(n).map_err(|_| invalid("turbulence sampling grid"));
+            let limits = ctx.device.limits();
+            if (limits.max_storage_buffers_per_shader_stage as usize) < GATE_BINDINGS.len() {
+                return Err(MeteorologyCompositionError::Unsupported(
+                    "turbulence on an adapter without 10 storage buffers per shader stage",
+                ));
+            }
+            let samples = PblSamples::new(ctx, capacity)?;
+            let buffer = |label, words: u64, usage| {
+                ctx.device.create_buffer(&wgpu::BufferDescriptor {
+                    label: Some(label),
+                    size: words * WORD_BYTES,
+                    usage,
+                    mapped_at_creation: false,
+                })
+            };
+            Ok(Self {
+                batch: ResidentQueryBatchParts::of(ResidentQueryBatch::new(
+                    ctx, grid, capacity, 0,
+                )?),
+                kernels: ResidentQueryKernelParts::of(ResidentQueryKernels::new(ctx)?),
+                sampler: PblSampler::new(ctx)?,
+                samples,
+                density: DensityLanes::new(ctx, capacity, has_density)?,
+                wind: StartWindLanes::new(ctx, capacity, has_wind)?,
+                gate: QueryPass::new(ctx, "PBL sample gate", &gate_source(), &GATE_BINDINGS),
+                above_layer: has_wind.then(|| AboveLayerStages::new(ctx)).transpose()?,
+                no_tropopause: buffer(
+                    "turbulence without a tropopause",
+                    1,
+                    wgpu::BufferUsages::STORAGE,
+                ),
+                grid_size: [extent(grid.nx)?, extent(grid.ny)?],
+                permit: buffer(
+                    "turbulence permit",
+                    PERMIT_WORDS,
+                    wgpu::BufferUsages::STORAGE
+                        | wgpu::BufferUsages::COPY_DST
+                        | wgpu::BufferUsages::COPY_SRC,
+                ),
+                capacity,
+                verdict: buffer(
+                    "turbulence verdict",
+                    1,
+                    wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
+                ),
+                is_verdict_open: Cell::new(false),
+                is_refused: Cell::new(false),
+                context: Arc::clone(&ctx.identity),
             })
-        };
-        Ok(Self {
-            batch: ResidentQueryBatchParts::of(ResidentQueryBatch::new(ctx, grid, capacity, 0)?),
-            kernels: ResidentQueryKernelParts::of(ResidentQueryKernels::new(ctx)?),
-            sampler: PblSampler::new(ctx)?,
-            samples,
-            density: DensityLanes::new(ctx, capacity, has_density)?,
-            wind: StartWindLanes::new(ctx, capacity, has_wind)?,
-            gate: QueryPass::new(ctx, "PBL sample gate", &gate_source(), &GATE_BINDINGS),
-            above_layer: has_wind.then(|| AboveLayerStages::new(ctx)).transpose()?,
-            no_tropopause: buffer(
-                "turbulence without a tropopause",
-                1,
-                wgpu::BufferUsages::STORAGE,
-            ),
-            grid_size: [extent(grid.nx)?, extent(grid.ny)?],
-            permit: buffer(
-                "turbulence permit",
-                PERMIT_WORDS,
-                wgpu::BufferUsages::STORAGE
-                    | wgpu::BufferUsages::COPY_DST
-                    | wgpu::BufferUsages::COPY_SRC,
-            ),
-            capacity,
-            verdict: buffer(
-                "turbulence verdict",
-                1,
-                wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
-            ),
-            is_verdict_open: Cell::new(false),
-            is_refused: Cell::new(false),
-            context: Arc::clone(&ctx.identity),
         })
+        .map_err(MeteorologyCompositionError::ResidentDevice)?
     }
 
     /// Record samplers and gate for the current positions of `particles`.
@@ -485,7 +492,7 @@ impl TurbulenceSampling {
     /// It must precede the transport of the step in the same encoder. Nothing is submitted.
     /// # Errors
     /// Resources of another device, capacity or grid, a density or wind source that the run did not have
-    /// from its start, and all errors of the samplers. Nothing may be submitted then.
+    /// from its start, and device errors during encoding. Discard the encoder on error.
     pub(crate) fn encode(
         &self,
         ctx: &GpuContext,
@@ -495,67 +502,71 @@ impl TurbulenceSampling {
         run: &ResidentTransportStatus,
         encoder: &mut wgpu::CommandEncoder,
     ) -> Result<(), MeteorologyCompositionError> {
-        if !Arc::ptr_eq(&self.context, &ctx.identity) || !particles.belongs_to(ctx) {
-            return Err(invalid("turbulence sampling of another device"));
-        }
-        if particles.capacity() != self.capacity as usize
-            || run.buffer().size() != run_status_bytes(self.capacity)
-        {
-            return Err(invalid("turbulence sampling of another capacity"));
-        }
-        let active_count = u32::try_from(particles.particle_count())
-            .map_err(|_| invalid("turbulence sampling population"))?;
-        let batch = self.batch.batch(ctx, active_count)?;
-        let kernels = self.kernels.kernels(ctx)?;
-        batch.encode_particles(ctx, particles, &kernels, encoder)?;
-        encoder.clear_buffer(self.samples.values(), 0, None);
-        if !is_pbl_sampler_skipped() {
-            match source {
-                PblSource::Analyses(analyses, time) => {
-                    self.sampler
-                        .encode(ctx, *analyses, time, &batch, &self.samples, encoder)?
-                }
-                PblSource::StepTime(grids) => {
-                    self.sampler
-                        .encode_step_time(ctx, grids, &batch, &self.samples, encoder)?
-                }
-            };
-        }
-        self.density
-            .encode(ctx, fields.density.as_ref(), &batch, encoder)?;
-        self.wind.encode(
-            ctx,
-            fields.wind.as_ref(),
-            batch.write_target().lanes,
-            active_count,
-            encoder,
-        )?;
-        encoder.clear_buffer(&self.permit, 0, None);
-        let params = self.gate_parameters(particles, active_count, fields.above_layer.as_ref())?;
-        let params = uniform(ctx, &params);
-        let [tropopause, columns] = fields
-            .above_layer
-            .and_then(|step| step.tropopause)
-            .unwrap_or([&self.no_tropopause; 2]);
-        self.gate.encode(
-            ctx,
-            &[
-                &particles.particle_buffer,
-                batch.status_buffer(),
-                &self.permit,
-                run.buffer(),
-                self.samples.values(),
-                self.density.values.values(),
-                self.wind.winds(),
-                self.wind.status(),
-                tropopause,
-                columns,
-                &params,
-            ],
-            self.gate_lanes(),
-            encoder,
-        );
-        Ok(())
+        with_device_errors(&ctx.device, || {
+            if !Arc::ptr_eq(&self.context, &ctx.identity) || !particles.belongs_to(ctx) {
+                return Err(invalid("turbulence sampling of another device"));
+            }
+            if particles.capacity() != self.capacity as usize
+                || run.buffer().size() != run_status_bytes(self.capacity)
+            {
+                return Err(invalid("turbulence sampling of another capacity"));
+            }
+            let active_count = u32::try_from(particles.particle_count())
+                .map_err(|_| invalid("turbulence sampling population"))?;
+            let batch = self.batch.batch(ctx, active_count)?;
+            let kernels = self.kernels.kernels(ctx)?;
+            batch.encode_particles(ctx, particles, &kernels, encoder)?;
+            encoder.clear_buffer(self.samples.values(), 0, None);
+            if !is_pbl_sampler_skipped() {
+                match source {
+                    PblSource::Analyses(analyses, time) => {
+                        self.sampler
+                            .encode(ctx, *analyses, time, &batch, &self.samples, encoder)?
+                    }
+                    PblSource::StepTime(grids) => {
+                        self.sampler
+                            .encode_step_time(ctx, grids, &batch, &self.samples, encoder)?
+                    }
+                };
+            }
+            self.density
+                .encode(ctx, fields.density.as_ref(), &batch, encoder)?;
+            self.wind.encode(
+                ctx,
+                fields.wind.as_ref(),
+                batch.write_target().lanes,
+                active_count,
+                encoder,
+            )?;
+            encoder.clear_buffer(&self.permit, 0, None);
+            let params =
+                self.gate_parameters(particles, active_count, fields.above_layer.as_ref())?;
+            let params = uniform(ctx, &params);
+            let [tropopause, columns] = fields
+                .above_layer
+                .and_then(|step| step.tropopause)
+                .unwrap_or([&self.no_tropopause; 2]);
+            self.gate.encode(
+                ctx,
+                &[
+                    &particles.particle_buffer,
+                    batch.status_buffer(),
+                    &self.permit,
+                    run.buffer(),
+                    self.samples.values(),
+                    self.density.values.values(),
+                    self.wind.winds(),
+                    self.wind.status(),
+                    tropopause,
+                    columns,
+                    &params,
+                ],
+                self.gate_lanes(),
+                encoder,
+            );
+            Ok(())
+        })
+        .map_err(MeteorologyCompositionError::ResidentDevice)?
     }
 
     /// `Params` of `pbl_sample_gate.wgsl`.

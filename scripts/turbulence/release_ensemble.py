@@ -248,8 +248,13 @@ def input_text(registration):
 # ---------------------------------------------------------------- original output
 
 def read_original(path):
+    return parse_original(Path(path).read_text(encoding="utf-8").splitlines())
+
+
+def parse_original(lines):
+    """The records of an ensemble by kind of row. The form is that of the original driver."""
     result = {"E": {}, "G": {}, "P": []}
-    for line in Path(path).read_text(encoding="utf-8").splitlines():
+    for line in lines:
         kind, *values = line.split()
         if kind in ("TB", "EB"):
             record = result["T"] if kind == "TB" else result["E"][int(values[0])]

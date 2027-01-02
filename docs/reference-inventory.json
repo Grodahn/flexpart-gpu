@@ -1690,7 +1690,7 @@
    "paths": [
     "fixtures/corpus/release-records-744-v1/"
    ],
-   "sha256": "2ab4072e24cc3c3d5ac40aedc1b4491681dcdb890175c9268e5104bdb81c5bad",
+   "sha256": "7157c22cc99b552ae8796bdd2b2556602837395396197a1db0b04426bd002709",
    "comparison": "Registration of the random states that a pair has to cover with the unchanged rule of #650. No result and no new limit."
   },
   {

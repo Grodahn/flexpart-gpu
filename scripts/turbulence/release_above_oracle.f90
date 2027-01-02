@@ -18,7 +18,7 @@ program release_above_oracle
   use particle_mod, only: part
   use initialise_mod, only: init_particle
   use advance_mod, only: advance
-  use turbulence_mod, only: hanna, sigw, h, zeta
+  use turbulence_mod, only: hanna, sigw, h, zeta, ust, wst, ol
   implicit none
   integer, parameter :: memory_interval=8192   ! a power of two keeps constant fields exact in time interpolation
   integer, parameter :: release_numbers=3
@@ -122,6 +122,8 @@ contains
       zeta=real(part(1)%z)/h
       next_sigw=0.
       if (zeta<=1.) then
+        ! A step above the layer leaves the layer values of an earlier step (addendum 1).
+        ust=ustar(1,1,1,1); wst=wstar(1,1,1,1); ol=1./oli(1,1,1,1)
         call hanna(real(part(1)%z))
         next_sigw=sigw
       end if

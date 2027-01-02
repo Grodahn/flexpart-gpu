@@ -244,13 +244,13 @@ fn run_local(plan: &LocalPlan<'_>, rows: &LocalRows) -> Result<LocalRun, TimeLoo
 /// starts for both programs from the state that the original reached in the first one.
 fn run_local_prescribed(plan: &LocalPlan<'_>, rows: &LocalRows) -> Result<LocalRun, TimeLoopError> {
     let case = plan.case;
-    let interval_s = i64::from(OUTER_S);
+    let outer_s = i64::from(OUTER_S);
     let analyses: Vec<_> = (0_i64..)
         .zip(&plan.arms)
         .map(|(index, _)| {
             // The first interval of an arm starts 1200 s behind the first analysis. The release step of
             // the run lies before that of the first arm.
-            let first = START_SECONDS + (2 * index + 1) * interval_s - 1_200;
+            let first = START_SECONDS + (2 * index + 1) * outer_s - 1_200;
             let epochs = [first, first + MEMORY_INTERVAL_S];
             let snapshots = snapshots(epochs);
             let runtimes = snapshots.each_ref().map(|s| runtime(s, "#630 zero omega"));
@@ -274,7 +274,7 @@ fn run_local_prescribed(plan: &LocalPlan<'_>, rows: &LocalRows) -> Result<LocalR
         1,
         &grid,
         LANES,
-        [(CALLS * plan.arms.len()) as i64, interval_s],
+        [(CALLS * plan.arms.len()) as i64, outer_s],
         (ForwardXDisplacementScaling::StageLocalLatitude, scale),
     ) else {
         unreachable!("a forward run")

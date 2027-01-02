@@ -465,7 +465,7 @@ impl LocalStepRoute {
             interval,
         } = buffers;
         #[cfg(test)]
-        if self.test.is_skipped(stage, local_step) {
+        if TestLocalSteps::is_skipped(stage, local_step) {
             return Ok(());
         }
         let params = uniform(
@@ -533,7 +533,7 @@ impl LocalStepRoute {
             ..
         } = buffers;
         #[cfg(test)]
-        if self.test.is_skipped(LocalStage::Turbulence, local_step) {
+        if TestLocalSteps::is_skipped(LocalStage::Turbulence, local_step) {
             return Ok(());
         }
         let population =

@@ -88,7 +88,7 @@ impl TestLocalSteps {
         self.numbers.as_ref()
     }
 
-    pub(super) fn is_skipped(&self, stage: LocalStage, local_step: u32) -> bool {
+    pub(super) fn is_skipped(stage: LocalStage, local_step: u32) -> bool {
         let is_skipped = TEST_SKIPPED_STAGE.get() == Some((stage as u32, local_step));
         if is_skipped {
             TEST_SKIPPED_STAGE.set(None);

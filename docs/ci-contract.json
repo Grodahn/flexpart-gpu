@@ -307,6 +307,10 @@
        "c94dd2742062fd2c18dac6fd2f99a22d0c89671791d81b4f5b8e7421c7032b8b"
       ],
       [
+       "Test the evaluator of the release capture, which needs numpy (#650)",
+       "2cc58f52e56cc5924037c702f042f85648c7e60b39ad8feab937d1b99e120410"
+      ],
+      [
        "Test verified snapshots and fail-closed controls",
        "5da8c23d5137c2735ad5fe262bbfd060a1876d88c0f57f90f3da7e905b22cff6"
       ],

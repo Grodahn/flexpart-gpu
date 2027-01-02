@@ -524,11 +524,7 @@ fn test_transport_kernels_never_write_a_particle_mass() {
     let cases: [(&str, String, std::collections::BTreeSet<String>); 5] = [
         (
             "corrector",
-            concat!(
-                include_str!("../../shaders/pass_completion.wgsl"),
-                include_str!("../../shaders/advection_corrector.wgsl")
-            )
-            .into(),
+            crate::gpu::advection_resident::CORRECTOR_SHADER.into(),
             names(&[
                 "cell_x", "cell_y", "pos_x", "pos_y", "pos_z", "vel_u", "vel_v", "vel_w",
             ]),

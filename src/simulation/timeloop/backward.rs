@@ -46,7 +46,8 @@ use crate::simulation::timeloop::time::{
     format_timestamp_seconds, interpolation_alpha, timestep_seconds_f32,
 };
 use crate::simulation::timeloop::turbulence::{
-    admit_density_term, encode_turbulence_sampling, require_accepted_samples, TurbulenceMeteorology,
+    admit_density_term, encode_turbulence_sampling, require_accepted_samples,
+    TurbulenceMeteorology, TurbulenceStep,
 };
 use std::collections::BTreeMap;
 
@@ -790,6 +791,13 @@ impl BackwardTimeLoopDriver {
                     step_grids: &self.pbl_buffers,
                     release_grid: &self.release_grid,
                 },
+                TurbulenceStep {
+                    dt_seconds,
+                    is_backward: true,
+                    philox_key: self.config.philox_key,
+                    initial_philox_counter: self.config.initial_philox_counter,
+                    index: self.step_index,
+                },
                 &self.transport_status,
                 &mut encoder,
             )?;
@@ -822,6 +830,9 @@ impl BackwardTimeLoopDriver {
                     self.config.velocity_to_grid_scale,
                     crate::simulation::ForwardXDisplacementScaling::FixedRunScale,
                     &self.resident_advection_kernels,
+                    self.turbulence_sampling
+                        .as_ref()
+                        .and_then(TurbulenceSampling::above_layer),
                     &mut encoder,
                 )?;
 

@@ -68,7 +68,7 @@ observer has no shader and writes to no simulation resource. A complete run must
 are used. **Removal:** [here](candidate-export-520.md#removal). The matched test compares raw particles, ledger, production
 operator order and Philox counters on admitted synthetic canonical weather.
 
-What is still missing for the gate: the release state (#650) and coverage of local steps (#630).
+What is still missing for the gate: coverage of local steps (#630). The release state of #650 is implemented.
 
 | R2 case | Existing independent original coverage max AGL | [Registered sample heights](pbl-input-equivalence-151.md#further-sample-heights) | #52 status |
 | --- | ---: | ---: | --- |

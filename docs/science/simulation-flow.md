@@ -129,7 +129,8 @@ FLEXPART 11.2 routines and the differences.
 The turbulence kernels do not read these grids. Before the transport, `shaders/pbl_particle_sample.wgsl` samples them at the start
 position and time of each particle. With canonical weather `shaders/shared_height_density_sample.wgsl` samples the density pair and
 `shaders/shared_height_wind_sample.wgsl` the wind there. `shaders/pbl_sample_gate.wgsl` ends the run if a value is missing or invalid,
-and turns the horizontal turbulent velocity from along and across the wind into (x, y) for the transport of this step
+and turns the horizontal turbulent velocity from along and across the wind into (x, y) for the transport of this step.
+For a particle above the mixing height it calculates the turbulent velocities of that place (#643)
 ([contract](../canonical-timeloop-meteorology.md#boundary-layer-values-at-the-particles-113)).
 
 `io/pbl_params.rs` is a CPU counterpart for tests.

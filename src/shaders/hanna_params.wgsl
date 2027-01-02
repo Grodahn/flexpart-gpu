@@ -76,7 +76,7 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(num_workgroups) 
         return;
     }
 
-    restore_pair(particle_id, params.pair_stride, params.gate_workgroups);
+    restore_velocities(particle_id, params.pair_stride, params.gate_workgroups);
     let particle = particles[particle_id];
     if ((particle.flags & FLAG_ACTIVE) == 0u) {
         outputs[particle_id] = zero_hanna_params();

@@ -1,13 +1,18 @@
 //! Exit from the boundary layer in both production drivers (#642). Required adapter.
 //!
 //! The mean wind may carry a particle above the mixing height, and a particle above it gets no
-//! turbulence of the layer. Rows, bounds and wrong rules are those of
+//! turbulence of the layer. Its own turbulence (#643) belongs to `above_layer_tests.rs`: all rows here
+//! stay below the transition band, where it has no vertical part. Rows, bounds and wrong rules are those of
 //! `fixtures/turbulence/pbl-exit-642-v1/registration.json`, registered before the first device value.
 //! The original values are stored rows of #62 and #643. The kernels are the fused or the separated
 //! ones, as `FLEXPART_GPU_VALIDATION` selects them; the backward driver only has the separated ones.
 
 use super::*;
-use crate::gpu::turbulence_inputs::{TurbulenceSampling, TEST_GATE_RULE, TEST_LANE_RULE};
+use crate::config::ReleaseConfig;
+use crate::gpu::turbulence_inputs::{
+    TurbulenceSampling, TEST_GATE_RULE, TEST_LANE_RULE, TEST_STEP_NUMBERS,
+};
+use crate::simulation::{ForwardTimeLoopMode, ForwardXDisplacementScaling};
 
 const LAYER_ROWS: &str =
     include_str!("../../../fixtures/turbulence/vertical-boundaries-62-v1/output.txt");
@@ -22,6 +27,8 @@ const ABOVE_REGISTRATION: &str =
     include_str!("../../../fixtures/turbulence/above-pbl-643-v1/registration.json");
 
 const MIXING_HEIGHT_M: f32 = 800.0;
+/// Above every height of the rows, as in the original cases in the troposphere.
+const TROPOPAUSE_M: f32 = 12_000.0;
 const FRICTION_VELOCITY_M_S: f32 = 0.5;
 const INTERVAL_S: i64 = 300;
 /// Registered displacement rule: metres, or relative.
@@ -222,55 +229,74 @@ enum Driver {
 }
 
 impl Driver {
-    /// One more step than `steps` for the release.
+    /// Steps of [`INTERVAL_S`] with one fixed scale for both axes.
     fn new(direction: i64, grid: &GridDomain, lanes: usize, steps: i64) -> Self {
-        const RELEASE_M: f64 = 400.0;
         let scale = 1.0 / 111_200.0;
-        let velocity_to_grid_scale = crate::physics::VelocityToGridScale {
+        let scale = crate::physics::VelocityToGridScale {
             x_grid_per_meter: scale,
             y_grid_per_meter: scale,
             ..crate::physics::VelocityToGridScale::IDENTITY
         };
-        let end_timestamp = timestamp((steps + 1) * INTERVAL_S * direction);
+        let scaling = (ForwardXDisplacementScaling::FixedRunScale, scale);
+        Self::with_scaling(direction, grid, lanes, [steps, INTERVAL_S], scaling)
+    }
+
+    /// One more step than `steps` for the release.
+    fn with_scaling(
+        direction: i64,
+        grid: &GridDomain,
+        lanes: usize,
+        [steps, interval_s]: [i64; 2],
+        scaling: (
+            ForwardXDisplacementScaling,
+            crate::physics::VelocityToGridScale,
+        ),
+    ) -> Self {
+        const RELEASE_M: f64 = 400.0;
+        let (x_displacement_scaling, velocity_to_grid_scale) = scaling;
+        let end_timestamp = timestamp((steps + 1) * interval_s * direction);
         if direction == 1 {
-            let releases = [LegacyReleaseConfig {
-                name: "s642".into(),
-                start_time: timestamp(0),
-                end_time: timestamp(0),
-                lon: 0.25,
-                lat: 0.5,
-                z_min: RELEASE_M,
-                z_max: RELEASE_M,
-                mass_kg: 1.0,
-                particle_count: lanes as u64,
-                species_masses_kg: None,
-                raw: BTreeMap::new(),
-            }];
+            let mut transport = gas_settling(1);
+            transport.species[0].particle_density_kg_m3 = None;
+            let species = transport.species.clone();
+            let line = format!(
+                "ID=s642,START={},END={},LON=0.25,LAT=0.5,Z1={RELEASE_M},Z2={RELEASE_M},\
+                 VERTICAL_REF=agl,PARTICLES={lanes},MASS_SPECIES='1'",
+                timestamp(0),
+                timestamp(0)
+            );
+            let path = std::path::Path::new("s642/RELEASES");
+            let releases = ReleaseConfig::parse_many(&line, path).unwrap();
+            let releases = ReleaseConfig::normalize_forward_mass(&releases, &species).unwrap();
             let config = ForwardTimeLoopConfig {
-                transport_settling: Some(gas_settling(1)),
+                transport_settling: Some(transport),
                 start_timestamp: timestamp(0),
                 end_timestamp,
-                timestep_seconds: INTERVAL_S,
+                timestep_seconds: interval_s,
+                x_displacement_scaling,
                 velocity_to_grid_scale,
                 sync_particle_store_each_step: false,
                 collect_deposition_probabilities_each_step: false,
                 ..Default::default()
             };
-            let driver = ForwardTimeLoopDriver::new_legacy_test_sources(
+            let context = pollster::block_on(GpuContext::new()).expect("required WGSL adapter");
+            let driver = ForwardTimeLoopDriver::new_on_context(
+                Arc::new(context),
                 config,
                 &releases,
+                &species,
                 grid.clone(),
                 lanes,
+                ForwardTimeLoopMode::Standard,
             );
-            return Self::Forward(Box::new(
-                pollster::block_on(driver).expect("required forward WGSL adapter"),
-            ));
+            let driver = pollster::block_on(driver).expect("forward driver");
+            return Self::Forward(Box::new(driver.test_with_prescribed_release()));
         }
         let config = BackwardTimeLoopConfig {
             transport_settling: Some(gas_settling(1)),
             start_timestamp: timestamp(0),
             end_timestamp,
-            timestep_seconds: INTERVAL_S,
+            timestep_seconds: interval_s,
             velocity_to_grid_scale,
             receptors: vec![BackwardReceptorConfig {
                 name: "s642".into(),
@@ -336,8 +362,13 @@ impl Driver {
             [particle.turb_u, particle.turb_v, particle.turb_w] = start.state.velocity;
             particle.cbt = start.state.sign;
         }
+        self.upload(&particles);
+        particles
+    }
+
+    fn upload(&self, particles: &[Particle]) {
         match self {
-            Self::Forward(driver) => driver.test_prescribe_particles(&particles),
+            Self::Forward(driver) => driver.test_prescribe_particles(particles),
             Self::Backward(driver) => {
                 for (slot, particle) in particles.iter().enumerate() {
                     let words: &[u32] = bytemuck::cast_slice(std::slice::from_ref(particle));
@@ -347,7 +378,6 @@ impl Driver {
                 }
             }
         }
-        particles
     }
 
     fn kernels(&self) -> &'static str {
@@ -393,7 +423,10 @@ fn run_steps(direction: i64, wind_m_s: f32, starts: &[Start], steps: i64, rules:
     let mut driver = Driver::new(direction, &problem.grid, starts.len(), steps);
     TEST_LANE_RULE.set(None);
     let mut slot = CanonicalMeteorologySlot::default();
-    let source = problem.bracket(driver.context());
+    let columns = (&[TROPOPAUSE_M; 4][..], &[2; 4][..]);
+    let source = problem
+        .bracket(driver.context())
+        .with_test_tropopause(driver.context(), [columns; 2]);
     let prepared = match &driver {
         Driver::Forward(driver) => driver.prepare_canonical_meteorology(source, &mut slot),
         Driver::Backward(driver) => driver.prepare_canonical_meteorology(source, &mut slot),
@@ -525,7 +558,11 @@ fn compare(groups: &[Vec<Row>], rules: Rules) -> Findings {
                 })
             })
             .collect();
+        // Without the noise of the step above the layer (#643), so that only the stored pair could
+        // move the particle.
+        TEST_STEP_NUMBERS.set(Some(vec![[0.0; 7]]));
         let run = run_steps(rows[0].direction, rows[0].wind_m_s, &starts, 1, rules);
+        TEST_STEP_NUMBERS.set(None);
         for (index, row) in rows.iter().enumerate() {
             let [before, after] = [&run.states[0], &run.states[1]];
             let lanes = [2 * index, 2 * index + 1];
@@ -827,8 +864,8 @@ fn test_pbl_exit_does_not_change_particles_in_the_layer() {
 const LANE_RULE: &str = "return height_m <= pbl_samples[lane].w;";
 /// What the gate does with a particle that starts above h.
 const GATE_MARK: &str = "pbl_samples[lane].w = -pbl_samples[lane].w;";
-/// The turned pair as the gate gives it to the transport, and the same without the regime.
-const GATE_PAIR: &str = "select(move_m_s.x, 0.0, starts_above)";
+/// The regime that decides which velocities the transport gets.
+const GATE_PAIR: &str = "if (!starts_above) {";
 
 /// The wrong rules of the registration, each one on the device.
 #[test]
@@ -874,10 +911,13 @@ fn test_pbl_exit_rejects_every_registered_wrong_rule() {
     );
     assert_eq!(reset.other_state.len(), 2 * above[0].len());
 
-    let turbulent = compare(&above, gate(GATE_PAIR, "move_m_s.x"));
+    let turbulent = compare(&above, gate(GATE_PAIR, "if (true) {"));
     assert_eq!(turbulent.turbulent_place.len(), above[0].len());
     println!(
         "PBL-EXIT-642 controls, exit deviation in multiples of the bound: reflection {:.0}, clamp {:.0}",
         reflected.exit_displacement, clamped.exit_displacement
     );
 }
+
+#[path = "above_layer_tests.rs"]
+mod above_layer_tests;

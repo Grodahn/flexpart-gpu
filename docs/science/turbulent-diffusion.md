@@ -60,9 +60,12 @@ length L.
 
 ## 3. Scope
 
-- There is no turbulence scheme above the mixing height. The mean wind may carry a particle there
-  (#642), and then it has only its mean displacement until it returns. The original changes to
-  `turbulence_above_pbl`; #643 owns this difference.
+- Above the mixing height a particle follows `turbulence_above_pbl` of the original (#643): constant
+  horizontal diffusivity below the tropopause, constant vertical diffusivity above it and a band
+  between both with a drift ([rule](../../src/shaders/above_layer_turbulence.wgsl),
+  [comparison](../research/above-layer-transport-643.md)). Its velocities of the layer wait for its
+  return. In the step in which a particle leaves the layer, the original makes one more step above
+  it; the fixed step has no such part (#630). A release above the mixing height is refused.
 - Mesoscale velocity fluctuations and the skewed convective closure are not composed; #63 owns
   the convective closure.
 

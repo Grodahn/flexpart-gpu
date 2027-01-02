@@ -6,6 +6,7 @@ use super::meteorology::PreparedMeteorology;
 use super::ForwardTimeLoopDriver;
 use crate::gpu::advection_resident::{ResidentAdvectionStep, ResidentTransportScratch};
 use crate::gpu::pbl::PblDiagnosis;
+use crate::gpu::turbulence_inputs::TurbulenceSampling;
 use crate::gpu::{
     encode_compaction_with_reorder, encode_decay_gpu_with_kernel,
     encode_dry_deposition_probability_gpu_with_kernel, encode_hanna_params_gpu_with_kernel,
@@ -22,7 +23,9 @@ use crate::simulation::timeloop::forcing::ForwardStepForcing;
 use crate::simulation::timeloop::meteorology::{
     encode_pbl_diagnosis, CanonicalMeteorologyResources, CanonicalMeteorologyStepTimes,
 };
-use crate::simulation::timeloop::turbulence::{encode_turbulence_sampling, TurbulenceMeteorology};
+use crate::simulation::timeloop::turbulence::{
+    encode_turbulence_sampling, TurbulenceMeteorology, TurbulenceStep,
+};
 use std::time::{Duration, Instant};
 
 /// What the host keeps of a submitted step.
@@ -173,6 +176,13 @@ impl ForwardTimeLoopDriver {
                         step_grids: &self.pbl_buffers[self.pbl_write_index],
                         release_grid: &self.release_grid,
                     },
+                    TurbulenceStep {
+                        dt_seconds: step_dt_seconds,
+                        is_backward: false,
+                        philox_key: self.config.philox_key,
+                        initial_philox_counter: self.config.initial_philox_counter,
+                        index: self.step_index,
+                    },
                     &self.transport_status,
                     &mut encoder,
                 )?;
@@ -205,6 +215,9 @@ impl ForwardTimeLoopDriver {
                     self.config.velocity_to_grid_scale,
                     self.config.x_displacement_scaling,
                     &self.resident_advection_kernels,
+                    self.turbulence_sampling
+                        .as_ref()
+                        .and_then(TurbulenceSampling::above_layer),
                     &mut encoder,
                 )?;
 

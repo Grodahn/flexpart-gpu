@@ -43,6 +43,8 @@ impl LangevinFusedDispatchKernel {
             &lane_kernel_source(SHADER_TEMPLATE),
             workgroup_size_x,
         );
+        #[cfg(test)]
+        let shader_source = super::turbulence_inputs::with_prescribed_layer_numbers(shader_source);
         let shader = ctx.load_shader("langevin_fused_shader", &shader_source);
 
         let storage = |binding: u32, read_only: bool| wgpu::BindGroupLayoutEntry {

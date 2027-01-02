@@ -8,14 +8,15 @@ comparison with FLEXPART 11.2. These known parts of the turbulence are missing o
 
 | Missing part or difference | Owner |
 | --- | --- |
-| Turbulence above the boundary layer, mesoscale part | #643 |
-| **A particle above the mixing height has only its mean displacement**. 11.2 gives it turbulent velocities of its own there. A particle that the wind carries above the mixing height gets no turbulent update in that step | #643 |
-| Tropopause height as input of the transport | #651 |
+| Release above the mixing height. 11.2 has a rule for its initial velocity; here the run ends with an error | #643 |
+| Mesoscale turbulence. It is off by default in 11.2 | #763 |
 | Adaptive turbulence time step. The number of substeps is fixed | #630 |
+| Rest of an interval in which the wind carries a particle above the mixing height. 11.2 makes one step above the layer in it; here the particle gets no turbulence until the next interval | #630 |
 | Height of the first Hanna profile of a step. It is the height after the transport, not the start height | #630 |
 | Conditions of the Petterssen corrector. It runs in every step, and the displacement uses the turbulent velocity of the previous step | #630 |
 
-A release above the mixing height is no such difference: 11.2 has a rule for it, and here the run ends with an error until #643.
+A particle that starts a step above the mixing height gets the turbulence of 11.2 for that place
+([#643](research/above-layer-transport-643.md)). A column without a tropopause ends the run if such a particle is in it.
 
 ## Parts
 
@@ -141,3 +142,8 @@ the same `ledger.json`, all 10,000 particles active and finite. Height 0.010 to 
 With the exit from the boundary layer (#642), two processes on 2026-12-31 at `71fe13f5` on the same adapter: `particles.bin` `9d5d3ef3c0bcdacf3ba2031b9b213e182c5d9801358e1615f7972a75e373e202`,
 the same `ledger.json`, all 10,000 particles active and finite, the same plan. Height 0.010 to 3412 m, median 526 m: particles above the mixing height are no longer moved into
 the layer and have only their mean displacement there. 25 particles have no turbulent velocity yet. This says nothing about agreement with 11.2.
+
+With the turbulence above the boundary layer (#643), two processes on 2027-01-01 at `24a4c794` on the same adapter, now with the
+[workload of #650](../fixtures/scale/standard-stage-b-650-v1/workload.json) (release at 10 m): `particles.bin` `6848cba6a5f5e7febe17c4e9054f163fadd8efed758a6359dd352d9ef8822d94`,
+the same `ledger.json`, all 10,000 particles active and finite. Height 0.085 to 2875 m, median 521 m. `5833305b` gives `05166cd2f7b71e738635bd5ef2f04877718612c9c989c07c02e7db98f21e596f`
+for this workload, and 3204 particles differ. The plan has 274,428 bytes more, 178,953,876, for the tropopause of three analyses. This says nothing about agreement with 11.2.

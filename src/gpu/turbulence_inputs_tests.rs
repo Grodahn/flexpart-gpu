@@ -417,22 +417,39 @@ fn test_turbulence_kernels_do_not_hide_an_overflow() {
         .all(|(_, p)| p.pos_z.is_finite()));
 }
 
-/// The kernels take the velocities that the gate kept, not the turned ones in the particles, and give
-/// them back to every slot of the dispatch, also to an ended particle (#757).
+/// The kernels take the velocities that the gate kept, not those of the transport in the particles, and give
+/// them back to every slot of the dispatch, also to an ended particle (#757). The gate keeps w/sigw only of
+/// a particle that started above the layer, and nobody else may read that word (#643).
 #[test]
 fn test_turbulence_kernels_restore_the_kept_velocities() {
     const ENDED: usize = 7;
+    const SAMPLED_WIND_M_S: f32 = 55.0;
     let ctx = context();
-    let layers = vec![[0.4, 0.8, -0.01, 900.0]; CAPACITY];
+    let starts_above = |slot: usize| slot.is_multiple_of(2);
+    let layers: Vec<_> = (0..CAPACITY)
+        .map(|slot| {
+            [
+                0.4,
+                0.8,
+                -0.01,
+                if starts_above(slot) { -900.0 } else { 900.0 },
+            ]
+        })
+        .collect();
     let mut own = population();
     for (slot, particle) in (0u16..).zip(&mut own) {
         [particle.turb_u, particle.turb_v] = [0.5 + f32::from(slot), -0.25 * f32::from(slot)];
     }
     own[ENDED].deactivate();
-    let kept: Vec<_> = own.iter().map(|p| [p.turb_u, p.turb_v]).collect();
+    let mut kept: Vec<_> = own.iter().map(|p| [p.turb_u, p.turb_v, p.turb_w]).collect();
     let mut turned = own.clone();
-    for particle in &mut turned {
+    for (slot, particle) in turned.iter_mut().enumerate() {
         [particle.turb_u, particle.turb_v] = [-particle.turb_v, 99.0];
+        if starts_above(slot) {
+            particle.turb_w = 7.0;
+        } else {
+            kept[slot][2] = SAMPLED_WIND_M_S;
+        }
     }
     for path in [Path::Fused, Path::Separated] {
         let run = |start: &[Particle], lanes: &PrescribedPblSamples| {
@@ -445,7 +462,7 @@ fn test_turbulence_kernels_restore_the_kept_velocities() {
             pollster::block_on(particles.download_particles(&ctx)).unwrap()
         };
         let plain = PrescribedPblSamples::new(&ctx, &layers);
-        let lanes = PrescribedPblSamples::new(&ctx, &layers).with_kept_pairs(&ctx, &kept);
+        let lanes = PrescribedPblSamples::new(&ctx, &layers).with_kept_velocities(&ctx, &kept);
         let expected = run(&own, &plain);
         let found = run(&turned, &lanes);
         let unrestored = run(&turned, &plain);

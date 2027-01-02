@@ -163,8 +163,15 @@ read the sampled u\*, w\*, 1/L and mixing height of their lane ([owner](../src/g
 | Memory | 60 bytes for each particle slot, allocated by the first step with turbulence. A deterministic run has none of it. The [cohort plan](cohort-planning.md#one-cohort-with-turbulence) counts them for one cohort |
 
 The mixing height is the border of a regime (#642). The gate makes the mixing height of a lane negative if its particle starts above
-it. Then the transport gets no turbulent velocity, and the kernels leave the particle alone, as they do with one that the
-transport has carried above the mixing height. Its state stays for its return. [Report](research/pbl-vertical-boundaries-62.md#exit-from-the-layer-adopted-642)
+it. Then the kernels of the layer leave the particle alone, as they do with one that the transport has carried above the
+mixing height. Its state stays for its return. [Report](research/pbl-vertical-boundaries-62.md#exit-from-the-layer-adopted-642)
+
+**Above the layer (#643)** the gate also calculates the turbulent velocities of the step: horizontal ones below the tropopause, a
+vertical one above it. It puts them into `turb_u`, `turb_v` and `turb_w` for the two Petterssen stages and keeps the state of the
+particle in the lanes of the start wind until the turbulence kernels restore it. The velocities are the same for both stages and
+have the directions of the grid. The tropopause is the height of the column `int(x)`, `int(y)` in the analysis at or before the
+step in the direction of time. A particle above `h` whose column has no height refuses the step.
+[Rule, random numbers and evidence](research/above-layer-transport-643.md)
 
 The Hanna profile still uses the height after the transport (#630).
 
@@ -187,5 +194,6 @@ The turbulence is the [consumer](research/density-drift-625.md#implementation).
 - Memory: 8 bytes per column and height and 4 bytes per column for each analysis. `MeteorologyResidency::with_air_density`
   adds it to the [plan](cohort-planning.md).
 
-The tropopause height (#651) follows the same pattern with `WeatherStream::with_tropopause`. No bracket has it yet, because its consumer
-(#643) does not exist. [Contract and handoff](research/tropopause-height-651.md#handoff-and-open-work)
+The tropopause height (#651) follows the same pattern with `WeatherStream::with_tropopause` and `CanonicalMeteorologyBracket::with_tropopause`.
+`with_pbl_surface` of the stream includes it, because every run with turbulence can need it (#643).
+[Contract](research/tropopause-height-651.md#contract-for-the-producer)

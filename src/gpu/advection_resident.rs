@@ -315,6 +315,105 @@ fn main() {
     }
 }";
 
+/// Source of a Petterssen stage: completion counter, rule for the height, bindings, kernel.
+macro_rules! stage_source {
+    ($height:literal, $bindings:literal, $kernel:literal) => {
+        concat!(
+            include_str!("../shaders/pass_completion.wgsl"),
+            include_str!(concat!("../shaders/", $height)),
+            $bindings,
+            include_str!(concat!("../shaders/", $kernel))
+        )
+    };
+}
+
+/// Predictor of a run without turbulence.
+pub(crate) const PREDICTOR_SHADER: &str = stage_source!(
+    "mean_wind_height.wgsl",
+    "const PARAMS_BINDING: u32 = 8u;\n",
+    "advection_predictor_query.wgsl"
+);
+/// Corrector of a run without turbulence.
+pub(crate) const CORRECTOR_SHADER: &str = stage_source!(
+    "mean_wind_height.wgsl",
+    "const PARAMS_BINDING: u32 = 7u;\n",
+    "advection_corrector.wgsl"
+);
+
+/// The two Petterssen stages for a run with turbulence and canonical wind (#643).
+///
+/// They differ from those of a deterministic run only in the height of a particle above the boundary
+/// layer (`above_layer_height.wgsl`), for which they read one more buffer. The turbulence owns them,
+/// so a deterministic run has neither the pipelines nor the binding.
+pub(crate) struct AboveLayerStages {
+    predictor: QueryPass,
+    corrector: QueryPass,
+}
+
+impl AboveLayerStages {
+    /// # Errors
+    /// Returns every device error of the pipelines.
+    pub(crate) fn new(ctx: &GpuContext) -> Result<Self, MeteorologyCompositionError> {
+        with_device_errors(ctx, || Self {
+            predictor: QueryPass::new(
+                ctx,
+                "Petterssen predictor query with turbulence above the layer",
+                &stage_rule(stage_source!(
+                    "above_layer_height.wgsl",
+                    "const PBL_SAMPLES_BINDING: u32 = 8u;\nconst PARAMS_BINDING: u32 = 9u;\n",
+                    "advection_predictor_query.wgsl"
+                )),
+                &[true, true, false, false, true, true, false, false, true],
+            ),
+            corrector: QueryPass::new(
+                ctx,
+                "Petterssen corrector with turbulence above the layer",
+                &stage_rule(stage_source!(
+                    "above_layer_height.wgsl",
+                    "const PBL_SAMPLES_BINDING: u32 = 7u;\nconst PARAMS_BINDING: u32 = 8u;\n",
+                    "advection_corrector.wgsl"
+                )),
+                &[false, true, false, true, true, false, false, true],
+            ),
+        })
+    }
+}
+
+/// Stages and boundary-layer samples of a step with turbulence, which the transport borrows.
+#[derive(Clone, Copy)]
+pub(crate) struct AboveLayerTransport<'a> {
+    pub(crate) stages: &'a AboveLayerStages,
+    pub(crate) pbl_samples: &'a wgpu::Buffer,
+}
+
+/// Buffers of a stage in the order of its bindings.
+fn stage_buffers<'a>(
+    mut storage: Vec<&'a wgpu::Buffer>,
+    above_layer: Option<AboveLayerTransport<'a>>,
+    params: &'a wgpu::Buffer,
+) -> Vec<&'a wgpu::Buffer> {
+    storage.extend(above_layer.map(|above| above.pbl_samples));
+    storage.push(params);
+    storage
+}
+
+// Text of `above_layer_height.wgsl` that the next stages replace, for a run with a wrong rule:
+// (old, new). Two stages are built, so the test clears it.
+#[cfg(test)]
+thread_local! {
+    pub(crate) static TEST_HEIGHT_RULE: std::cell::Cell<Option<(&'static str, &'static str)>> =
+        const { std::cell::Cell::new(None) };
+}
+
+fn stage_rule(source: &'static str) -> std::borrow::Cow<'static, str> {
+    #[cfg(test)]
+    if let Some((from, to)) = TEST_HEIGHT_RULE.get() {
+        assert_eq!(source.matches(from).count(), 1, "{from}");
+        return source.replace(from, to).into();
+    }
+    source.into()
+}
+
 /// Wind sampler and its Petterssen consumers, all on the resident layout/pipeline helper.
 pub(crate) struct ResidentAdvectionKernels {
     /// `None` on an adapter that cannot bind the vector; canonical transport then rejects,
@@ -333,19 +432,13 @@ impl ResidentAdvectionKernels {
             predictor: QueryPass::new(
                 ctx,
                 "Petterssen predictor query",
-                concat!(
-                    include_str!("../shaders/pass_completion.wgsl"),
-                    include_str!("../shaders/advection_predictor_query.wgsl")
-                ),
+                PREDICTOR_SHADER,
                 &[true, true, false, false, true, true, false, false],
             ),
             corrector: QueryPass::new(
                 ctx,
                 "Petterssen corrector",
-                concat!(
-                    include_str!("../shaders/pass_completion.wgsl"),
-                    include_str!("../shaders/advection_corrector.wgsl")
-                ),
+                CORRECTOR_SHADER,
                 &[false, true, false, true, true, false, false],
             ),
             guard: QueryPass::new(
@@ -721,6 +814,9 @@ impl ResidentAdvectionStep {
     /// The particles change in place, so a failed step cannot be undone. The device then ends all
     /// trajectories, and the run status refuses every later step of the run (#511). A caller that
     /// needs the state before a failed step must keep its own copy, as the backward driver does.
+    ///
+    /// `above_layer` is present exactly in a step with turbulence. Its samples must be those of this
+    /// step, recorded before in the same encoder.
     #[allow(clippy::too_many_arguments)]
     pub(crate) fn encode(
         ctx: &GpuContext,
@@ -739,8 +835,13 @@ impl ResidentAdvectionStep {
         scale: VelocityToGridScale,
         x_scaling: ForwardXDisplacementScaling,
         kernels: &ResidentAdvectionKernels,
+        above_layer: Option<AboveLayerTransport<'_>>,
         encoder: &mut wgpu::CommandEncoder,
     ) -> Result<Self, MeteorologyCompositionError> {
+        let [predictor, corrector] = above_layer.map_or(
+            [&kernels.predictor, &kernels.corrector],
+            |AboveLayerTransport { stages, .. }| [&stages.predictor, &stages.corrector],
+        );
         let sampler = kernels
             .sampling
             .as_ref()
@@ -794,19 +895,19 @@ impl ResidentAdvectionStep {
             if stage == 0 {
                 sampler.encode_particle_queries(ctx, particles, &sampling, encoder);
             } else {
-                kernels.predictor.encode(
+                let storage = vec![
+                    &particles.particle_buffer,
+                    values,
+                    &result.status,
+                    queries,
+                    heights,
+                    target_status,
+                    predictor_state,
+                    &result.retirement_records,
+                ];
+                predictor.encode(
                     ctx,
-                    &[
-                        &particles.particle_buffer,
-                        values,
-                        &result.status,
-                        queries,
-                        heights,
-                        target_status,
-                        predictor_state,
-                        &result.retirement_records,
-                        &result.params,
-                    ],
+                    &stage_buffers(storage, above_layer, &result.params),
                     CountedPass::Predictor.invocations(capacity),
                     encoder,
                 );
@@ -844,18 +945,18 @@ impl ResidentAdvectionStep {
             fault.encode(ctx, particles, predictor_state, capacity, active, encoder);
         }
         // The corrector consumes the same-lane placed predictor directly from device memory.
-        kernels.corrector.encode(
+        let storage = vec![
+            &particles.particle_buffer,
+            values,
+            &result.status,
+            heights,
+            target_status,
+            predictor_state,
+            &result.retirement_records,
+        ];
+        corrector.encode(
             ctx,
-            &[
-                &particles.particle_buffer,
-                values,
-                &result.status,
-                heights,
-                target_status,
-                predictor_state,
-                &result.retirement_records,
-                &result.params,
-            ],
+            &stage_buffers(storage, above_layer, &result.params),
             CountedPass::Corrector.invocations(capacity),
             encoder,
         );

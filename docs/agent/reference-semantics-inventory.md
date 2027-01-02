@@ -53,9 +53,10 @@ Line numbers are the start of the 11.2 routine. "Bound" means M1 source binding,
 | **Release** `initialise_mod::releaseparticles` 68, `readoptions_mod` | `release/{allocation,legacy,spec,injection}.rs`; `release/mod.rs` bound | Good, 11.1 lines | Release-instant rule documented | ANNOTATE (anchors only), DEFER `mod.rs` |
 | **PBL** `getfields_mod::{calcpar 879, obukhov 1391, richardson 1459, scalev 1703}` | `pbl_diagnostics.wgsl`, `gpu/pbl.rs`, `io/pbl_params.rs`, `pbl/mod.rs` | 10.4 names, no lines | Flux sign, dry instead of virtual temperature, no excess-temperature iteration, fallback mixing height instead of Richardson on the GPU, floors; none stated at the site | ANNOTATE; science #62/#63/#113 |
 | **PBL, canonical weather** `getfields_mod::{calcpar 879, obukhov 1391, richardson 1459}`, `interpol_mod::interpol_pbl` | `native_column.wgsl` + `pbl_derivation.wgsl`, `surface_stress_fill.wgsl`, `pbl_particle_sample.wgsl` | At the site, 11.2 lines | No orography excess | Added with M3 (#113, #667). The row above now covers host fields only |
-| **Tropopause** search in `getfields_mod::calcpar` | `tropopause_height.wgsl` | At the site, 11.2 lines | Missing column is reported (#737) | Added with M3 (#651). No consumer before #643 |
+| **Tropopause** search in `getfields_mod::calcpar` | `tropopause_height.wgsl` | At the site, 11.2 lines | Missing column is reported (#737) | Added with M3 (#651). Consumer: the row below |
+| **Turbulence above the layer** `turbulence_mod::turbulence_above_pbl 187`, `advance_mod::adv_above_pbl 351` | `above_layer_turbulence.wgsl` (velocities, column), `above_layer_height.wgsl` (heights of both stages) | At the site, 11.2 lines | One step for each interval; none in the rest of an interval after an exit (#630) | Added with M3 (#643) |
 | **Turbulence** `turbulence_mod::{turbulence_pbl 24, hanna 265, hanna_short 525}` | `langevin_fused.wgsl` (production), `hanna_params.wgsl` + `langevin.wgsl` (validation, backward), `physics/{hanna,langevin}.rs` | 10.x names; two science documents contradict the code | See [pilot](#pilot-turbulence) | ANNOTATE + REORGANIZE: **pilot** |
-| `turbulence_mod::{hanna1 386, turbulence_above_pbl 187, turbulence_mesoscale 229}` | None | Documentation claims an above-PBL scheme | Not implemented | Correct the claim; science #62/#63 |
+| `turbulence_mod::{hanna1 386, turbulence_mesoscale 229}` | None | None | Not implemented | Science #63 |
 | **CBL** `cbl_mod::{cbl 13, reinit_particle 237}` | `physics/cbl.rs`, `gpu/cbl.rs`, `cbl.wgsl` | 10.x names | Standalone, not composed | ANNOTATE status and names; science #63 |
 | **Dry deposition** `drydepo_mod::{drydepo_probability 827, drydepo_massloss 324, getvdep 867, partdep 1236, getrb 1437}` | `dry_deposition.wgsl`, `gpu/deposition.rs`, `physics/deposition.rs` | 10.x names | One factor per step instead of accumulation over PBL substeps; `getrb` differs (Prandtl number 0.72, exponent 0.67, inverse meaning of `reldiff`) | ANNOTATE; science #36/#37 |
 | **Wet deposition** `wetdepo_mod::{wetdepo 17, get_wetscav 204}` | `wet_deposition.wgsl`, `gpu/wet_deposition.rs`, `physics/wet_scavenging.rs` | 10.x names | **CPU rates are the 10.x scheme**, see below | ANNOTATE; science #33/#34 |
@@ -87,7 +88,7 @@ Line numbers are the start of the 11.2 routine. "Bound" means M1 source binding,
   original: the sign is carried (#640), and one reflection at the ground or at `h` follows the
   `mod(delz, h)` reduction (#641). The model top applies after the turbulence (#644). A particle
   above `h`, from the start of the step or after its mean displacement, leaves the layer and keeps its turbulent
-  state (#642; owner of the rule: `turbulence_lane_inputs.wgsl`). It has no turbulence there yet (#643). Classified and measured
+  state (#642; owner of the rule: `turbulence_lane_inputs.wgsl`). Its turbulence there follows the original (#643). Classified and measured
   in the [#62 report](../research/pbl-vertical-boundaries-62.md); #62 owns the production change.
 - `src/io/pbl_oracle.rs` and `tests/integration/pbl_vertical_parity.rs`, named in #62 and #63, do
   not exist at this baseline.

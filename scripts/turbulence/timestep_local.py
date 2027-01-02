@@ -141,7 +141,7 @@ def record(view_path, runs):
 
 
 DEVICES = {"warp": ("dx12", "cpu"), "mx150": ("vulkan", "discrete_gpu")}
-COMPARISONS = ("original", "production", "wrong-rules")
+COMPARISONS = ("original", "pair-order", "production", "wrong-rules")
 EXCHANGES = ("pair", "vertical_wind", "second_wind", "ground")
 # A wrong rule has to miss by more than this multiple of a bound.
 REJECTION = 10.0
@@ -177,6 +177,16 @@ def check_device(name, reports, registration, counts):
         require(compared[quantity] == intervals + steps, f"{name}: missing rows for {quantity}")
     require(compared["height of a local step"] == steps - counts["with_steps"], f"{name}: missing heights")
     require(accepted(original), f"{name}: the comparison with the original is not met")
+    order = reports["pair-order"]["result"]
+    ids = sorted(arm["id"] for arm in registration["arms"])
+    for name_of_order, arms in order.items():
+        require(sorted(arms) == ids, f"{name}: missing arms for {name_of_order}")
+        require(sum(arm["intervals"] for arm in arms.values()) == counts["with_steps"],
+                f"{name}: missing intervals for {name_of_order}")
+    require(all(arm["met"] == arm["intervals"] for arm in order["new_pair"].values()),
+            f"{name}: the displacement with the new pair is not that of the original")
+    require(all(arm["met"] < arm["intervals"] for arm in order["pair_before"].values()),
+            f"{name}: the pair before the step makes no difference")
     production = reports["production"]["result"]
     require(accepted(production["exchanged"]), f"{name}: four rules are not the whole difference from production")
     require(sorted(production["without"]) == sorted(EXCHANGES), f"{name}: another set of exchanged rules")

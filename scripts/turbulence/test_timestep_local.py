@@ -64,6 +64,9 @@ class TimestepLocal(unittest.TestCase):
              "comparison with the original"),
             ("missing row", lambda r: r["original"]["result"]["quantities"]["height"].update(compared=863), "863 of"),
             ("broken rule", lambda r: r["original"]["result"].update(broken_exact_rules=1), "with the original"),
+            ("other order", lambda r: r["pair-order"]["result"]["new_pair"]["C"].update(met=1), "with the new pair"),
+            ("order without effect", lambda r: r["pair-order"]["result"].update(
+                pair_before=r["pair-order"]["result"]["new_pair"]), "before the step makes no difference"),
             ("unexplained rest", lambda r: r["production"]["result"]["exchanged"].update(broken_exact_rules=1),
              "whole difference"),
             ("rule without effect", lambda r: r["production"]["result"]["without"].update(

@@ -91,6 +91,20 @@ watchdog of Windows and from the 11 storage buffers of a stage. Nothing has to b
 **Random numbers.** Process `4 * 2^64` of the [logical address](../logical-particle-identity.md), with arm, interval, local step and logical identity; the formula is in the registration. The term of the arm is necessary because the corpus
 gives all arms of a case the same key, and the comparison treats them as independent. Slot, cohort and partition have no influence.
 
+## Which pair moves the particle
+
+This order is an open obligation of #630 for production: in the registered comparison of [#650](https://github.com/Grodahn/flexpart-gpu/pull/855) the horizontal displacement of production met the original in 0 of 144 steps in the layer.
+
+| | 11.2 | Loop of the arms | Production |
+| --- | --- | --- | --- |
+| New pair | `turbulence_pbl` in step 3, before the sums (`advance_mod.f90:552-612`) | Production kernel, a pass before the sums (`encode_turbulence`, then stage Advance of `diagnostic_local_steps.wgsl`) | Production kernel, **after** the transport |
+| Displacement of a local step | New pair times `dt`, added along and across | The same, from the state that the kernel has just written | Pair at the start of the step times 300 s, in the predictor |
+| Turn into the grid | Once, with the summed mean displacement (273) | The same | With the mean wind of the start |
+| First step after a release | The released pair is only the memory of the first new pair | The same | The released pair moves the particle |
+
+So the loop follows 11.2. The test `test_local_steps_move_with_the_new_pair` counts it with the registered bound of the displacement in all intervals that start in the layer, once with this order and once with the
+pair before each local step. The rule was written before its first run: the first has to meet the bound in all intervals, the second has to miss it in every arm.
+
 ## Differences between production and 11.2
 
 They are known rules of production and **not changed** here. The arm `Baseline` (300 s, four substeps) follows 11.2 and therefore does not equal production.

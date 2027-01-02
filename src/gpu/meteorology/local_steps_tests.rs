@@ -919,6 +919,61 @@ fn test_local_steps_reject_the_wrong_rules() {
     assert_eq!(missed, [""; 0], "rules without a rejection");
 }
 
+/// The pair that moves a particle horizontally, in every interval that starts in the layer: the original
+/// has the pair that the local step has just made (`advance_mod.f90:609-612`), production the one before.
+///
+/// It counts intervals with the registered bound of the displacement. The order of 11.2 has to meet it in
+/// all of them, and the order of production has to miss it in every arm.
+#[test]
+#[ignore = "minutes on a required adapter; stored reports: timestep_local.py check"]
+fn test_local_steps_move_with_the_new_pair() {
+    let rows = local_rows();
+    let mut report = serde_json::Map::new();
+    let mut adapter = None;
+    for (order, rules) in [
+        ("new_pair", Vec::new()),
+        ("pair_before", PAIR_BEFORE.into()),
+    ] {
+        let mut counts = [[0_u32; 2]; LOCAL_STEP_ARMS.len()];
+        for case in &local_cases() {
+            let mut plan = LocalPlan::new(case, &LOCAL_STEP_ARMS);
+            plan.rules.clone_from(&rules);
+            let run = run_local(&plan, &rows).unwrap();
+            for ((arm, intervals), [met, all]) in
+                LOCAL_STEP_ARMS.iter().zip(&run.intervals).zip(&mut counts)
+            {
+                for index in 0..CALLS * LANES {
+                    let (call, lane) = (index / LANES, index % LANES);
+                    let interval = &intervals[call];
+                    if interval.records[lane].layer_steps == 0 {
+                        continue;
+                    }
+                    let start = match call {
+                        0 => case.lanes[lane].start,
+                        _ => rows[&(case.name, arm.id, lane, call - 1, 0)].place,
+                    };
+                    let end = rows[&(case.name, arm.id, lane, call, 0)].place;
+                    let found = [&interval.start[lane], &interval.end[lane]].map(Place::of);
+                    let mut movement = LocalFindings::default();
+                    movement.movement("", found, [start, end]);
+                    *all += 1;
+                    *met += u32::from(movement.is_accepted());
+                }
+            }
+            adapter = Some(run.adapter);
+        }
+        let of_arm = |(arm, [met, all]): (&LocalStepArm, &[u32; 2])| {
+            println!("LOCAL-STEPS-630 {order} {}: {met} of {all} met", arm.id);
+            (arm.id.to_owned(), json!({"intervals": all, "met": met}))
+        };
+        let arms = LOCAL_STEP_ARMS.iter().zip(&counts).map(of_arm);
+        report.insert(order.into(), arms.collect::<serde_json::Map<_, _>>().into());
+        let is_expected = |[met, all]: &[u32; 2]| (met == all) == (order == "new_pair");
+        assert!(counts.iter().all(is_expected), "{order}: {counts:?}");
+    }
+    write_local_report("pair-order", &adapter.unwrap(), &report.into());
+}
+
 /// Production instead of 11.2, as the four named rules of the registration. They hold for one local step.
 fn production_rules(without: Option<&str>) -> Vec<(&'static str, &'static str)> {
     let has = |name| without != Some(name);

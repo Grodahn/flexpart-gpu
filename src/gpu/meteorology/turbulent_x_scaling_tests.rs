@@ -467,6 +467,7 @@ fn evidence(ctx: &GpuContext, deviations: &Deviations) -> GpuCalculationEvidence
             implementation: "ForwardTimeLoopDriver Standard StageLocalLatitude",
             shaders: concat!(
                 include_str!("../../shaders/advection_predictor_query.wgsl"),
+                include_str!("../../shaders/above_layer_height.wgsl"),
                 include_str!("../../shaders/advection_corrector.wgsl")
             ),
             table: TABLE,

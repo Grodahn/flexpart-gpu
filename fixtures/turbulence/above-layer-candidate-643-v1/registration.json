@@ -1,0 +1,38 @@
+{
+ "schema": "flexpart-gpu.above-layer-candidate-registration.v1",
+ "issue": 643,
+ "statement": "Declared before the first candidate value. It fixes the random number address, the distribution and the comparisons of the production step above the boundary layer. Bounds and wrong rules of the original rows are those of fixtures/turbulence/above-pbl-643-v1/registration.json and stay unchanged.",
+ "random_numbers": {
+  "addressing": "logical_population_v1",
+  "process": "AboveLayerTurbulence",
+  "domain_offset": "3 * 2^64",
+  "counter": "base counter of the run + 3 * 2^64 + step * N + logical index",
+  "key": "the key of the run",
+  "blocks_per_particle_and_step": 1,
+  "words": {"first": "first number of limited_normals(word 0, word 1)", "second": "second number of limited_normals(word 0, word 1)", "third": "first number of limited_normals(word 2, word 3)"},
+  "use": "ux = first, vy = second, wp = third; in the stratosphere wp = first, as the original takes the next number of its table there",
+  "distribution": "limited_normals of src/shaders/langevin_update.wgsl (#739): each number limited to -3 and 3",
+  "capacity": "step <= 2^32 - 1 and N <= 2^31, so step * N + index < 2^63. The process stays inside its own 2^64 offsets, next to transport [0, 2^64), release positions at 2^64 and release turbulence at 2 * 2^64. The map is injective modulo 2^128.",
+  "drawn": "Every particle that starts a step above the layer. The address does not depend on the substeps of the layer and reuses no block of them.",
+  "without_logical_population": "Diagnostic buffers use the particle slot and the capacity in place of index and N.",
+  "local_steps": "The original makes at most one step above the layer in an interval (advance_mod.f90:226-234), so #630 needs no second block for the same interval. If one is ever needed, it takes a further process offset."
+ },
+ "column": "trunc(f32(cell) + fraction) in x and y, limited to the grid: the binary32 position of interpol_mod.f90:142-147. Analysis: the one at or before the step start in the direction of integration, [0] forward and [1] backward.",
+ "refusal": "A particle that starts above the layer ends the run if the run has no tropopause, if the column has not status 2, or if its height is not finite. A particle in the layer does not read the column.",
+ "original_rows": {
+  "R": "All 576 rows in the production gate with the prescribed numbers.",
+  "S": "All 40 rows in the production driver of their direction.",
+  "E": "Every interval of every arm that starts above the layer: one step of the production driver from the original state before it, with the numbers of the original. Arm F300 also as complete excursions from the first state, with carried candidate state."
+ },
+ "production_draw": {
+  "exact": "Velocities of the production gate equal the formula with host Philox numbers at the address above, within the velocity rules of the original registration.",
+  "statistics": {
+   "key": [3737180555, 305419896], "particles": 65536, "step": 7,
+   "quantities": "first, second and third number recovered from the velocities of the gate; the three products of two of them; the products with the first two transport numbers of the same particle and step",
+   "expected_variance": "1 - 2 * 3 * phi(3) + 2 * (9 - 1) * (1 - Phi(3)), the variance of a normal number limited to 3 standard deviations",
+   "rule": "|mean|, |second moment - expected variance| and |product mean| are at most 5 standard errors, with the standard errors estimated from the sample"
+  }
+ },
+ "additional_wrong_rules": ["nearest-column", "other-analysis", "ignored-status", "reused-transport-draw", "overwritten-state", "no-ground-rule", "turned-noise", "unmirrored-noise"],
+ "deterministic_mode": "Same bits, dispatches, bindings and memory plan as revision 5833305b."
+}

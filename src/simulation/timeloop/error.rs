@@ -67,12 +67,13 @@ pub enum TimeLoopError {
     MassLedgerRejected { code: u32, step: u32, lane: u32 },
     /// The device refused a step that initialized a turbulent release (#650).
     ///
-    /// Most likely a particle was released above the mixing height, which needs #643. The device does
-    /// not tell this from another refusal of the same step without a lane.
+    /// Most likely a particle was released above the mixing height. Its initial velocity is the open part
+    /// of #643. The device does not tell this from another refusal of the same step without a lane.
     #[error(
         "forward step {step} refused (mass ledger code 1, no lane). It initialized a turbulent release: \
          a release above the mixing height is not supported (#643). The same refusal follows from an \
-         invalid boundary-layer value, release position or turbulent state in this step"
+         invalid boundary-layer value, release position or turbulent state, from a particle above the \
+         boundary layer without a tropopause, and from a failed transport stage in this step"
     )]
     TurbulentReleaseStepRejected { step: u32 },
     /// An error after the submission of a production step, or its refusal by the device.

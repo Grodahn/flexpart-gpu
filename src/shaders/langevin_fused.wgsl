@@ -163,7 +163,7 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(num_workgroups) 
         return;
     }
 
-    restore_pair(particle_id, params.pair_stride, params.gate_workgroups);
+    restore_velocities(particle_id, params.pair_stride, params.gate_workgroups);
     var particle = particles[particle_id];
     if ((particle.flags & FLAG_ACTIVE) == 0u) {
         return;
@@ -176,7 +176,7 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(num_workgroups) 
         refuse_step(params.fatal_word);
         return;
     }
-    // Nothing changes above the layer (#642, #643). Random numbers have fixed addresses, so no other
+    // The state of the layer does not change above it (#642, #643). Random numbers have fixed addresses, so no other
     // particle gets different ones.
     if (!is_in_layer(particle_id, particle.pos_z)) { return; }
     let sampled = pbl_samples[particle_id];

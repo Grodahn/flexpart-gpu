@@ -1000,6 +1000,17 @@
    "comparison": "Rows, bounds and wrong rules in registration.json. amendment-1.json records the registered comparison that failed, its cause and the replacement. The original rows are in the two other fixtures."
   },
   {
+   "id": "PHYS-ABOVE-LAYER-CANDIDATE-643",
+   "title": "Registered comparison of the GPU step above the boundary layer with the original rows of #643",
+   "kind": "paired_candidate_evidence",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "fixtures/turbulence/above-layer-candidate-643-v1/"
+   ],
+   "sha256": "1094c3548173d65158c89007dc08d92bacae943e5d43db5f5762fee32b46c040",
+   "comparison": "Random address, columns, refusals, rows, bounds and wrong rules in registration.json. The original rows are in the fixture of PHYS-ABOVE-PBL-643."
+  },
+  {
    "id": "MET-TROPOPAUSE-651",
    "title": "Thermal tropopause height of calcpar on FLEXPART 11.2",
    "kind": "direct_routine_oracle",

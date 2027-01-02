@@ -420,6 +420,12 @@ impl SharedHeightDensityPreparer {
 }
 
 impl PreparedSharedHeightDensity {
+    /// The uploaded columns, to build another field of the same analysis in a test.
+    #[cfg(test)]
+    pub(crate) const fn test_source(&self) -> &SharedHeightDensitySource {
+        &self.source
+    }
+
     /// Physical contract with the identities of input, geometry and target.
     #[must_use]
     pub fn metadata(&self) -> PreparedSharedHeightDensityMetadata<'_> {

@@ -319,7 +319,8 @@ fn with_fluxes(mut snapshot: Snapshot) -> Snapshot {
     snapshot
 }
 
-/// Density, PBL grids and tropopause read one upload, and none of them changes another.
+/// Density, PBL grids and tropopause read one upload, and none of them changes another. The request for
+/// the PBL grids includes the tropopause, because turbulence needs both (#643).
 #[test]
 fn test_density_pbl_and_tropopause_share_one_upload() {
     let ctx = context();
@@ -362,8 +363,9 @@ fn test_density_pbl_and_tropopause_share_one_upload() {
     assert!(all.1.is_some() && all.1 == density.1, "density");
     assert!(all.2.is_some() && all.2 == pbl.2, "PBL grids");
     assert!(all.3.is_some() && all.3 == tropopause.3, "tropopause");
-    assert_eq!(all.3.unwrap().0, expected(&group));
-    let added = [density.4, pbl.4, tropopause.4].map(|bytes| bytes - plain.4);
+    assert_eq!(all.3.as_ref().unwrap().0, expected(&group));
+    assert!(pbl.3 == tropopause.3, "tropopause of the PBL request");
+    let added = [density.4, pbl.4].map(|bytes| bytes - plain.4);
     assert_eq!(all.4 - plain.4, added.iter().sum::<u64>());
 }
 

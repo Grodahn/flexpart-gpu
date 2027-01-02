@@ -33,7 +33,7 @@ Kernels: P = `advection_predictor_query.wgsl`, C = `advection_corrector.wgsl` (b
 | Several local steps | The displacements are summed and converted once (609-612) | here | One step | **no**, #630 |
 | When the correction runs | Only if the next proposal equals LSYNCTIME (299). In the layer CTL usually gives less | here | C always runs | **no**, #630 |
 | Height of the second wind | After the turbulent displacement of this interval (706) | here | P asks for the height with the mean vertical wind only | **no**, #630 |
-| Above the layer | `ux`, `vy` of `adv_above_pbl:431-432` are added in the grid frame | [#643](above-pbl-references-643.md) | No such step | **no**, #643 |
+| Above the layer | `ux`, `vy` of `adv_above_pbl:431-432` are added in the grid frame | [#643](above-pbl-references-643.md) | The gate gives `ux`, `vy` without a turn, P adds them to the wind | **yes**, [#643](above-layer-transport-643.md) |
 | Near a pole | Only on a grid that contains the pole (`nglobal`, `sglobal`) and beyond `switchnorthg`, `switchsouthg`: polar stereographic step (796-824), then a reflection over the pole (842-856). A regional grid always uses `1/cos` | source; 75 degrees on a regional grid here | The stage-local mode refuses polar and periodic grids | not needed here |
 
 #7 owns the horizontal turbulence. #630 owns the [composition of the step](pbl-vertical-boundaries-62.md#model-top-adopted-644). The consequences

@@ -1,4 +1,6 @@
 // Petterssen (1940): x_predict = x_current + dt * (canonical mean wind + horizontal turbulence).
+// The prepended file owns the height: `mean_wind_height.wgsl`, or `above_layer_height.wgsl` in a run
+// with turbulence. The host gives PARAMS_BINDING, the first binding behind the storage buffers.
 // Sampling belongs exclusively to #87/#88/#89. Particle scientific state is read-only.
 // advance_mod.f90:879,893: params.top_margin_m is the original f32 100*(nxmax/3.e5), evaluated
 // once on the host because WGSL division is not correctly rounded and may be contracted.
@@ -31,7 +33,7 @@ struct Params { capacity: u32, active_count: u32, nx: u32, ny: u32,
 // 1-5 carry the placed split X/Y and the owner (lane ^ record_tag); 6-8 retain this stage's X-scale operands.
 @group(0) @binding(6) var<storage, read_write> predictor_state: array<u32>;
 @group(0) @binding(7) var<storage, read_write> stops: array<u32>;
-@group(0) @binding(8) var<uniform> params: Params;
+@group(0) @binding(PARAMS_BINDING) var<uniform> params: Params;
 fn finite(v: f32) -> bool { return (bitcast<u32>(v) & 0x7f800000u) != 0x7f800000u; }
 const NAN_BITS: u32 = 0x7fc00000u;
 const MAX_LATITUDE_OPERAND_RAD: f32 = 1.5707963;
@@ -128,9 +130,8 @@ fn predict(lane: u32) {
         dx = (u * params.dt) * x_scale.z;
     }
     let dy = v * params.y_scale * params.dt;
-    let dz = w * params.dt;
     let top = target_heights[params.target_levels - 1u];
-    let predicted_z = p.pos_z + dz;
+    let predicted_z = predicted_height(lane, p.pos_z, w);
     // advance_mod.f90:889-893: one correctly rounded f32 subtraction from the device endpoint.
     let placed_z = top - params.top_margin_m;
     if (!finite(dx) || !finite(dy) || !finite(predicted_z) || target_status[0] != 2u

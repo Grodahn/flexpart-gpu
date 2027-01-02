@@ -25,7 +25,7 @@ use anyhow::{anyhow, bail, ensure, Context, Result};
 use flexpart_gpu::{
     content_digest::sha256_hex,
     coords::GridDomain,
-    gpu::{GpuAdapterEvidence, GpuContext},
+    gpu::{GpuAdapterEvidence, GpuContext, ReleaseRandomState},
     io::{prepared_flex_extract::SurfaceFluxes, TimeBoundsBehavior},
     meteorology::HorizontalGrid,
     particles::Particle,
@@ -57,7 +57,9 @@ use std::{
 };
 
 mod height_request;
+mod release_ensemble;
 use height_request::HeightRequest;
+use release_ensemble::ReleaseEnsembles;
 
 /// Route name in the seed file. Consumers of the diagnostic route refuse it.
 const CANONICAL_PATH: &str = "canonical-forward-timestep";
@@ -111,6 +113,8 @@ pub(super) struct Request<'a> {
     pub(super) is_observed: bool,
     /// Heights to observe beside the registered ones.
     pub(super) height_request: Option<&'a Path>,
+    /// New folder for the release ensembles of an observed run (#744).
+    pub(super) release_ensembles: Option<&'a Path>,
 }
 
 /// Name of the receipt in the folder of the case.
@@ -525,6 +529,13 @@ fn particle_extent(observed: &Observed, last: &[Particle], grid: &HorizontalGrid
         "height_m": extent(heights.chain(last().map(|p| p.pos_z)))})
 }
 
+/// Number of released particles, and the hash of their turbulent velocities in the order of release.
+fn release_state(released: &[Particle]) -> Value {
+    let velocities = released.iter().map(|p| [p.turb_u, p.turb_v, p.turb_w]);
+    let velocities: Vec<u8> = velocities.flatten().flat_map(f32::to_le_bytes).collect();
+    json!({"count": released.len(), "turbulent_velocity_sha256": sha256_hex(&velocities)})
+}
+
 /// One document of `resolved-inputs-v1` for each step. They differ in the samples only.
 fn documents(
     observed: &Observed,
@@ -535,11 +546,6 @@ fn documents(
 ) -> Result<Vec<Value>> {
     let start = start.as_i64().context("start of the run")?;
     let weather = &observed.weather;
-    let velocities = observed
-        .released
-        .iter()
-        .map(|p| [p.turb_u, p.turb_v, p.turb_w]);
-    let velocities: Vec<u8> = velocities.flatten().flat_map(f32::to_le_bytes).collect();
     let domain = &request.manifest.domain;
     let base = json!({"schema": "flexpart-gpu.resolved-inputs.v1", "side": "candidate",
         "case_id": request.case_id, "case_sha256": text_sha256(request.case_text),
@@ -554,8 +560,7 @@ fn documents(
         "surface": ranges(&SURFACE, &weather.surface),
         "levels": ranges(&LEVELS, &weather.levels),
         "particles": particle_extent(observed, last, grid),
-        "release_state": {"count": observed.released.len(),
-            "turbulent_velocity_sha256": sha256_hex(&velocities)}});
+        "release_state": release_state(&observed.released)});
     observed
         .steps
         .iter()
@@ -634,6 +639,10 @@ pub(super) fn run(context: &ProcessContext, request: &Request<'_>) -> Result<Pat
     let added = request
         .height_request
         .map(HeightRequest::read)
+        .transpose()?;
+    let ensembles = request
+        .release_ensembles
+        .map(ReleaseEnsembles::prepare)
         .transpose()?;
     let admission = Admission::of(request)?;
     let grid = admission.source.grid().clone();
@@ -724,7 +733,23 @@ pub(super) fn run(context: &ProcessContext, request: &Request<'_>) -> Result<Pat
         receipt["ledger_sha256"] = json!(sha256_hex(&serde_json::to_vec(&outcome.ledger)?));
         receipt["philox_counters"] = json!(outcome.counters);
         receipt["observation"] = observation;
-        write(&folder, &files, &request.receipts.name(seed_index), receipt)?;
+        let receipt_name = request.receipts.name(seed_index);
+        let receipt_sha256 = write(&folder, &files, &receipt_name, receipt)?;
+        if let Some(ensembles) = &ensembles {
+            let observed = outcome.observed.as_ref().context("no observed release")?;
+            let config = &settings.config;
+            let random = ReleaseRandomState {
+                key: config.philox_key,
+                base_counter: config.initial_philox_counter,
+                vertical_substeps: config.langevin_vertical_substeps,
+            };
+            let mut identity = json!({"seed_index": seed_index, "run_receipt_sha256": receipt_sha256,
+                "release_state": release_state(&observed.released)});
+            for name in ["case_id", "case_sha256", "execution", "build", "adapter"] {
+                identity[name] = shared[name].clone();
+            }
+            ensembles.write(&ctx, random, &observed.released, &identity)?;
+        }
     }
     Ok(folder)
 }
@@ -743,12 +768,13 @@ fn observation_receipt(observed: &Observed, start: i64, added: Option<&HeightReq
 }
 
 /// Write the files, then the receipt with their hashes, so that an incomplete realization has none.
+/// Returns the hash of the receipt.
 fn write(
     folder: &Path,
     files: &[(PathBuf, Vec<u8>)],
     receipt_name: &str,
     mut receipt: Value,
-) -> Result<()> {
+) -> Result<String> {
     let mut hashes = Map::new();
     for (name, bytes) in files {
         let path = folder.join(name);
@@ -758,11 +784,9 @@ fn write(
         hashes.insert(name, json!(sha256_hex(bytes)));
     }
     receipt["files"] = Value::Object(hashes);
-    fs::write(
-        folder.join(receipt_name),
-        serde_json::to_vec_pretty(&receipt)?,
-    )
-    .with_context(|| receipt_name.to_string())
+    let receipt = serde_json::to_vec_pretty(&receipt)?;
+    fs::write(folder.join(receipt_name), &receipt).with_context(|| receipt_name.to_string())?;
+    Ok(sha256_hex(&receipt))
 }
 
 #[cfg(test)]

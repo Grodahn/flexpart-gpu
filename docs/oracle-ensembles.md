@@ -76,6 +76,8 @@ bound, and 20 of 21 fields are equivalent. The open one is `representation_diffe
 runs are those of the [#848 qualification](research/pbl-r2-oracle-seed-admission-848.md), byte for byte. Two members are no
 complete ensemble, so nothing was scored. A member takes about 9 s.
 
+With the records of [#744](research/release-records-744.md) all 21 fields are equivalent in 12 new pairs on the same two adapters.
+
 ## Artifacts
 
 All paths are below `$FLEXPART_DATA_ROOT/Target/corpus`.

@@ -11,6 +11,7 @@ from pathlib import Path
 import shutil
 import sys
 import unittest
+from unittest import mock
 
 sys.path[:0] = [str(Path(__file__).resolve().parents[1]), str(Path(__file__).resolve().parents[1] / "evaluate")]
 
@@ -33,7 +34,7 @@ def write_release(target, receipt, receipt_path, state, texts):
     """What ``corpus-run`` writes to ``target`` beside the run with this ``receipt``. ``texts``: registered and scored ensemble."""
     index = receipt["seed_index"]
     document = {"schema": "flexpart-gpu.corpus-release-ensembles.v1", "registration_sha256": seeded.text_sha256(seeded.REGISTRATION),
-                **{name: receipt[name] for name in scored.SHARED},
+                **{name: receipt[name] for name in ("case_id", "case_sha256", "seed_index", "execution", "build", "adapter")},
                 "run_receipt_sha256": field_evidence.text_sha256(receipt_path), "release_state": state,
                 "same_draw": {"particles": state["count"], "sigma_ratio_u_v": [0.5, 0.5], "largest_relative_gap": 1e-7},
                 "cells": 15, "releases_per_cell": 65536, "ensembles": {}}
@@ -221,6 +222,13 @@ class ScoredReleaseTest(pairs.PairTestCase):
         record["artifacts"][scored.ORIGINALS]["path"] = "other.json"
         self.record.write_text(json.dumps(record), encoding="utf-8")
         self.refuse(f"{scored.ORIGINALS} is not the registered file")
+        # The gate also checks the content of the registered file.
+        document = json.loads(seeded.DOCUMENT.read_bytes())
+        document["instrument"]["oracle_executable_sha256"] = "0" * 64
+        (self.folder / "other.json").write_text(json.dumps(document), encoding="utf-8")
+        self.bind(scored.ORIGINALS)
+        with mock.patch.dict(field_evidence.FIXED_PATHS, {scored.ORIGINALS: self.folder / "other.json"}):
+            self.refuse("another instrument_executable_sha256 than the admitted instrument")
 
 
 class SeededDocumentTest(unittest.TestCase):

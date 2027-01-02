@@ -16,6 +16,7 @@ import unittest
 import unittest.mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import canonical_route  # noqa: E402
 import field_evidence as checker  # noqa: E402
 import input_equivalence as gate  # noqa: E402
 from test_input_equivalence import verified_fixture  # noqa: E402
@@ -623,15 +624,60 @@ class SurfaceWindRuleTest(NamedRuleTest):
         self.refused(checker.VERTICAL, "not_demonstrated", "the original samples another u_m_s")
 
 
-class BoundReportTest(FieldEvidenceTest):
-    """The #53 binding covers the record, its artifacts and the scored pair."""
+class ScoredRunTest(FieldEvidenceTest):
+    """A scored pair whose record holds the receipt and the documents of all steps (#520)."""
+
+    STEPS = 12
+
+    def prepare_case(self):
+        """Another case than the constructed one, before anything is bound to it."""
 
     def setUp(self):
         super().setUp()
-        self.outputs = [self.world.root / "seed.json", self.world.root / "header"]
+        self.prepare_case()
+        # The constructed case differs from the registered one in its words, so the registration names this one here.
+        registered = canonical_route.registration()
+        registered["cases"][CASE]["case_sha256"] = checker.text_sha256(self.world.case_path)
+        patch = unittest.mock.patch.object(canonical_route, "registration", lambda root=ROOT: copy.deepcopy(registered))
+        patch.start()
+        self.addCleanup(patch.stop)
+        self.run_folder = self.world.root / f"run/{CASE}"
+        (self.run_folder / "resolved_inputs").mkdir(parents=True)
+        self.outputs = [self.world.root / f"scored/{CASE}/seed_000.json", self.world.root / "header"]
+        self.outputs[0].parent.mkdir(parents=True)
         for path in self.outputs:
             path.write_bytes(path.name.encode())
+        self.write_evidence()
         self.prepare()
+
+    def write_evidence(self, change_receipt=lambda receipt: None, change_step=lambda step, document: None):
+        """The canonical run that exported the inputs: one document for each step, the seed file and the receipt."""
+        entry = canonical_route.registration()["cases"][CASE]
+        document = load(self.world.root / "candidate_resolved.json")
+        files = {"seed_000.json": hashlib.sha256(b"seed_000.json").hexdigest()}
+        for step in range(self.STEPS):
+            current = copy.deepcopy(document)
+            change_step(step, current)
+            path = self.run_folder / f"resolved_inputs/step_{step:03}.json"
+            store(path, current)
+            files[path.relative_to(self.run_folder).as_posix()] = checker.text_sha256(path)
+        receipt = dict.fromkeys(canonical_route.RECEIPT_FIELDS) | {
+            "schema": "flexpart-gpu.corpus-canonical-run.v2", "case_id": CASE, "case_sha256": entry["case_sha256"], "seed_index": 0,
+            "execution_path": "canonical-forward-timestep", "execution": document["execution"],
+            "adapter": {"name": "test-adapter"},
+            "build": {"sources_sha256": "c" * 64, "profile": "release", "opt_level": "3", "target": "test", "features": ["eccodes"],
+                      "rustflags": "", "rustc": "rustc test"},
+            "route_registration_sha256": checker.text_sha256(canonical_route.REGISTRATION),
+            "dataset": {name: entry["dataset"][name] for name in ("id", "dataset_sha256")},
+            "integration": {"timestep_s": 300, "steps": self.STEPS, "vertical_substeps": 4}, "files": files}
+        change_receipt(receipt)
+        store(self.run_folder / "run.json", receipt)
+        self.receipt = receipt
+        record = load(self.world.record_path)
+        for name, path in (("candidate_resolved", self.run_folder / "resolved_inputs/step_000.json"),
+                           ("candidate_receipt", self.run_folder / "run.json")):
+            record["artifacts"][name] = {"path": path.relative_to(self.world.root).as_posix(), "sha256": checker.text_sha256(path)}
+        store(self.world.record_path, record)
 
     def prepare(self, **changes):
         """An execution pair whose inputs include the record; the executables are those of the evidence."""
@@ -639,7 +685,7 @@ class BoundReportTest(FieldEvidenceTest):
         self.manifest, self.selection = verified_fixture(
             self.world.folder, self.world.case_path, self.world.options, self.outputs[:1], self.outputs[1:],
             oracle_revision=oracle["pinned_commit"], field_evidence=self.world.record_path,
-            **{"oracle_executable": oracle["executable_sha256"], **changes})
+            **{"oracle_executable": oracle["executable_sha256"], "candidate_route": canonical_route.route_record(self.receipt), **changes})
 
     def evaluate(self, selection=None):
         return gate.evaluate_verified_case_file(self.world.case_path, self.world.options, self.manifest,
@@ -653,18 +699,39 @@ class BoundReportTest(FieldEvidenceTest):
             candidate_execution_id=selection["candidate_execution_id"],
             oracle_execution_id=selection["oracle_execution_id"], search_roots=[self.world.folder])
 
+    def details(self, report):
+        return {field["field_id"]: field["detail"] for field in report["fields"]}
+
+    def refuse(self, reason, field=checker.CANDIDATE):
+        """The scored pair gets no equivalence, and the named field says why."""
+        report = self.evaluate()
+        self.assertEqual(report["verdict"], gate.VERDICT_INTEGRITY_ERROR)
+        self.assertEqual(statuses(report)[field], "integrity_error")
+        self.assertIn(reason, self.details(report)[field])
+
+
+class BoundReportTest(ScoredRunTest):
+    """The #53 binding covers the record, its artifacts and the scored pair. The evidence is that of the scored run (#520)."""
+
     def test_bound_record_authorizes_and_is_checked_again(self):
         report = self.evaluate()
-        self.assertEqual(report["verdict"], gate.VERDICT_EQUIVALENT, report["fields"][0]["detail"])
+        self.assertEqual(report["verdict"], gate.VERDICT_EQUIVALENT, self.details(report))
+        self.assertIn("so do the documents of all 12 steps", self.details(report)[checker.VERTICAL])
         for role in ("candidate", "oracle"):
             labels = set(report["provenance_binding"][role]["artifacts"])
-            self.assertLessEqual({"field_evidence", "field_evidence.observation", "field_evidence.candidate_resolved"}, labels)
+            self.assertLessEqual({"field_evidence", "field_evidence.observation", "field_evidence.candidate_resolved",
+                                  "field_evidence.candidate_receipt", "field_evidence.step_011"}, labels)
+            self.assertNotIn("field_evidence.step_000", labels)
         self.assertEqual(self.require(report), report)
-        path = self.world.root / "candidate_resolved.json"
-        path.write_text(path.read_text(encoding="utf-8") + " ", encoding="utf-8", newline="\n")
-        self.assertEqual(self.evaluate()["verdict"], gate.VERDICT_INTEGRITY_ERROR)
-        with self.assertRaises(gate.InputEquivalenceError):
-            self.require(report)
+        for name in ("step_000", "step_007"):
+            path = self.run_folder / f"resolved_inputs/{name}.json"
+            before = path.read_text(encoding="utf-8")
+            path.write_text(before + " ", encoding="utf-8", newline="\n")
+            self.assertEqual(self.evaluate()["verdict"], gate.VERDICT_INTEGRITY_ERROR)
+            with self.assertRaises(gate.InputEquivalenceError):
+                self.require(report)
+            path.write_text(before, encoding="utf-8", newline="\n")
+        self.assertEqual(self.require(report), report)
 
     def test_record_outside_the_selection_is_refused(self):
         report = self.evaluate()
@@ -672,19 +739,103 @@ class BoundReportTest(FieldEvidenceTest):
         self.assertEqual(self.evaluate(without)["verdict"], gate.VERDICT_INTEGRITY_ERROR)
         with self.assertRaises(gate.InputEquivalenceError):
             self.require(report, without)
-        uncovered = copy.deepcopy(self.selection)
-        del uncovered["candidate_keys"]["field_evidence.candidate_resolved"]
-        self.assertEqual(self.evaluate(uncovered)["verdict"], gate.VERDICT_INTEGRITY_ERROR)
+        for label in ("candidate_resolved", "candidate_receipt", "step_003"):
+            uncovered = copy.deepcopy(self.selection)
+            del uncovered["candidate_keys"][f"field_evidence.{label}"]
+            self.assertEqual(self.evaluate(uncovered)["verdict"], gate.VERDICT_INTEGRITY_ERROR, label)
 
-    def test_evidence_of_another_execution_is_refused(self):
-        for change, field in (({"adapter": "other-adapter"}, checker.CANDIDATE),
-                              ({"oracle_executable": "c" * 64}, checker.ORACLE)):
-            with self.subTest(change=change):
-                self.prepare(**change)
+    def test_evidence_of_another_original_is_refused(self):
+        self.prepare(oracle_executable="c" * 64)
+        self.refuse("another original executable", checker.ORACLE)
+
+    def test_evidence_of_another_scored_run_is_refused(self):
+        route = canonical_route.route_record(self.receipt)
+        foreign = "the evidence belongs to another "
+        for changes, reason in (
+                ({"adapter": "other-adapter"}, foreign + "adapter"),
+                ({"revision": "def456"}, foreign + "revision"),
+                ({"candidate_executable": "b" * 64}, foreign + "executable"),
+                ({"seed_index": 1}, foreign + "realization"),
+                ({"seed_index": None}, "the scored run names no realization"),
+                ({"candidate_route": None}, "the scored run names no route"),
+                ({"candidate_route": route | {"execution_path": "legacy-diagnostic-timestep"}}, foreign + "execution path"),
+                ({"candidate_route": route | {"route_registration_sha256": "0"}}, foreign + "route registration sha256"),
+                ({"candidate_route": route | {"dataset": {"id": "pbl-neutral-005-r2-regional", "dataset_sha256": "0"}}}, foreign + "dataset"),
+                ({"candidate_route": route | {"build": route["build"] | {"sources_sha256": "0"}}}, foreign + "build"),
+                ({"candidate_route": route | {"integration": route["integration"] | {"timestep_s": 150, "steps": 24}}}, foreign + "integration"),
+                *(({"candidate_route": {key: value for key, value in route.items() if key != name}},
+                   f"the scored run names no {name.replace('_', ' ')}") for name in canonical_route.ROUTE_FIELDS)):
+            with self.subTest(reason=reason, changes=sorted(changes)):
+                self.prepare(**changes)
+                self.refuse(reason)
+
+    def test_evidence_of_another_result_is_refused(self):
+        self.outputs[0].write_bytes(b"another result")
+        self.prepare()
+        self.refuse("the evidence belongs to another result")
+        # The file of another realization is no result of this one.
+        self.outputs[0] = self.outputs[0].rename(self.outputs[0].with_name("seed_001.json"))
+        self.prepare()
+        self.refuse("the scored run names no result")
+
+    def test_evidence_of_another_run_than_registered_is_refused(self):
+        change = lambda name, value: lambda receipt: receipt.update({name: value})  # noqa: E731
+        def lacks(receipt):
+            del receipt["build"]
+        for receipt, reason in (
+                (change("schema", "flexpart-gpu.corpus-canonical-run.v1"), "names neither build nor integration"),
+                (lacks, "other fields: ['build']"),
+                (change("execution_path", "legacy-diagnostic-timestep"), "another route"),
+                (change("case_sha256", "0"), "another version of the case"),
+                (change("dataset", {"id": "pbl-stable-004-r2-regional", "dataset_sha256": "0"}), "another dataset"),
+                (change("route_registration_sha256", "0"), "another registration of the route"),
+                (change("integration", {"timestep_s": 150, "steps": 24, "vertical_substeps": 4}), "another integration than the case"),
+                (lambda receipt: receipt["build"].update(profile="debug"), "needs a release build"),
+                (change("seed_index", None), "the receipt names no realization"),
+                (lambda receipt: receipt["files"].pop("resolved_inputs/step_011.json"), "one document for each step")):
+            with self.subTest(reason=reason):
+                self.write_evidence()
+                self.prepare()
+                self.write_evidence(receipt)
+                found = checker.evaluate(self.world.record_path, self.world.case_path, self.world.options)
+                self.assertEqual(found[checker.VERTICAL][0], "integrity_error")
+                self.assertIn(reason, found[checker.VERTICAL][1])
+                # The bound report ends with the same reason before any field.
                 report = self.evaluate()
                 self.assertEqual(report["verdict"], gate.VERDICT_INTEGRITY_ERROR)
-                self.assertIn("provenance_binding", report)
-                self.assertEqual(statuses(report)[field], "integrity_error")
+                self.assertIn(reason, report["fields"][0]["detail"])
+
+    def test_scored_run_without_receipt_is_refused(self):
+        record = load(self.world.record_path)
+        del record["artifacts"]["candidate_receipt"]
+        store(self.world.record_path, record)
+        self.prepare()
+        self.refuse("a scored run needs the candidate_receipt")
+
+    def test_document_outside_the_run_of_the_receipt_is_refused(self):
+        record, path = load(self.world.record_path), self.world.root / "candidate_resolved.json"
+        record["artifacts"]["candidate_resolved"] = {"path": path.name, "sha256": checker.text_sha256(path)}
+        store(self.world.record_path, record)
+        self.prepare()
+        self.refuse("no document of the run")
+
+    def test_document_of_another_execution_than_the_receipt_is_refused(self):
+        self.write_evidence(lambda receipt: receipt.update(execution=receipt["execution"] | {"revision": "def456"}))
+        self.prepare(revision="def456")
+        self.refuse("candidate_resolved belongs to another execution than its receipt")
+
+    def test_every_step_has_to_be_equivalent(self):
+        """One step with another sample is enough, also if the record names the document of another step."""
+        def change(step, document):
+            if step == 7:
+                document["samples"][0]["air_density_kg_m3"] += 1.0
+        self.write_evidence(change_step=change)
+        self.prepare()
+        report = self.evaluate()
+        self.assertEqual(report["verdict"], gate.VERDICT_NOT_DEMONSTRATED)
+        self.assertEqual(statuses(report)[checker.VERTICAL], "not_demonstrated")
+        self.assertIn("step 7: ", self.details(report)[checker.VERTICAL])
+        self.assertEqual(statuses(report)[checker.DOMAIN], "equivalent")
 
 
 class CommittedRecordsTest(unittest.TestCase):

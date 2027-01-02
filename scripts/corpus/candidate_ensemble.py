@@ -4,11 +4,16 @@
 The #51 case manifest declares the Philox identities and their number. Every member is one
 ``corpus-run --seed-index`` process with its own new directory and #53 run manifest. This module
 resolves the members, starts them, verifies their receipts and writes one index. It derives no
-random number, holds no statistic and gives no scientific verdict. ``corpus-run`` still uses the
-legacy diagnostic timestep (#520); the index says so.
+random number, holds no statistic and gives no scientific verdict.
+
+The revised PBL cases run on the canonical production route only, and their index has version 2
+(#520, ``canonical_route.py``). The other cases still use the legacy diagnostic timestep, and the
+index says so. ``--evidence`` takes the input evidence of every member, which exists before the run:
+``FOLDER/seed_XXX/CASE.record.json`` (``trajectory_heights.py record``). A scored comparison needs it.
 
     python scripts/corpus/candidate_ensemble.py run --case WIND-UNI-002-FP112 --adapter hardware
     python scripts/corpus/candidate_ensemble.py run --case WIND-UNI-002-FP112 --adapter software --leading 2
+    python scripts/corpus/candidate_ensemble.py run --case PBL-STABLE-004-R2 --adapter hardware --evidence FOLDER
     python scripts/corpus/candidate_ensemble.py verify INDEX
     python scripts/corpus/candidate_ensemble.py characterize INDEX
     python scripts/corpus/candidate_ensemble.py compare INDEX REPEATED_INDEX
@@ -29,7 +34,7 @@ for entry in (ROOT / "scripts", ROOT / "scripts/evaluate"):
     if str(entry) not in sys.path:
         sys.path.insert(0, str(entry))
 
-from corpus import pbl_history  # noqa: E402
+from corpus import ensemble_evidence, field_evidence, pbl_history  # noqa: E402
 from corpus.audit_corpus_inputs import audit_reference_successor  # noqa: E402
 from corpus.ensemble_contract import (  # noqa: E402
     INDEX_NAME, RECEIPT_ERRORS, SCIENTIFIC_VERDICT, EnsembleError, check_index_document, corpus_root,
@@ -41,15 +46,15 @@ import io_corpus  # noqa: E402
 from oracle_reference import release_pin, resolve_reference  # noqa: E402
 from write_oracle_run_manifest import digest, provenance  # noqa: E402
 
-SCHEMA = {"id": "flexpart-gpu.candidate-ensemble-index", "version": 1}
-SCHEMA_PATH = "schemas/candidate-ensemble-index-v1.schema.json"
+canonical_route = field_evidence.canonical_route
+SCHEMA_ID = "flexpart-gpu.candidate-ensemble-index"
 CHARACTERIZATION_NAME = "characterization.json"
 EXECUTABLE = "corpus-run.exe" if os.name == "nt" else "corpus-run"
 # What a candidate-only receipt must state as missing: the original was not run.
 ORACLE_GAPS = {"executions.oracle", "oracle.executable_sha256"}
-# corpus-run names the route that it used. None of its routes is the canonical production step.
-# A runner that #520 migrates reports a new name, which needs its own reviewed entry here.
-EXECUTION_PATHS = {
+# corpus-run names the route that it used. These are not the canonical production step, whose name and
+# qualification the registration of the route holds.
+DIAGNOSTIC_PATHS = {
     "legacy-diagnostic-timestep": "DIAGNOSTIC_NOT_PRODUCTION_FULL_PHYSICS",
     "isolated-advection-kernel": "ISOLATED_KERNEL_NOT_PRODUCTION_FULL_PHYSICS",
 }
@@ -58,6 +63,7 @@ EVIDENCE = {SOFTWARE: "SOFTWARE_WGSL_NOT_HARDWARE_EVIDENCE", HARDWARE: "HARDWARE
 # src/gpu/adapter.rs reads these; a member sees only the values of the declared policy.
 SOFTWARE_VARIABLE, SOFTWARE_ALIAS, BACKEND_VARIABLE = (
     "FLEXPART_GPU_SOFTWARE", "WGPU_FORCE_FALLBACK_ADAPTER", "WGPU_BACKEND")
+EVIDENCE_FOLDER = ensemble_evidence.FOLDER
 # corpus-run writes these placeholders for a case without a random identity.
 NO_IDENTITY = {"philox_key": [0, 0], "philox_counter": [0, 0, 0, 0]}
 
@@ -88,11 +94,25 @@ def requested_members(document, leading=None):
     return selection, members
 
 
-def resolve_request(project, case_id, *, adapter_policy, build, leading=None):
+def index_version(request):
+    """A request with a route needs version 2 of the index."""
+    return 2 if "route" in request else 1
+
+
+def execution_paths(project, request):
+    """Routes that a member of this request may report, with what they qualify."""
+    if "route" in request:
+        route = canonical_route.registration(project)["route"]
+        return {route["execution_path"]: route["qualification"]}
+    return DIAGNOSTIC_PATHS
+
+
+def resolve_request(project, case_id, *, adapter_policy, build, leading=None, identity=None, evidence=None):
     """Derive the complete ensemble request from the registered case manifest.
 
     ``adapter_policy`` and ``build`` are declared by the caller before the first run and hold
-    for every member.
+    for every member. ``identity`` is what the program says about its build, and ``evidence`` names
+    the record of every member by hash. Both are for the canonical route only.
     """
     require(re.fullmatch(r"[A-Z0-9][A-Z0-9-]*", case_id) is not None, f"invalid case id: {case_id!r}")
     path = f"fixtures/corpus/cases/{case_id}.json"
@@ -104,35 +124,59 @@ def resolve_request(project, case_id, *, adapter_policy, build, leading=None):
     require(case["case_id"] == case_id and document["execution_profile"] == {
         **profile, "manifest_path": pin.manifest_path.relative_to(project).as_posix()},
         f"{case_id} is not bound to the FLEXPART {reference.version} execution profile")
-    audit_reference_successor(project, case_id)
+    is_canonical = canonical_route.is_registered(case_id, project)
+    if not is_canonical:
+        require(evidence is None, f"{case_id}: input evidence belongs to the canonical route")
+        audit_reference_successor(project, case_id)
     require(adapter_policy["class"] in EVIDENCE, f"unknown adapter class: {adapter_policy['class']!r}")
     selection, members = requested_members(document, leading)
     block, original = document["stochastic"]["candidate_philox"], document["stochastic"]["oracle_seed"]
-    return {"case": case, "selection": selection,
+    request = {"case": case, "selection": selection,
             "philox_derivation": None if block is None else block["derivation"],
             "adapter_policy": dict(adapter_policy), "build": dict(build),
             "case_reference": {"version": reference.version, "pinned_commit": reference.pinned_commit,
                                "execution_profile": profile,
                                "oracle_kind": provenance.ORACLE_PRISTINE if original is None else original["kind"]},
             "members": members}
+    if is_canonical:
+        require(evidence is None or [item["member_id"] for item in evidence] == [item["member_id"] for item in members],
+                "the input evidence does not cover exactly the requested members")
+        request |= {"route": canonical_route.expected_route(case_id, identity, project), "evidence": evidence}
+    return request
 
 
-def candidate_build(project):
-    """Compile the runner from the clean checkout and name the result."""
+def candidate_build(project, is_canonical=False):
+    """Compile the runner from the clean checkout and name the result.
+
+    The program itself compares its sources with the checkout, so a build that Cargo took from another
+    state is refused. Returns the executable, its name and what it says about its build.
+    """
     revision, dirty = candidate_revision(project)
     require(not dirty, "the candidate checkout has local changes, so no revision describes the build")
-    subprocess.run(["cargo", "build", "--release", "--locked", "--bin", "corpus-run"], cwd=project, check=True,
+    # Only a build with ecCodes reads the weather of the canonical route.
+    features = ["--features", "eccodes"] if is_canonical else []
+    subprocess.run(["cargo", "build", "--release", "--locked", *features, "--bin", "corpus-run"], cwd=project, check=True,
                    stdout=sys.stderr)
     executable = project / os.environ.get("CARGO_TARGET_DIR", "target") / "release" / EXECUTABLE
     require(candidate_revision(project) == (revision, False), "the candidate checkout changed during the build")
-    return executable, {"revision": revision, "executable_sha256": digest(executable)}
+    build = {"revision": revision, "executable_sha256": digest(executable)}
+    return executable, build, build_identity(project, executable, build)
+
+
+def build_identity(project, executable, build):
+    """What the program says about its build, if it was built from the sources of this revision."""
+    stated = subprocess.run([str(executable), "--build-identity"], cwd=project, capture_output=True, text=True)
+    require(stated.returncode == 0, f"the program is no build of this checkout: {stated.stderr.strip()}")
+    stated = json.loads(stated.stdout)
+    require({name: stated[name] for name in build} == build, "the program names another revision or executable")
+    return stated["build"]
 
 
 # --- Member receipts ---------------------------------------------------------------------
 
 
 def consumed_inputs(project, request):
-    """The versioned files that corpus-run reads for this case, by repository path.
+    """The versioned files that corpus-run reads for this case, by repository path. They are equal for all members.
 
     The paths cover the candidate inputs of the #52 equivalence check, so that #108 can select
     them with the repository as search root.
@@ -140,9 +184,61 @@ def consumed_inputs(project, request):
     case = json.loads((project / request["case"]["manifest_path"]).read_bytes())
     species = case["release"]["species"]["physics_contract"]["path"]
     names = [request["case"]["manifest_path"], case["candidate_physics_profile"]["manifest_path"], species,
-             json.loads((project / species).read_bytes())["checked_in_fixture"]["path"], "fixtures/corpus/corpus.json",
-             f"fixtures/corpus/cases/{audit_reference_successor(project, case['case_id'])['predecessor']}.json"]
+             json.loads((project / species).read_bytes())["checked_in_fixture"]["path"], "fixtures/corpus/corpus.json"]
+    if "route" in request:
+        weather = canonical_route.dataset_path(case["case_id"], project)
+        names += [path.relative_to(project).as_posix() for path in
+                  (project / canonical_route.REGISTRATION.relative_to(canonical_route.ROOT), *sorted(weather.parent.rglob("*")))
+                  if path.is_file()]
+    else:
+        names.append(f"fixtures/corpus/cases/{audit_reference_successor(project, case['case_id'])['predecessor']}.json")
     return {name: digest(project / name) for name in names}
+
+
+def record_path(folder, request, member):
+    """Input evidence of one member below ``folder``."""
+    return ensemble_evidence.record_path(folder, request["case"]["case_id"], member["member_id"])
+
+
+def evidence_inputs(project, request, member, ensemble):
+    """The input evidence that the ensemble holds for this member, by path below the ensemble or the repository.
+
+    #52 needs all of it as inputs of the scored execution.
+    """
+    if request.get("evidence") is None:
+        return {}
+    record = record_path(ensemble / EVIDENCE_FOLDER, request, member)
+    expected, = (item["record_sha256"] for item in request["evidence"] if item["member_id"] == member["member_id"])
+    require(digest(record) == expected, "the input evidence is another one than requested")
+    return ensemble_evidence.candidate_evidence(project, ensemble, record)
+
+
+def describe_evidence(folder, request):
+    """The records of all members as the request names them, after the check that they can belong to this build.
+
+    The result of a member is compared after its run. Everything else is known before.
+    """
+    found = []
+    for member in request["members"]:
+        path = record_path(folder, request, member)
+        receipt = field_evidence.read_receipt(field_evidence.bound_paths(path)["field_evidence.candidate_receipt"])
+        require((receipt["case_id"], receipt["seed_index"]) == (request["case"]["case_id"], member["seed_index"]),
+                f"{path} belongs to another case or realization")
+        require({name: receipt["execution"][name] for name in request["build"]} == request["build"]
+                and canonical_route.route_record(receipt) == request["route"], f"{path} belongs to another build or route")
+        found.append({"member_id": member["member_id"], "record_sha256": digest(path)})
+    return found
+
+
+def copy_evidence(folder, request, ensemble):
+    """Take the records and the files below their folders into the ensemble, which then needs nothing else to be checked."""
+    for member in request["members"]:
+        source = record_path(folder, request, member).resolve().parent
+        for path in field_evidence.bound_paths(record_path(folder, request, member)).values():
+            if path.is_relative_to(source):
+                target = ensemble / EVIDENCE_FOLDER / member["member_id"] / path.relative_to(source)
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(path, target)
 
 
 def adapter_environment(policy):
@@ -157,7 +253,25 @@ def raw_output(request, member, directory):
     return directory / request["case"]["case_id"] / f"{member['member_id']}.json"
 
 
-def check_output(request, member, path):
+def member_outputs(request, member, directory):
+    """Everything that corpus-run writes for one member. The canonical route adds its receipt."""
+    output = raw_output(request, member, directory)
+    return [output, output.with_name("run.json")] if "route" in request else [output]
+
+
+def check_canonical_receipt(request, member, directory, data):
+    """The receipt of the canonical run names the requested route, build and realization, and this output."""
+    output, path = member_outputs(request, member, directory)
+    receipt = canonical_route.check_receipt(json.loads(path.read_bytes()))
+    require(canonical_route.route_record(receipt) == request["route"], "the run has another route, dataset, build or integration")
+    require((receipt["case_id"], receipt["seed_index"]) == (data["case_id"], data["seed_index"])
+            and receipt["execution"]["runtime_adapter"] == data["adapter"]
+            and {name: receipt["execution"][name] for name in request["build"]} == request["build"],
+            "the receipt of the run belongs to another execution")
+    require(receipt["files"] == {output.name: digest(output)}, "the receipt of the run names another output")
+
+
+def check_output(project, request, member, path):
     """Check one raw corpus-run file against the request and return it."""
     data = io_corpus.read_seed_file(path)
     policy, identity = request["adapter_policy"], {key: member[key] for key in NO_IDENTITY}
@@ -171,7 +285,8 @@ def check_output(request, member, path):
             and (policy["backend"] is None
                  or f"backend={policy['backend']} ".lower() in data["adapter"].lower()),
             f"the adapter {data['adapter']!r} violates the declared policy {policy}")
-    require(data["execution_path"] in EXECUTION_PATHS, f"unknown execution path: {data['execution_path']!r}")
+    require(data["execution_path"] in execution_paths(project, request),
+            f"unknown execution path: {data['execution_path']!r} for {data['case_id']}")
     return data
 
 
@@ -179,14 +294,18 @@ def member_receipt(project, request, member, directory):
     """Write the #53 run manifest of one finished process."""
     case, build, reference = request["case"], request["build"], request["case_reference"]
     path = raw_output(request, member, directory)
-    data = check_output(request, member, path)
+    data = check_output(project, request, member, path)
+    if "route" in request:
+        check_canonical_receipt(request, member, directory, data)
     identity = provenance.candidate_build_identity(build["revision"], build["executable_sha256"])
     execution = provenance.build_execution_record(
         role="candidate", case=case, realization=expected_realization(member),
         candidate_revision=build["revision"], candidate_build=identity,
         candidate_executable_sha256=build["executable_sha256"], runtime_adapter=data["adapter"],
-        inputs_sha256=consumed_inputs(project, request),
-        outputs_sha256={path.relative_to(directory).as_posix(): digest(path)})
+        inputs_sha256=consumed_inputs(project, request) | evidence_inputs(project, request, member, directory.parents[1]),
+        outputs_sha256={path.relative_to(directory).as_posix(): digest(path)
+                        for path in member_outputs(request, member, directory)},
+        candidate_route=request.get("route"))
     receipt = provenance.create_run_manifest(
         cases=[case], candidate={"revision": build["revision"], "worktree_dirty": False,
                                  "executable_sha256": build["executable_sha256"], "build": identity},
@@ -198,7 +317,7 @@ def member_receipt(project, request, member, directory):
     receipt["execution_receipt"] = {
         "exit_code": 0, "arguments": member_arguments(request, member),
         "adapter_environment": adapter_environment(request["adapter_policy"]),
-        **execution_facts(data)}
+        **execution_facts(project, request, data)}
     write_json(directory / "run_manifest.json", receipt)
 
 
@@ -208,9 +327,10 @@ def expected_realization(member):
             "seed_file": f"{member['member_id']}.json"}
 
 
-def execution_facts(data):
+def execution_facts(project, request, data):
     """What the runner reports about its route; the raw output is the source."""
-    return {"execution_path": data["execution_path"], "qualification": EXECUTION_PATHS[data["execution_path"]],
+    return {"execution_path": data["execution_path"],
+            "qualification": execution_paths(project, request)[data["execution_path"]],
             "is_software_adapter": data["is_software_adapter"],
             "logical_particle_rng_addressing": data.get("logical_particle_rng_addressing")}
 
@@ -235,8 +355,9 @@ def check_receipt(request, member, receipt):
         and execution["candidate_revision"] == build["revision"]
         and execution["candidate_executable_sha256"] == build["executable_sha256"],
         "the run manifest names another candidate build")
-    require(set(execution["outputs_sha256"]) == {f"{case['case_id']}/{member['member_id']}.json"},
+    require(set(execution["outputs_sha256"]) == {path.as_posix() for path in member_outputs(request, member, Path())},
             "the run manifest names another output")
+    require(execution.get("candidate_route") == request.get("route"), "the run manifest names another route")
     require(record["exit_code"] == 0 and record["arguments"] == member_arguments(request, member)
             and record["adapter_environment"] == adapter_environment(request["adapter_policy"]),
             "the run manifest records another process")
@@ -248,36 +369,48 @@ def verify_member(project, request, member, directory):
     path = directory / "run_manifest.json"
     receipt = json.loads(path.read_bytes())
     execution = check_receipt(request, member, receipt)
-    output = raw_output(request, member, directory)
-    require({entry for entry in directory.rglob("*") if not entry.is_dir()} == {path, output},
+    output, ensemble = raw_output(request, member, directory), directory.parents[1]
+    require({entry for entry in directory.rglob("*") if not entry.is_dir()} == {path, *member_outputs(request, member, directory)},
             "the member directory holds other files than its receipt and output")
-    expected = consumed_inputs(project, request)
+    expected = consumed_inputs(project, request) | evidence_inputs(project, request, member, ensemble)
     inputs = execution["inputs_sha256"]
     index = pbl_history.INDEX
     if inputs.get(index) == expected[index]:
         require(inputs == expected, "changed input after execution")
-        provenance.verify_run_manifest(path, search_roots=[directory, project], expected_document=receipt)
+        provenance.verify_run_manifest(path, search_roots=[directory, project, ensemble], expected_document=receipt)
     else:
         committed_index = pbl_history.historical_index(project, inputs.get(index))
         expected[index] = provenance.hash_bytes(committed_index)
         require(inputs == expected, "changed input after execution")
         provenance.verify_manifest_integrity(receipt)
-        # Input paths were rehashed above. The only output is the member file.
+        # Input paths were rehashed above, so only the outputs are left.
         require(execution["outputs_sha256"] == {
-            output.relative_to(directory).as_posix(): digest(output),
+            path.relative_to(directory).as_posix(): digest(path) for path in member_outputs(request, member, directory)
         }, "historical member output hash mismatch")
-    data = check_output(request, member, output)
+    data = check_output(project, request, member, output)
+    if "route" in request:
+        check_canonical_receipt(request, member, directory, data)
+        if request["evidence"] is not None:
+            paths = field_evidence.bound_paths(record_path(ensemble / EVIDENCE_FOLDER, request, member))
+            evidence = field_evidence.read_receipt(paths["field_evidence.candidate_receipt"])
+            canonical_route.require_same_run(evidence, execution)
     require(execution["runtime_adapter"] == receipt["runtime"]["adapter"] == data["adapter"]
-            and execution_facts(data).items() <= receipt["execution_receipt"].items(),
+            and execution_facts(project, request, data).items() <= receipt["execution_receipt"].items(),
             "the run manifest contradicts the output")
     return receipt
+
+
+def shared_inputs(execution):
+    """Inputs without the evidence, which each member has for itself."""
+    return {name: value for name, value in execution["inputs_sha256"].items() if not ensemble_evidence.is_member_evidence(name)}
 
 
 def shared_identity(receipt):
     """Everything that must be equal in all members: only the realization may differ."""
     execution, record = receipt["executions"][0], receipt["execution_receipt"]
     return {"candidate build": execution["candidate_build"], "adapter": execution["runtime_adapter"],
-            "adapter policy": record["adapter_environment"], "consumed inputs": execution["inputs_sha256"],
+            "adapter policy": record["adapter_environment"], "consumed inputs": shared_inputs(execution),
+            "route": execution.get("candidate_route"),
             "execution path": record["execution_path"],
             "particle addressing": record["logical_particle_rng_addressing"]}
 
@@ -293,7 +426,7 @@ def execution_summary(request, receipts):
     execution, record = receipt["executions"][0], receipt["execution_receipt"]
     return {"adapter": execution["runtime_adapter"], "evidence": EVIDENCE[request["adapter_policy"]["class"]],
             "execution_path": record["execution_path"], "qualification": record["qualification"],
-            "inputs_identity_sha256": provenance.hash_bytes(provenance.canonical_json(execution["inputs_sha256"]))}
+            "inputs_identity_sha256": provenance.hash_bytes(provenance.canonical_json(shared_inputs(execution)))}
 
 
 def check_index(project, index):
@@ -302,8 +435,12 @@ def check_index(project, index):
         selection = request["selection"]
         return resolve_request(project, request["case"]["case_id"], adapter_policy=request["adapter_policy"],
                                build=request["build"],
-                               leading=None if selection["kind"] == "declared" else selection["count"])
-    check_index_document(project, index, SCHEMA_PATH, resolve)
+                               leading=None if selection["kind"] == "declared" else selection["count"],
+                               identity=request.get("route", {}).get("build"), evidence=request.get("evidence"))
+    version = index["schema"]["version"]
+    require(type(version) is int and version == index_version(index["request"]),
+            f"{version!r} is not the version of an index with this request")
+    check_index_document(project, index, f"schemas/candidate-ensemble-index-v{version}.schema.json", resolve)
 
 
 def ensembles(project, request):
@@ -398,8 +535,8 @@ def finish_member(project, request, member, directory, log, exit_code):
     return entry, receipt
 
 
-def run_ensemble(project, request, executable, name=None, execute=execute_member):
-    """Execute every requested member once and publish the index.
+def run_ensemble(project, request, executable, name=None, execute=execute_member, evidence=None):
+    """Execute every requested member once and publish the index. ``evidence`` is the folder that the request describes.
 
     All members run one private copy of the executable, so a later build cannot replace it.
     """
@@ -409,6 +546,8 @@ def run_ensemble(project, request, executable, name=None, execute=execute_member
     shutil.copy2(executable, ensemble / "bin" / EXECUTABLE)
     require(digest(ensemble / "bin" / EXECUTABLE) == request["build"]["executable_sha256"],
             "the executable is not the declared candidate build")
+    if request.get("evidence") is not None:
+        copy_evidence(evidence, request, ensemble)
 
     def start(member, log):
         directory = ensemble / "members" / member["member_id"]
@@ -419,7 +558,7 @@ def run_ensemble(project, request, executable, name=None, execute=execute_member
         return finish_member(project, request, member, ensemble / "members" / member["member_id"], log, exit_code)
 
     members, receipts = execute_members(ensemble, request, start, finish)
-    index = finish_index({"schema": dict(SCHEMA), "ensemble_name": ensemble.name, "request": request,
+    index = finish_index({"schema": {"id": SCHEMA_ID, "version": index_version(request)}, "ensemble_name": ensemble.name, "request": request,
                           "execution": execution_summary(request, receipts), "members": members,
                           "problems": member_problems(receipts, shared_identity)})
     write_json(ensemble / INDEX_NAME, index)
@@ -531,6 +670,8 @@ def main(arguments=None):
                      help="adapter class that every member must use; there is no default")
     run.add_argument("--backend", help="wgpu backend that every member must use, for example vulkan")
     run.add_argument("--leading", type=int, metavar="N", help="run only the first N declared realizations")
+    run.add_argument("--evidence", type=Path, metavar="FOLDER",
+                     help="input evidence of every member of a revised PBL case, which a scored comparison needs")
     run.add_argument("--name", help="name of the new ensemble directory (default: a unique name)")
     commands.add_parser("verify", help="check a complete ensemble again").add_argument("index", type=Path)
     commands.add_parser("characterize", help="compare the members and evaluate each one alone").add_argument(
@@ -541,10 +682,17 @@ def main(arguments=None):
     options = parser.parse_args(arguments)
     try:
         if options.command == "run":
-            executable, build = candidate_build(ROOT)
-            request = resolve_request(ROOT, options.case, leading=options.leading, build=build,
-                                      adapter_policy={"class": options.adapter, "backend": options.backend})
-            path, index = run_ensemble(ROOT, request, executable, options.name)
+            is_canonical = canonical_route.is_registered(options.case)
+            executable, build, identity = candidate_build(ROOT, is_canonical)
+            selected = {"leading": options.leading, "build": build,
+                        "adapter_policy": {"class": options.adapter, "backend": options.backend}}
+            if is_canonical:
+                selected["identity"] = identity
+            request = resolve_request(ROOT, options.case, **selected)
+            if options.evidence is not None:
+                require(is_canonical, f"{options.case}: input evidence belongs to the canonical route")
+                request = resolve_request(ROOT, options.case, **selected, evidence=describe_evidence(options.evidence, request))
+            path, index = run_ensemble(ROOT, request, executable, options.name, evidence=options.evidence)
             print(json.dumps({"state": index["state"], "ensemble_id": index["ensemble_id"],
                               "selection": request["selection"], "counts": index["counts"],
                               "execution": index["execution"], "problems": index["problems"],

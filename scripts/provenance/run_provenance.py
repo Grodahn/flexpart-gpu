@@ -60,6 +60,8 @@ CASE_SCHEMA_VERSION = 2
 LAYOUT_VERSION = 1
 
 _HEX64 = frozenset("0123456789abcdef")
+# Optional part of a candidate execution record (#520). It enters the identity only where it exists.
+ROUTE_FIELD = "candidate_route"
 
 
 class ProvenanceError(ValueError):
@@ -277,6 +279,7 @@ def build_execution_record(
     cpu_runtime: str | None = None,
     inputs_sha256: dict | None = None,
     outputs_sha256: dict | None = None,
+    candidate_route: dict | None = None,
 ) -> dict:
     """Build one execution record with its stable execution identity.
 
@@ -286,6 +289,10 @@ def build_execution_record(
     ``{"requested_identity": "3", "repetition": 1}`` for seedable
     oracle runs. Every realization receives its own unambiguous
     ``execution_id`` derived from the full immutable binding.
+
+    ``candidate_route`` names route, dataset, build and integration of a run
+    on the canonical corpus route (#520). A record without it keeps the
+    identity that it always had.
     """
     if role not in ("candidate", "oracle", "validation"):
         raise ProvenanceError(f"unknown execution role: {role!r}")
@@ -313,6 +320,10 @@ def build_execution_record(
         "inputs_sha256": _normalize_artifact_map(inputs_sha256 or {}),
         "outputs_sha256": _normalize_artifact_map(outputs_sha256 or {}),
     }
+    if candidate_route is not None:
+        if role != "candidate":
+            raise ProvenanceError("only a candidate execution has a candidate route")
+        binding[ROUTE_FIELD] = candidate_route
     execution_id = derive_execution_id(binding)
     record = {
         "execution_id": execution_id,
@@ -335,6 +346,8 @@ def build_execution_record(
         "outputs_sha256": dict(binding["outputs_sha256"]),
         "attribution": ATTRIBUTION_VERIFIED,
     }
+    if candidate_route is not None:
+        record[ROUTE_FIELD] = candidate_route
     return record
 
 
@@ -366,6 +379,7 @@ def _execution_binding(record: dict) -> dict:
     return {
         "schema": {"id": SCHEMA_ID, "version": SCHEMA_VERSION},
         **{field: record[field] for field in required},
+        **{field: record[field] for field in (ROUTE_FIELD,) if field in record},
     }
 
 

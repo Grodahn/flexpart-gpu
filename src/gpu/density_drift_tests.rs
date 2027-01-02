@@ -57,7 +57,7 @@ fn context() -> GpuContext {
 fn lanes(density: Option<DensitySource<'_>>) -> LaneFields<'_> {
     LaneFields {
         density,
-        wind: None,
+        ..LaneFields::default()
     }
 }
 

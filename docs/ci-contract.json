@@ -307,6 +307,10 @@
        "c94dd2742062fd2c18dac6fd2f99a22d0c89671791d81b4f5b8e7421c7032b8b"
       ],
       [
+       "Test the evaluator of the release capture, which needs numpy (#650)",
+       "2cc58f52e56cc5924037c702f042f85648c7e60b39ad8feab937d1b99e120410"
+      ],
+      [
        "Test verified snapshots and fail-closed controls",
        "5da8c23d5137c2735ad5fe262bbfd060a1876d88c0f57f90f3da7e905b22cff6"
       ],
@@ -340,7 +344,7 @@
       ],
       [
        "Export the inputs of the canonical corpus route (#520)",
-       "0f5afb744e1f4c6f84c1978285656938225d75c9398d15748e642d83b73c813d"
+       "4035889f790efcb13041a73dffa8f944bd0c5a51a9d4f36f364c5398db66bba7"
       ],
       [
        "Build calc_etadot from the pinned flex_extract source (#578)",
@@ -736,6 +740,10 @@
       [
        "Run the offline Python suites",
        "2a1f19a8a4f2511264762667787030fb28ec79158585e89d942c7ba67e6377c6"
+      ],
+      [
+       "Check the corpus launcher",
+       "d606e4b218e90a28d3168fd214b3cff1b7cedbd3a624a0b727ff87374bdb9da7"
       ],
       [
        "Check Rust formatting",

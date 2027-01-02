@@ -10,7 +10,7 @@
 //! FLEXPART 11.2 samples this wind once in each pass (`advance_mod.f90:529-545`) and uses it for the
 //! displacement and, over `dxsave` and `dysave` (609-612), for the direction (273).
 //! `pbl_sample_gate.wgsl` owns the turn and reads both buffers. It replaces U and V by the velocity
-//! that it keeps for the turbulence.
+//! that it keeps for the turbulence, and W too in the lane of a particle above the layer (#643).
 
 use super::{
     bind_sample, qualification_pass, sample_pass, storage, uniform, CanonicalGpuField, GpuContext,

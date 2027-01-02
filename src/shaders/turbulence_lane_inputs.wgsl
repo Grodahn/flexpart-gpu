@@ -22,7 +22,8 @@
 // Differences: the wind moves a particle here before its turbulence. So one that leaves the layer gets
 // no turbulent update in this step, while the original has made that of the pass already. The original
 // tests the height before the correction of the wind step, here it is the one after it. #630 owns the
-// order and the time that is left. What happens above h is not ported: #643.
+// order and the time that is left. The step above h is in `above_layer_turbulence.wgsl` (#643); it
+// leaves the state of the layer as it is.
 
 // u*, w*, 1/L and mixing height of each lane, at the start of the step. The mixing height is negative
 // if the particle started above it (`pbl_sample_gate.wgsl`).
@@ -36,9 +37,11 @@
 // Air density [kg/m3] and its vertical gradient [kg/m4] of each lane, at the start of the step.
 // (1, 0) without canonical weather; the drift is then the prescribed value of the host alone.
 @group(0) @binding(5) var<storage, read> density_samples: array<vec2<f32>>;
-// Turbulent velocity (along, across) [m/s] of each lane before `pbl_sample_gate.wgsl` turned the one
-// in the particle for the transport: two regions, as long as the stride that the host gives.
-@group(0) @binding(6) var<storage, read> kept_pairs: array<f32>;
+// Turbulent velocity (along, across) [m/s] and w/sigw of a lane before `pbl_sample_gate.wgsl` replaced
+// the ones in the particle for the transport: three regions, as long as the stride that the host gives.
+// The gate replaces w/sigw only if the particle starts above the layer. The third region of any other
+// lane still holds the sampled vertical wind.
+@group(0) @binding(6) var<storage, read> kept_velocities: array<f32>;
 
 const LANE_VALID: u32 = 2u;
 
@@ -55,14 +58,16 @@ fn admit_lane(lane: u32, gate_workgroups: u32, fatal_word: u32) -> bool {
     return false;
 }
 
-// Give the particle its velocity along and across the wind again. The original never turns the stored
-// one (turbulence_mod.f90:67-76, 612-663). For every slot of the dispatch, also if the transport or a
-// refusal ended its particle. A stride of 0 means that the particle holds this pair already.
-fn restore_pair(lane: u32, stride: u32, gate_workgroups: u32) {
-    // An incomplete gate kept no pair of the lanes that it left out. The run has failed then.
+// Give the particle its own velocities again. The original never turns the stored pair
+// (turbulence_mod.f90:67-76, 612-663) and stores no velocity of a step above the layer. For every slot
+// of the dispatch, also if the transport or a refusal ended its particle. A stride of 0 means that the
+// particle holds these velocities already.
+fn restore_velocities(lane: u32, stride: u32, gate_workgroups: u32) {
+    // An incomplete gate kept no velocity of the lanes that it left out. The run has failed then.
     if (stride == 0u || gate_permit[0] != gate_workgroups) { return; }
-    particles[lane].turb_u = kept_pairs[lane];
-    particles[lane].turb_v = kept_pairs[stride + lane];
+    particles[lane].turb_u = kept_velocities[lane];
+    particles[lane].turb_v = kept_velocities[stride + lane];
+    if (pbl_samples[lane].w < 0.0) { particles[lane].turb_w = kept_velocities[2u * stride + lane]; }
 }
 
 // Whether the turbulence of the layer acts on a particle at this height after the transport. Never for

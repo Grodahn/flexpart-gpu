@@ -7,6 +7,7 @@
 )]
 #[allow(clippy::wildcard_imports)]
 use super::*;
+use crate::gpu::turbulence_inputs::TEST_STEP_NUMBERS;
 use crate::gpu::{shared_height::*, shared_height_density::*, shared_height_w::*};
 use crate::{
     coords::GridDomain,
@@ -175,6 +176,25 @@ pub(super) fn bracket_with_density<'a>(
     bracket_with_initial(ctx, s, r, 0)
 }
 
+/// Above every particle of these tests \[m\]. Below it a step above the layer has no vertical velocity.
+const HIGH_TROPOPAUSE_M: f32 = 60_000.0;
+
+/// Zero instead of every random number of the turbulence, as long as it lives.
+struct WithoutNoise(());
+
+impl WithoutNoise {
+    fn new() -> Self {
+        TEST_STEP_NUMBERS.set(Some(vec![[0.0; 7]]));
+        Self(())
+    }
+}
+
+impl Drop for WithoutNoise {
+    fn drop(&mut self) {
+        TEST_STEP_NUMBERS.set(None);
+    }
+}
+
 /// [`bracket_with_density`] with the common heights of the analysis `initial`.
 fn bracket_with_initial<'a>(
     ctx: &GpuContext,
@@ -182,7 +202,18 @@ fn bracket_with_initial<'a>(
     r: [&'a VerticalTransformResult; 2],
     initial: usize,
 ) -> CanonicalMeteorologyBracket<'a> {
-    let (uv, w) = prepared_vector(ctx, s, r, initial);
+    bracket_on_target(ctx, s, r, initial, None)
+}
+
+/// The same on the common heights that a run has already, as for a later bracket of a stream.
+fn bracket_on_target<'a>(
+    ctx: &GpuContext,
+    s: [&'a Snapshot; 2],
+    r: [&'a VerticalTransformResult; 2],
+    initial: usize,
+    target: Option<&SharedHeightTarget>,
+) -> CanonicalMeteorologyBracket<'a> {
+    let (uv, w) = prepared_vector_on(ctx, s, r, initial, target);
     let density = prepared_density(ctx, s, r, &uv);
     let views = r.map(|r| r.runtime_view().unwrap());
     CanonicalMeteorologyBracket::from_shared_height_vector(s, views, uv, w)
@@ -220,19 +251,29 @@ pub(super) fn prepared_vector(
     [Arc<PreparedSharedHeightUv>; 2],
     [Arc<PreparedSharedHeightW>; 2],
 ) {
+    prepared_vector_on(ctx, s, r, initial, None)
+}
+
+fn prepared_vector_on(
+    ctx: &GpuContext,
+    s: [&Snapshot; 2],
+    r: [&VerticalTransformResult; 2],
+    initial: usize,
+    target: Option<&SharedHeightTarget>,
+) -> (
+    [Arc<PreparedSharedHeightUv>; 2],
+    [Arc<PreparedSharedHeightW>; 2],
+) {
     let views = r.map(|r| r.runtime_view().unwrap());
     let prep = pollster::block_on(SharedHeightPreparer::new(ctx)).unwrap();
     let wp = pollster::block_on(SharedHeightWPreparer::new(ctx)).unwrap();
     let sources = [0, 1].map(|i| SharedHeightSource::upload(ctx, s[i], views[i]).unwrap());
     let mut enc = ctx.device.create_command_encoder(&Default::default());
-    let target = prep
-        .initialize(
-            ctx,
-            &sources[initial],
-            SharedHeightInitialization::RegionalMother,
-            &mut enc,
-        )
-        .unwrap();
+    let target = target.cloned().unwrap_or_else(|| {
+        let initial = &sources[initial];
+        let rule = SharedHeightInitialization::RegionalMother;
+        prep.initialize(ctx, initial, rule, &mut enc).unwrap()
+    });
     let uv = sources.map(|source| Arc::new(prep.prepare(ctx, &source, &target, &mut enc).unwrap()));
     let w = [0, 1].map(|i| {
         let source = SharedHeightWSource::upload(ctx, s[i], views[i], Arc::clone(&uv[i])).unwrap();
@@ -680,6 +721,7 @@ fn test_production_forward_backward_resident_petterssen_atomicity() {
     let shaders = [
         "advection_predictor_query",
         "advection_corrector",
+        "mean_wind_height",
         "advection_step_guard",
         "advection_step_commit",
         "pass_completion",
@@ -1127,11 +1169,15 @@ fn test_shared_vector_real_drivers_oracle_replay_and_reuse() {
         } else {
             reverse.as_ref().unwrap().meteorology_context()
         };
+        // The rows are those of the mean wind. So the lanes above the layer get no noise (#643).
+        let columns = (&[HIGH_TROPOPAUSE_M; 9][..], &[2; 9][..]);
+        let _without_noise = WithoutNoise::new();
         let source = bracket_with_density(
             ctx,
             [&snapshots[0], &snapshots[1]],
             [&runtimes[0], &runtimes[1]],
-        );
+        )
+        .with_test_tropopause(ctx, [columns; 2]);
         let mut slot = CanonicalMeteorologySlot::default();
         let mut previous = None;
         for step in 0..2 {
@@ -1258,6 +1304,7 @@ fn test_shared_vector_real_drivers_oracle_replay_and_reuse() {
         "shared_height_wind_qualification",
         "advection_predictor_query",
         "advection_corrector",
+        "mean_wind_height",
         "advection_step_guard",
         "advection_step_commit",
         "pass_completion",
@@ -1994,6 +2041,10 @@ fn test_forward_mass_ledger_production() {
         (
             "advection_corrector",
             include_bytes!("../../shaders/advection_corrector.wgsl").as_slice(),
+        ),
+        (
+            "mean_wind_height",
+            include_bytes!("../../shaders/mean_wind_height.wgsl").as_slice(),
         ),
         (
             "advection_step_guard",

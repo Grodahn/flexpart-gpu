@@ -8,10 +8,15 @@ realization runs three times, and the last run also samples the heights that the
     trajectory_heights.py run --program target/release/corpus-run --output RUNS [--case ID] [--seed-index N]
     trajectory_heights.py original RUNS... --output FOLDER         only if the original lacks a sample
     trajectory_heights.py check RUNS... [--original FOLDER --original-run RAW] [--output REPORT.json]
+    trajectory_heights.py record RUNS... [--original FOLDER --original-run RAW]
+
+``record`` checks the same and then writes ``RUNS/<case>.record.json``, the input evidence of a scored run with the same
+program, adapter and seed index (#520). ``candidate_ensemble.py run --evidence`` takes these folders.
 
 ``RUNS`` belongs to one adapter and one seed index. It gets ``plain``, ``discovery`` and ``observation`` with one folder
-for each case, and ``requests``. ``original`` writes a registration for ``original_resolved_heights.py``, which runs the
-pinned observer and is not changed.
+for each case, and ``requests``. The observation run also writes its release ensembles to ``release/<case>``, which the
+initial velocities of a scored pair need (#744). ``original`` writes a registration for ``original_resolved_heights.py``,
+which runs the pinned observer and is not changed.
 
 The heights come from ``field_evidence.comparison_heights`` and from nowhere else. No sample is ever calculated here: a
 required height without a sample ends the check. The rules of the gate decide about values. Contract and limits:
@@ -23,6 +28,7 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 
@@ -33,8 +39,8 @@ import original_resolved_heights as further  # noqa: E402
 gate, load, need, original, ROOT = export.gate, export.load, export.need, further.original, export.ROOT
 REGISTRATION = ROOT / "fixtures/corpus/trajectory-heights-151-v1/registration.json"
 REQUEST_SCHEMA = ROOT / "schemas/height-request-v1.schema.json"
-WEATHER = ROOT / "fixtures/corpus/regional-weather-520-v1"
 KINDS = ("plain", "discovery", "observation")
+RELEASE = "release"
 REFUSALS = (ValueError, KeyError, TypeError, AttributeError, OSError, subprocess.CalledProcessError)
 SCOPE = ("Sample coverage and gate results of these runs only. No other realization, adapter or revision, and no verdict about a case. "
          "The highest particle of the candidate is that at step starts and at the end of the run, not inside a step.")
@@ -113,8 +119,8 @@ def require_same_run(discovery, observation):
     need(a["execution"] == b["execution"] and a["adapter"] == b["adapter"], "the two runs have another program, revision or adapter")
     export.require_equal_runs(a, b)
     digests = [run["observation"].get("step_positions_sha256") for run in (a, b)]
-    need(digests[0] and len(digests[0]) == a["transport_steps"], "the discovery run has no positions of each step")
-    need(digests[1] and len(digests[1]) == a["transport_steps"], "the observation run has no positions of each step")
+    need(digests[0] and len(digests[0]) == export.step_count(a), "the discovery run has no positions of each step")
+    need(digests[1] and len(digests[1]) == export.step_count(a), "the observation run has no positions of each step")
     for step, (left, right) in enumerate(zip(*digests)):
         need(left == right, f"the particles have other positions at step {step}")
     for step, (left, right) in enumerate(zip(before, after, strict=True)):
@@ -265,8 +271,7 @@ def run(program, cases, seed_index, output):
     """Three runs of each case. The environment selects the adapter."""
     need(not output.exists(), f"{output} exists; the runs need a new folder")
     for case_id in cases:
-        command = [str(Path(program).resolve()), "--case", case_id, "--seed-index", str(seed_index), "--canonical-weather",
-                   str(WEATHER / case_id / "dataset.json")]
+        command = [str(Path(program).resolve()), "--case", case_id, "--seed-index", str(seed_index)]
         start = lambda kind, *options: subprocess.run(  # noqa: E731
             [*command, *options, "--out-dir", str(output.resolve() / kind)], cwd=ROOT, check=True)
         start("plain")
@@ -276,7 +281,26 @@ def run(program, cases, seed_index, output):
         write(path, gate.validate(request, REQUEST_SCHEMA, "height request"))
         print(f"{case_id}: {len(request['required_heights_m'])} required heights, added for the candidate: "
               f"{request['additional_heights_m']}, missing in the original: {missing_originals(request)}", flush=True)
-        start("observation", "--observe-resolved-inputs", "--height-request", str(path))
+        start("observation", "--observe-resolved-inputs", "--height-request", str(path),
+              "--release-ensembles", str(output.resolve() / RELEASE / case_id))
+
+
+def record(folders, original_folder=None, raw=None):
+    """Write the input evidence of every checked realization. Yields its path and what the gate says about each field."""
+    check(folders, original_folder, raw)
+    source = Path(original_folder or baseline()).resolve()
+    for runs in map(Path, folders):
+        for case_id in case_ids(runs):
+            folder = source
+            if not source.is_relative_to(ROOT):
+                folder = runs / "original"
+                folder.mkdir(exist_ok=True)
+                shutil.copyfile(source / f"{case_id}.json", folder / f"{case_id}.json")
+            path = runs / f"{case_id}.record.json"
+            release = runs / RELEASE / case_id
+            export.write_record(runs / "observation" / case_id, path, folder, release if release.is_dir() else None)
+            fixtures = ROOT / "fixtures/corpus"
+            yield path, gate.evaluate(path, fixtures / f"cases/{case_id}.json", fixtures / f"fortran/{case_id}")
 
 
 def main(arguments=None):
@@ -295,10 +319,19 @@ def main(arguments=None):
     judged.add_argument("--original", type=Path, help="acquired exports of the original (default: the baseline)")
     judged.add_argument("--original-run", type=Path, help="raw run of these exports")
     judged.add_argument("--output", type=Path)
+    bound = commands.add_parser("record", help="check the runs and write their input evidence for scored runs")
+    bound.add_argument("runs", nargs="+", type=Path)
+    bound.add_argument("--original", type=Path)
+    bound.add_argument("--original-run", type=Path)
     options = parser.parse_args(arguments)
     try:
         if options.command == "run":
             run(options.program, options.cases or further.CASES, options.seed_index, options.output)
+        elif options.command == "record":
+            for path, fields in record(options.runs, options.original, options.original_run):
+                broken = [detail for status, detail in fields.values() if status == "integrity_error"]
+                need(not broken, f"{path}: {broken}")
+                print(f"{path}: {json.dumps({field: status for field, (status, _) in fields.items()})}")
         elif options.command == "original":
             requests = [checked_request(Path(runs) / "requests" / f"{case_id}.json", Path(runs) / "discovery" / case_id)
                         for runs in options.runs for case_id in case_ids(runs)]

@@ -587,8 +587,12 @@ fn test_input_observer_reports_the_mixing_height_above_the_layer() {
         let mut stream = pollster::block_on(stream.with_air_density()).unwrap();
         let bracket = pollster::block_on(stream.next_bracket()).unwrap().unwrap();
         let mut slot = CanonicalMeteorologySlot::default();
+        // This synthetic air has no tropopause, which a particle above the layer needs (#643).
+        let columns = (&[12_000.0; CELLS][..], &[2; CELLS][..]);
+        let canonical = bracket.canonical().unwrap();
+        let canonical = canonical.with_test_tropopause(&ctx, [columns; 2]);
         let prepared = driver
-            .prepare_canonical_meteorology(bracket.canonical().unwrap(), &mut slot)
+            .prepare_canonical_meteorology(canonical, &mut slot)
             .unwrap();
         let met = Arc::clone(prepared.resources());
         drop(prepared);

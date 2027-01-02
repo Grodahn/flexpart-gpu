@@ -103,6 +103,9 @@ pub enum ParticlePhiloxProcess {
     ReleaseSampling,
     /// Gaussian turbulent velocity at release, one block per logical ID at step zero.
     ReleaseTurbulence,
+    /// Step above the boundary layer, one block per logical ID and step (#643). The original makes at
+    /// most one such step in an interval.
+    AboveLayerTurbulence,
 }
 
 /// Immutable per-process block layout for the full logical particle population.
@@ -145,7 +148,9 @@ impl LogicalPhiloxLayout {
                 }
                 langevin_blocks(vertical_substeps)
             }
-            ParticlePhiloxProcess::ReleaseSampling | ParticlePhiloxProcess::ReleaseTurbulence => 1,
+            ParticlePhiloxProcess::ReleaseSampling
+            | ParticlePhiloxProcess::ReleaseTurbulence
+            | ParticlePhiloxProcess::AboveLayerTurbulence => 1,
         };
         Ok(Self {
             population,
@@ -164,13 +169,15 @@ impl LogicalPhiloxLayout {
     ///
     /// Turbulence preserves the historic contiguous sequence for a full population
     /// in logical order. Release sampling occupies the disjoint offset interval
-    /// starting at 2^64; turbulent release starts at 2 * 2^64. Both use step zero.
+    /// starting at 2^64; turbulent release starts at 2 * 2^64. Both use step zero. The steps above
+    /// the boundary layer start at 3 * 2^64 and stay below that plus 2^63.
     #[must_use]
     pub fn step_counter(self, mut base: PhiloxCounter, step: u32) -> PhiloxCounter {
         let domain = match self.process {
             ParticlePhiloxProcess::Turbulence { .. } => 0,
             ParticlePhiloxProcess::ReleaseSampling => 1,
             ParticlePhiloxProcess::ReleaseTurbulence => 2,
+            ParticlePhiloxProcess::AboveLayerTurbulence => 3,
         };
         if domain != 0 {
             let (next, carry) = base[2].overflowing_add(domain);
@@ -334,6 +341,16 @@ mod tests {
                     < 1_u128 << 64
             );
         }
+        // Every step above the layer, also after the wrap of the run counter (#643).
+        let above =
+            LogicalPhiloxLayout::new(population, ParticlePhiloxProcess::AboveLayerTurbulence)
+                .unwrap();
+        let above_first = relative(above.counter(base, 0, first, 0).unwrap());
+        assert_eq!(above_first, 3_u128 << 64);
+        assert!(relative(initial.counter(base, 0, last, 0).unwrap()) < above_first);
+        let above_last = relative(above.counter(base, u32::MAX, last, 0).unwrap());
+        assert!(above_last < above_first + (1_u128 << 63));
+        assert!(above.counter(base, 0, first, 1).is_err());
     }
 
     #[test]
@@ -372,6 +389,7 @@ mod tests {
         let mut counters = std::collections::BTreeSet::new();
         for process in [
             ParticlePhiloxProcess::ReleaseSampling,
+            ParticlePhiloxProcess::AboveLayerTurbulence,
             ParticlePhiloxProcess::Turbulence {
                 vertical_substeps: 4,
             },

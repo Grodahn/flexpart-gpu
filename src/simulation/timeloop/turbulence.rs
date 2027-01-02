@@ -19,6 +19,11 @@
 //! | --- | --- |
 //! | canonical | along and across the wind of the bracket at the start of the step, as in the original |
 //! | legacy bracket | the velocities are used as (x, y), a known difference until #117 removes the route |
+//!
+//! | Meteorology of the step | Turbulence of a particle that starts above the layer |
+//! | --- | --- |
+//! | canonical | the step of `above_layer_turbulence.wgsl`, with the tropopause of the bracket (#643) |
+//! | legacy bracket | none, a known difference until #117 removes the route |
 
 use super::error::TimeLoopError;
 use super::forcing::ForwardStepForcing;
@@ -30,9 +35,10 @@ use crate::gpu::meteorology::{
     MeteorologyCompositionError,
 };
 use crate::gpu::turbulence_inputs::{
-    host_grid, DensitySource, LaneFields, PblSource, TurbulenceSampling,
+    host_grid, AboveLayerStep, DensitySource, LaneFields, PblSource, TurbulenceSampling,
 };
 use crate::gpu::{GpuContext, ParticleBuffers, PblBuffers};
+use crate::physics::{PhiloxCounter, PhiloxKey};
 
 /// Meteorology of one step, as far as the turbulence needs it.
 pub(super) struct TurbulenceMeteorology<'a> {
@@ -42,6 +48,19 @@ pub(super) struct TurbulenceMeteorology<'a> {
     pub(super) step_grids: &'a PblBuffers,
     /// Grid of a driver whose meteorology states none.
     pub(super) release_grid: &'a GridDomain,
+}
+
+/// Length, direction and random identity of one step, for the turbulence above the layer (#643).
+#[derive(Clone, Copy)]
+pub(super) struct TurbulenceStep {
+    /// Positive in both directions of time \[s\].
+    pub(super) dt_seconds: f32,
+    pub(super) is_backward: bool,
+    pub(super) philox_key: PhiloxKey,
+    /// Counter of the run before its first step.
+    pub(super) initial_philox_counter: PhiloxCounter,
+    /// Number of the step in the run.
+    pub(super) index: usize,
 }
 
 /// Admit the density term of a step with turbulence, before the step changes anything (#625).
@@ -87,6 +106,7 @@ pub(super) fn encode_turbulence_sampling(
     sampling: &mut Option<TurbulenceSampling>,
     particles: &ParticleBuffers,
     met: &TurbulenceMeteorology<'_>,
+    step: TurbulenceStep,
     run: &ResidentTransportStatus,
     encoder: &mut wgpu::CommandEncoder,
 ) -> Result<(), TimeLoopError> {
@@ -122,6 +142,17 @@ pub(super) fn encode_turbulence_sampling(
                     fields: canonical.fields(),
                     qualification: canonical.wind_qualification()?,
                     time,
+                }),
+                above_layer: Some(AboveLayerStep {
+                    tropopause: canonical.tropopause(step.is_backward),
+                    dt_seconds: step.dt_seconds,
+                    philox_key: step.philox_key,
+                    philox_counter: step.initial_philox_counter,
+                    step: u32::try_from(step.index).map_err(|_| {
+                        MeteorologyCompositionError::Unsupported(
+                            "a step beyond the random numbers above the boundary layer",
+                        )
+                    })?,
                 }),
             }
         }

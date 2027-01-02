@@ -21,6 +21,8 @@ This is about inputs only. It says nothing about transport parity.
   differ from those of the original by [registered rounding](#surface-values-and-wind-of-the-candidate-151) too.
   Each of these rules counts only if the record names it, and a named rule is always verified by its hash.
   The initial turbulent velocities alone may be [equal in distribution](#initial-turbulent-velocities-744) instead.
+- The evidence of the original always comes from the pristine program. The scored original is that program or its
+  [seed instrument](#a-scored-original-with-a-seed-151).
 - Without a record the report has the same bytes as before #673.
 - Covered: forward synthetic cases with uniform wind and turbulence. Convection, deposition, decay and real
   weather have no evidence contract yet, so their fields stay open.
@@ -33,13 +35,28 @@ This is about inputs only. It says nothing about transport parity.
 | `meteorology.candidate_transformation` | the above, resolved inputs of both programs | Readback from `corpus-run`: u\*, 1/L, w\* and mixing height equal the original, wind equals the case (equal bits, or the [rules of #151](#surface-values-and-wind-of-the-candidate-151)), density and its gradient at the release height equal the original (equal bits, or the [density rule](#density-pair-at-the-release-height-760)) |
 | `domain_grid` | original run, resolved inputs of both programs | Both grids are the declared ones in geographic degrees. All positions of all particles of both programs lie inside **both** grids and outside the polar grid of the original. Every quantity of the enabled operators has one value in all cells. Uniform fields alone are refused |
 | `vertical_coordinate` | original run, #63 rule, resolved inputs of both programs, optional [density rule](#density-pair-in-the-vertical-check-760) and [wind rule](#surface-values-and-wind-of-the-candidate-151) | Heights above ground. Wind, density and density gradient agree at the ground, the release, the highest particle, at every stored height of either program below it, and halfway between |
-| `representation_differences` | all of the above | No open limitation in the case, **and** the four other fields follow from the same record, all fields are constant between analyses that cover the run, all particles start in the same turbulent state (equal bits, or [equal distribution](#initial-turbulent-velocities-744)), and every declared difference has a check |
+| `representation_differences` | all of the above | No open limitation in the case, or each one [resolved by the record](#limitations-of-the-diagnostic-route-520), **and** the four other fields follow from the same record, all fields are constant between analyses that cover the run, all particles start in the same turbulent state (equal bits, or [equal distribution](#initial-turbulent-velocities-744)), and every declared difference has a check |
 
 The [form for resolved inputs](../schemas/resolved-inputs-v1.schema.json) is the same for both programs. The
 original [writes it](research/pbl-input-equivalence-151.md#further-sample-heights) for the PBL cases, the
 [candidate does](research/candidate-export-520.md) for one realization on the canonical route. The checker binds such a file and evaluates its values, but it cannot see whether the program measured
 them correctly. That proof belongs to the package that adds the export. The export comes from an earlier run of
 the same executable, because the scored run has it as an input.
+
+## A scored original with a seed (#151)
+
+Ten realizations of the original need the seed instrument, which is another executable than the one that gave the
+evidence. [`seeded_original.py`](../scripts/corpus/seeded_original.py) relates the two by a
+[registered rule](../fixtures/corpus/seeded-original-151-v1/registration.json):
+
+- The two programs, the contract, the patch and the environment are those of the #360 admission.
+- The case, its Fortran input, its options and its weather are those of the [#848 qualification](research/pbl-r2-oracle-seed-admission-848.md).
+  There the instrument without a seed and the pristine program gave the same bytes in both concentration files and the same
+  particle values at the start of the run.
+- The scored run names the hashes of all three documents, one of the qualified identities and the initial state of that identity.
+
+Everything is compared for equality, and any other value or a missing entry is an `integrity_error`. The rule
+makes no field equivalent. A scored pristine run is judged as before.
 
 ## Density pair in the vertical check (#760)
 
@@ -193,7 +210,9 @@ as equal if both meet the rule that #650 registered. The status is then `equival
 | --- | --- |
 | `release_distribution` | [Record](../schemas/release-distribution-v1.schema.json): case, rule and limits; for each program its revision, executable, release state of the case, random stream, hash of the ensemble and results |
 | `release_rule`, `original_release_receipt`, `original_release_ensemble` | Always the registered files in `fixtures/turbulence/release-ensemble-650-v1` |
-| `candidate_release_ensemble` | Sums and class counts of the candidate in the format of the original `output.txt`, rows `G`, `E`, `EB` and `F` |
+| `candidate_release_ensemble` | Sums and class counts of the candidate with the registered key, in the format of the original `output.txt`, rows `G`, `E`, `EB` and `F` |
+
+A scored pair also needs the three artifacts of [the next section](#random-states-of-the-scored-runs).
 
 [`release_distribution.py`](../scripts/corpus/release_distribution.py) checks the record:
 
@@ -205,12 +224,64 @@ as equal if both meet the rule that #650 registered. The status is then `equival
   values that are not finite.
 - **Verified by hash only**: the sums and counts, because the single numbers are not stored. Also the velocities of the
   case runs: the check sees that they are not zero and differ, but not their distribution.
-- **Not verified**: that the named candidate executable wrote the ensemble. It may be a device test instead of the scored
-  program. The package that adds the ensemble has to prove this, and that the production run uses the same draw.
+- **Not verified by this check alone**: that the named candidate executable wrote the ensemble. For a scored pair the
+  receipt of the next section shows it. A diagnostic report without the runs of a pair says nothing about it.
 
 The rule is about normalized numbers at 0.05 to 0.95 h. The PBL cases release at 50 m, which is 0.10, 0.034 and 0.024 h,
 so two of them lie below the lowest registered height. The numbers do not depend on the height, but sigma does. Its
 arithmetic is a separate rule of #500 and #650.
+
+### Random states of the scored runs
+
+The check above reads the pristine seed of the original and one registered key. A scored run has another random state: each
+identity of the seed instrument has its own number table, and each realization of the candidate its own Philox key. That one
+state meets the rule says nothing certain about another one. By the
+[registration](../fixtures/corpus/release-records-744-v1/registration.json) a scored pair therefore needs an ensemble from
+the state of each of its two runs, and both have to meet the same unchanged rule.
+
+| Artifact | Content |
+| --- | --- |
+| `candidate_release_receipt` | [Receipt](../schemas/release-ensembles-v1.schema.json) of `corpus-run --release-ensembles`: execution, build, adapter, case, realization, hash of the run receipt, release state, both random states, the hash of both ensembles and of the draws, and the resource check |
+| `scored_candidate_release_ensemble` | Ensemble with the key of the realization |
+| `scored_candidate_release_draws` | Velocities, as binary32 words, of the particles of the case and of the first cell of this ensemble |
+| `seeded_original_release_ensembles` | Always the [committed document](../fixtures/corpus/release-records-744-v1/seeded-original.json) for the identities 1 to 10. A scored original without an identity has the ensemble of #650 |
+
+[`scored_release.py`](../scripts/corpus/scored_release.py) asks for them as soon as the gate has the #53 records of a pair:
+
+- **Program of the candidate**: every entry of the receipt has to equal the receipt of the run whose inputs the record
+  holds, and that run has to be the [scored run](canonical-corpus-route.md#what-is-bound). So a record of another revision, executable, build, adapter,
+  case or realization is `integrity_error`. So is a key that the case does not declare for this realization.
+- **Same draw**: `corpus-run` releases the 15 cells with the production stage in the process of the observed run. The particles of the case
+  have the first logical IDs of its second ensemble. If they are not the same numbers, it ends without a receipt.
+  The gate repeats this from the draws: the velocities of the case have the hash that the resolved inputs of the run name, they are
+  one draw with the first releases of the first cell, and this cell gives its rows of the ensemble bit for bit. So an ensemble
+  of another realization with the label of this one is `integrity_error`. So are equal numbers in the registered and the
+  scored ensemble, if they name two random states, and different ones, if they name the same.
+  The other 14 cells follow by the hash of the file. That the registered ensemble has the registered key is stated by the receipt only,
+  except for the realization 0, whose ensemble it is; the numpy check of the note calculates it again.
+- **Original**: the applied initial state of the scored run has to be that of its ensemble. The gate knows the hash of the committed document.
+- **Form**: a row of an ensemble that repeats is refused, and so are class counts that do not follow their cell.
+- **`not_demonstrated`**: a missing artifact, an identity without an ensemble, an ensemble that does not meet the rule, and equal numbers on both sides.
+
+The particles of a case cannot be the ensemble: a case releases 500 or 1000, the rule needs 65,536 in each cell. The detail of
+the field names the smallest shift that it would find at that size. All sizes, the results and the commands are in the [note](research/release-records-744.md).
+
+## Limitations of the diagnostic route (#520)
+
+The revised PBL cases name limitations that the diagnostic route has and the canonical one has not. Their files keep their bytes. A record resolves a limitation if it names the artifact
+`limitation_resolutions`, which is always the [registration](../fixtures/corpus/limitation-resolutions-520-v1/registration.json), and holds the evidence that this file demands.
+Without the artifact every named limitation blocks the field, as before. All earlier records and reports keep their verdicts.
+
+| Limitation | Evidence in the record | Also required |
+| --- | --- | --- |
+| `DENSITY_GRADIENT_DRIFT` | receipt of the canonical run; in every step a density gradient other than zero at every sampled height | `vertical_coordinate` from the same record compares it with the original |
+| `CONVECTIVE_VELOCITY_SCALE` | receipt of the canonical run; in every step a positive value | `meteorology.candidate_transformation` from the same record compares it with the original |
+| `INITIAL_TURBULENT_STATE` | receipt and all five artifacts of the [#744 record](#initial-turbulent-velocities-744) | the #744 check passes. Equal bits or velocities other than zero are not enough |
+
+[`limitation_resolutions.py`](../scripts/corpus/limitation_resolutions.py) refuses another version of the case and a changed proof file. A limitation without an entry stays open.
+
+**Not shown by the gate:** that the kernel adds the density term to the drift as the original does. The record shows the input, and the receipt the route. The term itself is shown by the
+device tests that the registration names, for one pass in each step ([#625](research/density-drift-625.md#implementation)).
 
 ## Use
 
@@ -223,11 +294,16 @@ python scripts/corpus/test_density_pair.py
 python scripts/corpus/test_surface_wind_rule.py
 python scripts/corpus/test_original_resolved_heights.py
 python scripts/corpus/test_release_distribution.py
+python scripts/corpus/test_scored_release.py
 ```
 
 For a bound report, the selection of the [#53 binding](run-provenance.md#52-input-equivalence-reports) gets the entry
 `field_evidence` with the path of the record. The record and its artifacts are then required inputs of both
 executions, and the evidence must name the executables, revision and adapter of the scored pair.
+
+A record for a scored run also names the artifact `candidate_receipt`, the receipt of the run that exported the inputs. The gate compares
+[each of its entries](canonical-corpus-route.md#what-is-bound) with the scored run and checks the documents of all steps. A bound record with a
+candidate document and without a receipt gives `integrity_error`. Without a binding the receipt is optional, so the stored records keep their result.
 
 ## State of the PBL cases
 
@@ -235,19 +311,19 @@ executions, and the evidence must name the executables, revision and adapter of 
 `PBL-UNSTABLE-006-R2`. They use the #151 observation and the archived manifests of its original runs. The verdict stays
 `INPUT_EQUIVALENCE_NOT_DEMONSTRATED`.
 
-The table is about a scored run. The records name no document of the candidate, because no scored run of the canonical route exists. The
+The table is about a scored run. The records name no document of the candidate. Since #520 a scored run can use the canonical route with
+[its own evidence](canonical-corpus-route.md#ensemble-with-evidence), but the final runs wait for #643. The
 [export of #520](research/candidate-export-520.md#result) gives such documents for one realization of each case. With them, `meteorology.candidate_transformation` and `domain_grid`
 are equivalent in all three cases and `vertical_coordinate` in two. In the stable case the export has no sample at the height of its own highest particle.
 
 | Field | State | Missing | Owner |
 | --- | --- | --- | --- |
 | `meteorology.oracle_transformation` | demonstrated | - | - |
-| `meteorology.candidate_transformation` | open | Scored run on the canonical route. Its [export](research/candidate-export-520.md) exists | #520 |
+| `meteorology.candidate_transformation` | open | Final runs on the canonical route. Its [export](research/candidate-export-520.md) exists | #151 |
 | | | The [rules for rounding](#surface-values-and-wind-of-the-candidate-151) of u\*, 1/L, w\*, mixing height and wind exist. The export passes them | #520, #151 |
-| | | Density pair: the default route of the runner uses a constant quotient of zero, the canonical one the pair | #520 |
-| `domain_grid` | open | Scored run on the canonical route | #520 |
-| `vertical_coordinate` | open | Scored run on the canonical route | #520 |
+| `domain_grid` | open | Final runs on the canonical route | #151 |
+| `vertical_coordinate` | open | Final runs on the canonical route | #151 |
 | | | The [rule for the density pair](#density-pair-in-the-vertical-check-760) exists. The canonical route [stores the same heights](research/regional-weather-520.md#comparison) as the original, and the export passes the rule where the original has samples | #520 |
 | | | Samples of both programs at the higher one of the two highest particles, and midway between it and the next lower knot (stored height, release height or ground). [A procedure](research/trajectory-heights-151.md) obtains them. It is qualified as a tool; the final runs wait for #650 and #643 | #151 |
-| `representation_differences` | open | The limitations that the cases name | #667, #625, #520, #650 |
-| | | Initial turbulent state. The rule exists (#744) and the forward candidate has the [production initialization](research/release-initialization-650-handoff.md). Its ensemble for the case is missing | #650 |
+| `representation_differences` | open | A record of the canonical route resolves [the limitations that the cases name](#limitations-of-the-diagnostic-route-520), except the initial turbulent state | #520, #650 |
+| | | Initial turbulent state. The rule exists (#744) and the forward candidate has the [production initialization](research/release-initialization-650-handoff.md). `corpus-run` writes [its ensembles](#random-states-of-the-scored-runs) beside the input evidence. The final ones wait for #643 and #650 | #744, #650 |

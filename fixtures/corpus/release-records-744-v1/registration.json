@@ -1,0 +1,52 @@
+{
+ "schema": "flexpart-gpu.release-records-registration.v1",
+ "issue": 744,
+ "registered": "2027-01-02, before the code that uses it, before any ensemble of the identities 1 to 10 of the original and before any ensemble that corpus-run writes",
+ "question": "Two independent draws of the initial turbulent velocities count as equal if both programs meet the rule of #650 (decision of 2026-12-29). Which ensembles does a pair need, if the scored original starts from another seed than the pristine run, and the scored candidate from another key than the registered one?",
+ "facts": {
+  "original": "FLEXPART.f90:191,227-234 fills the table of 6000000 numbers from one seed, and initialise_mod.f90:707,778-781 reads three consecutive entries at a place that ran3 gives. The seed instrument changes both seeds: table seed -(320+N) and ran3 seed -(7+N) for the identity N. So every identity has another table and other places in it. The ensemble of #650 has the pristine seeds -320 and -7.",
+  "candidate": "The Philox key of the realization i is the registered key with i added to its first word (wrapping_add_key0_v1). The address of a release is 2 * 2^64 + logical ID, independent of case, time and step. So only the realization 0 has the key of #650.",
+  "gap": "release_distribution.check reads the pristine run and the registered key only. It never sees the scored pair (review of PR 853, finding 1)."
+ },
+ "decision": {
+  "rule": "The record has to concern the scored pair. Besides the two ensembles of #744, each program needs an ensemble from the random state of its scored realization, and both have to meet the same rule.",
+  "reason": "That one seed of the table meets the rule says nothing certain about another one, because every identity has its own table. An argument from the source would be an assumption. The ensemble of an identity costs seconds, so the evidence is made instead.",
+  "unchanged": "release_distribution.py with its registered ensembles, seeds, limits and refusals; registration.json of #650 with 285 tests, 15 cells, 65536 releases for each cell and the level 0.001/285. Nothing is relaxed, and the new demands come in addition."
+ },
+ "original_ensembles": {
+  "program": "The unmodified driver scripts/turbulence/release_ensemble_oracle.f90 of #650, except that its table seed gets the offset of the instrument and that it prints the applied state. It links the objects of the seed instrument of #323 that writes the scored runs, not those of the pristine build.",
+  "identities": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+  "control": "Without an identity the same program has to give the bytes of output.txt of #650.",
+  "repeat": "Two runs with equal bytes.",
+  "bound_to": "executable, contract and patch of docs/corpus-stochastic-environment-admission-11.2-v1.json, and the initial state of each identity as the scored runs report it",
+  "storage": "One committed document for all identities. It depends on no case and on no candidate. A record cannot bring another one.",
+  "scored_pristine_state": "A scored run without an identity has the seeds of #650, so the committed ensemble of #650 is its ensemble."
+ },
+ "candidate_ensembles": {
+  "program": "corpus-run itself, in the process that writes the input evidence of the realization: same revision, executable, adapter, case, key and base counter.",
+  "route": "Production release stage and fused transport kernel, with the prescribed PBL values of the 15 cells. The initial velocities are the state that the unchanged release shader leaves. The first local step is observed as in device-registration-addendum-1.json of #650, and the observed kernel has to leave the same turbulent state and height as the unchanged one.",
+  "ensembles": {
+   "registered": "key and base counter of #650, for the unchanged rule of #744",
+   "scored": "key and base counter of the realization, for the demand of this registration"
+  },
+  "logical_ids": "0 to 983039 in the order of the cells. The released particles of the case have the first ones.",
+  "same_draw": "The program compares the released particles of its own run of the case with the scored ensemble at the same logical IDs, and stops if they are not the same draw. w/sigw has equal bits. u and v are one factor times those of the ensemble within 1e-6 relative; the factor is the ratio of the two sigmas.",
+  "same_draw_bound": "1e-6 identifies an address and is no accuracy claim. Both values are rounded products of the same binary32 number, so they differ by a few 2^-24. Two independent draws agree with a probability that is negligible.",
+  "receipt": "A new receipt beside the version 2 receipt of the run, which keeps its form. It names execution, build, adapter, case, realization, both random states, the release state of the case, the hash of the run receipt and of both ensembles."
+ },
+ "evaluation": {
+  "when": "Demanded as soon as the gate gets the #53 records of a scored pair. Without them the gate behaves as before, and such a report never authorizes a comparison.",
+  "once": "Each random state is evaluated once for each executable and adapter. A failed ensemble is a finding. It is reported, and its pair stays not demonstrated. No other key, seed or size is tried.",
+  "false_alarms": "0.001 for each ensemble, as in #650. Ten realizations of one program therefore give a false alarm with a probability near 0.01. The level is not changed for that.",
+  "refused": {
+   "integrity_error": ["another case, realization, key, counter, seed or initial state", "a receipt of another executable, revision, build or adapter than the scored candidate", "a receipt of another run than the input evidence", "an ensemble with another hash than in its receipt", "another document of the original than the committed one"],
+   "not_demonstrated": ["a missing artifact", "an identity without an ensemble", "an ensemble that does not meet the rule", "the same numbers on both sides"]
+  }
+ },
+ "sizes": {
+  "case_release": {"PBL-STABLE-004-R2": 1000, "PBL-NEUTRAL-005-R2": 500, "PBL-UNSTABLE-006-R2": 1000},
+  "statement": "The particles of a case cannot be the ensemble: the rule needs 65536 releases in each of 15 cells. They are linked to it by the same program, key and logical IDs. What the rule would find at the size of a case is reported, without a criterion."
+ },
+ "known_before": "The pristine ensemble of #650 and its candidate ensembles on MX150 and Lavapipe with the registered key pass. The registered ensemble of corpus-run and the scored one of the realization 0 repeat this key and are no new random samples. Nothing is known for the identities 1 to 10 and for the realizations 1 to 9.",
+ "scope": "Distribution of the normalized initial velocities and their independence from the first local step. Not covered: sigma at the release height of a case (arithmetic rule of #500 and #650; 50 m is 0.10, 0.034 and 0.024 h, two of them below the lowest cell), the start positions, dependence between realizations, and concentrations (#64)."
+}

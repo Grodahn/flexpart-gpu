@@ -51,12 +51,24 @@ class Run:
         self.seed = {"case_id": case_id, "seed_index": 0, "execution_path": "canonical-forward-timestep",
                      "candidate_revision": execution["revision"], "adapter": execution["runtime_adapter"],
                      "active_particles": count, "budget_status": "closed"}
-        self.run = {"schema": export.RECEIPT_SCHEMA, "case_id": case_id, "case_sha256": entry["case_sha256"], "seed_index": 0,
+        steps_of_case = {"timestep_s": case["integration"]["dt_s"], "steps": steps, "vertical_substeps": 4}
+        build = {"sources_sha256": "b" * 64, "profile": "release", "opt_level": "3", "target": "test", "features": ["eccodes"],
+                 "rustflags": "", "rustc": "rustc test"}
+        self.run = {"schema": "flexpart-gpu.corpus-canonical-run.v2", "case_id": case_id, "case_sha256": entry["case_sha256"], "seed_index": 0,
                     "execution_path": "canonical-forward-timestep", "execution": execution,
                     "registration_sha256": gate.text_sha256(export.REGISTRATION),
                     "dataset": {"id": entry["dataset_id"], "dataset_sha256": entry["dataset_sha256"]},
-                    "transport_steps": steps, "philox_counters": [[step, 0, 0, 0] for step in range(steps + 1)],
+                    "build": build, "integration": steps_of_case, "adapter": {"name": "test adapter"}, "physics_profile": {"path": "p"},
+                    "route_registration_sha256": gate.text_sha256(export.route.REGISTRATION), "plan": {"resources": []},
+                    "particle_words_sha256": "d" * 64, "ledger_sha256": "e" * 64, "philox_counters": [[step, 0, 0, 0] for step in range(steps + 1)],
                     "observation": {"steps": [{"step": step, "time_s": step * 300, "particles": count} for step in range(steps)]}}
+
+    def first_version(self):
+        """The same run with the receipt of version 1, which named neither build nor integration."""
+        for name in ("build", "integration", "route_registration_sha256"):
+            del self.run[name]
+        self.run |= {"schema": export.FIRST_RECEIPT_SCHEMA, "transport_steps": len(self.documents)}
+        return self
 
     def write(self):
         """All files, with their true hashes, so that only the content can be refused."""
@@ -121,7 +133,13 @@ class CandidateExportTest(unittest.TestCase):
         def each(change):
             return lambda run: [change(document) for document in run.documents]
         controls = {
-            "no canonical run": lambda r: r.run.update(case_id="WIND-UNI-002"),
+            "no registered canonical run": lambda r: r.run.update(case_id="WIND-UNI-002"),
+            "names neither build nor integration": lambda r: r.run.update(schema="flexpart-gpu.corpus-canonical-run.v3"),
+            "other fields: .'build'.": lambda r: r.run.pop("build"),
+            "the build is not identified": lambda r: r.run["build"].update(sources_sha256=""),
+            "needs a release build": lambda r: r.run["build"].update(profile="debug"),
+            "another integration than the case": lambda r: r.run["integration"].update(steps=11),
+            "another registration of the route": lambda r: r.run.update(route_registration_sha256="0" * 64),
             "another version of the case": lambda r: r.run.update(case_sha256="0" * 64),
             "another dataset": lambda r: r.run["dataset"].update(dataset_sha256="0" * 64),
             "another registration": lambda r: r.run.update(registration_sha256="0" * 64),
@@ -130,7 +148,7 @@ class CandidateExportTest(unittest.TestCase):
             "one document for each step": lambda r: r.documents.pop(),
             "the seed file belongs": lambda r: r.seed.update(adapter="another adapter"),
             "lost particles": lambda r: r.seed.update(active_particles=999),
-            "another number of steps": lambda r: r.run.update(transport_steps=11),
+            "another number of steps": lambda r: r.run["philox_counters"].pop(),
             "not every step was observed": lambda r: r.run["observation"]["steps"][3].update(particles=999),
             "step_004.json belongs to another execution": lambda r: r.documents[4]["execution"].update(executable_sha256="b" * 64),
             "step_000.json belongs to another case": each(lambda d: d.update(case_id=CASES[1])),
@@ -156,6 +174,39 @@ class CandidateExportTest(unittest.TestCase):
         with contextlib.redirect_stderr(errors):
             self.assertEqual(export.main([str(self.folder / "missing")]), 2)
         self.assertIn("export refused", errors.getvalue())
+
+    def test_first_receipts_stay_readable_and_are_no_evidence_of_a_scored_run(self):
+        run = self.new().first_version()
+        folder = run.write()
+        before, after = export.report(folder), export.report(self.new("second").write())
+        self.assertEqual(before["fields"], after["fields"])
+        with self.assertRaisesRegex(export.ExportError, "version 1 is no input evidence"):
+            export.write_record(folder, self.folder / "record.json")
+        # Its own rules still hold.
+        for index, (reason, change) in enumerate((
+                ("no canonical run", {"case_id": "WIND-UNI-002"}), ("another version of the case", {"case_sha256": "0" * 64}),
+                ("another route", {"execution_path": "legacy-diagnostic-timestep"}), ("another number of steps", {"transport_steps": 11}))):
+            other = self.new(f"first-{index}").first_version()
+            other.run |= change
+            with self.assertRaisesRegex(export.ExportError, reason):
+                export.check(other.write())
+
+    def test_record_binds_the_complete_run(self):
+        folder, target = self.new().write(), self.folder / "record.json"
+        export.write_record(folder, target)
+        fixtures = ROOT / "fixtures/corpus"
+        judge = lambda: gate.evaluate(target, fixtures / f"cases/{CASES[0]}.json", fixtures / f"fortran/{CASES[0]}")  # noqa: E731
+        self.assertEqual({field: status for field, (status, _) in judge().items()},
+                         dict.fromkeys(gate.FIELDS, "equivalent") | {gate.REPRESENTATION: "not_demonstrated"})
+        labels = set(gate.bound_paths(target))
+        self.assertLessEqual({"field_evidence.candidate_receipt", "field_evidence.candidate_resolved", "field_evidence.step_011"}, labels)
+        with self.assertRaisesRegex(export.ExportError, "exists"):
+            export.write_record(folder, target)
+        with self.assertRaisesRegex(export.ExportError, "neither below the record nor in the repository"):
+            export.write_record(folder, self.folder / "run/other/record.json")
+        (folder / "resolved_inputs/step_009.json").write_text("{}", encoding="utf-8")
+        self.assertEqual(judge()[gate.VERTICAL][0], "integrity_error")
+        self.assertIn("step_009.json is missing or has another hash", judge()[gate.VERTICAL][1])
 
     def test_changed_rule_file_is_refused(self):
         document = export.registration()

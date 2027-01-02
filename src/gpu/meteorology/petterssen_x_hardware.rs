@@ -48,7 +48,7 @@ fn retained_fixed_scale() -> (Value, Value) {
     let rows = control["rows"].clone();
     (report, rows)
 }
-const SHADERS: [(&str, &[u8]); 4] = [
+const SHADERS: [(&str, &[u8]); 5] = [
     (
         "advection_predictor_query",
         include_bytes!("../../shaders/advection_predictor_query.wgsl"),
@@ -56,6 +56,10 @@ const SHADERS: [(&str, &[u8]); 4] = [
     (
         "advection_corrector",
         include_bytes!("../../shaders/advection_corrector.wgsl"),
+    ),
+    (
+        "mean_wind_height",
+        include_bytes!("../../shaders/mean_wind_height.wgsl"),
     ),
     (
         "advection_step_guard",

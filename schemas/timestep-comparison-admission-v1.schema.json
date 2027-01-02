@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "#630 R2 timestep comparison admission",
+  "type": "object", "additionalProperties": false,
+  "required": ["schema", "case_id", "arm_sha256", "proofs", "equivalence_bindings"],
+  "properties": {
+    "schema": {"const": "flexpart-gpu.timestep-comparison-admission.v1"},
+    "case_id": {"enum": ["PBL-STABLE-004-R2", "PBL-NEUTRAL-005-R2", "PBL-UNSTABLE-006-R2"]},
+    "arm_sha256": {
+      "type": "object", "additionalProperties": false,
+      "required": ["Baseline", "A", "B", "C", "D", "H300", "H60", "H20", "M60", "Original"],
+      "patternProperties": {"^(Baseline|A|B|C|D|H300|H60|H20|M60|Original)$": {"type": "string", "pattern": "^[0-9a-f]{64}$"}}
+    },
+    "proofs": {
+      "type": "object", "additionalProperties": false,
+      "required": ["initialization", "snapshots_and_boundaries", "local_and_outer_timing", "original_layers"],
+      "properties": {
+        "initialization": {"$ref": "#/$defs/proof"},
+        "snapshots_and_boundaries": {"$ref": "#/$defs/proof"},
+        "local_and_outer_timing": {"$ref": "#/$defs/proof"},
+        "original_layers": {"$ref": "#/$defs/proof"}
+      }
+    },
+    "equivalence_bindings": {"$ref": "timestep-comparison-arm-v1.schema.json#/$defs/artifact"},
+    "mixing_height": {
+      "type": "object", "additionalProperties": false,
+      "required": ["boundary_qualification", "equivalent_mixing_heights"],
+      "properties": {
+        "boundary_qualification": {"$ref": "#/$defs/proof"},
+        "equivalent_mixing_heights": {"$ref": "#/$defs/proof"}
+      }
+    }
+  },
+  "$defs": {
+    "proof": {
+      "type": "object", "additionalProperties": false, "required": ["status", "evidence"],
+      "properties": {
+        "status": {"const": "ADMITTED"},
+        "evidence": {"$ref": "timestep-comparison-arm-v1.schema.json#/$defs/artifact"}
+      }
+    }
+  }
+}

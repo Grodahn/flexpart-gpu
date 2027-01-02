@@ -3,6 +3,40 @@
 Track physics-affecting changes to flexpart-gpu. Every PR that modifies
 shaders, physics kernels, or advection logic must add an entry here.
 
+## Turbulence above the boundary layer (#643)
+
+**Date**: 2027-01-01
+**Impact**: every run with turbulence on canonical weather in which a particle starts a step above the mixing height, forward and backward. Other particles
+and deterministic runs keep their bits. A run with turbulence on native weather derives the tropopause of each analysis from fields that it
+already needed.
+**Files**: `src/shaders/{above_layer_turbulence,above_layer_height,mean_wind_height,pbl_sample_gate,turbulence_lane_inputs,langevin_fused,hanna_params,advection_predictor_query,advection_corrector}.wgsl`,
+`src/gpu/{turbulence_inputs,advection_resident}.rs`, `src/physics/rng.rs`, `src/simulation/{weather.rs,timeloop/}`, `src/bin/standard-run/run.rs`
+
+Such a particle had only its mean displacement (#642). Now it gets the velocities of `turbulence_above_pbl` (`turbulence_mod.f90:187-227`): horizontal noise
+below the tropopause, vertical noise above it, and between both a band of 1000 m with a mixture of the variances and a drift of 1e-4 m/s. A particle below
+the ground is mirrored, at most up to the mixing height (`advance_mod.f90:447`). The turbulent state of the layer waits for the return.
+
+The random numbers have a process of their own in the Philox counter (offset `3 * 2^64`), and the tropopause (#651) is now an input of the transport. A
+particle above the mixing height in a column without a tropopause ends the run.
+
+**Deviation**: a particle that leaves the layer inside a step gets its first step above it in the next one; the original makes one in the rest of the interval
+(#630). A release above the mixing height is still refused.
+
+**Validation**: [original rows in the gate and in both drivers, with the registered wrong rules](research/above-layer-transport-643.md#results). No ensemble and
+no parity claim.
+
+## The revised PBL cases run on the production step (#520)
+
+**Impact**: `corpus-run`, `run-corpus.sh` and `candidate_ensemble.py` for `PBL-STABLE-004-R2`, `PBL-NEUTRAL-005-R2` and `PBL-UNSTABLE-006-R2`. Their
+results change, because the diagnostic timestep with one synthetic column is no longer used. No kernel and no other case changes.
+**Files**: `src/bin/corpus-run.rs`, `src/bin/corpus-run/`, `scripts/run-corpus.sh`, `scripts/corpus/{canonical_route,candidate_ensemble,field_evidence}.py`
+
+The cases take the canonical step with regional native weather, as one realization already could. A build without ecCodes refuses them. The old route has
+to be named, and every comparison with the original refuses its output. A scored run is bound to its [input evidence](canonical-corpus-route.md) by route, build, case, dataset,
+realization, adapter, integration and result.
+
+**Validation**: controls of each binding, and a qualification of the tools on two adapters. No case is `INPUT_EQUIVALENT`, no ensemble is scored, and there is no parity claim.
+
 ## Gaussian turbulent velocities at release (#650)
 
 **Date**: 2027-01-01

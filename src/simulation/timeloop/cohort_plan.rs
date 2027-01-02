@@ -285,6 +285,11 @@ impl CohortRunFeatures {
                 "turbulence without the PBL grids of the weather stream",
             ));
         }
+        if !met.tropopause {
+            return Err(CohortPlanError::UnsupportedFeature(
+                "turbulence without the tropopause of the weather stream",
+            ));
+        }
         if !met.air_density {
             return Err(CohortPlanError::UnsupportedFeature(
                 "turbulence without the air density of the weather stream",
@@ -433,13 +438,13 @@ impl MeteorologyResidency {
         self
     }
 
-    /// Count the grids of
+    /// Count the grids and the tropopause of
     /// [`WeatherStream::with_pbl_surface`](crate::simulation::weather::WeatherStream::with_pbl_surface).
     /// Call it before [`Self::with_weather_cache`], whose entries then have them too.
     #[must_use]
     pub const fn with_pbl_surface(mut self) -> Self {
         self.pbl_surface = true;
-        self
+        self.with_tropopause()
     }
 
     /// Count the field of

@@ -87,29 +87,43 @@ fn controlled_shared_winds(
     retained
 }
 
+/// Assignment of prescribed words to prepared buffers, with one pipeline for all of them.
+struct ControlUpload(resident::QueryPass);
+
+impl ControlUpload {
+    fn new(ctx: &GpuContext) -> Self {
+        Self(resident::QueryPass::new(
+            ctx,
+            "test-only shared-wind assignment",
+            include_str!("../../shaders/transport_top_fixture_assign.wgsl"),
+            &[true, false],
+        ))
+    }
+
+    /// The shader copies words, so every bit of a value arrives.
+    fn assign<T: bytemuck::Pod>(&self, ctx: &GpuContext, output: &wgpu::Buffer, values: &[T]) {
+        assert_eq!(std::mem::size_of::<T>(), 4);
+        let input = ctx
+            .device
+            .create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                label: Some("explicit #180 shared-wind input"),
+                contents: bytemuck::cast_slice(values),
+                usage: wgpu::BufferUsages::STORAGE,
+            });
+        let params = resident::uniform(ctx, &[values.len() as u32, 0, 0, 0]);
+        let mut encoder = ctx.device.create_command_encoder(&Default::default());
+        self.0.encode(
+            ctx,
+            &[&input, output, &params],
+            values.len() as u32,
+            &mut encoder,
+        );
+        ctx.queue.submit(Some(encoder.finish()));
+    }
+}
+
 fn upload_control(ctx: &GpuContext, output: &wgpu::Buffer, values: &[f32]) {
-    let input = ctx
-        .device
-        .create_buffer_init(&wgpu::util::BufferInitDescriptor {
-            label: Some("explicit #180 shared-wind input"),
-            contents: bytemuck::cast_slice(values),
-            usage: wgpu::BufferUsages::STORAGE,
-        });
-    let pass = resident::QueryPass::new(
-        ctx,
-        "test-only shared-wind assignment",
-        include_str!("../../shaders/transport_top_fixture_assign.wgsl"),
-        &[true, false],
-    );
-    let params = resident::uniform(ctx, &[values.len() as u32, 0, 0, 0]);
-    let mut encoder = ctx.device.create_command_encoder(&Default::default());
-    pass.encode(
-        ctx,
-        &[&input, output, &params],
-        values.len() as u32,
-        &mut encoder,
-    );
-    ctx.queue.submit(Some(encoder.finish()));
+    ControlUpload::new(ctx).assign(ctx, output, values);
 }
 
 #[test]
@@ -289,6 +303,11 @@ fn test_transport_top_pinned_production_driver_matrix() {
             order.map(|i| &runtimes[i]),
             usize::from(direction == -1),
         );
+        // The rows are those of the mean wind. So the lanes above the layer get no noise (#643).
+        let points = grid.nx * grid.ny;
+        let (heights_m, complete) = (vec![HIGH_TROPOPAUSE_M; points], vec![2; points]);
+        let _without_noise = WithoutNoise::new();
+        let source = source.with_test_tropopause(ctx, [(&heights_m, &complete); 2]);
         let mut slot = CanonicalMeteorologySlot::default();
         let prepared = if let Some(d) = &forward {
             d.prepare_canonical_meteorology(source, &mut slot)
@@ -536,6 +555,7 @@ fn test_transport_top_pinned_production_driver_matrix() {
         "transport_top_fixture_assign",
         "advection_predictor_query",
         "advection_corrector",
+        "mean_wind_height",
         "advection_step_guard",
         "advection_step_commit",
         "pass_completion",
@@ -634,16 +654,20 @@ fn mixed_lifecycle(
             .each_ref()
             .map(|s| runtime(s, "#214 mixed scenario-5 zero-omega"));
         let mut slot = CanonicalMeteorologySlot::default();
+        // The rows are those of the mean wind. So the lanes above the layer get no noise (#643).
+        let points = snapshots[0].horizontal_grid.nx * snapshots[0].horizontal_grid.ny;
+        let (heights_m, complete) = (vec![HIGH_TROPOPAUSE_M; points], vec![2; points]);
+        let _without_noise = WithoutNoise::new();
+        let context = driver.meteorology_context();
+        let source = bracket_with_initial(
+            context,
+            [&snapshots[1], &snapshots[0]],
+            [&runtimes[1], &runtimes[0]],
+            1,
+        )
+        .with_test_tropopause(context, [(&heights_m, &complete); 2]);
         let prepared = driver
-            .prepare_canonical_meteorology(
-                bracket_with_initial(
-                    driver.meteorology_context(),
-                    [&snapshots[1], &snapshots[0]],
-                    [&runtimes[1], &runtimes[0]],
-                    1,
-                ),
-                &mut slot,
-            )
+            .prepare_canonical_meteorology(source, &mut slot)
             .unwrap();
         let owners = Arc::clone(prepared.resources());
         let adapter = GpuAdapterEvidence::from_context(prepared.context());

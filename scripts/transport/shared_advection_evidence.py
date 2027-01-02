@@ -35,7 +35,7 @@ GATE_REFUSED = {'target-unexecuted', 'target-failed',
                 'nonfinite-vector'}
 GATE_REFUSAL, LEDGER_REFUSAL = 1, 2
 SOURCE_FILES = {'src/gpu/meteorology/transport_boundary.rs', 'src/simulation/timeloop/forcing.rs', 'src/simulation/timeloop/forward.rs', 'src/simulation/timeloop/meteorology.rs', 'src/gpu/meteorology/shared_w.rs', 'src/gpu/meteorology/resident.rs', 'src/gpu/shared_height.rs', 'src/simulation/timeloop/backward.rs', 'src/gpu/shared_height_w.rs', 'src/gpu/meteorology.rs', 'tests/support/interior_w.rs', 'src/simulation/timeloop/forward/timestep.rs', 'src/gpu/meteorology/shared_uv.rs', 'src/gpu/advection_resident.rs', 'src/simulation/timeloop/forward/operators.rs', 'src/gpu/meteorology/advection_production_tests.rs'}
-SHADERS = {'shared_height_uv', 'shared_height_w_remap', 'interior_w_slope', 'shared_height_wind_qualification', 'pass_completion', 'transport_particle_query', 'shared_height_wind_sample', 'advection_predictor_query', 'advection_corrector', 'advection_step_guard', 'advection_step_commit'}
+SHADERS = {'shared_height_uv', 'shared_height_w_remap', 'interior_w_slope', 'shared_height_wind_qualification', 'pass_completion', 'transport_particle_query', 'shared_height_wind_sample', 'advection_predictor_query', 'advection_corrector', 'mean_wind_height', 'advection_step_guard', 'advection_step_commit'}
 
 
 def digest(data):

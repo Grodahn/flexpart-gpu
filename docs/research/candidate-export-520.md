@@ -1,5 +1,8 @@
 # Export of the inputs that the candidate used (#520, #151)
 
+**Since then:** the canonical route is the default of the three cases, a run can hold several realizations, and its receipt has version 2, which names build and
+integration. [canonical-corpus-route.md](../canonical-corpus-route.md) owns this. This page describes the export and its first runs, whose receipts have version 1.
+
 ## Decision before coding
 
 **The present `corpus-run` cannot run the R2 cases on the canonical regional route.** All driver cases call
@@ -13,7 +16,7 @@ Missing are:
 | Observation at fixed heights on this route | The observer of #821 reads particle lanes only | yes |
 | Physics profile that describes the canonical route | The cases bind version 1. Version 2 is [#682](https://github.com/Grodahn/flexpart-gpu/issues/682) and has not started | no |
 | Canonical route as default, and its consumers | `run-corpus.sh`, `candidate_ensemble.py`, `agent_validation.py`, the evaluator and integration tests start a build without ecCodes and know only the old route names | no. This is a package of its own |
-| Release state | [#650](https://github.com/Grodahn/flexpart-gpu/issues/650) | no |
+| Release state | [#650](https://github.com/Grodahn/flexpart-gpu/issues/650), implemented after this slice | no |
 
 So this slice adds an explicit route for one case and one realization. The default route and all its outputs keep their bytes.
 
@@ -23,7 +26,7 @@ quantities, heights, times, the wind sample that is read, the controls and what 
 ## How to run
 
 ```text
-corpus-run --case PBL-STABLE-004-R2 --seed-index 0 --canonical-weather fixtures/corpus/regional-weather-520-v1/PBL-STABLE-004-R2/dataset.json --observe-resolved-inputs --out-dir <folder>
+corpus-run --case PBL-STABLE-004-R2 --seed-index 0 --observe-resolved-inputs --out-dir <folder>
 python scripts/corpus/candidate_export.py <folder>/PBL-STABLE-004-R2 --without-observer <folder of the same runs without the switch>
 ```
 
@@ -36,9 +39,8 @@ schema has no place for: route, dataset, memory plan, observed steps, hash of ev
 counters of the random stream, and the entries of the physics profile that this route does not use. Without `--observe-resolved-inputs` the run
 is the same, without documents.
 
-A run needs a checkout without changed tracked files, whose revision it records together with the hash of the executable. The program does not
-know the revision of its own build. It compares the seven files that decide what is read with the text that was compiled in, and refuses a
-difference. For all other files the build has to follow the checkout, as for every other candidate evidence.
+A run needs a checkout without changed tracked files, whose revision it records together with the hash of the executable. It is refused if the program was
+[built from other sources](../canonical-corpus-route.md#build). The stored runs are older: their program compared seven of its source files only.
 
 **More heights.** The higher one of the two highest particles needs a sample of its own, and its height is known after the run only. [A second run](trajectory-heights-151.md) gets such heights with
 `--height-request` and names them in its receipt apart from the registered ones. The tool below refuses such a folder. Since then the receipt also has a digest of
@@ -59,7 +61,7 @@ The Python tool refuses a folder that is not one complete run bound to the regis
 | Positions | The query lanes of every step, and the final particles |
 
 **Which wind sample.** Since #757 a step samples the wind three times: once for the frame of the turbulence and once for each stage of the
-transport. None of them can serve. They have only the heights of the particles, the gate of the turbulence replaces U and V of the first one, and the other two
+transport. None of them can serve. They have only the heights of the particles, the gate of the turbulence replaces U and V of the first one (since #643 also W of a particle above the mixing height), and the other two
 belong to a file that M1 binds. The fourth pass uses the owner, shader and inputs of the first one.
 
 **One path for all heights.** The release height is one lane of the same pass, as [the rule for the density pair](../input-field-evidence.md#density-pair-at-the-release-height-760) needs it.
@@ -73,7 +75,7 @@ The gate cannot tell a measured value from a copy of the original. The evidence 
 | Claim | Proof |
 | --- | --- |
 | No value comes from the case or from the original | The observer has two inputs: the resources of the step and heights. The program takes only the heights from the registration |
-| The pass reads what the step read | The pass also covers every particle lane, copied on the device. There the density pair must have the words that the turbulence bound, and W the words of the start wind. This is checked **in every step of every export**, and a difference ends the run |
+| The pass reads what the step read | The pass also covers every particle lane, copied on the device. There the density pair must have the words that the turbulence bound, and W the words of the start wind. This is checked **in every step of every export**, and a difference ends the run. [Since #643](#after-643) W is not compared for a particle that starts the step above the mixing height |
 | The same for U and V | The words of the first transport stage in every particle lane, with wind that changes in space, height and time. A library test, because the run has no access to them |
 | The ranges are those of the used fields | One changed cell far from all particles changes the range of its field and no other. The values that the turbulence bound lie inside the ranges |
 | A changed source changes the export | The complete second analysis, another time, exchanged U and V. The three datasets give three different exports |
@@ -130,9 +132,7 @@ repeated: the 72 documents and the final particles have equal values on each ada
 - U, V and W are the same constants in the three cases, at all heights and times. The export cannot show a wrong case, height, time or cell of the wind. The library tests do that with
   synthetic weather.
 - The ledger is the same in all cases, because each releases 1 kg and loses nothing.
-- A record binds to the executable and revision of a scored pair. No scored pair of the canonical route exists: `candidate_ensemble.py` and the evaluator know only
-  the old route names. So these documents are evidence for the export, not for a score.
-- The gate does not read the route of a run. It must refuse a scored run of the diagnostic route with a record of the canonical one, before such records count.
+- These documents are evidence for the export, not for a score. The gate accepts receipts of version 2 only, [bound to the scored run](../canonical-corpus-route.md#what-is-bound).
 - `physics_profile_sha256` is version 1, which the cases name. The receipt lists what the canonical route does instead. #682 has to close this.
 - Local steps (#630), release state (#650), statistics and transport are not covered. This is no parity claim.
 
@@ -146,7 +146,17 @@ and in the file hashes that contain them. They were not stored.
 This is expected: no particle was above the mixing height at the start of a step, and W is zero. The runs therefore say nothing about the rule of #642. The gate of #642 marks a
 particle above the layer with a negative mixing height. The observer removes this sign, which `test_input_observer_reports_the_mixing_height_above_the_layer` checks.
 
+## After #643
+
+Since [#643](above-layer-transport-643.md) the turbulence above the mixing height needs the wind lanes of the step. The gate then replaces W there too, so the step has no copy of it.
+**The vertical wind at a particle that starts a step above the mixing height is not compared with what the step used.** The density pair still is, in every lane, and it comes from
+another pass over the same time and lanes. If all particles of a step are above the mixing height, nothing in this step compares the wind pass.
+
+The exported record claims no comparison, and it does not say which lanes were compared: its schema has no field for it. A reader can only exclude the case. If the largest particle
+height of a run is not above the smallest mixing height, W was compared in every lane. The samples at the registered heights were never compared one by one.
+In the stored runs no particle was above the mixing height at the start of a step, so nothing changes for them.
+
 ## Removal
 
-The observer and the route `--canonical-weather` exist for the input evidence of #151. When the canonical route becomes the default of `corpus-run` (#520), the flag and the
-composition here merge into it. If no qualified case uses the export when #520 closes, remove observer, plan rows, switch and tool together.
+The observer exists for the input evidence of #151. If no qualified case uses the export when #520 closes, remove observer, plan rows, switch and tool together.
+`--canonical-weather` is now only the place of the registered dataset, for tests with another one.

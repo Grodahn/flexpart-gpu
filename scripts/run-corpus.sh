@@ -4,12 +4,15 @@ set -euo pipefail
 # Corpus runner.
 #
 # Usage:
-#   scripts/run-corpus.sh candidate [CASE] [--seeds N]
+#   scripts/run-corpus.sh candidate [CASE] [--seeds N] [--legacy-diagnostic]
 #       Run the WGSL candidate for one case (default: all implemented synthetic
 #       cases) with N Philox seeds (default 10). Writes raw per-seed outputs
 #       under target/corpus/candidate/<CASE>/seed_*.json.
 #       Every case runs in its own corpus-run process (#409).
-#   scripts/run-corpus.sh oracle [CASE] [--seedable-mode default|identity N|reject N]
+#       The revised PBL cases take the canonical production route and need
+#       ecCodes for it. --legacy-diagnostic selects the diagnostic route, whose
+#       output every comparison with the original refuses (#520).
+#   scripts/run-corpus.sh oracle [CASE] [--seedable-mode default|identity N|reject N] [--input-evidence RECORD]...
 #       Fetch, build and run the pinned FLEXPART reference in its locked image
 #       for one case (default: ADV-ANA-001). Every run writes a new evidence
 #       directory below target/corpus/oracle-releases/. The seedable modes use
@@ -45,12 +48,13 @@ json_field() { "${HOST_PYTHON}" -c 'import json,sys; print(json.loads(sys.argv[1
 
 usage_error() {
   log_error "$*"
-  echo "Usage: $0 candidate [CASE] [--seeds N] | oracle [CASE] [--seedable-mode default|identity N|reject N] | all" >&2
+  echo "Usage: $0 candidate [CASE] [--seeds N] [--legacy-diagnostic] | oracle [CASE] [--seedable-mode default|identity N|reject N] [--input-evidence RECORD]... | all" >&2
   exit 2
 }
 
 run_candidate() {
-  local case="$1" seeds="$2"
+  local case="$1" seeds="$2" is_legacy="$3" features
+  local -a build=() route=()
   log_info "Candidate corpus run (case=${case}, seeds=${seeds})"
   if [ "${case}" = "all" ]; then
     rm -rf "${CANDIDATE_DIR}"
@@ -60,7 +64,7 @@ run_candidate() {
     local member cases
     cases="$("${HOST_PYTHON}" "${SELECTOR}" candidate)"
     for member in ${cases}; do
-      run_candidate "${member}" "${seeds}"
+      run_candidate "${member}" "${seeds}" "${is_legacy}"
     done
     return
   fi
@@ -69,7 +73,14 @@ run_candidate() {
   if [ "${case}" = "REPEAT-009" ]; then seeds=2; fi
   rm -rf "${CANDIDATE_DIR:?}/${case}"
   mkdir -p "${CANDIDATE_DIR}"
-  cargo run --release --bin corpus-run -- --case "${case}" --seeds "${seeds}" --out-dir "${CANDIDATE_DIR}"
+  features="$("${HOST_PYTHON}" "${SELECTOR}" candidate-features "${case}")"
+  if [ "${is_legacy}" = "1" ]; then
+    route=(--route legacy-diagnostic)
+  elif [ -n "${features}" ]; then
+    build=(--features "${features//$'\r'/}")
+  fi
+  cargo run --release "${build[@]}" --bin corpus-run -- --case "${case}" --seeds "${seeds}" \
+    --out-dir "${CANDIDATE_DIR}" "${route[@]}"
 }
 
 # Switch the one MASS field of a PARTOPTIONS copy on; everything else keeps its bytes.
@@ -129,19 +140,22 @@ run_oracle() {
     "============================================" > "${rundir}/pathnames"
   "${HOST_PYTHON}" "${SCRIPT_DIR}/write_oracle_run_manifest.py" qualified-corpus \
     --case "${case}" --fixture-case "${fixture_case}" --run-directory "${rundir}" --evidence "${evidence}" \
-    --build-status "${run_root}/build-status.json" --oracle-checkout "${sources}" "${seed_arguments[@]}"
+    --build-status "${run_root}/build-status.json" --oracle-checkout "${sources}" "${seed_arguments[@]}" \
+    "${INPUT_EVIDENCE[@]}"
 }
 
+INPUT_EVIDENCE=()
 COMMAND="${1:-all}"
 if [ "$#" -gt 0 ]; then shift; fi
 case "${COMMAND}" in
   candidate)
-    CASE="all"; SEEDS="10"
+    CASE="all"; SEEDS="10"; IS_LEGACY="0"
     if [ "$#" -gt 0 ] && [[ "$1" != --* ]]; then CASE="$1"; shift; fi
-    if [ "$#" -eq 2 ] && [ "$1" = "--seeds" ]; then SEEDS="$2"; shift 2; fi
+    if [ "$#" -ge 2 ] && [ "$1" = "--seeds" ]; then SEEDS="$2"; shift 2; fi
+    if [ "$#" -eq 1 ] && [ "$1" = "--legacy-diagnostic" ]; then IS_LEGACY="1"; shift; fi
     if [ "$#" -gt 0 ]; then usage_error "Unknown candidate option: $1"; fi
     if [ "${CASE}" != "all" ]; then "${HOST_PYTHON}" "${SELECTOR}" candidate "${CASE}"; fi
-    run_candidate "${CASE}" "${SEEDS}"
+    run_candidate "${CASE}" "${SEEDS}" "${IS_LEGACY}"
     ;;
   oracle)
     CASE="ADV-ANA-001"
@@ -155,6 +169,11 @@ case "${COMMAND}" in
       for member in ${CASES}; do run_oracle "${member}"; done
       exit 0
     fi
+    # Records of the candidate members that this run is compared with (#151).
+    while [ "$#" -ge 2 ] && [ "${*: -2:1}" = "--input-evidence" ]; do
+      INPUT_EVIDENCE+=(--input-evidence "${*: -1}")
+      set -- "${@:1:$#-2}"
+    done
     # The identity keeps its exact spelling, including an empty one: the
     # instrument must reject invalid spellings itself.
     case "$#:${1:-}:${2:-}" in
@@ -173,7 +192,7 @@ case "${COMMAND}" in
     ;;
   all)
     if [ "$#" -gt 0 ]; then usage_error "'all' takes no options"; fi
-    run_candidate all 10
+    run_candidate all 10 0
     exec bash "${BASH_SOURCE[0]}" oracle all
     ;;
   *) usage_error "Unknown command: ${COMMAND}" ;;

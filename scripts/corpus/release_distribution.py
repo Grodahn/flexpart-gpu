@@ -9,6 +9,7 @@ Recomputed: every test and the range rule of both sides, from the sums and class
 Verified by hash only: these sums and counts. The single numbers of an ensemble are not stored.
 """
 
+import copy
 import hashlib
 from pathlib import Path
 import sys
@@ -47,7 +48,11 @@ def candidate_stream(registration):
 
 def results(registration, path, scales, require):
     """Verdict of the registered rule for one ensemble, and its records. ``scales`` are the cells of the original."""
-    data = ensemble.read_original(path)
+    return judge(registration, ensemble.read_original(path), scales, require)
+
+
+def judge(registration, data, scales, require):
+    """:func:`results` of an ensemble that is already read."""
     limits = rule(registration)
     require(list(data["E"]) == list(range(1, limits["cells"] + 1)), "not all registered cells are present")
     records = list(data["E"].values())
@@ -77,6 +82,13 @@ def describe(case_id, case_sha256, original, candidate, paths):
         data = Path(paths[name]).read_bytes().replace(b"\r\n", b"\n")
         document[side] = {**identity, "ensemble_sha256": hashlib.sha256(data).hexdigest(), "results": verdict}
     return document
+
+
+def smallest_shift(registration, count):
+    """Shift of a mean, in sigma, that one test of the rule finds with probability 0.99 in ``count`` releases."""
+    smaller = copy.deepcopy(registration)
+    smaller["ensemble"]["particles_per_cell"] = count
+    return ensemble.detectable(smaller)["one_cell"]["mean_in_sigma"]
 
 
 def check(evidence, bind, show):
@@ -130,4 +142,6 @@ def check(evidence, bind, show):
     limits = document["rule"]
     return (f"the initial turbulent velocities are EQUAL IN DISTRIBUTION, not in bits: both ensembles meet the rule of #650 "
             f"({limits['tests']} tests, {limits['cells']} cells with {limits['particles_per_cell']} releases each, smallest p "
-            f"{smallest[0]} for the original and {smallest[1]} for the candidate)")
+            f"{smallest[0]} for the original and {smallest[1]} for the candidate). This concerns the release of both programs. The {count} "
+            f"particles of the case are too few to show a small difference: at this size a test of the rule finds a shift of a mean "
+            f"from {smallest_shift(registration, count):.2g} sigma on only")

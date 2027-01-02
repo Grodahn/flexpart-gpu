@@ -48,7 +48,7 @@ With CTL >= 0.1 and CBLFLAG 0, `D = dsigwdz + (rhograd/rhoa) * sigw` and `r = dt
 | One host value for all particles. Every runner except the benchmark sets zero | #625 D |
 | One pass with a fixed step and four substeps | #630 |
 | The Hanna profile uses the height after the transport. The pair has to use the start height, as `turbulence_inputs.rs` does for the PBL values | #630 |
-| A particle above `h` has only its mean displacement (#642) | #643 |
+| A particle above `h` had only its mean displacement (#642) | done with [#643](above-layer-transport-643.md) |
 | u\* was limited to 1e-4 m/s in every regime; now in the neutral one only | #746 |
 | A non-finite update becomes zero. The Gaussian branch of the original has no guard | #668, which removes the replacement and refuses the step |
 

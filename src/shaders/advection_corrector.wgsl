@@ -1,4 +1,5 @@
 // advance_mod.f90:664-779: correct the boundary-adjusted predictor by half the wind difference.
+// The prepended file owns the height, as for `advection_predictor_query.wgsl`.
 // The particle changes in place: only its position, cell and mean velocity are assigned, never a
 // mass word (docs/mass-ledger.md, "Retired slots on one population"). A step cannot be undone. A
 // failure leaves the population unusable, and the guard ends every trajectory of the run.
@@ -26,7 +27,7 @@ struct Params { capacity: u32, active_count: u32, nx: u32, ny: u32,
 // Resident predictor state written by advection_predictor_query.wgsl. Later steps reuse the buffer.
 @group(0) @binding(5) var<storage, read_write> predictor_state: array<u32>;
 @group(0) @binding(6) var<storage, read_write> stops: array<u32>;
-@group(0) @binding(7) var<uniform> params: Params;
+@group(0) @binding(PARAMS_BINDING) var<uniform> params: Params;
 fn failed() -> bool {
     for (var stage = 0u; stage < 6u; stage++) {
         if (atomicLoad(&status[stage * (params.capacity + 1u)]) != 0u) { return true; }
@@ -130,7 +131,7 @@ fn correct(lane: u32) {
         base_z = select(raw_predictor_z, placed_z, raw_predictor_z >= top);
     }
     let correction_m = ((w1 - w0) * 0.5) * params.dt;
-    let corrected_z = base_z + correction_m;
+    let corrected_z = corrected_height(lane, base_z, correction_m);
     // Fixed scale: mean wind from the starting X. Stage-local: half wind difference from the
     // same lane's placed predictor X at that predictor's latitude (petterssen_corr).
     var x_base = p;

@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "#630 R2 timestep comparison arm export",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "case_id", "case_sha256", "arm", "route", "local_step_s", "substeps", "revision", "executable_sha256", "adapter", "inputs_sha256", "output_times_s", "members"],
+  "properties": {
+    "schema": {"const": "flexpart-gpu.timestep-comparison-arm.v1"},
+    "case_id": {"enum": ["PBL-STABLE-004-R2", "PBL-NEUTRAL-005-R2", "PBL-UNSTABLE-006-R2"]},
+    "case_sha256": {"$ref": "#/$defs/sha256"},
+    "arm": {"enum": ["Baseline", "A", "B", "C", "D", "H300", "H60", "H20", "M60", "Original"]},
+    "route": {"$ref": "#/$defs/route"},
+    "local_step_s": {"$ref": "#/$defs/step"},
+    "substeps": {"$ref": "#/$defs/substeps"},
+    "revision": {"$ref": "#/$defs/revision"},
+    "executable_sha256": {"$ref": "#/$defs/sha256"},
+    "adapter": {"$ref": "#/$defs/adapter"},
+    "inputs_sha256": {"$ref": "#/$defs/sha256"},
+    "output_times_s": {"const": [300, 600, 900, 1200, 1500, 1800, 2100, 2400, 2700, 3000, 3300, 3600]},
+    "output_layers": {
+      "type": "array", "minItems": 12, "maxItems": 12,
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["time_s", "tops_m"],
+        "properties": {
+          "time_s": {"$ref": "#/$defs/time"},
+          "tops_m": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "number", "exclusiveMinimum": 0}}
+        }
+      }
+    },
+    "members": {"type": "array", "minItems": 10, "maxItems": 10, "items": {"$ref": "#/$defs/member"}}
+  },
+  "if": {"properties": {"arm": {"const": "Original"}}},
+  "then": {"required": ["output_layers"], "properties": {
+    "route": {"const": "flexpart-11.2-adaptive"}, "local_step_s": {"const": 0}, "substeps": {"const": 4}, "adapter": {"type": "null"},
+    "members": {"items": {"properties": {"identity": {"type": "integer"}}}}
+  }},
+  "else": {"not": {"required": ["output_layers"]}, "properties": {
+    "route": {"const": "timestep-route-630-fixed"}, "local_step_s": {"minimum": 1}, "adapter": {"type": "object"},
+    "members": {"items": {"properties": {"identity": {"type": "object"}}}}
+  }},
+  "$defs": {
+    "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "revision": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+    "route": {"enum": ["timestep-route-630-fixed", "flexpart-11.2-adaptive"]},
+    "step": {"enum": [0, 10, 20, 30, 60, 150, 300]},
+    "substeps": {"enum": [2, 4, 10, 20]},
+    "time": {"type": "integer", "minimum": 300, "maximum": 3600, "multipleOf": 300},
+    "nonnegative_array": {"type": "array", "minItems": 1, "items": {"type": "number", "minimum": 0}},
+    "word": {"type": "integer", "minimum": 0, "maximum": 4294967295},
+    "adapter": {
+      "type": ["object", "null"], "additionalProperties": false, "required": ["backend", "name", "device_id"],
+      "properties": {
+        "backend": {"type": "string", "minLength": 1},
+        "name": {"type": "string", "minLength": 1},
+        "device_id": {"type": "string", "minLength": 1}
+      }
+    },
+    "artifact": {
+      "type": "object", "additionalProperties": false, "required": ["path", "sha256"],
+      "properties": {"path": {"type": "string", "minLength": 1}, "sha256": {"$ref": "#/$defs/sha256"}}
+    },
+    "snapshot": {
+      "type": "object", "additionalProperties": false, "required": ["time_s", "heights_m", "masses_kg"],
+      "properties": {
+        "time_s": {"$ref": "#/$defs/time"},
+        "heights_m": {"$ref": "#/$defs/nonnegative_array"},
+        "masses_kg": {"$ref": "#/$defs/nonnegative_array"},
+        "mixing_heights_m": {"type": "array", "minItems": 1, "items": {"type": "number", "exclusiveMinimum": 0}}
+      }
+    },
+    "member": {
+      "type": "object", "additionalProperties": false,
+      "required": ["identity", "execution_id", "route", "local_step_s", "substeps", "revision", "executable_sha256", "adapter", "inputs_sha256"],
+      "properties": {
+        "identity": {"oneOf": [
+          {"type": "integer", "minimum": 1, "maximum": 10},
+          {"type": "object", "additionalProperties": false, "required": ["philox_key", "philox_counter"],
+           "properties": {
+             "philox_key": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"$ref": "#/$defs/word"}},
+             "philox_counter": {"type": "array", "minItems": 4, "maxItems": 4, "items": {"$ref": "#/$defs/word"}}
+           }}
+        ]},
+        "execution_id": {"$ref": "#/$defs/sha256"},
+        "route": {"$ref": "#/$defs/route"},
+        "local_step_s": {"$ref": "#/$defs/step"},
+        "substeps": {"$ref": "#/$defs/substeps"},
+        "revision": {"$ref": "#/$defs/revision"},
+        "executable_sha256": {"$ref": "#/$defs/sha256"},
+        "adapter": {"$ref": "#/$defs/adapter"},
+        "inputs_sha256": {"$ref": "#/$defs/sha256"},
+        "snapshots": {"type": "array", "minItems": 12, "maxItems": 12, "items": {"$ref": "#/$defs/snapshot"}},
+        "snapshots_ref": {"$ref": "#/$defs/artifact"}
+      },
+      "oneOf": [{"required": ["snapshots"]}, {"required": ["snapshots_ref"]}]
+    }
+  }
+}

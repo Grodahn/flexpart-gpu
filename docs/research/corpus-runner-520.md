@@ -1,7 +1,7 @@
 # Canonical corpus observation for the three revised PBL cases (#520)
 
-**Continued in [candidate-export-520.md](candidate-export-520.md):** `corpus-run --canonical-weather` now runs one realization of an R2 case on
-the canonical route and exports its inputs. This page keeps the inventory of the runner and the first qualification of the observer.
+**Historical inventory.** The R2 cases now take the canonical route by default: [canonical-corpus-route.md](../canonical-corpus-route.md). The export of
+their inputs is in [candidate-export-520.md](candidate-export-520.md). This page keeps the state before both and the first qualification of the observer.
 
 This slice adds an opt-in observer of the canonical forward turbulence step and
 an explicit corpus admission failure for unresolved production evidence. The
@@ -68,7 +68,7 @@ observer has no shader and writes to no simulation resource. A complete run must
 are used. **Removal:** [here](candidate-export-520.md#removal). The matched test compares raw particles, ledger, production
 operator order and Philox counters on admitted synthetic canonical weather.
 
-What is still missing for the gate: the release state (#650) and coverage of local steps (#630).
+What is still missing for the gate: coverage of local steps (#630). The release state of #650 is implemented.
 
 | R2 case | Existing independent original coverage max AGL | [Registered sample heights](pbl-input-equivalence-151.md#further-sample-heights) | #52 status |
 | --- | ---: | ---: | --- |

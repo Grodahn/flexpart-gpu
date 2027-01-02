@@ -141,7 +141,7 @@ equivalence today:
 | Candidate output on a grid. Without it #54 stays `BLOCKED`, and no scalar is in both ensembles: candidates have particle metrics, originals have grid metrics | #41, #42 with the [output schema](scientific-output.md) of #40 |
 | Mass ledger of originals with deposition (`DRY-007`, `WET-008`). The six cases without deposition have [native particle masses](evaluation.md#native-particle-masses-of-the-original-564) in new runs; ensembles from before #564 must be run again | #37 and #34 |
 | Analytic bound for `ADV-ANA-001-FP112`; the versioned one names only `ADV-ANA-001` | no open owner; #60 has to name one |
-| Candidate runs on the production path; `corpus-run` uses the legacy diagnostic timestep | #7, #34, #37, #64 |
+| Candidate runs on the production path. The revised PBL cases [have them](canonical-corpus-route.md); the other cases use the legacy diagnostic timestep | #7, #34, #37, #64 |
 | Candidate runs on a hardware adapter, if the rules require this evidence class | run with a GPU |
 
 #60 itself has to provide:

@@ -116,5 +116,10 @@ No real candidate/original pair is `ELIGIBLE` today:
 - #54 is `BLOCKED` for originals with deposition, for original runs from before #564 (no native
   particle masses), for `ADV-ANA-001-FP112` (no versioned analytic bound) and for candidate output on a
   grid.
+- #54 is also `BLOCKED` for every candidate of the revised PBL cases: `corpus-run` writes particles but no output grid and
+  no output windows (`INV-OUTPUT-GRID`, `INV-OUTPUT-CHRONOLOGY`). Ten members with complete input evidence do not change this.
+  Owners: [#41](https://github.com/Grodahn/flexpart-gpu/issues/41) (gridding and averages over a period) and
+  [#42](https://github.com/Grodahn/flexpart-gpu/issues/42) (output files). #60 needs both before it can compare grids.
 - Candidates have particle metrics and originals have grid metrics, so no scalar is in both.
 - `declared` original ensembles repeat one identity. A sample needs `--members prescribed`.
+- An original ensemble with `--leading` members is `NOT_THE_DECLARED_ENSEMBLE`, as a leading subset of the candidate is.

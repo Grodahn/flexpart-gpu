@@ -431,6 +431,7 @@ fn test_a_crossing_below_the_resolution_does_not_end_the_run() {
                     scale,
                     ForwardXDisplacementScaling::FixedRunScale,
                     &kernels,
+                    None,
                     &mut encoder,
                 )
                 .unwrap(),

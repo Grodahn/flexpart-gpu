@@ -516,6 +516,7 @@ fn test_deterministic_forward_device_dispatch_and_repeatability() {
             "shared_height_wind_sample.wgsl",
             "advection_predictor_query.wgsl",
             "advection_corrector.wgsl",
+            "mean_wind_height.wgsl",
             "advection_step_guard.wgsl",
             "exact_mass_sum.wgsl",
             "forward_mass_partial.wgsl",

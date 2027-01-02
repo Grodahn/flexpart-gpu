@@ -29,7 +29,7 @@ Original: FLEXPART 11.2 `d511c8cf8877a7fd1e57c48308706d0930687a62`, `eta=no`, `r
 | Correction | Only half the difference of the mean wind. The turbulent part and the direction do not change | `advance_mod.f90:751-768` | The pair cancels in the correction |
 | Backward | `dt` is positive, so the direction is that of the wind and not of the movement. The sign of the run multiplies the whole sum | `advance_mod.f90:483-495, 793-794` | dt is negative. The direction has to come from the wind, not from wind times dt |
 | No mean wind | Direction (0, 0): no horizontal turbulence | `turbulence_mod.f90:644` | The particle moves; #749 owns the question of a better rule |
-| Above h | `dxsave` then contains the turbulent displacement above the layer too, so that part also gives the direction | `advance_mod.f90:431-432` | No such step, #643. A particle that starts above h moves without a pair (#642) |
+| Above h | `dxsave` then contains the turbulent displacement above the layer too, so that part also gives the direction | `advance_mod.f90:431-432` | The velocities of a step above h have the directions of the grid and are not turned ([#643](above-layer-transport-643.md)). A step has no part in the layer and above it (#630) |
 | `LTURBULENCE` 0 | `windalign` is not called | `advance_mod.f90:250, 273` | Deterministic mode has no pair |
 
 ## Evidence

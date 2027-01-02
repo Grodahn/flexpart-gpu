@@ -106,3 +106,21 @@ using `verify_original_r2_full_bytes.py`. This preserves the complete
 native files, uses the same identities and seeds and holds the original
 writer's hostname and launch minute in common. Both sets of controls
 remain attributable.
+
+## Handoff to the comparison
+
+The retained indexes use the original-only [#57 version 1 contract](../oracle-ensembles.md).
+The [#853 evidence-binding route](../oracle-ensembles.md) uses version 2 when
+candidate evidence is requested. The historical indexes are verified under
+version 1, with their original execution and input hashes. The linked indexes
+and raw receipts are the inputs to that verification.
+
+The [#850 scorer](timestep-comparison-score-630.md#export-and-admission) requires
+registered arm exports and execution-bound admission before scoring a
+comparison. This report contains only the original-arm observations. At
+the particle output boundaries, exact per-particle mixing heights are
+unavailable. [#630](https://github.com/Grodahn/flexpart-gpu/issues/630) tracks
+the missing capture. Its resolution needs mixing heights sampled at the
+same output times and locations in particle order, with the original input
+identity and an observer passivity check. The scorer also requires its
+boundary and equivalent-mixing-height proofs for the above-BLH rule.

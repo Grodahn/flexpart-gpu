@@ -117,6 +117,7 @@ pub(super) fn encode_step(
         config.velocity_to_grid_scale,
         ForwardXDisplacementScaling::StageLocalLatitude,
         kernels,
+        None,
         encoder,
     )
 }

@@ -798,7 +798,7 @@ fn test_cohort_plan_turbulence_refuses_what_it_does_not_count() {
         change(&mut request);
         CohortPlan::new(&request).expect_err("refused").to_string()
     };
-    let cases: [(Change, &str); 11] = [
+    let cases: [(Change, &str); 12] = [
         (|r| r.features.compaction = true, "particle compaction"),
         (
             |r| r.features.separated_turbulence = true,
@@ -822,6 +822,10 @@ fn test_cohort_plan_turbulence_refuses_what_it_does_not_count() {
         (
             |r| r.meteorology.pbl_surface = false,
             "turbulence without the PBL grids of the weather stream",
+        ),
+        (
+            |r| r.meteorology.tropopause = false,
+            "turbulence without the tropopause of the weather stream",
         ),
         (
             |r| r.meteorology.air_density = false,
@@ -1269,7 +1273,8 @@ fn test_cohort_plan_counts_pbl_grids_only_on_request() {
     assert_eq!(bytes(&both, "native_density_upload"), lanes);
 }
 
-/// A run without the tropopause has the plan of before; stage B sizes of the field (#651).
+/// A run without the tropopause has the plan of before; stage B sizes of the field (#651). The PBL
+/// grids include it, because turbulence needs both (#643).
 #[test]
 fn test_cohort_plan_counts_the_tropopause_only_on_request() {
     let plan = |meteorology| {
@@ -1285,6 +1290,11 @@ fn test_cohort_plan_counts_the_tropopause_only_on_request() {
     let columns = 121 * 81_u64;
     let lanes = 8 * (121 * 81 * 138 + 138);
     let everything = STAGE_B.with_air_density().with_pbl_surface();
+    assert!(everything.tropopause);
+    let everything = MeteorologyResidency {
+        tropopause: false,
+        ..everything
+    };
     for without in [STAGE_B, everything] {
         let base = plan(without);
         let text = serde_json::to_string(&base).expect("JSON");

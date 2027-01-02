@@ -370,12 +370,13 @@ fn corpus_repeatability_is_bit_identical() {
     }
 }
 
-/// Run `corpus-run` and return the number of contexts that the process created.
+/// Run `corpus-run` on the diagnostic route and return the number of contexts that the process created.
 fn corpus_run(cases: &[&str], out_dir: &std::path::Path, seeds: &str) -> usize {
     let mut command = std::process::Command::new(env!("CARGO_BIN_EXE_corpus-run"));
     command
         .current_dir(env!("CARGO_MANIFEST_DIR"))
         .env("RUST_LOG", "flexpart_gpu::gpu=info")
+        .args(["--route", "legacy-diagnostic"])
         .args(["--seeds", seeds, "--out-dir"])
         .arg(out_dir);
     for case in cases {
@@ -427,88 +428,81 @@ fn corpus_run_lists_only_current_pbl_cases_and_rejects_retired_ids() {
     }
 }
 
+/// No build runs these commands, and a build without `ecCodes` runs no canonical case. None takes another route.
 #[test]
-fn corpus_run_refuses_unqualified_resolved_input_observation_before_output() {
-    let root = tempfile::tempdir().expect("temporary directory");
-    let out = root.path().join("must-not-exist");
-    let route = "Select the canonical route with --canonical-weather";
-    let cases = [
-        ("PBL-STABLE-004-R2", route),
-        ("PBL-NEUTRAL-005-R2", route),
-        ("PBL-UNSTABLE-006-R2", route),
-        ("ADV-ANA-001", "scoped to the revised M3 PBL cases"),
-    ];
-    for (case, expected) in cases {
-        let output = std::process::Command::new(env!("CARGO_BIN_EXE_corpus-run"))
-            .args(["--case", case, "--observe-resolved-inputs", "--out-dir"])
-            .arg(&out)
-            .output()
-            .expect("observation admission starts");
-        assert_eq!(output.status.code(), Some(2), "{case}");
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        assert!(
-            stderr.contains(case) && stderr.contains(expected),
-            "{stderr}"
-        );
-        assert!(!out.exists());
-    }
-}
-
-/// The canonical route takes one realization, and only a build that can read its weather.
-#[test]
-fn corpus_run_refuses_incomplete_canonical_commands_before_output() {
-    let root = tempfile::tempdir().expect("temporary directory");
-    let out = root.path().join("must-not-exist");
-    let case = ["--case", "PBL-STABLE-004-R2"];
-    let commands: [(&[&str], &str); 3] = [
-        (&case, "exactly one --case and its --seed-index"),
-        (&["--seed-index", "0", "--all"], "exactly one"),
+fn corpus_run_refuses_commands_that_cannot_run_before_output() {
+    const STABLE: [&str; 2] = ["--case", "PBL-STABLE-004-R2"];
+    const ONE: [&str; 2] = ["--seed-index", "0"];
+    const DIAGNOSTIC: [&str; 2] = ["--route", "legacy-diagnostic"];
+    const OBSERVE: &str = "--observe-resolved-inputs";
+    let commands: Vec<(Vec<&str>, &str)> = vec![
         (
-            &[
-                "--case",
-                "PBL-STABLE-004-R2",
-                "--seed-index",
-                "0",
-                "--seeds",
-                "1",
-            ],
-            "excludes --seeds",
+            [&STABLE[..], &ONE, &DIAGNOSTIC, &[OBSERVE]].concat(),
+            "no production inputs to observe",
         ),
+        (
+            vec!["--case", "ADV-ANA-001", OBSERVE],
+            "scoped to the revised M3 PBL cases",
+        ),
+        (
+            [&STABLE[..], &[OBSERVE]].concat(),
+            "exactly one --case and its --seed-index",
+        ),
+        (
+            [&STABLE[..], &["--case", "PBL-NEUTRAL-005-R2", OBSERVE]].concat(),
+            "exactly one --case and its --seed-index",
+        ),
+        (
+            vec!["--all", "--canonical-weather", "missing.json"],
+            "--canonical-weather is the dataset of one --case",
+        ),
+        (
+            [&STABLE[..], &DIAGNOSTIC, &["--canonical-weather", "a.json"]].concat(),
+            "--canonical-weather is the dataset of one --case",
+        ),
+        (
+            [&STABLE[..], &ONE, &["--height-request", "a.json"]].concat(),
+            "--height-request needs --observe-resolved-inputs",
+        ),
+        (
+            [&STABLE[..], &ONE, &["--release-ensembles", "folder"]].concat(),
+            "--release-ensembles needs --observe-resolved-inputs",
+        ),
+        (
+            [&STABLE[..], &ONE, &["--seeds", "1"]].concat(),
+            "--seed-index excludes --seeds",
+        ),
+        (
+            vec!["--case", "WIND-UNI-002", "--route", "canonical"],
+            "WIND-UNI-002 has no registered canonical run",
+        ),
+        (
+            [&STABLE[..], &["--route", "production"]].concat(),
+            "--route is canonical or legacy-diagnostic",
+        ),
+        #[cfg(not(feature = "eccodes"))]
+        (STABLE.to_vec(), "needs a build with the feature eccodes"),
+        #[cfg(not(feature = "eccodes"))]
+        (vec!["--all"], "needs a build with the feature eccodes"),
     ];
+    let root = tempfile::tempdir().expect("temporary directory");
+    let out = root.path().join("must-not-exist");
     for (arguments, expected) in commands {
         let output = std::process::Command::new(env!("CARGO_BIN_EXE_corpus-run"))
-            .args(arguments)
-            .args(["--canonical-weather", "missing.json", "--out-dir"])
+            .current_dir(env!("CARGO_MANIFEST_DIR"))
+            .args(&arguments)
+            .arg("--out-dir")
             .arg(&out)
             .output()
             .expect("corpus-run starts");
         let stderr = String::from_utf8_lossy(&output.stderr);
-        assert!(
-            !output.status.success() && stderr.contains(expected),
-            "{stderr}"
-        );
-        assert!(!out.exists());
-    }
-    #[cfg(not(feature = "eccodes"))]
-    {
-        let output = std::process::Command::new(env!("CARGO_BIN_EXE_corpus-run"))
-            .args(case)
-            .args([
-                "--seed-index",
-                "0",
-                "--canonical-weather",
-                "missing.json",
-                "--out-dir",
-            ])
-            .arg(&out)
-            .output()
-            .expect("corpus-run starts");
-        assert_eq!(output.status.code(), Some(2));
-        assert!(String::from_utf8_lossy(&output.stderr).contains("feature eccodes"));
-        assert!(!out.exists());
+        assert_eq!(output.status.code(), Some(2), "{arguments:?}: {stderr}");
+        assert!(stderr.contains(expected), "{arguments:?}: {stderr}");
+        assert!(!out.exists(), "{arguments:?}");
     }
 }
 
+/// The diagnostic route stays available for the revised cases, by its name only, and says what it is.
 #[test]
 fn corpus_run_executes_current_pbl_cases_on_the_device() {
     let _software = crate::gpu_lock::lock_requested_software_device();

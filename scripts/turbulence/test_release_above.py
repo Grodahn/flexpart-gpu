@@ -60,7 +60,8 @@ class ReleaseAbove(unittest.TestCase):
         rejected(lambda all_: all_["accepted"][0]["oracle"].update(executable_sha256=build), "another program")
         rejected(lambda all_: all_["not_met"][0]["evidence"]["oracle"].update(output_sha256="0" * 64), "another output")
         rejected(lambda all_: all_["not_met"].pop(), "incomplete device records")
-        rejected(lambda all_: all_["not_met"][0].update(owner="#630"), "disposition")
+        rejected(lambda all_: all_["not_met"][0].update(owner="open"), "disposition")
+        rejected(lambda all_: all_["not_met"][0].update(status="MET"), "disposition")
         rejected(lambda all_: all_["not_met"][0].update(accepted=1), "number of accepted steps")
         rejected(lambda all_: all_["not_met"][0].update(candidate_m_s=all_["not_met"][0]["original_m_s"]), "accepted steps")
 

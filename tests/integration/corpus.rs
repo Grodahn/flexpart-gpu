@@ -465,6 +465,10 @@ fn corpus_run_refuses_commands_that_cannot_run_before_output() {
             "--height-request needs --observe-resolved-inputs",
         ),
         (
+            [&STABLE[..], &ONE, &["--release-ensembles", "folder"]].concat(),
+            "--release-ensembles needs --observe-resolved-inputs",
+        ),
+        (
             [&STABLE[..], &ONE, &["--seeds", "1"]].concat(),
             "--seed-index excludes --seeds",
         ),

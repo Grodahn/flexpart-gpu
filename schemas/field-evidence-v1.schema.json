@@ -62,6 +62,10 @@
         "original_release_receipt": {"$ref": "#/$defs/artifact"},
         "original_release_ensemble": {"$ref": "#/$defs/artifact"},
         "candidate_release_ensemble": {"$ref": "#/$defs/artifact"},
+        "candidate_release_receipt": {"$ref": "#/$defs/artifact"},
+        "scored_candidate_release_ensemble": {"$ref": "#/$defs/artifact"},
+        "scored_candidate_release_draws": {"$ref": "#/$defs/artifact"},
+        "seeded_original_release_ensembles": {"$ref": "#/$defs/artifact"},
         "limitation_resolutions": {"$ref": "#/$defs/artifact"}
       }
     }

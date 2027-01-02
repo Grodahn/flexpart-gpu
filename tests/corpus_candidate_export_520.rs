@@ -156,6 +156,82 @@ fn test_canonical_run_exports_its_inputs_and_stays_the_same() {
     }
 }
 
+/// Hash of every file below `folder`, by relative name.
+fn digests(folder: &Path) -> std::collections::BTreeMap<PathBuf, String> {
+    let (mut open, mut found) = (
+        vec![folder.to_path_buf()],
+        std::collections::BTreeMap::new(),
+    );
+    while let Some(next) = open.pop() {
+        for entry in std::fs::read_dir(next).expect("folder") {
+            let path = entry.expect("entry").path();
+            if path.is_dir() {
+                open.push(path);
+            } else {
+                let data = std::fs::read(&path).expect("file");
+                let name = path.strip_prefix(folder).expect("prefix").to_path_buf();
+                found.insert(name, flexpart_gpu::content_digest::sha256_hex(&data));
+            }
+        }
+    }
+    found
+}
+
+/// The release ensembles change no byte of the run. If they fail, the run exits with an error and they have
+/// no receipt (#744).
+#[test]
+fn test_release_ensembles_leave_the_run_as_it_is() {
+    let root = tempfile::tempdir().expect("temporary directory");
+    let (case, weather) = (CASES[1], dataset(CASES[1]));
+    let [plain, with, failed] = ["plain", "with", "failed"].map(|name| root.path().join(name));
+    let observed = |out: &Path| {
+        let mut command = command(case, &weather, out);
+        command.arg("--observe-resolved-inputs");
+        command
+    };
+    succeed(&mut observed(&plain));
+    let release = root.path().join("release");
+    succeed(observed(&with).arg("--release-ensembles").arg(&release));
+    let ordinary = digests(&plain);
+    assert_eq!(ordinary.len(), 2 + STEPS);
+    assert_eq!(ordinary, digests(&with));
+
+    let receipt = json(release.join("receipt.json"));
+    let files = digests(&release);
+    assert_eq!(files.len(), 4);
+    for entry in [
+        &receipt["draws"],
+        &receipt["ensembles"]["registered"],
+        &receipt["ensembles"]["scored"],
+    ] {
+        let name = Path::new(entry["file"].as_str().expect("name"));
+        assert_eq!(entry["sha256"], files[name]);
+    }
+    let memory = |name: &str| receipt["memory"][name].as_u64().expect("bytes");
+    let run = json(with.join(case).join("run.json"));
+    assert_eq!(
+        receipt["memory"]["run_peak_bytes"],
+        run["plan"]["gpu"]["batch_peak_bytes"]
+    );
+    assert!(memory("capture_peak_bytes") + memory("run_peak_bytes") <= memory("available_bytes"));
+
+    // The folder cannot be made below a file, which the program finds after both captures.
+    let file = root.path().join("file");
+    std::fs::write(&file, "").expect("file");
+    let below = file.join("release");
+    let output = run_failed(observed(&failed).arg("--release-ensembles").arg(&below));
+    assert!(output.contains("its release ensembles failed"), "{output}");
+    assert!(!below.exists());
+    assert_eq!(ordinary, digests(&failed));
+}
+
+/// Text of an expected failure.
+fn run_failed(command: &mut Command) -> String {
+    let output = run(command);
+    assert_eq!(output.status.code(), Some(1));
+    String::from_utf8_lossy(&output.stderr).into_owned()
+}
+
 /// Request for two heights that the registration lacks, as `trajectory_heights.py` forms it from `receipt`.
 /// The heights are free here: the program does not derive them.
 fn height_request(receipt: &Value, registered: &[f64], added: [f64; 2]) -> Value {

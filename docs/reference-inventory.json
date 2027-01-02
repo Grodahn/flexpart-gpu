@@ -973,7 +973,7 @@
     "fixtures/turbulence/release-above-650-v1/"
    ],
    "sha256": "fb3fc463cfd95b9d02015f70f9e8fe3327980e0fa37ae6b684abbccd279cfa45",
-   "comparison": "Exact raw bytes for regeneration; binary32 replay and candidate rules in registration.json. No device result."
+   "comparison": "Exact raw bytes for regeneration; binary32 replay and candidate rules in registration.json. device.json has the paired records of two adapters. report.json states the registered comparison that is not met (owner open)."
   },
   {
    "id": "PHYS-TURBULENT-X-743",
@@ -1010,7 +1010,7 @@
     "fixtures/turbulence/pbl-exit-642-v1/"
    ],
    "sha256": "3504598a66a4f1734c8456edffcae349b99982035922ff41ba8b8b1debd335fd",
-   "comparison": "Rows, bounds and wrong rules in registration.json. amendment-1.json records the registered comparison that failed, its cause and the replacement. The original rows are in the two other fixtures."
+   "comparison": "Rows, bounds and wrong rules in registration.json. amendment-1.json records the registered comparison that failed, its cause and the replacement. The original rows are in the two other fixtures. layer-driver-rebuild.json has the identity of the driver of #62 from a later link."
   },
   {
    "id": "PHYS-ABOVE-LAYER-CANDIDATE-643",
@@ -1705,6 +1705,17 @@
    ],
    "sha256": "466a3741d76f981736e8dc2809a18af9facf7d6511094cdf5d9f57e2c7522d93",
    "comparison": "Registration only. It names the #360 and #848 documents by hash and what has to be equal; no result and no tolerance."
+  },
+  {
+   "id": "CORPUS-RELEASE-RECORDS-744",
+   "title": "Ensembles of the initial turbulent velocities for a scored pair (#744)",
+   "kind": "input_definition",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "fixtures/corpus/release-records-744-v1/"
+   ],
+   "sha256": "7157c22cc99b552ae8796bdd2b2556602837395396197a1db0b04426bd002709",
+   "comparison": "Registration of the random states that a pair has to cover with the unchanged rule of #650, and the ensembles of the original for the ten identities of the seed instrument. scripts/turbulence/seeded_release_ensemble.py check recomputes the rule. No new limit."
   },
   {
    "id": "CORPUS-LIMITATION-RESOLUTIONS-520",
